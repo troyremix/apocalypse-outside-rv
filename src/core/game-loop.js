@@ -23,6 +23,7 @@ const obstacles=[
   let x=stick.x+go('KeyD')+go('ArrowRight')-go('KeyA')-go('ArrowLeft');
   let z=stick.y+go('KeyS')+go('ArrowDown')-go('KeyW')-go('ArrowUp');
   if(flight.active||S.travel||terminal||inMotion||hiddenUI()||player!=='walk')x=z=0;
+  usbStepBack(x||z,dt);
   const speed=1.37/Math.max(1,Math.hypot(x,z));
   const c=Math.cos(yaw),s=Math.sin(yaw),f=1-Math.exp(-dt*17);
   dx=lerp(dx,(c*x+s*z)*speed,f);dz=lerp(dz,(c*z-s*x)*speed,f);
@@ -119,6 +120,7 @@ const obstacles=[
    case 'KeyZ':living.open();break;
    case 'KeyY':viewGuest();break;
    case 'KeyN':showBook('phone');break;
+   case 'Digit4':showBook('usb');break;
    case 'KeyK':takePhoto();break;
    case 'KeyV':roadAction('blinds');break;
    case 'Digit1':showBook('home');break;

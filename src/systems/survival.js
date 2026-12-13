@@ -74,7 +74,7 @@ const messages=[
  ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
 ];
 function newRoad(){
- return {...freshValley(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:15,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false}
+ return {...freshValley(),usb:usbRestore(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:15,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false}
 }
 const saveKey='weather.rover07.snowlight.v2';
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier),comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0),dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
@@ -87,7 +87,8 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean(newRoad(),{...freshValley(),...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...newRoad(),usb:null},{...freshValley(),...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ o.usb=usbRestore(obj.usb);
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
@@ -170,6 +171,7 @@ function passTime(h=2,work=7,allow=true,driving=false){
  if(has('garden'))S.grow=Math.min(3,S.grow+1);
  if(has('solar')&&dusk()<.5)gain({energy:9});
  if(S.charging&&S.battery<100&&has('charger')&&S.bag.energy>=2){S.bag.energy-=2;S.battery=Math.min(100,S.battery+35)}
+ usbAdvance(h*3600);
  worksAdvance(h,work);
  if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&here().settled.length<8&&S.turn>=S.next)scheduleEvent();
 }
@@ -254,6 +256,16 @@ function transact(verb,arg){
   return {line:result[0],tone:result[1],effect:''}
  }
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
+ if(verb==='usb'){
+  if(arg==='boost'){
+   check(usbMeter().total>0,'先接好设备并开启充电。');
+   usbAdvance(600);
+   return {tone:'power',line:'已模拟充电 10 分钟，按实际充入量结算车电。'}
+  }
+  const result=usbAction(arg,check);
+  if(arg.startsWith('buy:'))logLine(result.line);
+  return result
+ }
  if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
  switch(verb){
   case 'replyBus':

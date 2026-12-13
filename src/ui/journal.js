@@ -1,11 +1,12 @@
 const decorLabels={phone:'卫星短信',charger:'手机与充电',computer:'使用工作站',power:'管理能源',garden:'照料水培架',oven:'烹调晚餐',radio:'开关音响',filter:'查看净水',shutter:'开合风暴百叶',frame:'检查窗框',brace:'查看险情',bench:'展开建造清单',books:'翻开藏书',plant:'照料绿植',photo:'打开相册',quilt:'卧室与休息',pillow:'卧室与休息',rug:'布置房车'};
 function useDecor(id){
+ if(id==='usb')return showBook('usb');
  if(id==='works')return showBook('works');
  if(id==='computer')return game();
  if(id==='shutter'||id==='radio')return roadAction(id==='radio'?'music':'blinds');
  showBook(({phone:'phone',charger:'phone',power:'camp',frame:'danger',brace:'danger',bench:'shop',books:'reading',photo:'album'})[id]||'home')
 }
-const pages={start:['首页','peak'],map:['路线','map'],danger:['险情','danger'],shop:['建造','tool'],camp:['营地','base'],window:['窗景','pin'],home:['起居','cup'],works:['仓库','box'],trade:['交易','box'],phone:['通讯','phone'],story:['里程','flag'],notes:['旅记','diary']};
+const pages={start:['首页','peak'],map:['路线','map'],danger:['险情','danger'],shop:['建造','tool'],usb:['快充','bolt'],camp:['营地','base'],window:['窗景','pin'],home:['起居','cup'],works:['仓库','box'],trade:['交易','box'],phone:['通讯','phone'],story:['里程','flag'],notes:['旅记','diary']};
 Object.assign(paths,{
  pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  base:'M2 18V7a2 2 0 0 1 2-2h14l4 6v7h-3m-4 0H9m-4 0H2M3 11h18M15 5v6M5 8h7M5 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0m10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0',
@@ -104,6 +105,7 @@ function mapView(){
 function shopView(){
  const tabs=['常用','工坊','加固','数码','起居','卧室','全部'];
  let txt='<div class="trail">'+tabs.map(k=>btn(k,'cat',k,k===category?'chosen':'')).join('')+'</div>';
+ if(['常用','数码','全部'].includes(category))txt+=usbEntry();
  const tips={'加固':'先装玻璃或加固侧门，都不需要工作台。百叶能挡风，底舱能防水。','常用':'想听歌就装音响，想收补给就买手机。做更多设备再装工作台。'};
  txt+='<p>'+(tips[category]||'材料制造和路票购置任选一种。')+' 选好即安装，无需手动摆放。</p>';
  const icons={power:'power',solar:'bolt',filter:'rain',garden:'leaf',cargo:'plane',engine:'base',frame:'base',shutter:'danger',seal:'rain',heater:'bolt',air:'leaf',phone:'phone',charger:'bolt',computer:'base',radio:'radio',photo:'camera',light:'lamp',oven:'food',plant:'leaf',books:'diary',rug:'seat',quilt:'bed',pillow:'moon',relay:'sound',insulate:'bed'};
@@ -238,9 +240,9 @@ function dangerView(){
 
 function phoneView(){
  let txt='';
- if(!has('phone'))return pane('通讯中断','给窗边添一部卫星手机','购买后可阅读居民的来信，领取包裹。每封新信需要一定声望。',prime('购买 · '+discount(38)+' 路票','buy','phone')+btn('数码设备','cat','数码'),'phone');
+ if(!has('phone'))return usbEntry()+pane('通讯中断','给窗边添一部卫星手机','购买后可阅读居民的来信，领取包裹。每封新信需要一定声望。',prime('购买 · '+discount(38)+' 路票','buy','phone')+btn('数码设备','cat','数码'),'phone');
  const mail=S.mail,m=messages[mail],available=m&&S.bag.rep>=mail;
- txt+=rowBox('phone','卫星手机　'+S.battery+'% · '+(S.charging?'充电座已连接':'待机'),has('charger')?'每次行动耗 2 电量，给手机充 35%。':'临时车充每次用 8 电量，给手机充 25%。',btn(has('charger')?S.charging?'断开充电':'连接充电':'临时充电','charge')+(has('charger')?'':btn('装充电座','cat','数码')));
+ txt+=usbEntry()+rowBox('phone','卫星手机　'+S.battery+'% · '+(S.charging?'充电座已连接':'待机'),has('charger')?'每次行动耗 2 电量，给手机充 35%。':'临时车充每次用 8 电量，给手机充 25%。',btn(has('charger')?S.charging?'断开充电':'连接充电':'临时充电','charge')+(has('charger')?'':btn('装充电座','cat','数码')));
  txt+=available?pane('新消息　/　'+(mail+1)+' OF '+messages.length,m[0],m[1]+'\n附件　'+joinGoods(m[2]),prime('签收 · 手机电量 15%','phone'),'letter'):pane('收件箱',m?'下一封信需要 '+mail+' 声望':'信都收到了','参与互助委托和险情应对能增加声望。',navTo('查看委托','trade'),'letter');
  txt+=rowBox('camera','窗景相册','安装电子相框后按 K 拍照，最新一张将出现在车内。',has('photo')?navTo('查看相册','album'):btn('选购相框','cat','数码'));
  for(let i=mail-1;i>=0;i--)txt+=rowBox('letter',messages[i][0],messages[i][1],'<em>已读</em>');
@@ -301,7 +303,7 @@ function otherView(){
 function renderBook(line='',error=false,preserve=false){
  const keep=preserve?book.querySelector('.jScroll')?.scrollTop||0:0;
  book.dataset.page=bookTab;
- const fns={start:startPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
+ const fns={start:startPage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
  const page=pageNames[bookTab],bodyHTML=(fns[bookTab]||otherView)();
  const icons=Object.keys(pages).map(k=>btn(svg(pages[k][1])+pages[k][0],'tab',k,k===bookTab?'chosen':'')).join('');
  book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${S.event&&bookTab!=='danger'?navTo('⚠ 险情','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
@@ -309,6 +311,7 @@ function renderBook(line='',error=false,preserve=false){
  <div class="jBody"><div class="jNav">${icons}</div><div class="jScroll">${bodyHTML}</div></div>
  <div class="bookfoot ${error?'err':line?'live':''}"><span>${escHTML(line||(S.event?distress[S.event.kind][0]+'　·　安全驻车，随时可回到窗边。':bookTab==='shop'?'制造消耗材料，购置只花路票，任选一种。缺少配件时点「看步骤」。':'按 B 或 Esc 收起手册。你可以无限期在车里停留。'))}</span><small>${storedTrip?'参观中 · 不存档':fieldTrial?'试玩中 · 临时新档':savedOK?'✓ 本机已保存':'请导出备份'}</small></div>`;
  if(bookTab==='tune')receiver.wave();
+ if(bookTab==='usb')usbRefresh();
  if(bookTab==='stops')paintStops();
  book.querySelector('.jScroll').scrollTop=keep;
  const nav=book.querySelector('.jNav'),focus=nav.querySelector('.chosen');
@@ -322,6 +325,7 @@ function showBook(tab){
  if(terminal&&!book.open)closeModal();
  if(!S.prologue){S.prologue=true;saveRoad();roadHUD()}
  bookTab=tab||(S.event?'danger':'start');
+ if(bookTab==='usb')usbOpen();
  detailPic=-1;
  if(!book.open)modal('book');renderBook()
 }
@@ -449,6 +453,7 @@ book.addEventListener('click',async e=>{
  const a=el.dataset.do,x=el.dataset.ref;
  switch(a){
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
+ case 'usbUI':usbClick(x);break;
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;
  case 'assist':receiver.assist();break;

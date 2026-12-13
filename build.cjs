@@ -33,7 +33,7 @@ const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment'].map((name, 
   '#book .tripCard:nth-child(' + (i + 1) + ')::before{background-image:url(' +
   image('menu/' + name + '.jpg', 'jpeg') + ')}'
 ).join('');
-const styles = ['journal', 'side-stories', 'window-desk']
+const styles = ['journal', 'side-stories', 'window-desk', 'charging']
   .map(name => read('src/ui/styles/' + name + '.css')).join('\n');
 const license = read(path.resolve(path.dirname(require.resolve('three')), '../LICENSE'));
 const html = read('src/ui/index.html')

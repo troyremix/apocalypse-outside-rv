@@ -407,6 +407,18 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id){
   if(!playing())return;
   switch(id){
+   case 'usbIn':case 'usbOut':{
+    const connect=id==='usbIn';
+    air(2850,.054,.064,.004,-.24,room,1.65,.003);
+    tone(641,.016,.044,.021,'wood',-.24,room,.002,412);
+    tone(connect?659:587,.016,.24,.09,'sine',-.23,room,.009);
+    tone(connect?988:392,.01,.33,.154,'sine',-.23,room,.012);
+    break
+   }
+   case 'usbFull':
+    tone(784,.014,.36,.018,'felt',-.26,room,.021);
+    tone(1047,.012,.61,.16,'felt',-.26,room,.036);
+    break;
    case 'busTune':
     air(923,.098,.21,.015,.08,room,1.1,.011);
     tone(424,.018,.29,.154,'reed',.08,room,.021,407);

@@ -38,6 +38,8 @@ npm test
 
 ## 模块协作
 
+- [充电模型](../src/systems/charging.js)管理设备、线材、分配和充电结算。[充电面板](../src/ui/charging.js)处理选购、配线、前台计时及近景，[车内模型](../src/cabin/charging-station.js)根据同一功率读数更新桌面。旧档缺失 `usb` 时使用默认随身设备，不改变卫星手机电量。
+
 - `src/core/init.js` 初始化 WebGL 2，加载材质资源。`src/core/materials.js` 提供纹理和造型辅助函数。`src/core/lighting.js` 管理光照、分辨率、屏幕空间环境光遮蔽和后期。
 - `src/systems/survival.js` 管理经济和存档。`src/systems/settlements.js` 保留三处驻地工程、险情及回收队列。`src/travel/roadside-stops.js` 提供沿途地图和八处发现。本版保存键为 weather.rover07.snowlight.v2，新字段在旧档读入时补齐。未能解析的记录会受到写保护。
 - `src/cabin/structure.js`、`src/cabin/desk.js`、`src/cabin/lounge.js`、`src/cabin/kitchen.js`、`src/cabin/cockpit.js` 构建车厢。`src/cabin/interactions.js`、`src/cabin/furniture.js`、`src/cabin/supper.js`、`src/cabin/interior-sets.js` 管理交互摆件、装配、料理和成套内饰。`src/cabin/cat.js` 提供猫咪，`src/cabin/greenhouse.js` 处理温室、侧门和扩建区域碰撞。

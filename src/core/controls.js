@@ -150,6 +150,8 @@ const paths={
   const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
   const cloth=windowDrape.hit(ray.ray);
   if(cloth&&cloth.t<d){d=cloth.t;result=cloth}
+  const socket=usbStationPick(ray.ray);
+  if(socket<d)return {kind:'decor:usb',name:'数码充电 · 查看功率'};
   const found=decoratePick(ray.ray);
   if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
   return result||floatLine.pick(ray.ray)||frostWorks.pick(ray.ray)||ashPaperHit(ray.ray)||fogCoachHit(ray.ray)||fieldPick(ray.ray)
@@ -161,6 +163,7 @@ const paths={
   if(tip?.kind==='tea')title=(S.sips>=4?'续一杯':'喝一口')+drink;
   if(tip?.kind==='refill'&&drink==='咖啡')title='泡一杯红茶';
   if(title===lastUse)return;lastUse=title;
+  $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;
  }
  $('use').onclick=()=>act(tip?.kind);

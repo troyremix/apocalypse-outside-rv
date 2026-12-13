@@ -7,7 +7,7 @@ function startPage(){
  const choices=card('开车出发',active?'先处理当前险情':'3 处驻地 · 8 个沿途停车点','tab','map')+
   card(active?'回到险情':'体验末日',where||'风暴、极寒、尸群等 8 种','tab','danger')+
   card('加固房车','玻璃、车门、风暴百叶','cat','加固')+
-  card('添置装备','工作台、手机、音响与灯具','cat','常用');
+  card('添置装备','充电器、数据线、工作台与音响','cat','常用');
  let tip,action;
  if(active){
   tip='窗外是'+where+'。可以一直看，想换地点时再处理。';

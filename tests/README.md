@@ -10,9 +10,10 @@
 | --- | --- |
 | `npm test` | [离线模型](model/)的全部测试，包括经济、旧档、供暖、喝茶、天气与帧率调度。无需浏览器 |
 | `npm run test:menu` | [出发与建造](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
+| `npm run test:charging` | [窗边充电台](progression/charging.cjs)的选购、换线、限功率、暂停、存读档和实物交互。截图写入 `tests/artifacts/charging/` |
 | `npm run test:playtest` | [试玩入口与报告](diagnostics/playtest-reports.cjs)的相对路径、版本校验、去重、导出与恢复 |
 
-后两项需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
+后三项需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
 
 ## 按功能查找
 

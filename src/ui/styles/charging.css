@@ -1,0 +1,134 @@
+/* The charging desk uses the same leather, smoked glass and brass as the cabin. */
+#use.usbPrompt{top:max(86px,16%)}
+#book[data-page=usb] .jScroll{padding:14px 20px 18px;min-width:0}
+#book .usbPage{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#book .usbHeading,.usbDevice,.usbMeter,.usbActions{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#book .usbPage h3{font-size:16px;letter-spacing:.035em}
+#book .usbPage button{padding:6px 11px;justify-content:center;line-height:1.4;text-align:center;letter-spacing:0}
+#book .usbPage button:focus-visible,#book .usbPage select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#book .usbHeading>button{flex:none}
+#book .usbHint{color:var(--dim);font-size:12px;line-height:1.65}
+#book .usbHint button{padding:3px 9px;min-height:26px}
+.usbGoods,.usbWires,.usbColumns,.usbPorts{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.usbGoods article,.usbConfig,.usbList,.usbMeter{border:var(--edge);border-radius:10px;background:#f8f2e805}
+.usbGoods article{display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 10px 13px;text-align:center;background:radial-gradient(ellipse at 40% 0,#6b6c5b55,transparent 75%),linear-gradient(#ffffff06,#ffffff02)}
+#book .usbShell{display:block;width:100%;height:clamp(92px,14vh,130px);color:inherit;filter:drop-shadow(0 7px 7px #05090555)}
+#book .usbGoods .usbShell{border-bottom:var(--edge)}
+#book .usbGoods article button{margin-top:auto;min-width:75%}
+#book .usbShell,#book .usbWire{stroke:none}
+#book .usbCables article{display:grid;grid-template-columns:32% 1fr;padding:9px 11px 12px;text-align:left;gap:6px;background:#ffffff05}
+#book .usbCables h3{font-size:14px}
+#book .usbCables button{grid-column:1/-1}
+#book .usbWire{width:100%;height:auto;max-height:56px;color:inherit}
+.usbMeter{padding:4px 16px 4px 5px;background:radial-gradient(ellipse at 16% 0,#786d534d,transparent 62%),linear-gradient(120deg,#262e29,#141d1b);gap:16px}
+#book .usbMeter .usbShell{width:143px;height:98px;flex:none}
+.usbNumbers{width:185px;font-size:16px;color:#f3deb3}
+.usbNumbers strong{font:500 32px/1.36 ui-monospace,Consolas,monospace}
+.usbScale{background:#ccc3a71f;height:4px;border-radius:3px;overflow:hidden}
+.usbScale i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9cb4a5,#c5dec4);transition:width .45s}
+.usbNumbers i{background:linear-gradient(90deg,#c29f74,#f0d7a8)}
+.usbTools,.usbActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.usbTools{margin-left:auto;justify-content:flex-end}
+.usbPorts{grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}
+#book .usbPorts button,#book .usbWires button{display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0;text-align:left}
+#book .usbPorts button{background:#08151145;padding:8px 12px}
+#book .usbPorts button.chosen,#book .usbWires button.chosen{background:#ceb68118;border-color:#daba80a1}
+#book .usbPorts span{display:flex;gap:6px;justify-content:space-between;font-size:13px;align-items:center}
+#book .usbPorts b{font:500 17px/1.1 ui-monospace,Consolas,monospace}
+#book .usbPorts small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.usbColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.11fr)}
+.usbConfig,.usbList{padding:12px 14px;min-width:0}
+.usbConfig{display:flex;flex-direction:column;gap:12px}
+.usbConfig label{font-size:12px;color:var(--dim)}
+.usbConfig select{background:#252e2b;border:var(--edge);border-radius:5px;font:inherit;color:var(--ink);padding:5px 7px}
+.usbWires{gap:5px}
+#book .usbWires button{padding:8px 3px;text-align:center}
+#book .usbWires small{font-size:11px}
+#book .usbReason{color:#e6c897;min-height:40px}
+.usbActions{justify-content:flex-start}
+.usbConfig .usbHint{margin-top:auto;border-top:var(--edge);padding-top:9px}
+.usbList .usbHeading{margin-bottom:5px}
+.usbDevice{border-top:var(--edge);padding:6px 0;min-height:53px}
+#book .usbDevice>svg{width:28px;height:28px;color:#a8afa7;flex:none}
+#book .usbDevice.isSelected>svg,.usbDevice.isSelected .usbName>span{color:#e9c991}
+.usbName{flex:1;min-width:0;font-size:13px}
+.usbName span{display:block;white-space:nowrap}
+.usbName em{font-size:11px}
+.usbName .usbScale{margin:4px 0 3px;height:3px}
+#book .usbName small{font-size:11px;display:block;white-space:nowrap}
+.usbDeviceOps{display:flex;align-items:center;gap:3px}
+#book .usbDeviceOps button{padding:5px 8px;font-size:12px}
+#book .usbDeviceOps .quiet{padding:4px 3px;font-size:11px}
+#book .usbDevice:last-child{padding-bottom:0}
+@media (max-width:950px){
+ .usbColumns{grid-template-columns:1fr}
+ #book .usbMeter .usbShell{width:114px;height:82px}
+ .usbNumbers{width:135px;flex:none}
+ .usbMeter{gap:10px}
+ #book .usbWires button{min-height:46px}
+ .usbConfig,.usbList{padding:11px}
+ .usbConfig{gap:9px}
+ #book .usbReason{min-height:0}
+ #book .usbPorts button{padding:7px}
+}
+@media (max-width:690px){
+ #book[data-page=usb] .jScroll{padding:10px}
+ .usbTools{margin-left:0;flex-basis:100%;justify-content:center}
+ .usbMeter{flex-wrap:wrap;justify-content:center;padding:3px 6px 8px;gap:4px 14px}
+ #book .usbPage{gap:8px}
+ #book .usbPage button{padding:6px 7px}
+ #book .usbPorts button{padding:6px 4px;align-items:center}
+ #book .usbPorts span{flex-direction:column;gap:2px}
+ #book .usbPorts small{font-size:10px;max-width:100%}
+ #book .usbPorts b{font-size:14px}
+ .usbPorts,.usbGoods{gap:5px}
+ #book .usbWires button{padding:6px 1px;font-size:12px}
+ #book .usbWires small{font-size:10px}
+ .usbDevice{gap:6px}
+ #book .usbDevice>svg{width:22px;height:22px}
+ #book .usbDeviceOps button{padding:4px 6px;font-size:12px}
+ #book .usbHeading h3{font-size:14px}
+}
+@media (max-width:580px){
+ .usbGoods{grid-template-columns:1fr}
+ #book .usbGoods article{display:grid;grid-template-columns:24% 1fr auto;gap:8px;text-align:left;padding:8px}
+ #book .usbGoods .usbShell{border:none;height:auto}
+ #book .usbGoods article button{margin:auto 0;min-width:0;grid-column:auto;padding:7px;font-size:12px}
+ #book .usbGoods article h3{font-size:14px}
+ #book .usbGoods article p,#book .usbGoods article small{font-size:11px}
+ #book .usbPage .usbTools button{font-size:12px}
+ #book .usbHeading p{font-size:12px}
+ .usbActions{gap:5px}
+}
+@media (max-width:375px){
+ #book .usbDevice>svg{display:none}
+ .usbDeviceOps{flex-direction:column}
+ #book .usbDeviceOps button{min-height:24px;padding:2px 5px}
+ #book .usbGoods article{grid-template-columns:19% 1fr auto;gap:4px}
+ #book .usbMeter .usbShell{width:95px}
+}
+@media (min-width:951px){
+ #book .usbPage{gap:9px}
+ #book .usbMeter .usbShell{height:83px;width:121px}
+ #book .usbDevice{min-height:46px;padding:5px 0;line-height:1.18}
+ .usbConfig,.usbList{padding:9px 12px}
+ .usbConfig{gap:9px}
+ #book .usbReason{min-height:24px}
+ .usbPorts{gap:8px}
+ #book .usbPorts button{padding:6px 10px}
+}
+@media (min-width:951px) and (max-height:760px){
+ #book[data-page=usb] .jScroll{padding-block:8px}
+ #book .usbMeter .usbShell{height:65px;width:100px}
+ #book .usbNumbers strong{font-size:24px}
+ #book .usbPorts button{padding:4px 10px;gap:1px}
+ #book .usbDevice{min-height:40px;padding:3px 0}
+ #book .usbHint{line-height:1.45}
+ .usbConfig{gap:5px}
+ .usbConfig,.usbList{padding:6px 10px}
+ .usbName .usbScale{margin:2px 0}
+}
+@media (max-width:420px){
+ #book .usbPage>.usbHeading>h3 small{display:none}
+ #book .usbGoods article small{letter-spacing:0;font-size:10px}
+}

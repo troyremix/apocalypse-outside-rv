@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL,fileURLToPath}=require('node:url'),assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..')),file=s=>path.join(root,s),uri=f=>pathToFileURL(file(f)).href,read=f=>fs.readFileSync(file(f),'utf8');
 const game=read('build.cjs').match(/process\.argv\[2\]\|\|'([^']+\.html)'/)[1],version=read('src/diagnostics/playtest.js').match(/coachEdition='([^']+)'/)[1];
-assert.equal(version,'07.10.2');assert.equal(game,'窗外是末日·雪幕.html');
+assert.equal(version,'07.11.0');assert.equal(game,'窗外是末日·雪幕.html');
 assert(read('src/core/game-loop.js').includes("#playtest")&&read('src/core/game-loop.js').includes("#performance"));
 assert(read('src/diagnostics/benchmark.js').includes('edition:coachEdition'));
 const mk=(edition,sec,item='dock')=>({edition,session:'local-playtest',seconds:sec,sit:null,returnToWindow:null,deskLook:null,stuck:null,build:{at:0,action:'build',item},answers:{view:'隔离回归 · 虚拟记录 · 不做人工判定'}});
@@ -30,7 +30,7 @@ const entry=await fresh('playtest/index.html'),links=await entry.locator('a').ev
 assert.deepEqual(links.map(a=>a[1]),['../'+game+'#playtest','../'+game,'../'+game+'#performance']);
 for(const [url] of links)assert.equal(fileURLToPath(url),file(game));
 assert(fs.existsSync(file(game)));
-assert.match(await entry.innerText('header'),/雪幕.*07\.10\.2/s);log('入口三个相对链接与构建默认文件名一致。目标文件在该源码目录存在 '+fs.existsSync(file(game))+'。未加载游戏。');
+assert.match(await entry.innerText('header'),/雪幕.*07\.11\.0/s);log('入口三个相对链接与构建默认文件名一致。目标文件在该源码目录存在 '+fs.existsSync(file(game))+'。未加载游戏。');
 let p=await fresh('playtest/review-locally.html');
 const incoming=mk(version,4),old=mk('07.9.2',5),newer=mk('08.0',5),other=mk('07.9',5);
 const r=await send(p,'reports','notice',[incoming,old,newer,other]);assert.match(r,/加入 1 份/);assert.match(r,/3 份版本不符/);assert.equal(await p.locator('#roster button').count(),1);

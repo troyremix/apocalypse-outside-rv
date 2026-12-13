@@ -3,31 +3,40 @@ batch(A);
  const skyKey=new T.DirectionalLight(0xf7eeeb,1.6);skyKey.position.set(-3,4.8,-6);
  skyScene.add(far,skyKey,skyGlow);
  
- const hemi=new T.HemisphereLight(0xe2e6ed,0xb9a797,1.35);scene.add(hemi);
+ const hemi=new T.HemisphereLight(0xd8e3f1,0xbb9c80,1.35);scene.add(hemi);
  const day=new T.DirectionalLight(0xfff4e8,1.5);day.position.set(-1.34,4.64,-6);day.target.position.set(-.12,0,0);scene.add(day,day.target);
  day.castShadow=true;Object.assign(day.shadow.camera,{left:-6.2,right:6.2,bottom:-3.62,top:3.62,near:.2,far:16});day.shadow.mapSize.set(2048,2048);day.shadow.normalBias=.007;day.shadow.bias=-.00009;
  const fills=[];
  for(let x of [-4,0,4.12]){
    let l=new T.PointLight(0xe1eafa,1.42,4.53,1.63);l.position.set(x,1.71,-1.77);scene.add(l);fills.push(l);
-   lamp(scene,x,2.176,.276,x===0?.62:1.43,3.56,0xffdda8)
+   lamp(scene,x,2.176,.276,x===0?.53:1.24,3.56,0xffd59f)
  }
- const warmAsh=new T.Color(0xfba976);
+ // Bounce from the recessed strip above the desk. A single practical gives
+ // the cup and the crease in the upholstery a warm edge at night.
+ const coveSpill=lamp(scene,.53,2.151,-1.458,1.04,2.82,0xffcc91);
+ const warmAsh=new T.Color(0xfba976),coldFront=new T.Color(0xa5c4df);
  let nightFade=dusk();
  function lights(dt=0){
   nightFade+=(1-Math.pow(.945,dt*60))*(dayLook()-nightFade);
-  const flash=skyFlash(),sun=(1-.41*squall.value.y-.12*squall.value.x)*(1-.195*wet*downpour.value+.22*dayTint.value.y)*(1.-.81*nightFade)*(S.blinds?.36:1)*(S.event?.kind==='ash'?.63:1);
+  const {x:crest,y:sweep,z:force}=shelterFront.value;
+  const flash=skyFlash(),sun=(1-.41*squall.value.y-.12*squall.value.x)*(1-.195*wet*downpour.value+.22*dayTint.value.y)*(1.-.81*nightFade)*(S.blinds?.36:1)*(S.event?.kind==='ash'?.63:1)*(1-.29*crest);
   climate.value=wet;watt.value=level;
-  hemi.intensity=(1.-.55*wet)*(.815+.316*level)*(.29+sun*.71)+flash*.17;day.intensity=(1.669-1.24*wet)*sun+flash*.64;
-  scene.environmentIntensity=.314*(.34+.66*sun);
+  hemi.intensity=(1.-.51*wet)*(.695+.228*level)*(.26+sun*.74)+flash*.16;
+  day.color.setHex(0xfff4e8).lerp(coldFront,.61*force);
+  day.intensity=(1.50-1.12*wet)*sun+flash*.64;
+  scene.environmentIntensity=.342*(.29+.56*sun+.15*level);
   for(let l of fills){
    const heat=horizon.cinder.value*(.791+.123*Math.sin(4.72*tm.value)+.086*Math.sin(11.28*tm.value+1.27*l.position.x));
-   l.intensity=(1.45-.91*wet)*sun+flash*.83+heat*.66;
-   l.color.setHex(0xe1eafa).lerp(warmAsh,Math.max(heat,dayTint.value.x*.68))
+   const u=(l.position.x-.52-sweep*2.09)/2.42;
+   const shade=crest*Math.exp(-u*u);
+   l.intensity=(1.39-.72*wet)*sun*(1.-.58*shade)+flash*.83+heat*.66;
+   l.color.setHex(0xdceafa).lerp(coldFront,.36*force+.48*shade).lerp(warmAsh,Math.max(heat,dayTint.value.x*.68))
   }
   for(let [a,b] of lamps)a.intensity=b*level;
+  coveSpill.intensity*=.93+.13*nightFade;
   for(let e of emit)e.a.color.copy(e.c).multiplyScalar(lerp(e.off,e.brightness,level));
   cold.intensity=open*.295;
-  const available=.092+(1.-.86*nightFade)*(1.-.64*wet)+flash*.61;
+  const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;
   skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);
   skyGlow.color.setRGB(.763,.848,.934).lerp(warmAsh,horizon.cinder.value);
  

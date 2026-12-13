@@ -5,16 +5,22 @@
   grainBox(bench,x,.21,.42,.907,.255,.042,dark,.007);
   box(bench,x,.239,.45,.12,.025,.021,brass,.006);
   grainBox(bench,x,.45,.023,.93,.186,.85,taupe,.082,0,.42,5);
-  roundSeam(bench,x,.466,.023,.921,.826,.085,taupe,.004,-Q);
-  const trim=group(bench,x,.696,-.303);
-  trim.rotation.x=-.175;
-  roundSeam(trim,0,0,.104,.838,.352,.071,taupe,.0026);
-  grainBox(bench,x,.696,-.303,.94,.438,.211,taupe,.092,0,.42,6).rotation.x=-.175;
+  // Welt the seat along the rounded front, just proud of the linen.
+  for(const y of [.419,.481]){
+   const edge=[];
+   for(const s of [-1,1])for(let i=0;i<=8;i++){
+    if(s===1&&i===0)for(let j=1;j<12;j++)edge.push([x-.383+.766*j/12,y,.447]);
+    const a=(s<0?8-i:i)*Q/8;
+    edge.push([x+s*(.383+.081*Math.sin(a)),y,.366+.081*Math.cos(a)])
+   }
+   tube(bench,edge,.0035,stitch,48)
+  }
+  pillow(bench,x,.704,-.301,.947,.445,.221,taupe,-.175,0,true);
  }
  for(let s of [-1,1])grainBox(bench,s*.908,.463,.015,.128,.505,.866,leather,.061,0,.65,4);
- pillow(bench,.574,.776,-.036,.466,.507,.239,sage,-.28,-.41);
- pillow(bench,.273,.677,.072,.456,.336,.173,pale,-.37,-.28);
- pillow(bench,-.505,.694,-.113,.43,.363,.184,plaid,-.32,.33);
+ pillow(bench,.574,.776,-.041,.466,.507,.239,sage,-.28,-.33).rotateZ(-.085);
+ pillow(bench,.29,.699,.139,.448,.336,.173,pale,-.37,-.18).rotateZ(.106);
+ pillow(bench,-.51,.712,-.091,.431,.363,.184,plaid,-.32,.225).rotateZ(-.124);
  blanket(bench,-.223,.539,.054,.657,.392,.345,plaid);
  curtains(left,2.568,1.55,.116,.305,1.54);
  action('sofa','靠在沙发上',1.85,.689,-.952,.536,2.46);
@@ -89,8 +95,8 @@
   ring(bed,x,1.421,.367,.097,.006,brass,Q);
   cyl(bed,x,1.413,.367,.093,.006,sheen);
   lamp(bed,x,1.319,.391,.697,1.49);
-  pillow(bed,s*.481,.933,.455,.906,.575,.243,pale,-.53,-.02*s);
-  pillow(bed,s*.342,.886,.683,.585,.371,.231,s===1?sage:taupe,-.38,.04*s);
+  pillow(bed,s*.473,.958,.455,.906,.575,.243,pale,-.506,-.02*s).rotateZ(-s*.022);
+  pillow(bed,s*.323,.908,.751,.585,.391,.22,s===1?sage:taupe,-.395,-.063*s).rotateZ(s*.056);
  }
  const bedside=group(bed,-1.331,.836,.412,.18);
  const clockMap=canvasMap(512,512,()=>{});let displayedHour=-1;
@@ -122,8 +128,9 @@
  cyl(scent,0,.132,0,.019,.004,ebony);
  for(let j=-3;j<=3;j++)rod(scent,[.0023*j,.118,0],[.024*j,.302+.022*Math.sin(j*3),.045*Math.cos(j*4)],.00155,j%2?inlay:clay,7);
  grainBox(bed,0,.739,1.535,1.938,.077,1.367,taupe,.064,0,.51,5);
- blanket(bed,0,.812,.903,1.979,.923,.11,pale);
- blanket(bed,0,.884,1.711,1.926,.551,.624,plaid);
+ // Two separate falls: a fitted linen cover and a narrower wool runner.
+ blanket(bed,0,.805,.903,1.979,1.283,.492,pale);
+ blanket(bed,-.045,.892,1.711,1.519,.551,.532,plaid,196);
  grainBox(bed,0,1.92,.126,1.383,.81,.079,ebony,.01);
  box(bed,0,1.92,.17,1.326,.759,.013,0xddd6c5);
  const landscape=canvasMap(1024,520,(c,w,h)=>{

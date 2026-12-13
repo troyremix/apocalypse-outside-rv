@@ -10,7 +10,8 @@
  // Two decks have slid off their bearings. Terraced core, crumbled asphalt
  // edges and randomly pulled lengths of exposed reinforcement at the cut.
  function approach(side,x,y,z,tilt){
-  const span=group(works,x,y,z,.184);
+  // Both approaches recede behind the station and the post office annex.
+  const span=group(works,x,y,z,side<0?-.29:.184);
   span.rotation.order='YXZ';span.rotation.z=tilt;
   const block=(u,v,w,a,b,c,m,r)=>box(span,side*u,v,w,a,b,c,m,r);
   block(14.8,-.221,0,28.74,.43,6.9,concrete);
@@ -49,7 +50,7 @@
   }
   return span
  }
- const west=approach(-1,-3.3,-1.54,-30.7,-.224);
+ const west=approach(-1,-3.3,-1.54,-30.7,-.177);
  const east=approach(1,3.08,.12,-32,.071);
  // The last shuttle rests at an angle across the eastbound lane. Its glazing
  // is missing in two bays; through the openings one can see the far rails.

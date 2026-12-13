@@ -1,5 +1,27 @@
 const top=.751;
- grainBox(A,-.335,.715,-1.365,2.45,.072,.839,oak,.018,0,1.12,2);
+ // Oiled walnut. Only the reflected practicals reveal the rubbed finish.
+ const rubbed=canvasMap(1024,512,(c,w,h)=>{
+  let seed=713;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  c.fillStyle='#d6d6d6';c.fillRect(0,0,w,h);
+  for(let j=0;j<4800;j++){
+   const x=rand()*w,y=rand()*h,long=3+rand()**2*128;
+   c.strokeStyle=j%3?'#ffffff24':'#3939391e';c.lineWidth=.48+rand()*.81;
+   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+long*.5,y+rand()*1.6-.8,x+long,y+rand()-.5);c.stroke()
+  }
+  for(let j=0;j<48;j++){
+   c.strokeStyle='#f9f6ea83';c.lineWidth=.38+rand()*.54;c.beginPath();
+   c.arc(w*rand(),h*rand(),13+rand()*62,rand()*pi,rand()*pi+.3);c.stroke()
+  }
+ });
+ rubbed.colorSpace=T.NoColorSpace;rubbed.wrapS=rubbed.wrapT=T.MirroredRepeatWrapping;
+ const writingTop=new T.MeshPhysicalMaterial({
+  map:wal,color:0xf6e9d1,...microSurface.get(wal),normalScale:new T.Vector2(.31,.38),
+  roughness:.477,clearcoat:.235,clearcoatRoughness:.408,
+  clearcoatRoughnessMap:rubbed,clearcoatNormalMap:microSurface.get(wal).normalMap,
+  clearcoatNormalScale:new T.Vector2(.11,.16)
+ });
+ grainBox(A,-.335,.715,-1.365,2.45,.072,.839,writingTop,.018,0,1.12,2);
  box(A,-.335,.665,-1.365,2.403,.029,.785,bronze,.005);
  for(let x of [-1.281,.613]){
   grainBox(A,x,.357,-1.36,.468,.636,.717,dark,.012,1);
@@ -41,10 +63,10 @@ const top=.751;
   const t=tau*j/26;
   const vent=box(task,.262+.072*Math.sin(t),.529,.058+.072*Math.cos(t),.003,.004,.018,rubber,.0011);vent.rotation.set(.416,t,0,'YXZ')
  }
- const deskSpot=new T.SpotLight(0xffd299,2.1,1.48,1.15,.8,1.9);
- deskSpot.position.set(-.965,1.143,-1.367);deskSpot.target.position.set(-.821,.73,-1.29);scene.add(deskSpot,deskSpot.target);lamps.push([deskSpot,2.1]);
+ const deskSpot=new T.SpotLight(0xffd496,2.1,1.56,1.19,.83,1.9);
+ deskSpot.position.set(-.965,1.143,-1.367);deskSpot.target.position.set(-.693,.73,-1.238);scene.add(deskSpot,deskSpot.target);lamps.push([deskSpot,2.1]);
  deskSpot.castShadow=true;deskSpot.shadow.mapSize.set(1024,1024);deskSpot.shadow.camera.near=.036;deskSpot.shadow.bias=-.00005;deskSpot.shadow.normalBias=.004;
- lamp(A,-.957,1.061,-1.345,.124,1.35);
+ lamp(A,-.957,1.061,-1.345,.146,1.42,0xffbe79);
  action('light','开关阅读灯',-.957,1.238,-1.369,.207,2.7);
  // Laptop running a physical, changeable route terminal
  const laptop=group(A,-.721,top,-1.329,.275);
@@ -201,6 +223,20 @@ const top=.751;
   }
  }));
  const spread=group(A,-.277,top,-1.151,-.175);
+ // Brass pencil in the same furniture batch as the journal.
+ {
+  const pencil=group(spread,.225,.0064,0,-.043);
+  const section=(z,l,r,m,r2=r)=>cyl(pencil,0,0,z,r,l,m,r2,18,Q);
+  section(-.009,.118,.0061,enamel);
+  section(.057,.021,.0062,brass,.0056);
+  section(.071,.008,.0056,bronze,.0014);
+  section(.076,.0027,.0011,ebony);
+  for(let i=0;i<8;i++)section(.049+.0023*i,.00069,.00616,bronze);
+  section(-.06,.0026,.00634,brass);
+  section(-.071,.006,.0061,brass,.0062);
+  section(-.078,.008,.0049,bronze);
+  tube(pencil,[[0,.005,-.062],[0,.0084,-.057],[0,.0081,-.029],[0,.0062,-.025]],.00128,brass,9);
+ }
  grainBox(spread,0,.006,0,.397,.012,.255,leather,.005,0,.293);
  for(let s of [-1,1]){
   for(let i=0;i<5;i++)box(spread,.095*s,.0125+i*.0023,.0001*i,.187-.0004*i,.00225,.246+.0003*i,i%2?0xc5ae89:0xddc6a1,.00062);
@@ -248,7 +284,8 @@ const top=.751;
    etchedPeak(c,x,261,.666,'#6e5b43');c.textAlign='center';c.fillStyle='#6e5b43';c.font='bold 18px Georgia';c.fillText('R O V E R   0 7',x,303)
   }
  });
- const ceramic=new T.MeshStandardMaterial({map:porcelainMap,bumpMap:grain,bumpScale:.000048,roughness:.314,color:0xf6f1ea});
+ const ceramic=new T.MeshPhysicalMaterial({map:porcelainMap,bumpMap:grain,bumpScale:.000068,
+  roughness:.385,color:0xfff8f0,clearcoat:.47,clearcoatRoughness:.205,ior:1.46});
  const drinkCup=group(decor,cupX,top+.011,cupZ);
  const china=lathe(drinkCup,0,0,0,[[0,.002],[.044,.002],[.047,.004],[.047,.006],[.052,.007],[.058,.016],[.061,.039],[.063,.087],[.064,.122],[.065,.134],[.064,.14],[.062,.142],[.0595,.141],[.058,.136],[.055,.052],[.05,.022],[0,.022]],ceramic,72);
  china.rotation.y=-.707;
@@ -333,14 +370,14 @@ const top=.751;
  const steamTex=canvasMap(128,128,(c)=>{let g=c.createRadialGradient(64,64,0,64,64,63);g.addColorStop(0,'#fffef2c0');g.addColorStop(.45,'#fffef269');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)});
  const warmth={value:0};
  const vapourMat=new T.ShaderMaterial({
-  uniforms:{t:tm,heat:warmth},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  uniforms:{t:tm,heat:warmth,light:watt,night:horizon.night},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
   vertexShader:`varying vec2 xy;
    void main(){
     xy=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
     p.x+=position.x; p.xyz+=mat3(viewMatrix)*vec3(0.,position.y,0.);
     gl_Position=projectionMatrix*p;
    }`,
-  fragmentShader:`varying vec2 xy;uniform float t,heat;
+  fragmentShader:`varying vec2 xy;uniform float t,heat,light,night;
    float thread(float x,float y,float seed){
     float s=y*1.43-t*(.48+seed*.028);
     float offset=.047*sin(seed*4.8)+(.045+.06*y)*sin(s*6.4+seed)
@@ -353,8 +390,9 @@ const top=.751;
     float y=xy.y,x=xy.x-.5-.06*sin(1.36*t-6.*y)*y;
     float vapor=thread(x,y,.31)+thread(x,y,2.34)*.77+thread(x,y,4.57)*.78;
     float corn=exp(-x*x/(.014+.027*y));
-    float a=smoothstep(.005,.11,y)*(1.-smoothstep(.18,1.,y))*(.111*vapor+.047*corn);
-    gl_FragColor=vec4(.98,.94,.87,heat*a);
+    float a=smoothstep(.005,.11,y)*(1.-smoothstep(.18,1.,y))*(.141*vapor+.048*corn);
+    vec3 steam=mix(vec3(.75,.844,.94)*(1.-.86*night),vec3(1.14,1.016,.84),light);
+    gl_FragColor=vec4(steam,heat*a);
    }`
  });
  const plume=new T.Mesh(new T.PlaneGeometry(.318,.332).translate(0,.166,0),vapourMat);

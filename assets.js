@@ -27,37 +27,73 @@
    if(subtitle){c.font=Math.floor(h*.201)+'px monospace';c.fillText(subtitle,w*.5,h*.818,w*.838)}
   })
  }
- // Soft furnishings have curved panels and a piping seam.
- function pillow(g,x,y,z,w,h,d,m,tilt=-.2,twist=0){
+ // The cover is cut as two flat panels. The filling tapers to the common
+ // welt, leaving the weave continuous right up to the corners on both sides.
+ function pillow(g,x,y,z,w,h,d,m,tilt=-.2,twist=0,backrest=false){
   const o=group(g,x,y,z,twist);o.rotation.x=tilt;
-  const geo=new T.SphereGeometry(1,56,36),p=geo.attributes.position,u=geo.attributes.uv;
-  let k=rng()*21;const f=(t,n)=>Math.sign(t)*Math.pow(Math.abs(t),n);
-  for(let i=0;i<p.count;i++){
-   const a=f(p.getX(i),.43),b=f(p.getY(i),.47),c=f(p.getZ(i),.65);
-   const wrinkle=.12*(Math.sin(35*a+k)+.55*Math.cos(49*b+3*a))*Math.pow(Math.abs(b),4);
-   p.setXYZ(i,a*w*.5*(1+.038*b*b),b*h*.5*(1+.048*a*a)+.013*Math.cos(a*4+k),d*.5*c*(1-.24*a*a-.21*b*b+wrinkle)+.04*d*Math.sin(a*5+b));
-   u.setXY(i,a*w*.968+c*.008+.022*Math.cos(5*b),b*h*.968+c*.021+.013*Math.sin(6*a))
+  const phase=rng()*tau,offset=backrest?rng():phase/tau;
+  const nx=backrest?48:34,ny=backrest?22:28;
+  const shape=t=>t*(1.32-.32*t*t);
+  function panel(a,b,side){
+   const u=a*a,v=b*b,edge=(1-u)*(1-v),corner=u*v;
+   // Two pulled-in buttons form shallow radiating creases on each back.
+   const dx=Math.abs(a)-.445,dy=b-.106;
+   const tuck=backrest&&side>0?Math.exp(-65*dx*dx-20*dy*dy):0;
+   const wrinkle=.049*Math.sin(33*a+3*b+phase)*v*v+.038*Math.sin(26*b+4*a-phase)*u*u;
+   const puff=Math.pow(Math.max(0,edge),backrest?.235:.427);
+   const fill=.5*d*puff*(1+wrinkle+.032*Math.cos(5*a+3*b+phase)-tuck*(.29+.035*Math.sin(33*(dx+dy))));
+   return [
+    .5*w*a*(backrest?1-.039*corner:.946+.094*v-.048*corner),
+    .5*h*b*(backrest?1-.055*corner:.934+.117*u-.046*corner)+(backrest?.003:.011)*Math.cos(4*a+phase),
+    side*fill+d*(.036*Math.sin(4*a+2*b+phase)+.024*b*Math.cos(6*a-phase))
+   ]
   }
-  geo.computeVertexNormals();mesh(o,geo,m,0,0,0);
-  const pts=[];for(let i=0;i<=72;i++){const a=f(Math.cos(tau*i/72),.43),b=f(Math.sin(tau*i/72),.47);
-   pts.push([a*w*.5*(1+.038*b*b),b*h*.5*(1+.048*a*a)+.013*Math.cos(a*4+k),.04*d*Math.sin(a*5+b)])}
-  tube(o,pts,.0041,m,88);
-  if(w>.396&&d<.31){
-   const p=new T.Vector3();
-   for(let j=0;j<72;j++){
-    const a=pts[j],b=pts[j+1];p.set(...a).lerp(V(...b),.353);
-    rod(o,[a[0],a[1],a[2]+.004],p.add(V(0,0,.004)).toArray(),.00065,stitch,5)
+  for(const side of [-1,1]){
+   const geo=new T.PlaneGeometry(2,2,nx,ny),p=geo.attributes.position,uv=geo.attributes.uv;
+   for(let i=0;i<p.count;i++){
+    const a=side*shape(p.getX(i)),b=shape(p.getY(i));
+    p.setXYZ(i,...panel(a,b,side));
+    const scale=m===plaid?.89:1.19;
+    uv.setXY(i,a*w*scale+offset+.012*Math.sin(5*b+phase),b*h*scale+.009*Math.cos(7*a-phase))
+   }
+   geo.computeVertexNormals();mesh(o,geo,m,0,0,0)
+  }
+  const points=[];
+  for(let side of [1,-1]){
+   for(let j=0;j<nx;j++)points.push(panel(side*shape(2*j/nx-1),-side,0));
+   for(let j=0;j<ny;j++)points.push(panel(side,side*shape(2*j/ny-1),0))
+  }
+  points.push(points[0]);
+  tube(o,points,backrest?.005:.0038,m===plaid?taupe:m,points.length-1);
+  if(backrest){
+   for(const s of [-1,1]){
+    const [px,py,pz]=panel(s*.445,.106,1);
+    ball(o,px,py,pz+.004,.017,.017,.0085,leather,14);
+    ring(o,px,py,pz+.008,.012,.001,stitch,0,0,tau,16);
+   }
+  }else if(w>.396){
+   for(let i=0;i<points.length-1;i+=2){
+    const a=points[i],b=points[i+1];
+    rod(o,[a[0],a[1],a[2]+.0038],[lerp(a[0],b[0],.62),lerp(a[1],b[1],.62),lerp(a[2],b[2],.62)+.0038],.00064,stitch,5)
    }
   }
   return o
  }
- function blanket(g,x,y,z,w,d,l,m){
+ function blanket(g,x,y,z,w,d,l,m,fringe=Math.floor(w*102)){
   const geo=new T.PlaneGeometry(1,1,88,66),p=geo.attributes.position,u=geo.attributes.uv;
   const at=(a,b)=>{
-   const v=b*(d+l),dr=Math.max(0,v-d),s=dr/l;
-   const crease=(w>1?.49:1)*(.021*Math.sin(a*25+2.5*b)+.026*Math.cos(a*13-4*b)+.009*Math.sin(a*63+.5*b)+.018*Math.sin(a*11+b*13));
-   const a0=Math.min(v,d);
-   return [(a-.5)*w+.015*Math.sin(b*11+a),.024+crease*(1-s*.72)+.004*Math.cos(b*44+5*a)-dr*(1+.08*Math.cos(12*a)),a0+.017*Math.cos(11*a+b*5)+.067*Math.sin(Math.min(1,s*5)*Q)+s*crease]
+   // Roll around the seat edge, then let the hanging pleats follow gravity.
+   const r=Math.min(l*.46,.071),v=b*(d+l+r*(Q-1)),t=clamp((v-d)/r,0,Q);
+   const drop=Math.max(0,v-d-Q*r),s=drop/l;
+   const fold=a+.013*Math.sin(10*a+2*b)+.018*Math.cos(4*b);
+   const pleat=.017*Math.sin(fold*24+1.6*b)+.012*Math.cos(fold*47-b)+.005*Math.sin(fold*81+1.4*b);
+   const crest=.017*Math.cos(a*13-4*b)+.014*Math.sin(a*11+b*13)+.004*Math.cos(b*44+5*a);
+   const height=(m===pale?.32:w>1?.56:1)*(crest+pleat);
+   const settle=m===plaid&&w>1?.031*Math.min(1,v/.21):0;
+   const fall=m===pale?pleat*.58+.009:pleat*(w>1?.71:1.23)+.022;
+   return [(a-.5)*w+.012*Math.sin(11*b+a)+.016*s*Math.sin(7*a),
+    .024-settle+(r+height)*Math.cos(t)-r-drop*(1+.059*Math.sin(12*a+1)+.029*Math.cos(5*a)),
+    Math.min(v,d)+.009*Math.cos(11*a+b*5)+(r+height)*Math.sin(t)+s*fall]
   }
   for(let i=0;i<p.count;i++){let a=u.getX(i),b=1-u.getY(i);p.setXYZ(i,...at(a,b));u.setXY(i,a*w*1.76,b*(d+l)*1.76)}
   geo.computeVertexNormals();const cloth=m.clone();cloth.side=T.DoubleSide;
@@ -65,12 +101,21 @@
   let pts=Array.from({length:60},(_,i)=>{let q=at(i/59,0);return [x+q[0],y+q[1],z+q[2]]});
   tube(g,pts,.009,m,88);
   if(m===plaid){
+   // Woven bands and bound hem follow the same geometry as the cloth and
+   // inherit the selected palette. No separate texture or transparent layer.
+   const colors=new Float32Array(p.count*3);
+   for(let j=0;j<=66;j++){
+    const value=j===61||j===65?1.58:j===62||j===64?.68:j===63?1.14:1;
+    colors.fill(value,j*89*3,(j+1)*89*3)
+   }
+   geo.setAttribute('color',new T.BufferAttribute(colors,3));cloth.vertexColors=true;
+   tube(g,Array.from({length:89},(_,i)=>{const p=at(i/88,1);return [x+p[0],y+p[1],z+p[2]]}),.004,taupe,88);
    for(let edge of [0,1]){
     let piping=Array.from({length:58},(_,i)=>{const p=at(edge,i/57);return [x+p[0],y+p[1],z+p[2]]});
     tube(g,piping,.004,taupe,66)
    }
-   for(let j=0;j<Math.floor(w*102);j++){
-    let p=at((j+.5)/Math.floor(w*102),1),X=x+p[0],Y=y+p[1],Z=z+p[2];
+   for(let j=0;j<fringe;j++){
+    let p=at((j+.5)/fringe,1),X=x+p[0],Y=y+p[1],Z=z+p[2];
     const l=.028+millRand()*.018;
     tube(g,[[X,Y,Z],[X+.003,Y-.013,Z+.002],[X+.005*Math.sin(j),Y-l,Z+.006*Math.sin(j*3)]],.00152,j%5===0?plaid:taupe,3)
    }

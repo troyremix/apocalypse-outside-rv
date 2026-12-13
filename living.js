@@ -181,7 +181,7 @@ const living=(()=>{
    if(S.sips>=4){
     refill();msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
    }
-   sipTimer={save:S,time:0,start:leftInCup(),seat:player};cue('cuff');
+   sipTimer={save:S,time:0,start:leftInCup(),seat:player,heading:0};cue('cuff');
    body.classList.add('drinking');
    S.sips=(S.sips||0)+1;saveRoad();ui();
    return true
@@ -210,7 +210,12 @@ const living=(()=>{
     drinkCup.position.y+=.132*Math.sin(pi*raise);
     drinkCup.position.x+=.082*Math.sin(pi*raise);
     const nod=.192*raise+roll*(.187+.312*(1-sipTimer.start));
-    drinkCup.rotation.set((cam.rotation.x+.026)*raise+nod,cam.rotation.y*raise,0,'YXZ');
+    // Walking accumulates whole turns. Follow the nearest equivalent yaw
+    // across the ±pi seam, then rebase at full lift so a turn made while
+    // drinking does not unwind through the wrist on the way down.
+    const base=raise===1?0:sipTimer.heading,delta=cam.rotation.y-base;
+    sipTimer.heading=base+Math.atan2(Math.sin(delta),Math.cos(delta));
+    drinkCup.rotation.set((cam.rotation.x+.026)*raise+nod,sipTimer.heading*raise,0,'YXZ');
     // Keep the tea level with gravity. The residual wave decays after lifting
     // or touching the coaster. Stop at the rolled lip and the base.
     const wave=(s,f)=>s<0?0:Math.exp(-5.4*s)*Math.sin(26*s)*f;

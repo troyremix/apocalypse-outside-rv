@@ -125,9 +125,15 @@ const cupGrip=(()=>{
   // Bend the sleeve toward the player's elbow as the ceramic handle approaches.
   wrist.copy(arm.position).applyQuaternion(hand.quaternion).add(hand.position);
   goal.set(.326,-.312,-.012).applyQuaternion(cam.quaternion).add(cam.position);
-  v.subVectors(goal,wrist).applyQuaternion(q.copy(hand.quaternion).invert()).normalize();
+  v.subVectors(goal,wrist).applyQuaternion(q.copy(hand.quaternion).invert());
+  const span=v.length();
+  v.normalize();
   v.z=Math.max(.15,v.z);v.x=clamp(v.x,-.33,.87);v.y=clamp(v.y,-.72,.22);v.normalize();
   arm.quaternion.setFromUnitVectors(axis,v);
+  // At standing distance the end of the forearm can be inside the frame.
+  // Extend only the coat behind the elbow, keeping the cuff and grip rigid.
+  sleeve.visible=span>.448;
+  if(sleeve.visible)sleeve.scale.z=clamp((span-.335)/.4,.3,6);
  }
  // Open glove and folded terry cloth are only shown at arm's reach.
  // These use the same leather and the same forearm as the handle grip.
@@ -183,6 +189,11 @@ const cupGrip=(()=>{
  batch(pad);batch(rub);
  const reach=arm.clone(true),contact=V(),hold=V(),reachAxis=V(0,0,1),reachQ=new T.Quaternion();
  dab.add(reach);reach.position.set(.013,-.088,.048);
+ // Leave the independent window-wiping rig untouched.
+ const sleeve=group(arm,0,-.003,.375);
+ form(sleeve,[[0,0,0,52,54],[0,0,35,65,66],[0,1,61,71,69],[0,1,80,68,68],
+  [0,0,114,73,76],[0,0,192,75,76],[0,0,301,78,81],[0,0,400,84,84]],
+  wax,[0,1,0],28,32,(t,a)=>1+.026*Math.cos(7*a+17*t)+.033*Math.sin(27*t+2*a)-.038*pleat(t,.42,.055));
  let down=false,priorX=0,previousTime=-10,turn=0,offAt=-10;
  function press(x,y){
   const gap=awakeTime-previousTime;

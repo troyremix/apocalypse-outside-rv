@@ -896,12 +896,85 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   }
   return {update,close,get active(){return !!bus}}
  })();
+ // The large pane runs from x=-1.59 to 2.63. Project the weather front
+ // onto that span in world space, even when the listener turns in the chair.
+ // A pressure wave reaches the frame through the skin path. Drops travel
+ // through the much more directional, shutter-filtered glass path.
+ const paneSound=(()=>{
+  let bus=null,drops=null;
+  function spatter(){
+   // A single sparse recording at the output rate. Each drop has a short
+   // noisy attack and a lower, damped knock. No per-drop audio nodes.
+   const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.ceil(rate*5.37),rate);
+   const pcm=b.getChannelData(0);
+   let seed=7103;
+   const draw=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<680;i++){
+    const start=Math.floor(draw()*(pcm.length-.046*rate));
+    const size=draw()**2,duration=.014+.029*size;
+    const gain=(.046+.27*size)*(.44+.56*draw());
+    const hz=2*pi*(1380-786*size+255*draw())/rate;
+    for(let j=0;j<duration*rate;j++){
+     const u=j/(rate*duration),a=gain*Math.min(1,j/(rate*.00048))*Math.exp(-6.2*u);
+     pcm[start+j]+=a*(.64*Math.sin(hz*j)+.24*Math.sin(hz*2.51*j)+.48*(draw()*2-1)*Math.exp(-7*u))
+    }
+   }
+   return b
+  }
+  function loop(sample,dest){
+   const src=ctx.createBufferSource(),pan=panner(0),amp=g(0);
+   src.buffer=sample;src.loop=true;
+   amp.connect(pan).connect(dest);
+   return {src,pan:pan.pan,amp,gain:amp.gain}
+  }
+  function start(){
+   const body=loop(white,skin);
+   // Two fixed panel modes share the same incident air. Their tails trail
+   // the brighter spray by a fraction of a second as the pressure releases.
+   body.src.connect(eq('bandpass',96,1.58)).connect(body.amp);
+   body.src.connect(eq('bandpass',218,2.61)).connect(g(.38)).connect(body.amp);
+   body.src.start(0,random(0,8));
+   return {body,rain:null}
+  }
+  function retire(layer){
+   fade(layer.gain,0,.017);layer.src.stop(ctx.currentTime+.12)
+  }
+  function close(){
+   if(bus){retire(bus.body);if(bus.rain)retire(bus.rain);bus=null}
+  }
+  function update(away,water,weather,snow,near,facing){
+   const {force,gust,sweep}=shelterWeather;
+   if(away||force<.025){close();return}
+   const b=bus||(bus=start()),x=.52+2.09*sweep;
+   // The front resets at zero gust. Leave only diffuse residual sound
+   // there so the pan does not snap across the cabin between gusts.
+   const load=force*weather,pan=steer(x,-1.81)*T.MathUtils.smoothstep(gust,0,.32);
+   const vibration=load*(.085+.465*gust)*(.81+.19*near)*(1-.55*snow);
+   fade(b.body.pan,.62*pan,.149);
+   fade(b.body.gain,vibration*(hasPart('insulate')?.68:1),.172);
+   if(water>.095&&!b.rain){
+    const a=b.rain=loop(drops||(drops=spatter()),roof);
+    a.src.connect(a.amp);a.src.start(0,random(0,4.9))
+   }
+   if(b.rain){
+    if(water<.033){retire(b.rain);b.rain=null;return}
+    const detail=(.39+.61*near)*(.57+.43*facing)*at(x,-1.8);
+    fade(b.rain.pan,pan,.062);
+    fade(b.rain.gain,load*water*detail*(.138+.686*gust),.067);
+    fade(b.rain.src.playbackRate,.89+.23*gust,.136)
+   }
+  }
+  return {update,close}
+ })();
  function mix(t,night,kind,plane){
   const travel=!!S.travel,storm=kind==='storm',ice=kind==='ice',flood=kind==='flood',ash=kind==='ash';
   const infection=kind==='infection',virus=kind==='virus',dust=kind==='radiation';
   const terrain=!kind&&!travel&&!plane?terrains[S.detour]:null;
   const water=storm||flood?1:infection?.89:ice||ash||dust||virus?0:wet*(.09+.91*downpour.value);
-  const windowSide=1-.24*Math.min(1,Math.abs(earPoint().z+1.48)/2.9),seat=typeof player==='string'?player:'walk';
+  const ear=earPoint(),seat=typeof player==='string'?player:'walk';
+  const near=1-T.MathUtils.smoothstep(Math.hypot(ear.x-clamp(ear.x,-1.59,2.63),ear.z+1.8),.22,3.21);
+  const facing=.5+.5*Math.cos(cam.rotation.y)*Math.cos(cam.rotation.x);
+  const windowSide=travel?1:.69+.31*near;
   const recovery=t<calmUntil?.73+.27*(1-(calmUntil-t)/5):1;
   const calm=(1-.14*night)*recovery*(seat==='bed'?.89:1);
   // Let a foreground sound emerge gently from the air and roof beds.
@@ -912,6 +985,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const gust=typeof gustForce==='function'?gustForce():.47+.25*Math.sin(t*.571)+.11*Math.sin(t*.217);
   windSpeed=Math.max(0,Math.min(1,Number.isFinite(gust)?gust:0));
   const snow=snowSound.update(t,kind,plane,weather);
+  paneSound.update(plane||travel,water,weather,snow,near,facing);
+  const push=plane||travel?0:shelterWeather.gust*shelterWeather.force;
   const strength=(.57+.95*windSpeed+.082*Math.cos(t*.387))*weather*(1-.31*snow);
   const pressure=storm?.532:ice?.409:ash?.347:dust?.321:virus?.157:.234-.091*water;
   const flute=storm?.46:ice?.38:ash?.235:dust?.126:virus?.036:.21*(1-water)+.043;
@@ -921,21 +996,24 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const bass=terrain?terrain[5]:storm?.484:flood?.391:ash?.46:dust?.435:virus?.212:.164+(S.site===2?.177:0);
   fade(wind,pressure*strength*(terrain?.[0]??1),.162);
   fade(whistle,flute*strength*(1-.34*snow)*(terrain?.[1]??1),.157);
-  fade(spray,rainBed*weather*(.8+.37*windSpeed)*(terrain?.[2]??1),.16);
+  fade(spray,rainBed*weather*(.8+.37*windSpeed)*(terrain?.[2]??1)*(plane||travel?1:.79+.26*push),.16);
   fade(rush,airBed*(.81+.17*Math.sin(t*.917))*space);
   fade(shore,waterBed*(.73+.25*Math.cos(t*1.23)+.12*Math.cos(t*2.46))*space);
   fade(rumble,bass*strength,.21);
   const closed=!plane&&S.blinds,lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
   const pan=plane?0:steer(1.72,-4.19);
-  fade(rushPan.pan,pan*.42+.22*Math.sin(t*.49),.19);
+  fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);
   fade(filter.frequency,plane?4280:closed?492:(night>.46?2270:2900)*(frame?.86:1));
-  fade(closeFilter.frequency,plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1));
+  // Turning towards the galley takes the edge off direct impacts, while
+  // the room, distant sky, low frame resonance and radio remain independent.
+  const presence=travel?1:.47+.23*near+.39*facing;
+  fade(closeFilter.frequency,plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1)*presence,.116);
   fade(skinTone.frequency,closed?770:frame?1180:1590);
   fade(screen.gain,plane?1.08:(closed?.42:1)*windowSide*(travel?.53:1)*(lined?.83:1),.16);
-  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1),.16);
+  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing),.16);
   fade(skin.gain,closed?.66:frame?.91:1,.12);
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
-  fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1));
+  fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*(closed?1.12:1-.13*push),.41);
   fade(vent,(hasPart('air')?.057:.027)*(.72+.21*Math.sin(t*.78)));
   fade(fridgeFan,(fridge?.188:.064)*at(-1.11,1.29));
   fade(fanBody.gain,(fridge?.013:.006)*at(-1.11,1.29)*(.73+.18*Math.cos(t*.53)));
@@ -1750,7 +1828,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   fade(master.gain,audible?.74:0,audible?.114:.031);
   if(!audible){
    returningThunder.length=0;lastBolt=skyBolt.serial;
-   endStories();coveAudio.mute();snowSound.close();
+   endStories();coveAudio.mute();snowSound.close();paneSound.close();
    sleepId=setTimeout(()=>{
     if(!playing()&&ctx.state==='running')ctx.suspend().catch(()=>{})
    },235)

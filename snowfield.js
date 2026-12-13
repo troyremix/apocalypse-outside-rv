@@ -6,7 +6,10 @@
  drift.visible=false;
  let state=791331;
  const pick=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
- const weather={squall,windClock,gale,pressure:hazardWeight,time:tm,night:horizon.night,deckSeal,surfacePx};
+ // The default snowy campsite used to bypass the wind volumes completely.
+ // Use a render-only state so we never start the timed snow sequence here.
+ const airborne={value:new T.Vector4()};
+ const weather={squall:airborne,shelterFront,rain:climate,windClock,gale,pressure:hazardWeight,time:tm,night:horizon.night,deckSeal,surfacePx};
  // Periodic, trilinear noise. Precompute four octaves once, with a private
  // seed so a weather change never changes the rest of the world.
  const powder={value:null};
@@ -45,7 +48,8 @@
     varying vec3 wp;
     uniform highp sampler3D powder;
     uniform vec4 squall;
-    uniform float windClock,time,gale,night,depthBand;
+    uniform float windClock,time,gale,night,depthBand,rain;
+    uniform vec4 shelterFront;
     void main(){
      vec3 eye=normalize(wp-cameraPosition);
      float band=depthBand,front=squall.y;
@@ -73,8 +77,14 @@
      float lower=1.-smoothstep(-.1,4.3,wp.y-3.7*lift);
      float belt=smoothstep(-.145,.231,drift+(gale-.57)*.15+.037*lower);
      float spray=smoothstep(.05,.40,eddy+.37*lift)*lower;
-     float strength=squall.x*(.024+.09*belt+.042*lower);
-     strength+=front*(.119+.70*belt+.143*spray);
+     // The front first obscures the far ridge, then the broken towers,
+     // finally kicking up a low sheet immediately outside the window.
+     float axis=(wp.x+.28*wp.y)*(.58+.19*band)/(8.-2.5*band);
+     float crossing=axis-shelterFront.y*1.61+.65-.396*band+lift*.53;
+     float roll=shelterFront.x*exp(-crossing*crossing*1.52);
+     float strength=squall.x*(.021+.082*belt+.032*lower);
+     strength+=front*(.072+.59*belt+.119*spray);
+     strength+=roll*squall.x*(.21+.38*belt+.22*spray)*(.62+.38*lower);
      // Powder at the window comes in gusts. Keep moving holes in the whiteout.
      strength*=mix(1.18,.57,band*.5);
      strength*=mix(1.,.49+.61*lower,closeWind);
@@ -85,6 +95,22 @@
      light+=.14*spray-.27*smoothstep(.04,.52,eye.y);
      vec3 fog=mix(vec3(.073,.131,.185),vec3(.634,.72,.788),clamp(.29+lift+.264*belt+.18*backlight+.4*streak,0.,1.))*light;
      fog=mix(fog,fog*vec3(.071,.104,.147)+vec3(.003,.004,.009),night);
+     if(rain>.005){
+      vec3 sheet=p*vec3(3.4,.54,3.1);
+      sheet.x-=p.y*1.39;
+      sheet.y+=.31*time;
+      vec3 wash=texture(powder,sheet+folds.rgb*.104).rgb;
+      float sprayWet=smoothstep(.29,.73,dot(wash,vec3(.55,.3,.15))+.21*curl+.28*eddy);
+      float cloud=(.091+.31*sprayWet)*(.5+.73*lower)*(.22*shelterFront.z+1.16*roll);
+      cloud*=.47+.35*belt+.48*spray;
+      vec3 slate=mix(vec3(.044,.071,.088),vec3(.204,.268,.316),sprayWet)*light;
+      slate*=mix(vec3(1.),vec3(.063,.103,.148),night);
+      float amount=rain*cloud;
+      fog=mix(fog,slate,amount/max(.00001,strength+amount));
+      strength+=amount;
+     }
+     // Fade the optional volumes before dropping their draw calls.
+     if(band>1.5)strength*=smoothstep(.02,.16,max(squall.y,shelterFront.x));
      gl_FragColor=vec4(fog,clamp(strength,0.,.94));
     }`
   });
@@ -269,13 +295,19 @@
  });
  const swept=new T.Mesh(apron,loose);swept.renderOrder=4.5;swept.frustumCulled=false;drift.add(swept);
  animators.push(()=>{
-  const {x,y,w}=squall.value;
-  drift.visible=Math.max(x,y,w)>.001;
+  const {x:crest,z:force,w:base}=shelterFront.value;
+  const airState=airborne.value.copy(squall.value);
+  airState.x=Math.max(airState.x,base*(.34+.27*crest));
+  airState.y=Math.max(airState.y,base*.066);
+  airState.w=Math.max(airState.w,base*.72);
+  const {x,y,w}=airState;
+  const air=Math.max(x,y,wet*force)>.009;
+  drift.visible=air||w>.002;
   if(!drift.visible)return;
-  const air=Math.max(x,y)>.001;
   if(air&&!powder.value)powder.value=noiseVolume();
-  layers[0].visible=layers[1].visible=air;
-  layers[2].visible=air&&high;
+  layers[0].visible=air&&high;
+  layers[1].visible=air;
+  layers[2].visible=air&&high&&Math.max(y,crest)>.02;
   flakes.visible=x>.001;
   banks.visible=w>.002;
   swept.visible=high&&banks.visible&&x>.002;

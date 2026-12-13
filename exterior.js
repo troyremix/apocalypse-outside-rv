@@ -12,13 +12,37 @@ const tm={value:0},climate={value:0},watt={value:1};
  const geomV=`varying vec3 wp;varying vec2 v;void main(){v=uv;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
  const gale={value:.3},windClock={value:0},tapWindow={value:new T.Vector4(0,0,0,-1)},hitMode={value:0};
  const hazardWeight={value:0};
+ // A slow, irregular train of fronts. Keep this separate from the journey,
+ // particle RNG and story clocks. The wall hits the right end of the RV first.
+ const shelterFront={value:new T.Vector4(0,1,0,0)};
+ const shelterWeather={
+  gust:0,sweep:1,force:0,phase:.082,cycle:0,period:12.8,
+  step(dt,kind){
+   const e=T.MathUtils.smoothstep;
+   this.phase+=dt/this.period;
+   if(this.phase>=1){
+    this.phase-=1;this.cycle++;
+    this.period=13.8+2.55*Math.sin(this.cycle*2.4)-1.3*Math.sin(this.cycle*.92);
+   }
+   const x=this.phase;
+   this.gust=e(x,.018,.19)*(1-e(x,.215,.478))*(.88+.12*Math.cos(this.cycle*1.87));
+   this.sweep=1-2*e(x,.075,.334);
+   const snow=kind?0:S.snowTime?squall.value.x:.56;
+   const force=kind?forceMap[kind]||0:lerp(snow,downpour.value,wet);
+   this.force=lerp(this.force,S.travel||flight.active?0:force,1-Math.exp(-dt*3.8));
+   const crest=this.gust*this.force;
+   const cold=!kind&&!S.wet&&!S.snowTime&&!S.travel?(1-wet):0;
+   shelterFront.value.set(crest,this.sweep,this.force,lerp(shelterFront.value.w,cold,1-Math.exp(-dt*2.8)));
+  }
+ };
  const forceMap={infection:.55,virus:.18,radiation:.93,ice:1,storm:1,ash:.61,horde:.72,flood:.81};
  function gustForce(){return gale.value}
  let phaseWind=0;
- const waveHit={deckSeal,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight};
+ const waveHit={deckSeal,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
  animators.push((time,dt)=>{
   hazardWeight.value=lerp(hazardWeight.value,S.event?forceMap[S.event.kind]:.79*squall.value.x+wet*(.061+.67*downpour.value*downpour.value)+.088,1.-Math.exp(-dt*1.5));
   const hazard=S.event?.kind;
+  shelterWeather.step(dt,hazard);
   const wash=1.-Math.exp(-dt*1.35);
   const air=pall.value;
   air.x=lerp(air.x,+(hazard==='infection'),wash);
@@ -27,6 +51,7 @@ const tm={value:0},climate={value:0},watt={value:1};
   const u=Math.max(0,Math.sin(.562*time+.61)+.36*Math.sin(1.134*time+2.21)+.13*Math.cos(time*2.3));
   const front=clamp(.5+.5*Math.sin(.26*time+4.69),0,1);
   gale.value=clamp(.13+.37*hazardWeight.value+(.16+.23*hazardWeight.value)*u+.083*front+.073*Math.sin(time*2.49),0,1);
+  gale.value=clamp(gale.value+.48*shelterFront.value.x+.095*shelterFront.value.w,0,1);
   windClock.value+=dt*(.27+gale.value*1.24+hazardWeight.value*.79);
   const a=typeof glassImpact==='function'?glassImpact():null;
   if(a&&a.serial!==phaseWind){
@@ -39,6 +64,7 @@ const tm={value:0},climate={value:0},watt={value:1};
  const realGlass={value:1};
  const worldEdge={value:0};
  const environmentCode=skyParams+`
+  uniform vec4 shelterFront;
   uniform vec4 squall;uniform float rain,time,gale,windClock,pressure,downpour,clearing,heaterStrip,skyAfter,airMoist,rainFilm;uniform vec3 dayTint;uniform sampler2D sweeps;
   float fbw(vec2 q){return wn(q)*.515+wn(q*2.01+12.13)*.273+wn(q*4.61+137.)*.132+wn(q*9.33)*.08;}
   float sat(float a){return clamp(a,0.,1.);}
@@ -95,6 +121,24 @@ const tm={value:0},climate={value:0},watt={value:1};
   float scud=fbw(vec2(wind.x*.79,wind.y*1.22)+haze*.8);
   float m=smoothstep(.18,.74,scud);
   c*=1.-(.08+.13*pressure)*m;
+  // Ragged, backlit base of the shelf. The leading edge travels ahead of
+  // the squall at the glass. Leave the low horizon open in its wake.
+  float mass=shelterFront.z*(1.-max(cinder,pall.z));
+  if(mass>.005){
+   float wedge=az-.94*shelterFront.y;
+   float push=shelterFront.x*exp(-1.3*(wedge+.47)*(wedge+.47));
+   float under=alt-.122+.08*push+.082*sin(az*2.6+windClock*.049)
+      +.136*(haze-.5)+.067*(scud-.5);
+   float shelf=smoothstep(-.072,.14,under);
+   float edge=exp(-abs(under+.054)*14.)*(1.-shelf);
+   float stain=wn(wind*vec2(4.2,2.6)+scud*2.2);
+   vec3 shadow=mix(vec3(.105,.155,.201),vec3(.021,.043,.064),rain);
+   c*=vec3(1.)-vec3(.47,.389,.29)*mass*(1.-.79*rain);
+   c=mix(c,c*vec3(.43,.535,.66)*(.54+.51*scud)+shadow*(.18+.27*stain),
+    clamp((mass*.88+push*.52)*shelf,0.,.94));
+   c+=vec3(.17,.19,.203)*mass*edge*(.36+.78*scud)*(1.-.91*rain);
+   c*=1.-push*(.32+.24*stain);
+  }
   c=mix(c,c*vec3(.45,.59,.74)+vec3(.024,.042,.056)*scud,swarm*.92);
   c=mix(c,c*vec3(.32,.5,.63)+vec3(.258,.364,.467)*(.42+.86*haze),rime*.69);
   float curtain=fbw(vec2(az*3.65+windClock*.36-alt*4.,alt*1.44));
@@ -591,8 +635,8 @@ animators.push((t,dt)=>{
     // The ice field stays in local pane coordinates. Frost recedes ahead
     // of the heater's warm front, and re-seeds as a cloth mark cools.
     float lace=0.,facetShine=0.,lobe=0.;
-    if(squall.z>.0001){
-     float ice=squall.z;
+    if(squall.z>.0001||shelterFront.w>.001){
+     float ice=max(squall.z,.36*shelterFront.w);
      // Rotate the growth pattern on alternate pane widths.
      vec2 veins=mix(v,vec2(1.)-v,step(1.78,sz.x)*step(sz.x,2.59));
      float corrugation=wn(uv*7.46+7.05);
@@ -687,6 +731,22 @@ animators.push((t,dt)=>{
        offset+=.0017*normalize(q+.0001)*exp(-age*9.2)*cos(length(q)*89.-age*65.);
       }
     }
+    // Windward wet glass. Local film fractures into short lived rivulets
+    // after a gust. Inside wiping and the defroster do not remove these.
+    float windward=smoothstep(.16,.9,-nor.z*sign(dot(view,nor)));
+    float run=wp.x-.52-2.09*shelterFront.y+.32*(wp.y-1.36);
+    float strike=shelterFront.x*exp(-.76*run*run)*windward;
+    float rimWet=0.;
+    if(strike>.004&&rain>.02){
+     vec2 flow=uv*vec2(39.,7.6)+vec2(-.92*uv.y,1.46*time);
+     float water=wn(flow+mistNoise*1.27);
+     float seam=smoothstep(.38,.83,water)*(1.-smoothstep(.5,.93,uv.y/sz.y-.4*mistNoise));
+     float lens=rain*strike*seam;
+     offset+=vec2((water-.53)*.043,(mistNoise-.5)*.011-.0042)*lens;
+     shade+=.16*lens;
+     spray+=lens*(.047+.083*gr);
+     rimWet+=lens*(.051+.21*smoothstep(.88,.99,gr)+.37*abs(water-.67));
+    }
     vec3 R=(sign(dir)*vec3(5.48,1.16,1.78)+vec3(0.,1.19,0.)-wp)/(dir+.00001);
     vec3 sampleDir=wp+dir*max(.0,min(R.x,min(R.y,R.z)))-vec3(.1,1.4,-1.41);
     float fr=pow(max(.0,1.-abs(dot(view,nor))),3.);
@@ -702,7 +762,7 @@ animators.push((t,dt)=>{
     vec3 col=beyond*vec3(.959,.974,.982)*(1.-sat(shade*.73+hand*.67));
     vec3 milk=vec3(.576,.679,.774)*(1.-night*.81-cinder*.3+arc*.21);
     col=mix(col,milk,sat(frost*.55*(1.-.87*rain)+spray*.54+hand*.083));
-    if(squall.z>.0001){
+    if(squall.z>.0001||shelterFront.w>.001){
      float lum=1.-.84*night;
      vec3 iceBlue=vec3(.57,.684,.81)*lum;
      col=mix(col,iceBlue,.72*sat(lace*1.21));
@@ -715,7 +775,15 @@ animators.push((t,dt)=>{
      float st=fbw(vec2(wp.x*1.34+wp.z*.31+time*.27,wp.y*13.)+mistNoise);
      col=mix(col,vec3(.247,.152,.084)*(1.-night*.81),pall.z*(sand*.68+smoothstep(.4,.79,st)*.26));
     }
-    col+=min(vec3(1.3),refl)*(.024+fr*.127+.027*night+.012*rain)*(.18+.82*light);
+    // Scatter the warm line of the lamp in ice, raindrops and fog along
+    // the frame. The clear centre keeps the sight line to distant signals.
+    float lampPool=exp(-2.32*length((wp-vec3(-.96,1.185,-1.8))*vec3(1.,1.37,1.)));
+    float bead=min(1.,gloss*.76+rimWet+facetShine*.45+.24*spray);
+    float bounce=lampPool*(.032+.74*bead+.044*mistNoise)*light;
+    col+=vec3(1.,.53,.185)*bounce;
+    col*=vec3(1.)-vec3(.245,.177,.115)*shelterFront.w*(1.-night);
+    col+=min(vec3(1.3),refl)*(.022+fr*.156+.021*night+.01*rain+.09*bead)*(.16+.84*light);
+    col+=vec3(.66,.83,.94)*rimWet*(.41-.31*night+arc*.34);
     col+=vec3(.85,.93,.99)*gloss*(.358+night*-.221+arc*.32);
     col+=vec3(.071,.051,.037)*light*(hand+.19*mist+.51*rime*frost);
     if(any(isnan(col))||any(isinf(col)))col=ambientFog()*.64;

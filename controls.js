@@ -67,12 +67,12 @@ const paths={
   cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=normalFov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
  const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.027,.05,-1.6],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
- function teleport(to,after){
+ function teleport(to,after,view){
   if(inMotion)return;
   fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');
   setTimeout(()=>{
    let ex=exits[player];
-   place(to==='walk'&&ex?[ex[0],1.52,ex[1],ex[2],-.183,65]:destinations[to]);
+   place(view||(to==='walk'&&ex?[ex[0],1.52,ex[1],ex[2],-.183,65]:destinations[to]));
    player=to;ui();$('matte').classList.remove('black');
    if(to==='driver')msg('已驻车 · '+spotName()+'　按 B 选择路线');
    setTimeout(()=>{inMotion=false;if(after)after()},205)

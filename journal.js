@@ -148,6 +148,18 @@ function beaconRow(k){
 function dangerView(){
  const e=S.event,alert=e?distress[e.kind]:null;
  let txt=pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　室内 23°C',alert?alert[0]:'电台值守中',alert?alert[1]+'\n没有倒计时。你可以在车里一直待到想出发为止。':'行程中会收到突发预警。也可以主动追踪附近的极端天气与尸群。车内始终安全。',btn(S.quiet?'恢复随机险情':'暂停随机险情','quiet')+(has('shutter')?btn(S.blinds?'升起百叶':'降下百叶','blinds'):'')+btn('加固车体','cat','加固')+(e?prime('去窗边看','watch'):''),'danger',!!e);
+ if(!S.detour&&(e?e.kind==='storm':here().settled.includes('storm'))){
+  const on=!!here().guide,shown=poleSequence.allowed(),paid=!e&&!on;
+  const where=['断桥边','浮码头上','泄洪道边'][S.site];
+  const wind=e?'看'+where+'的红灯。杆身折下时，缆线会把横梁拉住。':'缆线托住了折断的横梁。';
+  const message=on?'三盏引路灯已亮。下次回到这里，还能看见它们。':
+   paid?'花 1 元件、6 电量点亮沿途的三盏引路灯。只扣一次，不占行动时间。':
+   incidentRepeat()?'回放结束后可接通引路灯。':'用风暴百叶转供应急电，可同时点亮引路灯。也可以事后再接通。';
+  const watch=shown?btn('重看折杆','poleWatch','','',S.blinds):'';
+  const lamp=paid?btn('接通引路灯','relight','',affordable(guideCost)?'main':''):
+    on&&!e?btn('看引路灯','lampView','', '',S.blinds):'';
+  txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
+ }
  if(alert){
   if(incidentRepeat())return txt+rowBox('tick','这场预警已经安顿妥当','可以免费重温。退出不扣时间和物资，也不会重复发放奖励。',prime('结束重温','respond','wait'));
   if(beacons[e.kind]&&!has(e.kind))txt+=beaconRow(e.kind);
@@ -253,6 +265,7 @@ function sayRoad(line,error=false){
  if(book.open)renderBook(line,error,true);else if(line)msg(line,4250);
 }
 function lookWindow(){
+ if(S.event?.kind==='storm'&&poleSequence.allowed())return poleSequence.faceLine();
  if(terminal)closeModal();if(hiddenUI())silent(false);
  if(!inMotion)teleport('desk',()=>{if(S.dish&&!S.event){yaw=.15;pitch=-.405}})
 }
@@ -280,6 +293,12 @@ function roadAction(act,arg=''){
   if(result.effect==='discovery'){closeModal();msg(result.line,6900);return}
   if(result.effect==='flight'){
    closeModal();release();$('hud').hidden=true;flight.start();return
+  }
+  if(result.effect==='roadLamps'){
+   poleSequence.connect();
+   if(S.blinds)sayRoad(result.line+' 升起百叶可看灯。');
+   else msg(result.line,3600);
+   return
   }
   if(burst||act==='respond'){activeSeconds=0;nextWarning=178+Math.random()*100}
   if(burst){
@@ -336,6 +355,8 @@ book.addEventListener('click',async e=>{
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
+ case 'poleWatch':poleSequence.again();break;
+ case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
  case 'observe':overlook();break;
  case 'cloth':paneCloth.start();break;
  case 'coveBuild':installCove();break;

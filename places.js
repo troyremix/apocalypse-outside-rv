@@ -17,6 +17,7 @@ function restoreValley(out,raw,ev){
   p.display=p.found&&flag(src.display);p.restored=p.found&&flag(src.restored);
   p.trace=ev(src.trace)?src.trace:i===out.site&&ev(raw.aftermath)?raw.aftermath:'';
   p.settled=kinds(src.settled);
+  if(p.settled.includes('storm')&&flag(src.guide))p.guide=true;
   const waiting=kinds([src.salvage,...kinds(src.backlog)]).filter(k=>p.settled.includes(k));
   p.salvage=waiting.shift()||'';p.backlog=waiting;
   return p

@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -1321,6 +1321,37 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  // Call only after the transaction succeeds. True means this action owns
  // the entire cue, including while muted. Other actions keep their old cue.
+ // Short, position-dependent mechanical transients. The distant stay and
+ // timber run through the window filter, the low thump through the shell.
+ function poleSound(kind,x,z,index=0){
+  if(!playing()||S.travel||S.detour||aircraft()||tour.active)return;
+  const p=steer(x,z),weight=clamp(at(x,z)*2.48,.48,1.16);
+  const delay=Math.hypot(cam.position.x-x,cam.position.z-z)/343;
+  if(kind==='pull'){
+   wash(374,772,.14*weight,1.92,delay,p,farField,6.8,.36,.74);
+   tone(136,.029*weight,1.87,delay,'hinge',p,farField,.52,214);
+   wash(96,136,.218*weight,2.14,delay+.45,p,skin,2.3,.53,.68)
+  }else if(kind==='break'){
+   air(343,.74*weight,.56,delay,p,farField,1.73,.006);
+   for(const [d,hz] of [[0,841],[.055,572],[.142,1115],[.252,704]])
+    air(hz,.36*weight,.139,delay+d,p,farField,2.16,.004);
+   tone(162,.076*weight,.54,delay,'wood',p,skin,.008,72);
+   wash(570,131,.36*weight,.862,delay+.04,p,farField,1.66,.22,.45)
+  }else if(kind==='taut'){
+   wash(257,626,.32*weight,.964,delay,p,farField,5.1,.08,.19);
+   air(102,.73*weight,.787,delay,p,skin,1.18,.026);
+   tone(119,.069*weight,1.22,delay,'hinge',p,farField,.01,73);
+   tone(458,.031*weight,1.92,delay,'sine',p,farField,.025,373)
+  }else if(kind==='plate'){
+   for(const d of [0,.142,.369]){
+    air(561,.193*weight,.272,delay+d,p,farField,2.74,.011);
+    tone(327,.026*weight,.38,delay+d,'sine',p,farField,.013,289)
+   }
+  }else if(kind==='guide'){
+   air(681,.149*weight,.113,delay,p,farField,1.49,.003);
+   tone([262,330,392][index],.031*weight,.73,delay+.05,'sine',p,farField,.012)
+  }
+ }
  // A pair of rollers passes each cable joint. Short pulses are emitted where
  // the car really is, through the existing shutter/outer-volume path.
  let ropeAt=-10;
@@ -1848,5 +1879,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound}
 })();

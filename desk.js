@@ -317,9 +317,30 @@ const top=.751;
   }
  }));
  // A free surface in mug coordinates, ending on the actual inner wall.
- // Rebuild its 12 rings only during the short lift / refill. No render target.
+ // Rebuild its rings only for the short lift, refill or a pressure pulse.
  const liquid=new T.MeshPhysicalMaterial({map:brewMaps[0],roughness:.236,metalness:0,ior:1.338,specularIntensity:.265,specularColor:0xffecd9});
  const brew=group(drinkCup,0,.124,0);
+ // Intersect the reflected ray with the real window aperture. The near
+ // ceramic wall masks the sky as the drink level falls below the rim.
+ const glassInTea={value:new T.Vector2()};
+ liquid.onBeforeCompile=shader=>{
+  shader.uniforms.glassInTea=glassInTea;
+  shader.fragmentShader='uniform vec2 glassInTea;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 viewTea=normalize(vViewPosition);
+    vec3 rayTea=inverseTransformDirection(reflect(-viewTea,normal),viewMatrix);
+    if(rayTea.z<-.05 && rayTea.y>.025 && glassInTea.x>.001){
+      vec3 srcTea=cameraPosition-inverseTransformDirection(viewTea,viewMatrix)*length(vViewPosition);
+      vec2 paneTea=srcTea.xy+rayTea.xy*((-1.791-srcTea.z)/rayTea.z);
+      vec2 edgeTea=abs(paneTea-vec2(.52,1.518));
+      vec2 apertureTea=1.-smoothstep(vec2(1.96,.612),vec2(2.08,.699),edgeTea);
+      vec2 rimTea=(vMapUv-.5)*vec2(.116,-.116)+rayTea.xz*glassInTea.y/rayTea.y;
+      float visibleTea=1.-smoothstep(.051,.061,length(rimTea));
+      float reflectionTea=.021+.82*pow(1.-clamp(dot(normal,viewTea),0.,1.),5.);
+      outgoingLight+=vec3(.71,.835,.961)*glassInTea.x*reflectionTea*visibleTea*apertureTea.x*apertureTea.y;
+    }
+    #include <opaque_fragment>
+   `);
+ };
  const setTeaSurface=(()=>{
   const rings=12,sectors=80,n=rings*sectors+1;
   const g=new T.BufferGeometry(),xyz=new T.BufferAttribute(new Float32Array(n*3),3),uv=new T.BufferAttribute(new Float32Array(n*2),2),ix=[];
@@ -341,13 +362,22 @@ const top=.751;
   const film=mesh(brew,g,liquid,0,0,0);film.castShadow=false;
   const radius=y=>y<.052?.05+.005*clamp((y-.022)/.03,0,1):.055+.003*clamp((y-.052)/.084,0,1);
   let prev=-1,flat=false;
-  return (height,theta,t)=>{
-   if(prev===height&&flat&&t<0)return;
-   flat=t<0;prev=height;
+  const ringShift=new Float32Array(rings+1);
+  return (height,theta,t,pulse=-1)=>{
+   const ripple=pulse>=0&&pulse<.87;
+   if(prev===height&&flat&&t<0&&!ripple)return;
+   flat=t<0&&!ripple;prev=height;
+   if(ripple){
+    const amplitude=.00186*(1-Math.exp(-pulse*48))*Math.exp(-pulse*4.9);
+    for(let i=0;i<=rings;i++){
+     const r=i/rings;
+     ringShift[i]=amplitude*(1-r*r)*Math.sin(13.8*r-35*pulse)*T.MathUtils.smoothstep(pulse,.17*r,.17*r+.044)
+    }
+   }
    const slope=Math.tan(theta),h=height+.0011;
    const decay=(s,k)=>s<0?0:Math.exp(-s*k);
    const impact=t<0?0:.00041*decay(t-.32,4)+.00058*decay(t-.866,5)+.00055*decay(t-1.516,5)+.00048*decay(t-2.122,12);
-   xyz.setXYZ(0,0,.0011+impact*Math.sin(-t*29),0);
+   xyz.setXYZ(0,0,.0011+impact*Math.sin(-t*29)+(ripple?ringShift[0]:0),0);
    for(let j=0;j<sectors;j++){
     const [x,z]=rays[j],k=z*slope;
     let limit=radius(h);
@@ -356,14 +386,19 @@ const top=.751;
     for(let i=1;i<=rings;i++){
      const f=i/rings,d=(limit+.00032)*f;
      const y=.0011+d*k+impact*(1-f*f)*Math.sin(f*9.4-t*29+f*(x*3.6+z*2.41))+.00037*Math.pow(f,19);
-     xyz.setXYZ(index(i,j),x*d,y,z*d)
+     xyz.setXYZ(index(i,j),x*d,y+(ripple?ringShift[i]:0),z*d)
     }
    }
    xyz.needsUpdate=true;g.computeVertexNormals()
   }
  })();
  setTeaSurface(.124,0,-1);
- animators.push(()=>{liquid.map=brewMaps[S.drink==='咖啡'?1:0]});
+ animators.push(()=>{
+  liquid.map=brewMaps[S.drink==='咖啡'?1:0];
+  const sky=skyGlow.intensity*(1-.39*wet)+skyFlash()*.61;
+  const level=S.blinds?0:1-T.MathUtils.smoothstep(Math.abs(drinkCup.rotation.x),.018,.18);
+  glassInTea.value.set(sky*level,.141-brew.position.y)
+ });
  action('tea','喝一口热茶',cupX,.843,cupZ,.139,2.5);
  // A thin sheet of rising vapour. It follows the current cup rim, stays vertical as
  // the cup tips, and disappears with the last sip. One draw call for all strands.

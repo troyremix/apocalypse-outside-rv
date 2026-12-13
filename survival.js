@@ -194,6 +194,7 @@ function lossFor(way){
 }
 function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.floor(r/3),cash:22+r*4}}
 function incidentCost(way){return incidentRepeat()?{}:way==='aid'?{food:2,water:1}:way==='device'?{energy:8}:{}}
+const guideCost={wire:1,energy:6};
 // Compute heat after reserving the selected response cost, before the
 // two-hour advance can run solar, village supply, automation or charging.
 function incidentHeating(way){
@@ -242,6 +243,14 @@ function transact(verb,arg){
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
  if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
  switch(verb){
+  case 'relight':{
+   const place=here();
+   check(!S.detour&&!S.event&&!S.travel&&place.settled.includes('storm'),'先安顿这里的超级风暴，再回到主驻地。');
+   check(!place.guide,'引路灯已经接通。');
+   spend(guideCost);place.guide=true;
+   line=regions[S.site][0]+'的三盏引路灯已接通。沿路的人能看见回去的方向了。';
+   tone='signal';effect='roadLamps';break
+  }
   case 'beacon':{
    const item=beacons[arg];check(item&&!has(arg),'设备已安装');check(has('bench'),'请先造折叠工作台');spend(item[2]);S.beacons|=item[0];
    line='已安装'+item[1]+'。'+item[3];break}
@@ -317,6 +326,7 @@ function transact(verb,arg){
    spend(incidentCost(arg));if(arg==='device'&&k==='storm')S.blinds=true;gain(reward);let real=Math.min(loss,S.hull-35);S.hull=Math.max(35,S.hull-loss);
    S.bag.energy-=heat.cost;
    const at=here();at.settled.push(k);at.trace=k;
+   if(k==='storm'&&arg==='device')at.guide=true;
    if(!at.salvage)at.salvage=k;else at.backlog.push(k);
    S.rescues++;S.aftermath=k;S.event=null;passTime(2,4,false);S.next=S.turn+4+Math.floor(Math.random()*3);tone='safe';
    line=story[5]+' 新增一处灾后回收点。'+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');break}

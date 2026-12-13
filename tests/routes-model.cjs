@@ -18,6 +18,45 @@ const roundtrip=()=>{let s=copy(g.s),r=g.validateRoad(saved());assert.deepEqual(
 const fresh=()=>{g.s=g.newRoad();g.updateRoad()};
 const toSite=site=>{act('go',site);act('mark');act('cargo',{goods:{},expedition:true});act('restore');g.coveWork('build')};
 const report={};
+// Test the two ways of powering the storm route on every main campsite.
+// Use complete snapshots so a duplicate action cannot hide a resource change.
+for(let site=0;site<3;site++){
+ for(const response of ['wait','aid','device']){
+  fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+  const guard=()=>{const before=copy(g.s);assert.throws(()=>act('relight'));assert.deepEqual(g.s,before)};
+  guard();
+  const invalid=copy(g.s);invalid.places[site].guide=true;
+  assert.equal(g.validateRoad(invalid).places[site].guide,undefined);
+  act('warn','storm');guard();
+  if(response==='device'){
+   const before=copy(g.s);
+   assert.throws(()=>act('respond','device'));assert.deepEqual(g.s,before);
+   g.s.gear.push('frame','shutter');
+   const original=g.s.bag.energy;g.s.bag.energy=7;
+   assert.throws(()=>act('respond','device'));assert.equal(g.s.places[site].guide,undefined);
+   g.s.bag.energy=original;
+  }
+  const energy=g.s.bag.energy;
+  act('respond',response);
+  const place=g.s.places[site];
+  assert.equal(place.trace,'storm');
+  if(response==='device'){
+   assert(g.s.blinds&&place.guide);assert.equal(g.s.bag.energy,energy-8)
+  }else{
+   assert.equal(place.guide,undefined);
+   const supply=copy(g.s.bag);
+   g.s.bag.energy=5;guard();g.s.bag.energy=6;g.s.bag.wire=0;guard();
+   g.s.bag=copy(supply);act('relight');
+   assert.deepEqual(g.s.bag,{...supply,energy:supply.energy-6,wire:supply.wire-1});
+  }
+  guard();roundtrip();
+  assert.deepEqual(g.s.places.map(p=>!!p.guide),[0,1,2].map(i=>i===site));
+  const settled=copy(g.s);act('warn','storm');act('respond','wait');assert.deepEqual(g.s,settled);
+  act('warn','ice');act('respond','wait');roundtrip();
+  assert.equal(g.s.places[site].trace,'ice');assert.equal(g.s.places[site].guide,true);guard();
+ }
+}
+report.litRoutes=9;
 function permutations(list){return list.length===0?[[]]:list.flatMap(i=>permutations(list.filter(k=>k!==i)).map(a=>[i,...a]))}
 let steps=0;
 for(const sites of permutations([1,2])){

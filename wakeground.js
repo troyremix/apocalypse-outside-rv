@@ -183,34 +183,7 @@ function buildWakeground(pack,glowMap,stencil){
    pennant(obj,.651,1.902,.091,.896,.354,0x863829);
    casebox(.52,.737,.657,.268,0,green,-.25)
   }else if(kind==='storm'){
-   // The two halves of a broken distribution pole are still held by cables.
-   const top=group(obj,-.957,1.57,0);top.rotation.z=-.86;
-   cyl(g,-1.08,.786,0,.163,1.763,0x62503a,.117,10,0,-.16);
-   for(let j=0;j<6;j++)strut(g,[-1.059+.042*j,1.53,.026],[-1.121+.052*j,1.61+.409*rand(),.04],.014,straw);
-   cyl(top,0,1.377,0,.118,2.81,0x5a4638,.084,10);
-   for(const y of [1.68,2.399]){
-    box(top,0,y,0,2.064,.136,.161,iron);
-    for(let s of [-1,1]){
-     strut(top,[0,y-.533,0],[s*.764,y,0],.036,steel);
-     for(let j=0;j<5;j++)cyl(top,s*.87,y+.106+.049*j,0,.106,.042,j%2?green:0x96a295,.08,9);
-     strut(top,[s*.87,y,0],[s*.87,y+.344,0],.027)
-    }
-   }
-   wire(g,[[-2.016,.029,.19],[-1.956,2.12,.21],[-.34,3.61,.063],[.534,4.019,0]],.016);
-   wire(g,[[1.649,2.681,0],[1.712,1.94,.236],[1.487,.472,.175],[.771,.116,.327]],.023);
-   wire(g,[[-1.184,1.171,.061],[-.727,.82,.31],[.13,.727,.43],[.651,2.983,-.086]],.031);
-   strut(g,[.046,2.32,.199],[.29,2.632,.006],.024,steel);
-   strut(g,[1.416,2.323,.199],[1.371,2.689,.007],.024,steel);
-   wire(g,[[1.442,2.733,.018],[1.498,2.044,.028],[1.473,1.387,.287],[1.236,1.216,.581]],.022);
-   for(let j=0;j<5;j++)strut(g,[-.24,.053+j*.013,.775],[.54+.617*Math.sin(j),.017,.275+j*.136],.041,0x695641);
-   box(g,-.694,.497,.224,1.2,.966,.685,steel,.066);
-   for(let j=0;j<12;j++)box(g,-1.15+.081*j,.511,.598,.033,.784,.163,iron);
-   const sign=group(obj,.728,2.366,.206);
-   for(let x of [-.69,.69])strut(sign,[x,0,0],[x,-.321,0],.017,iron);
-   box(sign,0,-.572,0,1.596,.56,.056,iron);pack(sign);stencil(sign,0,-.573,.036,1.554,.514,'07   /   KV','#704329');
-   motion.push(t=>{sign.rotation.x=.129+.193*Math.sin(t*1.716);sign.rotation.z=-.203+.042*Math.sin(t*1.57)});
-   lamp(obj,-.934,1.151,.429,0xffc981,.074);
-   pack(top)
+   motion.push(poleSequence.mast(obj,g,pack,glowMap,stencil));
   }else if(kind==='flood'){
    // A battered orange tender with a high-water gauge and a roped life ring.
    const boat=group(obj,-.086,.061,.165,-.032);boat.rotation.z=.106;
@@ -414,10 +387,11 @@ function buildWakeground(pack,glowMap,stencil){
   }
   pack(g,.22);return {obj,motion}
  }
- let recent=null,pad=null,site=-1;
+ let recent=null,pad=null,site=-1,beacons=null;
  base.visible=false;
- animators.push(t=>{
-  const kind=!S.travel&&!S.detour&&!S.event&&!tour.active&&here().trace;
+ animators.push((t,dt)=>{
+  const previous=poleSequence.tick(dt);
+  const kind=poleSequence.allowed()?'storm':!S.travel&&!S.detour&&!S.event&&!tour.active&&here().trace;
   base.visible=!!kind;
   if(!kind)return;
   if(!catalog.has(kind))catalog.set(kind,make(kind));
@@ -436,7 +410,9 @@ function buildWakeground(pack,glowMap,stencil){
    base.rotation.x=.052*Math.cos(1.294*t);base.rotation.z=.036*Math.sin(t*1.688);
    base.position.x=(S.cove?.dock?-6.08:-1.952)+.079*Math.cos(t*.917)
   }
-  for(const action of recent.motion)action(t)
+  for(const action of recent.motion)action(t,previous);
+  if(here().guide&&!beacons)beacons=poleSequence.guideLights(base,pack,glowMap);
+  if(beacons)beacons(t)
  })
 }
 

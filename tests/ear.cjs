@@ -21,7 +21,8 @@ function monitor({saveKey,fixture}){
   }
   if(out instanceof StereoPannerNode&&tone.has(this)){
    const [hz,q,frequency]=tone.get(this),pan=out.pan.value,t=stamp(),stage=trace.stage;
-   const kind=hz===189&&q===77?'knock':hz===131&&q===75?'splash':hz===117&&q===72?'swell':
+   const kind=hz===374&&q===680?'pull':hz===343&&q===173?'break':hz===102&&q===118?'taut':hz===561&&q===274?'plate':
+    hz===189&&q===77?'knock':hz===131&&q===75?'splash':hz===117&&q===72?'swell':
     (hz===368||hz===227)&&q===82?'thunder':q===88&&hz>=91&&hz<=193?'echo':'';
    if(kind){
     const a={kind,stage,t,pan,hz};trace.voices.push(a);
@@ -127,7 +128,12 @@ function monitor({saveKey,fixture}){
    assert(Math.abs(expected-hit.pan)<.001)
   }
   await end();await click('#guide');await p.locator('#lowFlash').uncheck();await key('Escape');await stage('storm');await warn('storm');
-  await p.waitForFunction(()=>probe.voices.some(a=>a.kind==='thunder'&&a.stage==='storm'));
+  await p.waitForFunction(()=>['thunder','plate'].every(k=>probe.voices.some(a=>a.kind===k&&a.stage==='storm')));
+  const pole=(await trace()).voices.filter(a=>a.stage==='storm'&&['pull','break','taut','plate'].includes(a.kind));
+  assert.deepEqual(pole.map(a=>a.kind),['pull','break','taut','plate','plate','plate']);
+  assert(pole[1].pan<0&&pole[2].pan>0,'The broken end is caught to the right of the stump');
+  assert(pole[2].t-pole[1].t>.69&&pole[3].t-pole[2].t>.31);
+  console.log('pole',JSON.stringify(pole));
   await click('#guide');await p.locator('#lowFlash').check();await key('Escape');await pc();await drag(420);await stage('soft');
   await p.waitForFunction(()=>probe.flashes.some(f=>f.stage==='soft')&&probe.voices.filter(a=>a.kind==='echo'&&a.t>probe.flashes.find(f=>f.stage==='soft').t).length>=4);
   const heard=await trace();
@@ -146,8 +152,8 @@ function monitor({saveKey,fixture}){
    else{
     assert(flash.peak>.76);
     assert(flash.core.some(([x,z])=>{
-     const dx=x+.124,dz=z+.343;
-     return Math.abs(main.pan-.89*(dx*Math.cos(.002)-dz*Math.sin(.002))/Math.hypot(dx,dz,.68))<.04
+     const dx=x+.124,dz=z+.343,look=Math.atan2(.53-.124,9.824-.343);
+     return Math.abs(main.pan-.89*(dx*Math.cos(look)-dz*Math.sin(look))/Math.hypot(dx,dz,.68))<.04
     }),'thunder matches visible stem')
    }
   }

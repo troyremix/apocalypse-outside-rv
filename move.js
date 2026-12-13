@@ -159,6 +159,7 @@ const obstacles=[
    if(location.hash==='#playtest')studyPanel.show();
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
+   else if(!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad)msg('按 B 或点「出发与建造」，选一段路、一场末日，或布置房车。',6500)
   }
   if(count>14&&count<106&&high&&delta>49)lowCount++;
   if(count===107&&high&&lowCount>58&&!benchmark.active){high=false;size();ui();msg('已调为流畅画质，可在帮助中切换。')}

@@ -594,7 +594,7 @@ const journey=(()=>{
    for(let a of movingWipers)a.rotation.z=0;setCabSpeed(-1);
    panel.hidden=true;$('hud').hidden=false;grip=null;release();
    place(destinations[player]);ui();canvas.focus();lights();audiomix();cue('latch');
-   $('matte').classList.remove('black');msg('已抵达'+regions[S.site][0]+'　·　按 C 起身',3500)
+   $('matte').classList.remove('black');msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
   },230)
  }
  function actRun(code){

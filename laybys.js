@@ -55,7 +55,7 @@ function layBox(){
  const text=done?x.memory:x.clue+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
  let act=btn('望向'+x.object,'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
- act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0');
+ act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0','',!!S.event);
  return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')
 }
 function stopsPage(){
@@ -63,9 +63,9 @@ function stopsPage(){
  let t=lay()?layBox():pane('沿途停车　/　'+count+' 件旅途收藏','把家开到风景里','从三个驻地驶入支线。驻车不消耗物资，回到附近驻地不再扣油。每个停靠点都有一件独有的收藏。',navTo('主线地图','map'),'map');
  let list=turnouts.map((x,k)=>{
   const i=k+1,here=i===S.detour;
-  return '<article class="stopTile">'+trailPanel(i)+'<div class="stopDesc"><div class="between"><h3>'+x.name+'</h3><small>'+regions[x.region][0]+' · '+(here?'停车中':S.stops&(1<<k)?'已到访':'未到访')+'</small></div><p>'+(recovered(i)?'已收藏 · '+x.piece:x.clue)+'</p><div class="flex">'+(here?btn('望向窗外','focusLay'):btn('驶往 · '+roadCost(i).fuel+' 燃料','layby',i,affordable(roadCost(i))?'main':''))+(recovered(i)?btn('回忆','memory',i):'')+'</div></div></article>'
+  return '<article class="stopTile">'+trailPanel(i)+'<div class="stopDesc"><div class="between"><h3>'+x.name+'</h3><small>'+regions[x.region][0]+' · '+(here?'停车中':S.stops&(1<<k)?'已到访':'未到访')+'</small></div><p>'+(recovered(i)?'已收藏 · '+x.piece:x.clue)+'</p><div class="flex">'+(here?btn('望向窗外','focusLay'):btn('驶往 · '+roadCost(i).fuel+' 燃料 / '+(S.site===x.region?1:4)+' 小时','layby',i,'main',!!S.event||!affordable(roadCost(i))))+(recovered(i)?btn('回忆','memory',i):'')+'</div></div></article>'
  });
- return t+'<div class="stopGrid">'+list.join('')+'</div>'
+ return t+fuelHelp(has('engine')?1:2)+'<div class="stopGrid">'+list.join('')+'</div>'
 }
 function paintStops(){
  for(const el of book.querySelectorAll('canvas[data-stop]')){
@@ -82,7 +82,7 @@ function sideVisit(){
  player='walk';place(destinations.walk);ui();
  setTimeout(()=>{
   S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;canvas.focus();
-  msg(lay()?lay().name+' · 按 Q 观察，O 选择下一站。':'已返回'+spotName(),3100)
+  msg(lay()?lay().name+' · X 体验末日，Q 观察，O 选下一站。':'已返回'+spotName()+' · X 体验末日',4700)
  },2490)
 }
 function focusLay(){

@@ -108,6 +108,7 @@ function shopView(){
  let txt='<div class="trail">'+tabs.map(k=>btn(k,'cat',k,k===category?'chosen':'')).join('')+'</div>';
  txt+=`<div class="between"><small>材料制造或使用路票采购，交付后自动安装。已安装 ${S.gear.length} 项。</small><small>${has('computer')?'工作站采购价 · 八折':'在交易页补充材料'}</small></div>`;
  if(category==='工坊'||category==='全部')txt+=sideRoom();
+ if(category==='起居'||category==='全部')txt+=warmerRow();
  const icons={power:'power',solar:'bolt',filter:'rain',garden:'leaf',cargo:'plane',engine:'base',frame:'base',shutter:'danger',seal:'rain',heater:'bolt',air:'leaf',phone:'phone',charger:'bolt',computer:'base',radio:'radio',photo:'camera',light:'lamp',oven:'food',plant:'leaf',books:'diary',rug:'seat',quilt:'bed',pillow:'moon',relay:'sound',insulate:'bed'};
  if(category==='加固'||category==='全部')txt+=Object.keys(beacons).map(beaconRow).join('');
  txt+=gridBox(Object.values(blueprints).filter(it=>category==='全部'||it.cat===category).map(it=>{
@@ -128,8 +129,16 @@ function sideRoom(){
  const deck=S.deck;
  return rowBox('leaf','观景温室　·　'+(deck?S.expanded?'已展开':'已收拢':'侧舱扩建'),deck?'从侧门走进去。水培叶菜 '+S.crop+' / 4，展开时主动行动可促进生长。':(has('bench')?'用 8 金属、4 元件、4 织物扩建玻璃温室。':'先在工坊制作工作台，再扩建玻璃温室。'),deck?prime('走进温室','walkin')+btn(S.expanded?'收起 · U':'展开 · U','slideOut')+(S.expanded&&S.crop===4?btn('摘菜','gardenPick'):''):has('bench')?prime('建造温室','extend'):btn('前往工坊','cat','工坊'))
 }
+function warmerRow(){
+ const mode=S.cupHeat;
+ return rowBox('cup','黄铜暖杯座'+(mode===2?' · 保温中':mode?' · 关闭':''),mode?
+  '只暖杯子旁边的一小块玻璃。点桌上旋钮也能开关，不消耗电量。':
+  '用 1 金属和 1 元件给书桌添个暖杯座。茶水会一直冒着热气，杯前的冰花也能慢慢化开。不需要工作台。',
+  mode?btn(mode===2?'关闭保温':'开启保温','warmToggle'):btn('制作暖杯座','warmBuild','',affordable(warmerCost)?'main':''))
+}
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0))+'</div>';
+ txt+=warmerRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
  if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch'));
@@ -159,6 +168,12 @@ function dangerView(){
   const lamp=paid?btn('接通引路灯','relight','',affordable(guideCost)?'main':''):
     on&&!e?btn('看引路灯','lampView','', '',S.blinds):'';
   txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
+ }
+ if(e?.kind==='ice'){
+  if(!S.detour)txt+=rowBox('sound',e.called?'换热站已应答':'风雪里的换热站',
+   (e.called?'风机已经在启动。应答不扣物资，还可以选择如何帮助邻居。':'点窗外的风机，或在这里通过电台呼叫值班室。呼叫不消耗物资和时间。')+(S.blinds?' 先升起百叶。':''),
+   e.called?btn('看换热站','watch','','',S.blinds):btn('呼叫换热站','heatCall','','main',S.blinds));
+  if(!incidentRepeat()||S.cupHeat)txt+=warmerRow()
  }
  if(e?.kind==='flood'){
   const n=e.haul||0;
@@ -275,7 +290,7 @@ function sayRoad(line,error=false){
  if(book.open)renderBook(line,error,true);else if(line)msg(line,4250);
 }
 function lookWindow(){
- if(S.event?.kind==='storm'&&poleSequence.allowed())return poleSequence.faceLine();
+ if((S.event?.kind==='storm'&&poleSequence.allowed())||(frostWorks.active()&&(S.event.called||S.site===1&&S.cove?.dock)))return poleSequence.faceLine();
  if(terminal)closeModal();if(hiddenUI())silent(false);
  if(!inMotion)teleport('desk',()=>{if(S.dish&&!S.event){yaw=.15;pitch=-.405}})
 }
@@ -303,6 +318,18 @@ function roadAction(act,arg=''){
    msg(result.line,3400);return
   }
   if(burst)cue('alert');else if(!landmarkSound(act,arg))cue(fx||result.tone);
+  if(result.effect==='heatCall'){
+   if(book.open||player!=='desk')lookWindow();
+   msg(result.line,3080);return
+  }
+  if(result.effect==='warmSeat'){
+   if(book.open||player!=='desk'){
+    if(terminal)closeModal();
+    const [x,y,z]=destinations.desk;
+    teleport('desk',null,innerWidth<innerHeight?[x,y,z,-.305,-.243,61]:null)
+   }
+   msg(result.line,3140);return
+  }
   if(result.effect==='branch'){sideVisit();return}
   if(result.effect==='discovery'){closeModal();msg(result.line,6900);return}
   if(result.effect==='flight'){

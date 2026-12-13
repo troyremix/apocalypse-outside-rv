@@ -468,7 +468,7 @@ const top=.751;
   plume.visible=brew.visible;
   if(!plume.visible)return;
   plume.position.set(0,.134,0).applyQuaternion(drinkCup.quaternion).add(drinkCup.position);
-  warmth.value=(.72+.25*tea)*clamp(cam.position.distanceTo(drinkCup.position)*3-.51,0,1)
+  warmth.value=(.72+.25*tea+.393*brassHeat.value)*clamp(cam.position.distanceTo(drinkCup.position)*3-.51,0,1)
  });
  const travelNotes=group(decor);
  for(let i=0;i<3;i++){

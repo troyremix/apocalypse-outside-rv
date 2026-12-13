@@ -226,19 +226,12 @@ function buildWakeground(pack,glowMap,stencil){
     let x=-1.473+j*.16;
     pebble(g,x,2.296-.166*Math.pow(x/1.5,8),-.112,.236,.093+.134*rand(),.211,0xd8dee1,1).rotation.y=rand()*5
    }
-   const ice=group(obj),bright=0xd6eaef;
-   for(let j=0;j<42;j++){
-    const x=rand()*2.886-1.418,l=.091+rand()**2*1.17,h=2.238-.179*(x/1.49)**8;
-    const tip=cyl(ice,x,h-l*.5,.042+.065*rand(),.002,l,bright,.017+l*.047,5,0,(rand()-.512)*.134);
-    tip.rotation.y=rand()*2.563
-   }
-   pack(ice,.26);
+   motion.push(frostWorks.install(obj,g,pack,glowMap,stencil,rand));
    cyl(g,-1.386,1.042,.19,.119,.736,iron,.156,9,Q);
    wheel(-1.386,1.042,.581,.369,red);
    for(let j=0;j<14;j++)pebble(g,rand()*3.5-1.75,.022,rand()*.93-.24,.53,.218*rand()+.131,.371,0xbdc5c8,1);
    tank(.231,.159,.726,.257,oxide);
-   cyl(g,.235,.82,.197,.109,.131,soot,.12,10);lamp(obj,.235,.979,.194,0xffb36d,.119);
-   smoke(.261,.857,.059,0xc4d7d5,1.878,.52,1.601)
+   cyl(g,.235,.82,.197,.109,.131,soot,.12,10);
   }else if(kind==='ash'){
    // Cinders cling to the remains of a leaning tree; an ember still smoulders.
    const char=0x241f1c;
@@ -391,7 +384,8 @@ function buildWakeground(pack,glowMap,stencil){
  base.visible=false;
  animators.push((t,dt)=>{
   const previous=poleSequence.tick(dt);
-  const kind=poleSequence.allowed()?'storm':!S.travel&&!S.detour&&!S.event&&!tour.active&&here().trace;
+  const kind=poleSequence.allowed()?'storm':frostWorks.active()?'ice':!S.travel&&!S.detour&&!S.event&&!tour.active&&here().trace;
+  frostWorks.step(dt,kind==='ice');
   base.visible=!!kind;
   if(!kind)return;
   if(!catalog.has(kind))catalog.set(kind,make(kind));

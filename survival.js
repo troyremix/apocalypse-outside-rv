@@ -91,6 +91,8 @@ function validateRoad(obj){
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
+ if(obj.cupHeat===1||obj.cupHeat===2)o.cupHeat=obj.cupHeat;
+ if(o.event?.kind==='ice'&&obj.event.called===true)o.event.called=true;
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
@@ -195,6 +197,7 @@ function lossFor(way){
 function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.floor(r/3),cash:22+r*4}}
 function incidentCost(way){return incidentRepeat()?{}:way==='aid'?{food:2,water:1}:way==='device'?{energy:8}:{}}
 const guideCost={wire:1,energy:6};
+const warmerCost={steel:1,wire:1};
 // Compute heat after reserving the selected response cost, before the
 // two-hour advance can run solar, village supply, automation or charging.
 function incidentHeating(way){
@@ -243,6 +246,20 @@ function transact(verb,arg){
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
  if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
  switch(verb){
+  case 'heatCall':
+   check(S.event?.kind==='ice'&&!S.travel&&!S.detour&&!S.blinds,'请在主驻地升起百叶，等候换热站的呼叫。');
+   check(!S.event.called,'站里已经收到呼叫了。');
+   S.event.called=true;
+   return {effect:'heatCall',tone:'signal',line:'值班室应答了。留意风机上的冰和右边的窗灯。'}
+  case 'warmBuild':
+   check(!S.cupHeat,'暖杯座已经安装在书桌上。');
+   spend(warmerCost);S.cupHeat=2;
+   line='装好黄铜暖杯座，旋钮亮了。点杯座右侧的旋钮开关保温。';
+   tone='craft';effect='warmSeat';break
+  case 'warmToggle':
+   check(S.cupHeat,'请先在起居页装好暖杯座。');
+   S.cupHeat=3-S.cupHeat;
+   return {line:S.cupHeat===2?'暖杯座开启。':'保温已关，杯座的余温会慢慢散去。',tone:'latch',effect:'warmSeat'}
   case 'relight':{
    const place=here();
    check(!S.detour&&!S.event&&!S.travel&&place.settled.includes('storm'),'先安顿这里的超级风暴，再回到主驻地。');

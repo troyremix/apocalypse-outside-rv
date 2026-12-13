@@ -187,6 +187,7 @@ const living=(()=>{
    return true
  }
  function animateCup(dt){
+   home.y=top+.011+(S.cupHeat?.031:0);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
    cupGrip.rest();
    if(fillTimer){

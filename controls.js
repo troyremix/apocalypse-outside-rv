@@ -92,6 +92,7 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='parcel')return parcel.open();
   if(k==='watchKit')return showBook('danger');
+  if(k==='warmToggle'||k==='heatCall')return roadAction(k);
   if(k==='floatCast'||k==='floatReel')return roadAction('floodLine',k==='floatCast'?'cast':'reel');
   if(k==='floatDone')return showBook('danger');
   if(k==='pet')return catFriend.use();
@@ -125,6 +126,7 @@ const paths={
  function pick(x=0,y=0){
   ray.setFromCamera({x,y},cam);let d=99,result=null;
   const bay=terrace.hit(ray.ray);if(bay)return bay;
+  const knob=warmBase.hit(ray.ray);if(knob)return knob;
   for(let obj of items){
    if(terrace.open&&obj.kind==='entry')continue;
    if((obj.kind==='pc'&&has('computer'))||(obj.kind==='sound'&&has('radio')))continue;
@@ -145,7 +147,7 @@ const paths={
   const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
   const found=decoratePick(ray.ray);
   if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
-  return result||floatLine.pick(ray.ray)||fieldPick(ray.ray)
+  return result||floatLine.pick(ray.ray)||frostWorks.pick(ray.ray)||fieldPick(ray.ray)
  }
  function prompts(){
   tip=pick();

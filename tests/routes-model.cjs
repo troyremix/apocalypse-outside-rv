@@ -57,6 +57,31 @@ for(let site=0;site<3;site++){
  }
 }
 report.litRoutes=9;
+// The cup warmer belongs to the RV, while a call belongs to one ice warning.
+for(let site=0;site<3;site++){
+ fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ const guard=verb=>{const before=copy(g.s);assert.throws(()=>act(verb));assert.deepEqual(g.s,before)};
+ guard('warmToggle');guard('heatCall');
+ for(const key of ['steel','wire']){
+  const n=g.s.bag[key];g.s.bag[key]=0;guard('warmBuild');g.s.bag[key]=n
+ }
+ const before=copy(g.s);act('warmBuild');guard('warmBuild');
+ before.bag.steel--;before.bag.wire--;before.cupHeat=2;before.log=copy(g.s.log);
+ assert.deepEqual(g.s,before);roundtrip();
+ act('warmToggle');assert.deepEqual(g.s,{...before,cupHeat:1});roundtrip();
+ act('warmToggle');assert.deepEqual(g.s,before);
+ g.s.gear.push('frame','shutter');
+ act('warn','ice');act('blinds');guard('heatCall');act('blinds');
+ const bad=copy(g.s);bad.event.called=1;bad.cupHeat='2';
+ assert.equal(g.validateRoad(bad).cupHeat,undefined);assert.equal(g.validateRoad(bad).event.called,undefined);
+ const open=copy(g.s);act('heatCall');guard('heatCall');roundtrip();
+ open.event.called=true;assert.deepEqual(g.s,open);
+ act('respond','wait');guard('heatCall');roundtrip();
+ const settled=copy(g.s);act('warn','ice');act('heatCall');act('respond','wait');assert.deepEqual(g.s,settled);
+ act('warn','infection');guard('heatCall');
+ const wrong=copy(g.s);wrong.event.called=true;assert.equal(g.validateRoad(wrong).event.called,undefined)
+}
+report.iceRoutes=3;
 // Each campsite supports immediate manual retrieval, automatic recovery
 // with a sealed bay, or waiting for the same item on a later drone trip.
 let floodRoutes=0;

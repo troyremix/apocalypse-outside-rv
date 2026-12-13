@@ -1,5 +1,21 @@
 // Emergency tableaux use the outdoor project's weathering pass and a
 // separate light group. Only the active incident (or its last remnant) draws.
+const cordonLight={value:new T.Vector4()};
+function cordonPhase(out,type,age,low){
+ const ease=T.MathUtils.smoothstep;
+ if(type==='infection'){
+  const group=.5+.5*Math.cos(2.67*age-.453);
+  // Two slow sweeps of the rotating lamps, then a dark interval.
+  const power=group*group*(.73+.26*Math.cos(1.335*age));
+  return out.set(ease(age,0,.73)*(low?.26:1)*power,0,ease(age,1.26,4.69),0)
+ }
+ if(type==='radiation'){
+  const phase=age%16.7;
+  const bank=ease(phase,2.18,7.26)*(1-ease(phase,8.56,14.86));
+  return out.set(0,bank,0,1-2*ease(phase,2.41,9.12)+2*ease(phase,14.86,16.7))
+ }
+ return out.set(0,0,0,0)
+}
 function buildWatch(pack,glowMap,stencil){
  const both=[-1,1],types=['infection','virus','radiation'];
  const carbon=0x282c2c,tyre=0x202222,steel=0x62676a,alloy=0x929590,
@@ -9,6 +25,8 @@ function buildWatch(pack,glowMap,stencil){
  const stages=new Map();
  function district(type){
   const scene=group(far),main=group(scene),detail=group(main),after=group(scene),lights=[],cloths=[];
+  const near=group(far),motions=[];
+  const state=cordonLight.value;
   const lit=(g,x,y,z,size,tint,before,settled,shape=null)=>{
    const light=group(g,x,y,z),m=basic(tint);
    if(shape)box(light,0,0,0,...shape,m);else ball(light,0,0,0,size,size,size,m,10);
@@ -136,6 +154,80 @@ function buildWatch(pack,glowMap,stencil){
    for(let j=0;j<7;j++)box(shelter,-1.916+j*.643,.187,.128,.076,.379,.082,alloy);
    pack(shelter)
   }
+  // The close props sit on the outer edge of the RV's shoulder. They stay
+  // in world metres while the valley, harbour and detours change scale.
+  function plate(parent,x,y,z,hazard){
+   const mount=group(parent,x,y,z),size=hazard?.736:.547;
+   mount.rotation.z=hazard?-.132:.034;
+   box(mount,0,0,0,size+.014,size+.014,.037,darkSteel,.023);
+   box(mount,0,0,.024,size,size,.023,ash,.015);
+   for(const a of both)for(const b of both)cyl(mount,a*size*.441,b*size*.442,.045,.013,.026,steel,.013,6,Q);
+   pack(mount);
+   const paint=canvasMap(512,512,c=>{
+    c.fillStyle=hazard?'#c49c51':'#d9d2bc';c.fillRect(0,0,512,512);
+    c.translate(256,256);c.strokeStyle=c.fillStyle=hazard?'#302922':'#84291f';
+    c.lineWidth=11;c.strokeRect(-238,-238,476,476);
+    const disc=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,tau);c.fill()};
+    if(hazard){
+     disc(0,0,32);c.rotate(pi);
+     for(let j=0;j<3;j++){
+      c.beginPath();c.arc(0,0,198,0,pi/3);c.arc(0,0,54,pi/3,0,true);c.closePath();c.fill();
+      c.rotate(tau/3)
+     }
+    }else{
+     // Offset circles produce the three open lobes of the worn notice.
+     c.beginPath();c.arc(0,0,92,0,tau);c.lineWidth=27;c.stroke();
+     for(let j=0;j<3;j++){
+      c.beginPath();c.arc(0,-93,105,0,tau);c.arc(0,-127,76,0,tau);
+      c.fill('evenodd');c.rotate(tau/3)
+     }
+     c.fillStyle='#d9d2bc';disc(0,0,26);
+     for(let j=0;j<3;j++){c.fillRect(-7,-216,14,80);c.fillRect(-6,-68,12,56);c.rotate(tau/3)}
+    }
+    for(let i=1;i<4700;i++){
+     const a=Math.sin(725*i)*250,b=Math.sin(216.1*i)*250;
+     c.fillStyle=i%3?'#231c1544':'#e8dec52e';c.fillRect(a,b,2,1+(i%5)*(Math.abs(a)>219?4:1))
+    }
+   });
+   const enamel=new T.MeshStandardMaterial({map:paint,roughness:.53,metalness:.19,emissiveMap:paint,emissive:0x443322});
+   surface(mount,0,0,.037,size*.985,size*.985,enamel);
+   motions.push(()=>enamel.emissive.setRGB(.094+.454*state.x,.069+.054*state.x,.047))
+   return mount
+  }
+  function isolationGate(){
+   const post=group(near,-1.15,0,-4.034,-.082),base=group(post);
+   const lamp=x=>.199+state.x*x;
+   // Motor cabinet, rain hood, hinge shaft, counterweight and receiving fork.
+   box(base,0,.122,0,.452,1.856,.469,darkSteel,.034);
+   box(base,0,.721,.015,.491,.743,.53,0x863f32,.037);
+   box(base,0,1.108,.012,.539,.085,.591,steel,.022);
+   for(let i=0;i<5;i++)box(base,0,.571+i*.044,.292,.331,.023,.027,carbon);
+   for(const j of both){
+    cyl(base,j*.156,1.421,-.087,.037,.693,alloy,.037,9);
+    box(base,j*.159,.961,.298,.046,.173,.041,alloy,.009);
+    cyl(base,3.04,1.12,j*.128,.033,.285,steel,.031,9)
+   }
+   cyl(base,3.04,.16,0,.091,1.75,steel,.074,12);
+   box(base,3.04,.983,0,.188,.081,.358,tyre,.016);
+   cyl(base,0,1.835,-.061,.105,.153,steel,.067,12);
+   lit(post,0,1.951,-.061,.091,0xf47b46,()=>lamp(.994),0,[.141,.151,.139]);
+   box(base,0,2.04,-.061,.178,.032,.172,carbon,.009);
+   pack(base);
+   plate(post,0,1.493,.022,false);
+   const pivot=group(post,0,1.111,-.024);
+   box(pivot,1.336,0,0,3.766,.174,.105,putty,.012);
+   box(pivot,-.412,0,0,.397,.325,.166,steel,.031);
+   for(let j=0;j<9;j++)box(pivot,.309+j*.328,0,.056,.15,.177,.017,ruby).rotation.z=-.35;
+   for(const j of both)rod(pivot,[.311,j*.086,0],[3.186,j*.086,0],.011,alloy,6);
+   cyl(pivot,0,0,.072,.127,.196,steel,.122,16,Q);
+   cyl(pivot,0,0,.182,.071,.049,alloy,.073,8,Q);
+   pack(pivot);
+   for(const x of [.604,1.603,2.592])lit(pivot,x,0,.084,.032,0xd36445,()=>lamp(.49),0,[.074,.04,.02]);
+   motions.push(t=>{
+    const stop=Math.max(0,t-4.69);
+    pivot.rotation.z=1.066*(1-state.z)+.032*Math.exp(-5*stop)*Math.abs(Math.sin(stop*12.61))
+   })
+  }
   if(type==='infection'){
    platform(main,-.5,0,14.42,8.16);
    const rescue=group(main,-.168,-.013,.224,.825);
@@ -157,8 +249,8 @@ function buildWatch(pack,glowMap,stencil){
     for(let l=0;l<4;l++)box(rescue,i*1.183,1.835+l*.114,-1.74,.018,.024,1.009,alloy);
     box(rescue,i*1.156,2.551,-.867,.031,.064,3.594,ruby);
     for(let j=0;j<4;j++)box(rescue,i*1.15,.713,-2.575+j*.937,.037,.195,.086,steel);
-    lit(rescue,i*.592,2.379,2.216,.119,i<0?0xff5938:0x80b8d7,t=>.31+.23*Math.sin(2.017*t+i*1.411),0,[.51,.144,.218]);
-    lit(rescue,i*1.118,2.707,-2.532,.083,0xff663e,t=>.272+.188*Math.sin(2.331*t),0)
+    lit(rescue,i*.592,2.379,2.216,.132,i<0?0xff5938:0x80b8d7,()=>i<0?.155+.791*state.x:.221+.235*state.x,0,[.51,.144,.218]);
+    lit(rescue,i*1.118,2.707,-2.532,.083,0xff663e,()=>.154+.46*state.x,0)
    }
    box(rescue,0,2.291,2.205,1.799,.089,.206,carbon);
    box(rescue,0,2.779,-1.612,1.248,.155,1.116,steel,.037);
@@ -169,7 +261,7 @@ function buildWatch(pack,glowMap,stencil){
    tent(main,-4.664,-.081,.842,.167,false);
    tent(main,4.351,-.348,.848,-.117,false);
    lit(main,4.35,1.686,-.206,.075,amber,t=>.395+.143*Math.cos(t*1.844),0);
-   cordon(-.2,3.497,11.976,5);
+   cordon(-.2,3.497,11.976,5);isolationGate();
    for(let i of both){
     box(detail,4.286+i*.817,.806,2.95,.083,1.61,.088,darkSteel);
     lit(main,4.286+i*.817,1.637,2.951,.063,amber,.574,0)
@@ -240,6 +332,79 @@ function buildWatch(pack,glowMap,stencil){
    tube(detail,[[-5.56,4.861,.926],[-3.12,4.08,.373],[-2.874,2.442,.191],[-2.667,1.54,.286]],.024,carbon,22);
    cordon(-.755,3.164,7.614,3);
   }
+  function downwind(){
+   const station=group(near,1.213,0,-4.316,-.184),pole=group(station);
+   cyl(pole,0,.818,0,.061,3.355,steel,.044,14);
+   cyl(pole,0,.173,0,.106,1.927,rust,.098,14);
+   for(const h of [.931,1.821,2.047,2.364])cyl(pole,0,h,0,.078,.076,darkSteel,.08,12);
+   for(const h of [1.112,1.637])box(pole,0,h,.031,.686,.049,.091,steel);
+   for(const u of both)rod(pole,[u*.48,-.482,0],[0,.8,0],.037,steel,9);
+   for(const z of [-.21,.21])rod(pole,[0,2.274,0],[-.293,2.274,z],.012,steel,6);
+   ring(pole,-.293,2.274,0,.21,.017,steel,0,Q,tau,30);
+   box(pole,0,2.495,0,.16,.051,.173,darkSteel,.009);
+   lit(station,0,2.567,0,.066,amber,()=>.43*(1-.91*state.y),0);
+   pack(pole,.26);
+   const sign=plate(station,0,1.374,.113,true);
+   // The mouth is fixed to its ring. Propagate a travelling wave down
+   // the tapered canvas, with a frayed edge and a hole in the last seam.
+   const N=36,M=22,indices=[],colors=[],positions=[],rings=[];
+   for(let j=0;j<=N;j++){
+    const v=j/N;
+    const pigment=new T.Color(Math.floor(v*5)%2?0xb7ac92:0x88442b);
+    for(let i=0;i<M;i++){
+     const a=tau*i/M,idx=j*M+i,next=j*M+(i+1)%M;
+     const f=.76+.224*Math.sin(a*6+v*4)+.12*Math.sin(21*i+5.69*j);
+     const fray=j===N?.18*(.51+.49*Math.sin(i*22.7)):0;
+     colors.push(pigment.r*f,pigment.g*f,pigment.b*f);
+     positions.push(0,0,0);rings.push([v,Math.sin(a),Math.cos(a),f,fray]);
+     if(j&&!(j>31&&i>16&&i<21))indices.push(idx-M,idx,next,next,next-M,idx-M)
+    }
+   }
+   const shell=new T.BufferGeometry(),p=new T.Float32BufferAttribute(positions,3);
+   p.setUsage(T.DynamicDrawUsage);shell.setAttribute('position',p);shell.setIndex(indices);
+   shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   shell.boundingSphere=new T.Sphere(V(-1,0,0),1.62);
+   mesh(station,shell,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.92}),-.293,2.274,0);
+   motions.push(t=>{
+    const force=.38*gustForce()+.62*state.y;
+    // Modulate phase, never the product of gust and elapsed time.
+    // Otherwise a long stay makes the cloth whip faster.
+    const phase=4.66*t+.51*Math.sin(1.36*t)+.69*force;
+    sign.rotation.z=-.132+force*.058*Math.sin(9*t+.57*Math.cos(4*t));
+    for(let i=0;i<rings.length;i++){
+     const [v,u,w,f,fray]=rings[i],q=9.7*v-phase;
+     const r=(.21-v*.133)*(1+v*(f-.85)*.48);
+     const x=-(1.61+.182*force)*v-fray;
+     const y=-(.613-.51*force)*v*v+v*(.092*Math.sin(q)+.041*Math.sin(2*q+.19));
+     const z=v*(.217*Math.cos(q*.71)+.076*Math.sin(q*1.26));
+     p.setXYZ(i,x,y+r*u,z+r*w)
+    }
+    p.needsUpdate=true;shell.computeVertexNormals()
+   });
+   // Separate dust sheets hide the cooling towers before they obscure the
+   // sign itself. The front crosses the glass from right to left.
+   const veil=new T.ShaderMaterial({
+    transparent:true,side:T.DoubleSide,forceSinglePass:true,depthWrite:false,
+    uniforms:{...horizon,wall:cordonLight,t:tm},vertexShader:geomV,
+    fragmentShader:skyParams+`varying vec3 wp;uniform vec4 wall;uniform float t;
+    void main(){
+     vec2 wind=wp.xy*vec2(.59,1.38)+vec2(t*1.28,wp.z*.18+t*.21);
+     float bank=wn(wind)*.53+wn(wind*2.42+t*.24)*.28+wn(wind*6.08-t*.451)*.133+wn(wind*13.43)*.057;
+     float stripe=wn(wp.xy*vec2(3.46,35.)+vec2(t*9.65,t*.57));
+     float swept=smoothstep(-2.,1.76,wp.x-wall.w*6.1+bank*3.6);
+     float closeSheet=step(-3.12,wp.z);
+     float dust=(.12+wall.y*(.32+swept*.51))*(.421+.88*bank);
+     dust*=1.-.62*closeSheet;
+     dust+=closeSheet*.52*smoothstep(.72,.92,stripe)*wall.y;
+     vec3 c=vec3(.122,.081,.048)+vec3(.135,.106,.076)*bank*bank;
+     gl_FragColor=vec4(noct(c),min(.94,dust)*(1.-smoothstep(8.,12.,abs(wp.x))));
+    }`
+   });
+   for(const z of [-7.67,-2.551]){
+    const o=surface(near,0,1.22,z,24,13,veil);
+    o.renderOrder=z< -3?2:3
+   }
+  }
   if(type==='radiation'){
    // Hyperboloid profiles with open throats, ribbed skins, concrete piers
    // and two service catwalks. Dust colour is supplied by the weather pass.
@@ -264,7 +429,7 @@ function buildWatch(pack,glowMap,stencil){
     stencil(g,0,3.966,2.797,1.086,.651,'0'+(x>1?3:2),'#706956','#ddd0ae');
     pack(g,.291)
    }
-   condenser(-4.418,-1.714,.938);condenser(3.77,-4.907,.716);
+   condenser(-4.418,-1.714,.938);condenser(3.77,-4.907,.716);downwind();
    platform(main,-.09,1.033,18.056,7.677);
    box(detail,-.961,1.603,2.412,7.461,3.24,3.279,ash,.068);
    for(let k=0;k<7;k++){
@@ -300,7 +465,9 @@ function buildWatch(pack,glowMap,stencil){
   }
   if(detail.children.some(o=>o.isMesh))pack(detail);
   let last='';
-  return {scene,step(t,resolved){
+  return {scene,near,step(t,resolved,age){
+   near.visible=!resolved;
+   if(!resolved)for(const sync of motions)sync(age);
    const key=S.site+'-'+(S.detour||0)+'-'+resolved;
    if(key!==last){
     last=key;main.visible=!resolved;after.visible=resolved;
@@ -334,12 +501,17 @@ function buildWatch(pack,glowMap,stencil){
    }
   }}
  }
- let previous=null;
- animators.push(t=>{
+ let previous=null,key=null,age=0;
+ animators.push((t,dt)=>{
   const resolved=!S.event&&!S.detour,kind=resolved?here().trace:S.event?.kind;
-  if(previous&&stages.get(kind)!==previous){previous.scene.visible=false;previous=null}
+  if(key!==S.event){key=S.event;age=0}
+  if(!inMotion)age+=dt;
+  const hide=S.travel||flight.active||tour.active;
+  cordonPhase(cordonLight.value,!hide&&!resolved?kind:'',age,tour.lowFlash);
+  if(previous&&(hide||stages.get(kind)!==previous)){previous.scene.visible=previous.near.visible=false;previous=null}
+  if(hide)return;
   if(!types.includes(kind))return;
   if(!stages.has(kind))stages.set(kind,district(kind));
-  previous=stages.get(kind);previous.scene.visible=true;previous.step(t,resolved)
+  previous=stages.get(kind);previous.scene.visible=true;previous.step(t,resolved,age)
  })
 }

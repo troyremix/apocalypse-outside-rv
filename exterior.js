@@ -1,5 +1,5 @@
 const tm={value:0},climate={value:0},watt={value:1};
- const deckSeal={value:0};
+ const deckSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
  const horizon={pall,night:{value:dusk()},surge:{value:0},arc:{value:0},rime:{value:0},cinder:{value:0},port:{value:0},dam:{value:0},swarm:{value:0},tide:{value:0},blow:{value:0}};
  function skyFlash(){return horizon.arc.value}
@@ -38,7 +38,7 @@ const tm={value:0},climate={value:0},watt={value:1};
  const forceMap={infection:.55,virus:.18,radiation:.93,ice:1,storm:1,ash:.61,horde:.72,flood:.81};
  function gustForce(){return gale.value}
  let phaseWind=0;
- const waveHit={deckSeal,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
+ const waveHit={deckSeal,brassHeat,paneAlert,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
  animators.push((time,dt)=>{
   hazardWeight.value=lerp(hazardWeight.value,S.event?forceMap[S.event.kind]:.79*squall.value.x+wet*(.061+.67*downpour.value*downpour.value)+.088,1.-Math.exp(-dt*1.5));
   const hazard=S.event?.kind;
@@ -522,7 +522,7 @@ animators.push((t,dt)=>{
    depthWrite:true,side:T.DoubleSide,
    vertexShader:`varying vec3 wp,nor;varying vec2 v;
     void main(){wp=(modelMatrix*vec4(position,1.)).xyz;nor=mat3(modelMatrix)*normal;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode;uniform vec4 tapWindow;
+   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat;uniform vec4 tapWindow,paneAlert;
    vec3 spot(vec2 p,float k){
     vec2 id=floor(p),xy=fract(p);
     float seed=wh(id+6.);
@@ -595,6 +595,12 @@ animators.push((t,dt)=>{
     float radiant=heaterStrip*1.83+.115*rippled-.14;
     float warmPane=step(wp.z,-1.76)*step(-1.6,wp.x)*step(wp.x,2.68);
     float deice=warmPane*smoothstep(.001,.071,heaterStrip)*(1.-smoothstep(radiant-.14,radiant+.39,uv.y));
+    if(warmPane>.5&&brassHeat>.002){
+     vec2 rel=wp.xy-vec2(.211+uv.y*.092,.851);
+     float plume=length(rel*vec2(1.39,.724))+.041*(mistNoise-.49)+.012*(gr-.5);
+     float arcHeat=smoothstep(.0,.35,brassHeat)*(1.-smoothstep(.361*brassHeat-.071,.386*brassHeat+.052,plume));
+     deice=max(deice,.962*arcHeat);
+    }
     float condensate=warmPane*airMoist*(1.-smoothstep(.03,.316+.076*mistNoise,dist))*(.27+.38*mistNoise+.095*gr);
     condensate+=warmPane*airMoist*wick*.23;
     // Interior condensation and exterior rain live on opposite sides of the pane.
@@ -773,12 +779,18 @@ animators.push((t,dt)=>{
      float residue=wh(floor(uv*198.))+mistNoise*.43;
      float sand=smoothstep(1.05,1.23,residue)*(.31+.67*(1.-smoothstep(.01,.191,dist)));
      float st=fbw(vec2(wp.x*1.34+wp.z*.31+time*.27,wp.y*13.)+mistNoise);
-     col=mix(col,vec3(.247,.152,.084)*(1.-night*.81),pall.z*(sand*.68+smoothstep(.4,.79,st)*.26));
+     float face=1.-smoothstep(.14,1.83,abs(wp.x-.37-paneAlert.w*1.76));
+     float dust=paneAlert.y*face*(.06+.38*st+.18*sand);
+     col=mix(col,vec3(.247,.152,.084)*(1.-night*.81),min(.85,pall.z*(sand*.68+smoothstep(.4,.79,st)*.26)+dust));
     }
     // Scatter the warm line of the lamp in ice, raindrops and fog along
     // the frame. The clear centre keeps the sight line to distant signals.
     float lampPool=exp(-2.32*length((wp-vec3(-.96,1.185,-1.8))*vec3(1.,1.37,1.)));
     float bead=min(1.,gloss*.76+rimWet+facetShine*.45+.24*spray);
+    if(paneAlert.x>.002&&warmPane>.5){
+     vec2 line=(wp.xy-vec2(-.155,1.47))*vec2(.749,1.81);
+     col+=vec3(.132,.226,.296)*paneAlert.x*exp(-dot(line,line))*(.087+bead*1.41);
+    }
     float bounce=lampPool*(.032+.74*bead+.044*mistNoise)*light;
     col+=vec3(1.,.53,.185)*bounce;
     col*=vec3(1.)-vec3(.245,.177,.115)*shelterFront.w*(1.-night);

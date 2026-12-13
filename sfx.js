@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -1341,6 +1341,36 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    tone(266,.035,.424,3.17,'wood',guide,skin,.009,168)
   }
  }
+ function refugeSound(kind,x,z){
+  if(!playing()||S.travel||aircraft()||tour.active)return;
+  const p=steer(x,z),d=Math.hypot(x-cam.position.x,z-cam.position.z)/343;
+  if(kind==='reply'){
+   tone(498,.041,.174,d,'reed',p,farField,.019);
+   tone(372,.051,.419,d+.22,'reed',p,farField,.036);
+   air(272,.291,.297,d,p,farField,2.37,.014)
+  }else if(kind==='fan'){
+   wash(74,222,.289,3.612,d,p,farField,4.81,.52,.77);
+   wash(233,323,.136,4.691,d,p,farField,1.92,.47,.72);
+   air(138,.323,.42,d,p,skin,1.008,.023)
+  }else if(kind==='ice'){
+   for(let i=0;i<5;i++){
+    const s=i*.099+.014*Math.sin(i*11);
+    air(934+i*139,.303-i*.025,.154,d+s,p,farField,2.91,.004);
+    tone(1317-i*96,.033-i*.004,.35,d+s,'sine',p,farField,.003,1069-i*73)
+   }
+   air(291,.231,.37,d+.697,p,farField,1.63,.019)
+  }else if(kind==='vent'){
+   wash(241,863,.283,2.1,d,p,farField,1.625,.219,.45);
+   tone(526,.019,1.76,d+.32,'sine',p,farField,.22,632)
+  }else if(kind==='gate'){
+   air(181,.47,.56,d,p,farField,1.64,.009);
+   tone(134,.075,1.1,d,'hinge',p,skin,.017,86);
+   air(617,.17,.33,d+.21,p,farField,3.47,.01)
+  }else if(kind==='grit'){
+   wash(857,469,.115,.599,d,p,roof,1.24,.212,.617);
+   for(let i=0;i<5;i++)air(1437+261*i,.153-i*.011,.089,d+.064*i+.023*Math.sin(i*1.631),p,skin,1.77,.004)
+  }
+ }
  function poleSound(kind,x,z,index=0){
   if(!playing()||S.travel||S.detour||aircraft()||tour.active)return;
   const p=steer(x,z),weight=clamp(at(x,z)*2.48,.48,1.16);
@@ -1782,7 +1812,16 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   return {send,update,mute:()=>hush(true)}
  })();
  function coveSound(kind,i=0){return coveAudio.send(kind,i)}
+ let doorAt=0,dustPass=0;
  function advance(_frame,dt){
+  const alert=cordonLight.value;
+  if(alert.z===1&&doorAt<1)refugeSound('gate',-.39,-6.197);
+  if(alert.y>.32&&alert.w<dustPass){
+   for(const r of [.59,.21,-.18,-.56,-.81]){
+    if(dustPass>r&&alert.w<=r)refugeSound('grit',.37+1.76*r,-1.812)
+   }
+  }
+  doorAt=alert.z;dustPass=alert.w;
   if(!playing()||ctx.state!=='running')return;
   const t=ctx.currentTime,plane=aircraft(),kind=S.travel?'':(S.event?.kind||'');
   thunderTick(t,plane);
@@ -1897,5 +1936,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound}
 })();

@@ -21,7 +21,9 @@ function monitor({saveKey,fixture}){
   }
   if(out instanceof StereoPannerNode&&tone.has(this)){
    const [hz,q,frequency]=tone.get(this),pan=out.pan.value,t=stamp(),stage=trace.stage;
-   const kind=hz===374&&q===680?'pull':hz===343&&q===173?'break':hz===102&&q===118?'taut':hz===561&&q===274?'plate':
+   const kind=hz===272&&q===237?'reply':hz===74&&q===481?'fan':hz===934&&q===291?'ice':
+    hz===241&&q===163?'vent':hz===181&&q===164?'gate':hz===857&&q===124?'grit':
+    hz===374&&q===680?'pull':hz===343&&q===173?'break':hz===102&&q===118?'taut':hz===561&&q===274?'plate':
     hz===189&&q===77?'knock':hz===131&&q===75?'splash':hz===117&&q===72?'swell':
     (hz===368||hz===227)&&q===82?'thunder':q===88&&hz>=91&&hz<=193?'echo':'';
    if(kind){
@@ -100,6 +102,25 @@ function monitor({saveKey,fixture}){
   await p.addInitScript(monitor,{saveKey,fixture:require('./legacy-fixture.json')});
   await p.goto(uri,{timeout:68000});await p.waitForSelector('#load.done',{state:'attached',timeout:60000});await wait(1050);
   await key('m');await wait(1650);
+  if(process.argv.includes('--refuge')){
+   const capture=async(name,kind,count=1)=>{
+    await p.waitForFunction(([s,k,n])=>probe.voices.filter(a=>a.stage===s&&a.kind===k).length>=n,[name,kind,count]);
+    return (await trace()).voices.filter(a=>a.stage===name)
+   };
+   await stage('station');await warn('ice');await key('x');await act('heatCall','');
+   const events=(await capture('station','vent')).filter(a=>['reply','fan','ice','vent'].includes(a.kind));
+   assert.deepEqual(events.map(a=>a.kind),['reply','fan','ice','ice','vent']);
+   assert(events[0].pan>events[1].pan&&events[4].pan<events[1].pan);
+   await end();await stage('cordon');await warn('infection');
+   await capture('cordon','gate');await wait(1090);await end();
+   assert.equal((await trace()).voices.filter(a=>a.stage==='cordon'&&a.kind==='gate').length,1);
+   await stage('wall');await warn('radiation');
+   const sand=(await capture('wall','grit',5)).filter(a=>a.kind==='grit');
+   assert(sand[0].pan>0&&sand[4].pan<0);
+   assert(sand.every((a,i)=>!i||sand[i-1].pan>a.pan&&sand[i-1].t<a.t));
+   console.log('station',events.map(a=>a.kind),'one gate, dust stereo',sand.map(a=>+a.pan.toFixed(3)));
+   assert.deepEqual(errors,[]);console.log('PASS');return
+  }
   const midnight=await trace();
   console.log('midnight',midnight.sky,midnight.hz);assert(midnight.sky>.9&&midnight.hz===2270);
   await key('q');await act('sunset','auto');await key('Escape');await wait(1950);

@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+*.log
+*.zip
+*.tmp
+Thumbs.db
+.DS_Store
+/tests/*.jpg
+/tests/*.png
+/tests/*.json
+!/tests/legacy-fixture.json
+/tests/*/
+/panorama/

@@ -1,0 +1,97 @@
+// Optional side trips branch from the three supply hubs; all finds move with the player.
+const turnouts=[
+ {name:'沉没都市',region:0,wet:1,cap:'地铁尽头',object:'漂浮的行李箱',gear:'结绳浮钩',price:{steel:2,cloth:1},prize:{cloth:4,food:2},piece:'白鸟湾时刻表',clue:'站台已经沉了下去，水面上只有一只棕色皮箱在起伏。',memory:'箱里的时刻表被封在塑料袋里。末班车抵达白鸟湾的时间，正好是日落。',aim:[-4.8,.26,-10.23],sky:.271},
+ {name:'极寒高速',region:2,wet:0,cap:'雪线以北',object:'路边的蓝色冷藏箱',gear:'保温回收箱',price:{cloth:2,steel:1},prize:{green:4,food:3},piece:'刻着雪花的保温壶',clue:'听得见冰层从远处裂开的声音。冷藏箱卡在倾斜的路障下面。',memory:'壶身有一张没撕干净的贴纸。原来这里也有过开满野花的夏天。',aim:[3.01,.62,-8.26],sky:.398},
+ {name:'废弃机场',region:1,wet:1,cap:'最后一次进近',object:'风向袋下的信号机',gear:'气象接收台',price:{wire:2,steel:1},prize:{wire:4,fuel:2},piece:'旧航站楼登机牌',clue:'湿漉漉的跑道旁，风向袋仍在摆动。恢复供电，也许能让整条跑道重新亮起来。',memory:'一串灯光向云底伸去。广播里，旅客正在前往一个早已不存在的登机口。',aim:[-5.8,1.46,-12.8],sky:.405},
+ {name:'云顶观景台',region:2,wet:0,cap:'远雷之后',object:'半山观测镜',gear:'长焦镜组',price:{wire:1,steel:1},prize:{cash:29,rep:1},piece:'云海底片',clue:'一架旧观测镜对准云海。透过云隙能看到塔楼最顶上的几层。',memory:'底片上不是城市，是两个背影并肩坐在山坡上。云海像一张盖到天边的被子。',aim:[4.8,1.13,-10.32],sky:.516},
+ {name:'海岸度假酒店',region:1,wet:1,cap:'悬崖上的来信',object:'近岸航标',gear:'浮标呼叫器',price:{wire:2,cloth:1},prize:{food:5,water:4},piece:'珐琅房卡 207',clue:'对面酒店的泳池只剩边框。绿色灯塔旁的浮标还接收着遇险船的旧消息。',memory:'浮标传回一段海鸟的录音。箱子的夹层里，有人把房卡串在一小截珊瑚上。',aim:[3.2,.52,-9.92],sky:.321},
+ {name:'杉林服务区',region:2,wet:1,cap:'迟到的客人',object:'屋檐下的猫窝',gear:'车载猫窝',price:{cloth:3,food:1},prize:{food:2,rep:2},piece:'铃铛和一只猫',clue:'废弃的雨棚下面传来一声小小的回应。备好干毯子，就能邀请它一起上路。',memory:'它先占住了那张最靠近暖气的毯子。新乘客叫“小满”，有时睡得比你还沉。',aim:[-3.02,.3,-7.59],sky:.433},
+ {name:'寂静商场',region:0,wet:1,cap:'午夜场',object:'售票亭的放映盒',gear:'放映解码器',price:{wire:2,steel:1},prize:{cash:23,wire:2},piece:'露天影院胶片',clue:'拱顶下传来发条转动的声音。废弃的售票亭一直没有关门。',memory:'最后一卷胶片还在。按 P 打开电脑，打开「午夜放映」。有人把白鸟湾的末班车拍成了短片。',aim:[4.41,1.04,-10.52],sky:.459},
+ {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478}
+];
+const lay=()=>turnouts[S.detour-1]||null;
+const spotName=()=>lay()?.name||regions[S.site][0];
+const permit=(n)=>!!(S.kits&(1<<(n-1)));
+const recovered=(n)=>!!(S.finds&(1<<(n-1)));
+const roadCost=n=>n===0?{}:{fuel:turnouts[n-1]?.region===S.site||has('engine')?1:2};
+function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0}}
+function verifyStops(state){
+ state.stops&=255;state.kits&=255;state.finds&=state.kits;
+ state.stops|=state.finds;state.catHome=!!(state.finds&32);state.catSpot=Math.min(3,state.catSpot);
+ if(turnouts[state.detour-1]?.region!==state.site)state.detour=0;
+ if(state.detour)state.stops|=1<<(state.detour-1)
+}
+function takeBranch(verb,arg,check){
+ const n=+arg,bit=1<<(n-1),x=turnouts[n-1];
+ check(Number.isInteger(n)&&n>=0&&n<=turnouts.length,'无此停车点');
+ let line='',tone='craft',effect='';
+ if(verb==='layby'){
+  check(!S.event,'先安顿当前险情。');check(n!==S.detour,'已经在这里了。');
+  spend(roadCost(n));const old=S.site;
+  if(n){S.site=x.region;S.visit|=1<<S.site;S.stops|=bit}
+  S.detour=n;S.legs++;S.snowTime=0;S.skyHold=false;S.weatherWatch=false;S.sunRun=false;
+  S.wet=n?!!x.wet:S.site===1;S.shower=x?.name==='杉林服务区'?1290:531;
+  S.aftermath=here().trace;passTime(old===S.site?1:4,2,false,true);
+  line='停在'+spotName()+'。'+(n?x.clue:'回到了熟悉的营地。');tone='drive';effect='branch'
+ }else{
+  check(n&&n===S.detour,'请先在这里停车。');
+  if(verb==='layKit'){
+   check(!permit(n),'设备已装好。');spend(x.price);S.kits|=bit;
+   line='已装配'+x.gear+'。点击窗外的'+x.object+'。'
+  }else if(verb==='layFind'){
+   check(permit(n),'在沿途地图里先造好'+x.gear);check(!recovered(n),'已经收好这份纪念物了。');
+   S.finds|=bit;if(n===6)S.catHome=true;gain(x.prize);tone=n===6?'kitten':n===7?'broadcast':'echo';
+   line='带回'+x.piece+' · '+joinGoods(x.prize)+'。'+x.memory;effect='discovery'
+  }
+ }
+ logLine(line);return {line,tone,effect}
+}
+function trailPanel(i){
+ const x=turnouts[i-1];
+ return '<canvas class="stopPicture" data-stop="'+i+'" width="960" height="300" aria-label="'+x.name+'"></canvas>'
+}
+function layBox(){
+ const i=S.detour,x=lay(),done=recovered(i);
+ const text=done?x.memory:x.clue+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
+ let act=btn('望向'+x.object,'focusLay');
+ if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
+ act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0');
+ return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')
+}
+function stopsPage(){
+ const count=turnouts.filter((_,i)=>recovered(i+1)).length;
+ let t=lay()?layBox():pane('沿途停车　/　'+count+' 件旅途收藏','把家开到风景里','从三个驻地驶入支线。驻车不消耗物资，回到附近驻地不再扣油。每个停靠点都有一件独有的收藏。',navTo('主线地图','map'),'map');
+ let list=turnouts.map((x,k)=>{
+  const i=k+1,here=i===S.detour;
+  return '<article class="stopTile">'+trailPanel(i)+'<div class="stopDesc"><div class="between"><h3>'+x.name+'</h3><small>'+regions[x.region][0]+' · '+(here?'停车中':S.stops&(1<<k)?'已到访':'未到访')+'</small></div><p>'+(recovered(i)?'已收藏 · '+x.piece:x.clue)+'</p><div class="flex">'+(here?btn('望向窗外','focusLay'):btn('驶往 · '+roadCost(i).fuel+' 燃料','layby',i,affordable(roadCost(i))?'main':''))+(recovered(i)?btn('回忆','memory',i):'')+'</div></div></article>'
+ });
+ return t+'<div class="stopGrid">'+list.join('')+'</div>'
+}
+function paintStops(){
+ for(const el of book.querySelectorAll('canvas[data-stop]')){
+  const i=+el.dataset.stop-1,plate=stopMaps[i>>1].image,c=el.getContext('2d'),h=plate.height*.5;
+  c.drawImage(plate,0,(i%2)*h+3,plate.width,h-6,0,0,el.width,el.height)
+ }
+}
+function sideVisit(){
+ closeModal();release();S.travel=true;fridge=false;fridgeStep=null;
+ $('hud').hidden=true;$('crossing').hidden=false;
+ $('crossing').innerHTML='<small>07　 /　 沿途停车</small><h2>'+spotName()+'</h2>'+(lay()?trailPanel(S.detour):roadmap())+'<span></span><p>'+(lay()?.cap||'回到主路')+'</p>';
+ const el=$('crossing').querySelector('canvas');
+ if(el){const i=S.detour-1,img=stopMaps[i>>1].image;el.getContext('2d').drawImage(img,0,img.height*.5*(i%2),img.width,img.height*.5,0,0,el.width,el.height)}
+ player='walk';place(destinations.walk);ui();
+ setTimeout(()=>{
+  S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;canvas.focus();
+  msg(lay()?lay().name+' · 按 Q 观察，O 选择下一站。':'已返回'+spotName(),3100)
+ },2490)
+}
+function focusLay(){
+ if(!lay())return;
+ if(terminal)closeModal();
+ if(S.blinds){S.blinds=false;updateRoad()}
+ teleport('desk',()=>{
+  pos.set(-.018,1.342,-.473);
+  const dir=V(...lay().aim).sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+  normalFov=46;msg('对准'+lay().object+'，按 E 或点击互动。',3300)
+ })
+}

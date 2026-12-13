@@ -1,0 +1,162 @@
+const obstacles=[
+  [-5.64,-4.56,-2,2],[-4.41,-3.467,.411,1.226],[-4.41,-3.467,-1.226,-.411],
+  [-3.11,-2.967,-1.83,-1.006],[-3.11,-2.967,1.006,1.83],[-2.975,-1.799,-1.83,-1.315],
+  [-1.57,.895,-1.84,-.938],[-.48,.098,-.943,-.268],[.96,2.9,-1.84,-.869],
+  [-1.986,-.535,.915,1.81],[-.535,2.855,.993,1.812],[-2.967,-1.98,1.57,1.93],
+  [2.885,3.043,-1.849,-1.008],[2.885,3.043,1.008,1.83],[3.21,5.59,-1.085,1.085]
+ ];
+ function walkTo(x,z){
+  if(terrace.walk(x,z))return;
+  const r=.222;
+  for(let n=0;n<3;n++){
+   x=clamp(x,-4.391,3.282);z=clamp(z,-1.455,1.455);
+   for(const b of obstacles){
+    const qx=clamp(x,b[0],b[1]),qz=clamp(z,b[2],b[3]);
+    const a=x-qx,c=z-qz,d=Math.hypot(a,c);
+    if(d<r&&d>1e-6){x+=a*(r/d-1);z+=c*(r/d-1)}
+   }
+  }
+  pos.x=x;pos.z=z
+ }
+ function frameMove(dt){
+  const go=k=>keys[k]?1:0;
+  let x=stick.x+go('KeyD')+go('ArrowRight')-go('KeyA')-go('ArrowLeft');
+  let z=stick.y+go('KeyS')+go('ArrowDown')-go('KeyW')-go('ArrowUp');
+  if(flight.active||S.travel||terminal||inMotion||hiddenUI()||player!=='walk')x=z=0;
+  const speed=1.37/Math.max(1,Math.hypot(x,z));
+  const c=Math.cos(yaw),s=Math.sin(yaw),f=1-Math.exp(-dt*17);
+  dx=lerp(dx,(c*x+s*z)*speed,f);dz=lerp(dz,(c*z-s*x)*speed,f);
+  if(player==='walk'&&!inMotion){
+   const px=pos.x,pz=pos.z;
+   walkTo(pos.x+dx*dt,pos.z+dz*dt);
+   moveTime+=Math.hypot(pos.x-px,pos.z-pz);
+   if(moveTime>.677){moveTime=0;tap(141,.259,.264)}
+   if(fridge&&fridgeStep){
+    if(x||z){fridge=false;fridgeStep=null;roadHUD()}
+    else{
+     let t=fridgeStep.t;
+     if(t<1){
+      t=fridgeStep.t=Math.min(1,t+dt*2.3);let f=t*t*(3.-2.*t);
+      const from=fridgeStep.at;
+      walkTo(lerp(from.x,-1.203,f),lerp(from.z,-.182,f));
+      yaw=fridgeStep.yaw+Math.atan2(Math.sin(pi-fridgeStep.yaw),Math.cos(pi-fridgeStep.yaw))*f;
+      pitch=lerp(fridgeStep.pitch,-.288,f)
+     }
+    }
+   }
+  }
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');
+  const portrait=innerWidth<innerHeight;
+  const angle=portrait?Math.max(normalFov,80):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
+  if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
+  cam.updateMatrixWorld()
+ }
+ function look(x,y,coarse=false){
+  if(flight.active||S.travel||terminal||inMotion)return;
+  const s=(coarse?3.26:locked()?1.78:2.4)/Math.max(565,Math.min(innerHeight,1100));
+  yaw-=x*s;pitch=clamp(pitch-y*s,-1.37,1.39);
+  if(player!=='walk')yaw=clamp(yaw,lockX-1.835,lockX+1.835)
+ }
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('pointerdown',e=>{
+  if(flight.active||S.travel||inMotion||terminal||benchmark.active)return;
+  if(tour.active)tour.showPanel();
+  if(locked()){if(tip)act(tip.kind);return}
+  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId}
+ });
+ document.addEventListener('mousemove',e=>{if(locked())look(e.movementX,e.movementY);if(hiddenUI()&&e.clientY<116)wake()});
+ canvas.addEventListener('pointermove',e=>{
+  if(!drag||locked()||drag.id!==e.pointerId)return;
+  const x=e.clientX-drag.x,y=e.clientY-drag.y;
+  drag.dist+=Math.abs(x)+Math.abs(y);drag.x=e.clientX;drag.y=e.clientY;look(x,y,e.pointerType==='touch')
+ });
+ canvas.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const tap=drag.dist<7;drag=null;if(!tap||locked()||tour.active)return;
+  if(hiddenUI()){silent(false);return}
+  let item=pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
+  if(item)act(item.kind);
+  else if(e.pointerType==='mouse'){
+   if(canvas.requestPointerLock){
+    try{const q=canvas.requestPointerLock();if(q?.catch)q.catch(()=>{})}catch{msg('按住鼠标拖动视角。')}
+   }else msg('按住鼠标拖动视角。')
+  }
+ });
+ canvas.addEventListener('pointercancel',()=>drag=null);
+ document.addEventListener('pointerlockchange',()=>{clear();if(locked())msg('移动鼠标环视　·　Esc 释放鼠标',2150)});
+ document.addEventListener('pointerlockerror',()=>msg('可以按住鼠标拖动视角。'));
+ const joy=$('stick');function joyMove(e){
+  if(stick.p!==e.pointerId)return;
+  const b=joy.getBoundingClientRect(),x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.5,d=Math.max(34,Math.hypot(x,y));
+  stick.x=x/d;stick.y=y/d;joy.firstElementChild.style.transform='translate('+stick.x*28+'px,'+stick.y*28+'px)'
+ }
+ joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);stick.p=e.pointerId;joyMove(e)};
+ joy.onpointermove=joyMove;
+ joy.onpointerup=joy.onpointercancel=()=>{stick.p=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
+ addEventListener('blur',clear);
+ addEventListener('keyup',e=>keys[e.code]=false);
+ addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||flight.active||S.travel)return;
+  if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')))closeModal();return}
+  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(e.repeat)return;
+  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
+  if(inMotion)return;
+  keys[e.code]=true;
+  switch(e.code){
+   case 'KeyB':showBook();break;
+   case 'KeyX':showBook('danger');break;
+   case 'KeyQ':showBook('window');break;
+   case 'KeyU':if(!S.deck)showBook('home');else msg(terrace.toggle());break;
+   case 'KeyO':showBook('stops');break;
+   case 'KeyZ':living.open();break;
+   case 'KeyY':viewGuest();break;
+   case 'KeyN':showBook('phone');break;
+   case 'KeyK':takePhoto();break;
+   case 'KeyV':roadAction('blinds');break;
+   case 'KeyG':roadAction('drone');break;
+   case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else showBook('home');break;
+   case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;
+   case 'KeyR':weather();break;
+   case 'KeyL':toggleL();break;
+   case 'KeyC':case 'Space':seatToggle();break;
+   case 'KeyP':game();break;
+   case 'KeyT':if(player==='desk')sip();else msg('热饮在书桌上。按 C 坐到窗前。');break;
+   case 'KeyM':soundToggle();break;
+   case 'KeyH':silent(true);break;
+   case 'KeyF':$('fs').click();break;
+   case 'Home':$('reset').click();break;
+   case 'Slash':case 'F1':e.preventDefault();modal('help');break;
+  }
+ });
+ place(destinations.walk);ui();
+ let mark=0,count=0,lowCount=0;
+ document.addEventListener('visibilitychange',()=>{framePace.reset();mark=performance.now()});
+ function loop(ms){
+  if(document.hidden){requestAnimationFrame(loop);mark=ms;return}
+  const delta=Math.max(1,ms-mark);
+  if(!framePace.ready(ms,delta,benchmark.active||count<2)){requestAnimationFrame(loop);return}
+  const dt=Math.min(.065,delta/1000);mark=ms;awakeTime+=dt;tm.value=awakeTime;
+  wet=lerp(wet,rain?1:0,1-Math.exp(-dt*2.55));level=lerp(level,lit?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
+  open=lerp(open,fridge&&fridgeStep?.t>.81?1:0,1-Math.exp(-dt*(fridge?5.57:11.28)));
+  door.rotation.y=pi+open*1.64;
+  frameMove(dt);if($('pc').open)windowDesk.frame(dt);roadTick(dt);lights(dt);
+  for(let fn of animators)fn(awakeTime,dt);
+  if(!flight.active)prompts();
+  draw();framePace.drew();
+  if(benchmark.active)benchmark.frame(performance.now());
+  if(snapshotWanted)savePicture();
+  if(count===1){$('load').classList.add('done');canvas.focus();
+   // A local test invitation only opens the information sheet. Start remains a separate choice.
+   if(location.hash==='#playtest')studyPanel.show();
+   else if(location.hash==='#performance')$('profileGo').click();
+   else if(location.hash==='#snow')previewSnow()
+  }
+  if(count>14&&count<106&&high&&delta>49)lowCount++;
+  if(count===107&&high&&lowCount>58&&!benchmark.active){high=false;size();ui();msg('已调为流畅画质，可在帮助中切换。')}
+  count++;requestAnimationFrame(loop)
+ }
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').classList.remove('done');$('msg').textContent='图形上下文中断。请刷新页面重新载入。'});
+ requestAnimationFrame(loop)
+}
+awake().catch(err=>{console.error(err);$('msg').textContent=err.message||'请使用支持 WebGL 2 的浏览器打开。'})

@@ -1,0 +1,335 @@
+// Road log. All economic changes pass through the same transactions used by the field guide.
+const stores={steel:'金属',wire:'元件',cloth:'织物',food:'食材',water:'净水',green:'鲜蔬',fuel:'燃料',cash:'路票',energy:'电量',rep:'声望'};
+const regions=[
+ ['松岭隘口','高架上最后一段干燥的路。旧公寓的窗里，偶尔还有人点亮蜡烛。','松岭邮局','织物','cloth','山脊电台','白姨','我把旧床单裁成了小旗。等有车经过，就在楼顶挥一挥。'],
+ ['北港码头','潮水越过防波堤。海事台仍在替远方的船报时。','九号货场','金属','steel','港口灯船','阿川','船上有六个新来的孩子，总爱数亮着灯的窗子。今晚又多了一扇。'],
+ ['枞林水电站','高压线穿过层层松林，山腹中传来沉静的低鸣。','检修车库','元件','wire','林间机房','林工','值班室的旧收音机修好了。你们说话的时候，我知道山的另一边还有人。']
+];
+const beacons={
+ infection:[1,'隔离线呼叫器',{wire:3,steel:2,cloth:1},'同步救援站的车灯和帐篷呼叫灯。'],
+ virus:[2,'失联广播转发台',{wire:4,steel:2},'让失联的疏散车收到居民留言。'],
+ radiation:[4,'辐尘指示器',{wire:3,steel:3},'让旧厂的疏散信标重新上线。']
+};
+const distress={
+ horde:['过境尸群','丧尸沿匝道走来，鞋底擦着护栏。对讲机里有人在等它们走远。','brace','封闭侧门，送出绕行信号',{cloth:3,food:3,cash:18},'脚步声散在山坡下。末班接驳车已经安全到站。','安静等待','侧门加固'],
+ storm:['超级风暴','气压骤降。闪电从山口横切过去，远处中继站的电池亮起红灯。','shutter','降下百叶，转供应急电',{wire:4,cash:25},'雷声退到了山背面，墙上的灯始终亮着。','停靠避风','风暴百叶'],
+ flood:['洪峰过境','水已经漫过下层匝道。漂来的密封货箱正在靠近车身。','seal','放下浮索，回收漂流箱',{steel:4,food:4,fuel:2,cash:16},'积水沿旧河道退去，车内的地毯依然干燥。','等水位回落','水密底舱'],
+ ice:['冻雨封城','风裹着细冰拍在侧窗上。旧城区供暖中断，有人通过电台征集保温材料。','heater','启动蓄热，开放补给柜',{cloth:4,wire:2,cash:20},'雾从窗边散开。隔壁避难所传来烧水壶的哨音。','盖好毯子','蓄热地暖'],
+ ash:['灰烬天幕','灰云爬上屋顶，风里有燃尽的纸屑。车外的光变成了暗淡的铜色。','air','切换内循环，放出采样机',{wire:3,steel:3,cash:22},'最后一点灰落在车顶。厨房里只闻得到烤面包的香味。','等待放晴','空气滤芯'],
+ infection:['感染隔离线','雨中有一辆救护车停在路障后。帐篷的灯闪了两下，里面有人在呼叫。','infection','接通帐篷的呼叫灯',{},'灯光连成一片。帐篷外，接应的车停了下来。','听着雨声等候','隔离线呼叫器'],
+ virus:['病毒静默区','浓雾吞没了街道。那辆疏散巴士已经停了很久，车顶的广播却还在重复一小段旋律。','virus','为疏散车转发留言',{},'喇叭里传来一声“听到了”。巴士亮起了一排小灯。','在车里等雾散','失联广播转发台'],
+ radiation:['辐射尘暴','旧工业区的尘墙正从天边卷来。冷却塔逐渐消失，铁塔上最后一盏指示灯也暗了。','radiation','为旧厂接续失联信标',{},'尘雾淡去，铁塔的信标又亮了起来。','留在窗边','辐尘指示器']
+};
+const blueprints={};
+function plan(id,title,cat,tip,price,parts,pre='',shield=0,cozy=0,standing=0){
+ blueprints[id]={id,title,cat,tip,price,parts,pre,shield,cozy,standing}
+}
+plan('bench','折叠工作台','工坊','展开工具抽屉，解锁车体工程与电器。',44,{steel:3,wire:1});
+plan('power','储能电源','工坊','电量上限升至 160，安装时充满。',76,{steel:4,wire:4},'bench');
+plan('solar','折叠太阳能板','工坊','每次推进至白昼额外发电 9。',95,{steel:4,wire:5},'power');
+plan('filter','净水器','工坊','每次行动自动过滤 1 份净水。',49,{steel:2,wire:2,cloth:1},'bench');
+plan('garden','窗台水培架','工坊','三次行动成熟，可收获鲜蔬。',74,{steel:3,wire:3},'filter',0,2);
+plan('cargo','无人机扩容箱','工坊','每趟飞行可带回 5 箱，快速回收额外获得 2 件主产物。',79,{steel:5,cloth:2,wire:2},'bench');
+plan('engine','节油动力组','工坊','迁营燃料减半，电机返充 16。',102,{steel:6,wire:3},'bench');
+plan('frame','夹层全景玻璃','加固','叠加窗框与密封条，所有灾变的车体损耗降低。',39,{steel:3,cloth:1},'',2);
+plan('brace','侧门加固','加固','门内加装支撑杆。尸群经过时可以安全发送信号。',49,{steel:3,wire:1},'',2);
+plan('shutter','风暴百叶','加固','按 V 开合，隔绝风声。风暴中可为中继站供电。',80,{steel:5,wire:2,cloth:1},'frame',3);
+plan('seal','水密底舱','加固','保住底舱的物资，并在洪峰中打捞漂流箱。',82,{steel:5,cloth:3},'bench',3);
+plan('heater','蓄热地暖','加固','缓解极寒，睡醒时额外恢复 15 精力。',74,{wire:4,steel:2,cloth:2},'power',2,3);
+plan('air','空气滤芯','加固','在灰烬中保持车厢清净，开启采样任务。',60,{cloth:4,wire:2},'bench',2,1);
+plan('phone','卫星手机','数码','在车内按 N 联系邻居，查看短信和领取物资。',38,null,'',0,1);
+plan('charger','桌面充电座','数码','连接后每次行动给手机充 35%，耗车电 2。',26,{wire:2,steel:1},'phone');
+plan('computer','窗边工作站','数码','行情分析使所有采购便宜 20%，每次翻牌首胜报酬翻倍。',126,{wire:7,steel:4},'power',0,3,2);
+plan('radio','胡桃木音响','数码','播放原创器乐小曲，打开或关上百叶时仍能听见。',64,{wire:3,steel:1,cloth:1},'',0,3);
+plan('photo','电子相框','数码','记录窗景，按 K 拍摄。相册保存最近六张照片。',55,{wire:3,cloth:2},'phone',0,2);
+plan('light','琥珀氛围灯','起居','点亮一角，夜里也有一小团暖光。',35,{wire:1,steel:1,cloth:1},'',0,2);
+plan('oven','嵌入式烤箱','起居','烤黄油面包、蔬菜派和补给干粮。',48,{steel:3,wire:2},'bench',0,2);
+plan('plant','常绿盆栽','起居','把一点绿意带进来。',24,null,'',0,2);
+plan('books','旅途藏书','起居','解锁三则山路短篇。读完恢复精力。',33,null,'',0,2);
+plan('rug','羊毛长毯','起居','在车厢过道铺一层厚实的软毯。',48,{cloth:4},'',0,3);
+plan('quilt','雪绒冬被','卧室','睡醒后不再消耗饱腹，解锁被褥配色。',64,{cloth:6},'',0,4);
+plan('pillow','羽棉软枕','卧室','小憩恢复量提升 20，解锁织物换色。',26,{cloth:2},'',0,2);
+plan('relay','长波中继器','工坊','在三处营地修复民用广播网络，寻找其他亮着灯的窗。',96,{wire:5,steel:4},'bench',0,0,3);
+plan('insulate','静音保温层','卧室','休息时多恢复 15 电量。',80,{cloth:5,steel:2},'quilt',1,3);
+const pantry={
+ stew:['山野炖汤',{food:2,water:1},42,12,'','胡椒的香气从锅盖边钻了出来。'],
+ bun:['黄油小面包',{food:2,energy:3},57,22,'oven','刚出炉的面包，掰开时还冒着热气。'],
+ salad:['温室沙拉',{green:2,water:1},48,30,'garden','新叶还带着脆嫩的水分。'],
+ pie:['奶油蔬菜派',{food:1,green:2,energy:4},90,55,'oven','酥皮层层裂开，盘底还留着一点奶油。'],
+ ration:['封装干粮',{food:2,green:1,energy:2},0,0,'oven','寄给了沿途的小站，拿到 26 路票。']
+};
+const offers={food:[4,12],water:[4,8],fuel:[2,15],steel:[3,17],wire:[3,22],cloth:[3,14],green:[2,12]};
+const excursions=[
+ ['仓库','路边仓库',{steel:3,cloth:2,wire:1},'steel'],
+ ['修理','电器行',{wire:3,steel:1,cash:5},'wire'],
+ ['超市','街角超市',{food:4,water:3,cloth:1},'food'],
+ ['中转','旧车站',{fuel:3,cloth:2,cash:8},'fuel']
+];
+const messages=[
+ ['北港 · 灯船','我给船上的孩子讲了你的房车。说到窗子有一面墙那么大，他们说那你一定能看见整片海。',{fuel:2,food:2}],
+ ['白姨 · 山脊','把晒干的床单收了，拿来做你的被套。收到就好，不必急着回信。',{cloth:5}],
+ ['枞林 · 机房','小机组发了第一度电。这里有些剩下的零件，给你装个夜灯。',{wire:4}],
+ ['七号中继台','昨夜雨太大，大家轮流给你留了一盏灯。醒了就来吃点热的。',{food:5,green:1}],
+ ['旧货行 · 梁','新到了几卷遮雨布，给这边的车队留了一半，另一半捎给你了。',{cloth:3,steel:3}],
+ ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
+];
+function newRoad(){
+ return {...freshValley(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:15,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false}
+}
+const saveKey='weather.rover07.snowlight.v2';
+const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier),comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0),dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
+function validateRoad(obj){
+ const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
+ if(!obj||obj.v!==2)throw Error('请选择 07 号房车的存档。');
+ const clean=(def,val)=>{
+  if(Array.isArray(def))return Array.isArray(val)?val:[];
+  if(typeof def==='object'&&def!==null)return Object.fromEntries(Object.entries(def).map(([k,v])=>[k,clean(v,val?.[k])]));
+  if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
+  return typeof val===typeof def?val:def
+ };
+ const o=clean(newRoad(),{...freshValley(),...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
+ const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
+ o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
+ o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
+ if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
+ o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
+ if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';return restoreValley(o,obj,ev)
+}
+let savedOK=true,storedTrip=null,fieldTrial=null,protectedRoad=null;
+// A second window may share this file's storage. Keep the last version this
+// page actually read or wrote. A stale tab must never save over another trip.
+let roadRevision=null,roadConflict=false;
+function weatherInfo(){return ({infection:['3','CORDON'],virus:['−7','SILENCE'],radiation:['8','FALLOUT'],horde:['−32','OUTBREAK'],ice:['−45','ICE STORM'],ash:['9','ASH FALL'],storm:['4','CYCLONE'],flood:['4','HIGH WATER']})[S.event?.kind]||(rain?['4','HEAVY RAIN']:['−32','SNOWFALL'])}
+function loadRoad(){
+ let item=null;
+ try{roadRevision=item=localStorage.getItem(saveKey);if(item!==null)return validateRoad(JSON.parse(item))}catch{savedOK=false;protectedRoad=item}
+ return newRoad()
+}
+var S=loadRoad();
+function roadSnapshot(){
+ // The player can look out during a task without changing the shutter setting.
+ return JSON.stringify({...S,blinds:!!(S.blinds||coveView.originalShade),travel:false})
+}
+function checkRoadRevision(){
+ if(roadConflict)return false;
+ try{
+  if(localStorage.getItem(saveKey)===roadRevision)return true;
+  roadConflict=true
+ }catch{}
+ savedOK=false;return false
+}
+function saveRoad(){
+ if(storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
+ try{
+  const next=roadSnapshot();
+  if(!checkRoadRevision())return;
+  if(next!==roadRevision){localStorage.setItem(saveKey,next);roadRevision=next}
+  savedOK=true
+ }catch{savedOK=false}
+}
+function alignRoad(){
+ rain=S.event?['flood','storm','infection'].includes(S.event.kind):S.wet;lit=S.lights
+}
+alignRoad();wet=rain?1:0;level=lit?1:0;if(S.fast)high=false;
+function logLine(line){S.log.unshift('第 '+S.day+' 天　'+line);S.log.length=Math.min(48,S.log.length)}
+function clockLabel(){return '第 '+S.day+' 天　'+('0'+S.hour).slice(-2)+':00'}
+const joinGoods=(bag,sep=' · ')=>Object.entries(bag).filter(([k,n])=>n).map(([k,n])=>stores[k]+' '+n).join(sep);
+const discount=n=>Math.ceil(n*(has('computer')?.8:1));
+function affordable(cost){return Object.entries(cost).every(([k,n])=>n<=S.bag[k])}
+function shortOf(cost){return Object.keys(cost).filter(k=>S.bag[k]<cost[k]).map(k=>stores[k]+'差 '+(cost[k]-S.bag[k])).join('、')}
+function gain(goods){
+ for(let [key,n] of Object.entries(goods))S.bag[key]+=n;S.bag.energy=Math.min(powerMax(),S.bag.energy)
+}
+function spend(cost){if(!affordable(cost))throw Error(shortOf(cost));for(let k in cost)S.bag[k]-=cost[k]}
+function scheduleEvent(kind){
+ if(S.event)throw Error('先在「险情」中安顿当前的突发事件。');
+ if(!kind){
+  S.queue=S.queue.filter(k=>!here().settled.includes(k));if(!S.queue.length){S.queue=Object.keys(distress).filter(k=>!here().settled.includes(k));if(!S.queue.length)return;for(let i=S.queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]]}}
+  kind=S.queue.shift()
+ }else S.queue=S.queue.filter(k=>k!==kind);
+ S.event={kind};if(incidentRepeat())return;S.seen[kind]=(S.seen[kind]||0)+1;logLine('收到预警 · '+distress[kind][0])
+}
+function passTime(h=2,work=7,allow=true,driving=false){
+ S.turn++;S.hour+=h;S.day+=Math.floor(S.hour/24);S.hour%=24;
+ S.hunger=Math.max(0,S.hunger-(work?Math.ceil(h*2.4):0));S.spirit=Math.max(0,S.spirit-work);
+ if(has('filter'))gain({water:1});
+ if(!driving&&work>0&&S.site===2&&S.cove.town&&!S.detour)gain({energy:4});
+ if(S.deck&&S.expanded&&work>0)S.crop=Math.min(4,S.crop+1);
+ if(has('garden'))S.grow=Math.min(3,S.grow+1);
+ if(has('solar')&&dusk()<.5)gain({energy:9});
+ if(S.charging&&S.battery<100&&has('charger')&&S.bag.energy>=2){S.bag.energy-=2;S.battery=Math.min(100,S.battery+35)}
+ worksAdvance(h,work);
+ if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&here().settled.length<8&&S.turn>=S.next)scheduleEvent();
+}
+function job(){
+ const idx=(S.site+S.jobs)%6;
+ return [
+ ['灯船的晚餐','今天有十七个人上船，还有人带着一只很小的狗。',{food:3,water:1},30],
+ ['留一条干毯子','雨把仓库泡透了，求一些能裁成小块的织物。',{cloth:3},29],
+ ['把信号接回来','旧天线又停了。差最后几只接头。',{wire:2,steel:1},33],
+ ['摆渡船','想趁天亮再接一趟人。',{fuel:2},28],
+ ['分一点绿色','孩子们还没见过今年的新叶。',{green:2},32],
+ ['修好站台','等车的人需要一块遮雨的屋顶。',{steel:3},29]
+ ][idx]
+}
+function meals(){return S.hunger>=32&&S.spirit>=28}
+function loot(i){
+ let add={...excursions[i][2]},k=regions[S.site][4];
+ add[k]=(add[k]||0)+1;
+ if(has('cargo'))add[excursions[i][3]]+=2;
+ if(meals())add.cash=(add.cash||0)+5;
+ return add
+}
+function needFor(it){
+ if(it.pre&&!has(it.pre))return '先安装'+blueprints[it.pre].title;
+ if(it.standing>S.bag.rep)return '需要 '+it.standing+' 声望';
+ return ''
+}
+function tripCost(){return {fuel:(has('engine')||S.site===1&&S.cove.home)?1:2}}
+function lossFor(way){
+ let k=S.event?.kind;
+ if(!k||way==='device'||incidentRepeat())return 0;
+ return Math.max(0,(way==='aid'?9:12)-Math.floor(armor()*.75)-(has(distress[k][2])?5:0)-(S.blinds?2:0))
+}
+function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.floor(r/3),cash:22+r*4}}
+function incidentCost(way){return incidentRepeat()?{}:way==='aid'?{food:2,water:1}:way==='device'?{energy:8}:{}}
+// Compute heat after reserving the selected response cost, before the
+// two-hour advance can run solar, village supply, automation or charging.
+function incidentHeating(way){
+ if(incidentRepeat()||S.hull-lossFor(way)>=55)return {cost:0,note:''};
+ const left=S.bag.energy-(incidentCost(way).energy||0);
+ if(left<0)return {cost:0,note:'设备电量不足，补电后再核算供暖'};
+ const cost=Math.min(6,left);
+ return {cost,note:cost===6?'备用供暖耗电 6':cost>0?'备用供暖用完余电 '+cost:'储能已空，备用供暖未启动'}
+}
+function incidentPay(way){
+ if(incidentRepeat())return {};
+ return way==='aid'?{cash:26,rep:2}:way==='device'?{cash:12,rep:2}:{cash:6,rep:1}
+}
+function targets(){
+ return [
+ ['第一把工具','安装折叠工作台',has('bench'),{wire:2,cash:12},'shop'],
+ ['翻找旧城','带回第一批补给',S.haul>=1,{fuel:2,food:2},'map'],
+ ['屋里的灯','度过第一次险情',S.rescues>=1,{cash:20,rep:1},'danger'],
+ ['陌生人的来信','完成一次互助委托',S.jobs>=1,{cloth:4,cash:16},'trade'],
+ ['好梦','舒适达到 8',comfort()>=8,{cash:35,green:4},'shop'],
+ ['三处灯火','到访全部 3 个驻地',S.visit===7,{wire:5,steel:5},'map'],
+ ['一桌热菜','亲手完成 5 次烹饪',S.cooked>=5,{food:6,cash:36},'home'],
+ ['风雨之外','防护达到 10',armor()>=10,{steel:5,wire:5},'shop'],
+ ['这里还有人','修复所有 3 座中继站',S.linked===7,{rep:8,cash:100},'map'],
+ ['见证者','经历任意 5 种险情',Object.keys(S.seen).length>=5,{cash:78,cloth:6},'danger'],
+ ['灯塔旅店','装齐基础 '+Object.keys(blueprints).length+' 项升级',S.gear.length===Object.keys(blueprints).length,{cash:150,rep:12},'shop'],
+ ['窗边来电','让三处驻地的地标重新亮灯',S.places.every(p=>p.restored),{rep:8,cash:80},'window'],
+ ['屋檐下','在房车里开辟观景温室',S.deck,{green:8,cloth:2},'home'],
+ ['巡夜人','安顿过八种不同险情',new Set(S.places.flatMap(p=>p.settled)).size>=8,{wire:6,cash:80},'danger'],
+ ['八张明信片','找齐八处停车点的旅途珍藏',S.finds===255,{rep:10,cash:150},'map']
+ ]
+}
+function transact(verb,arg){
+ let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
+ const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
+ if(['snowstep','snowLamp','snowSwitch','snowSignal'].includes(verb)){
+  const [line,tone]=snowAct(verb,arg,check);
+  if(verb==='snowLamp'||verb==='snowSignal'&&arg!=='again'&&S.wayReply===3)logLine(line);
+  return {line,tone,effect:''}
+ }
+ if(['mark','restore','keep','shiftframe','mistkit','misttoggle','routeLength','sunset','rainstep'].includes(verb)){
+  const result=worldAct(verb,arg,check);
+  if(['mark','restore','mistkit'].includes(verb))logLine(result[0]);
+  return {line:result[0],tone:result[1],effect:''}
+ }
+ if(verb.startsWith('ws_'))return worksAct(verb,arg);
+ if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
+ switch(verb){
+  case 'beacon':{
+   const item=beacons[arg];check(item&&!has(arg),'设备已安装');check(has('bench'),'请先造折叠工作台');spend(item[2]);S.beacons|=item[0];
+   line='已安装'+item[1]+'。'+item[3];break}
+  case 'extend':check(!S.deck,'观景温室已装好');check(has('bench'),'先造折叠工作台');spend({steel:8,wire:4,cloth:4});S.deck=true;S.crop=1;line='侧舱已装好，按 U 打开玻璃温室。';break;
+  case 'gardenPick':check(S.deck&&S.expanded,'请先展开温室');check(S.crop===4,'叶菜还在长');S.crop=0;gain({green:6,food:3});line='摘下新鲜的叶菜，收获 6 鲜蔬、3 食材。新一茬已经种下。';tone='plant';break;
+  case 'build':case 'buy':{
+   let it=blueprints[arg];check(!has(arg),'已经安装');check(!needFor(it),needFor(it));
+   const buy=verb==='buy',cost=buy?{cash:discount(it.price)}:it.parts;check(cost,'仅可采购');spend(cost);S.gear.push(arg);
+   if(arg==='power')S.bag.energy=powerMax();
+   if(arg==='charger')S.charging=true;
+   if(arg==='garden')S.grow=1;
+   if(arg==='frame'||arg==='brace')S.hull=Math.min(100,S.hull+12);
+   tone=buy?'buy':'craft';line=(buy?'已送达并安装':'已装配')+' · '+it.title+'　'+it.tip;break}
+  case 'stock':{let [num,price]=offers[arg];spend({cash:discount(price)});gain({[arg]:num});line='补给已入库 · '+stores[arg]+' +'+num;tone='buy';break}
+  case 'sell':{let [num,price]=offers[arg];spend({[arg]:num});gain({cash:Math.floor(price*.66)});line='物资转交商队 · 路票 +'+Math.floor(price*.66);tone='buy';break}
+  case 'job':{let j=job();spend(j[2]);let award={cash:j[3]+S.tier*2,rep:2};gain(award);S.jobs++;line='委托完成 · '+j[0]+'，收到 '+joinGoods(award);tone='phone';passTime(1,3);break}
+  case 'link':{
+   let bit=1<<S.site;check(!(S.linked&bit),'这里的中继站已点亮');check(has('relay'),'先组装长波中继器');spend({wire:3,steel:2,energy:8});S.linked|=bit;
+   gain({cash:44,rep:3});passTime(2,5);line=regions[S.site][5]+'上线。'+regions[S.site][7];tone='safe';effect=S.linked===7?'ending':'letter';break}
+  case 'tier':check(S.linked===7,'先接通三座中继站');spend(rankCost());S.tier++;line='房车升至远行 '+S.tier+' 级。委托报酬永久 +2 路票。';break;
+  case 'gather':{
+   check(!S.event,'险情结束后才能出发');let pool=loot(+arg);
+   spend({energy:8});S.haul++;gain(pool);passTime();line=excursions[+arg][1]+' · 带回 '+joinGoods(pool);tone='buy';break}
+  case 'drone':{
+   check(!S.event,'险情结束后才能出发');check(S.bag.energy>=6,'至少需要 6 电量');effect='flight';break}
+  case 'cargo':{
+   const {goods,expedition,salvage}=arg,at=here(),dest=landmarks[S.site];
+   const loot={};for(const [k,n] of Object.entries(goods||{}))if(Object.hasOwn(stores,k)&&Number.isSafeInteger(n)&&n>0)loot[k]=n;
+   const special=expedition&&!at.found,salvaged=salvage&&at.salvage;
+   check(special||salvaged||Object.keys(loot).length,'空舱返航。');
+   spend({energy:6});S.haul++;
+   const load=bag=>{for(const [k,n] of Object.entries(bag))loot[k]=(loot[k]||0)+n};
+   if(special){at.found=at.marked=true;load(dest.pay);logLine(dest.name+' · '+dest.find)}
+   if(salvaged){load(salvageGoods(salvaged));at.salvage=at.backlog.shift()||''}
+   gain(loot);passTime(2,6,false);
+   line=(special?'找到了'+dest.keepsake+'，放在冰箱下方的回收舱。按 Q 开箱。':'')+(salvaged?'灾后物资归舱。':'')+'收到 '+joinGoods(loot);
+   tone=special?'signal':'buy';break}
+  case 'go':{
+   check(!S.event,'请先安顿当前险情');check(+arg!==S.site,'已在该营地');spend(tripCost());
+   S.detour=0;S.site=+arg;S.snowTime=0;S.weatherWatch=false;S.aftermath=here().trace;S.skyHold=false;S.shower=405;S.visit|=1<<S.site;S.legs++;if(has('engine'))gain({energy:16});passTime(4,9,false,true);S.wet=S.site===1;line='驶抵'+regions[S.site][0]+'。'+regions[S.site][1];effect='travel';tone='drive';break}
+  case 'cook':{
+   let [name,cost,a,b,req,desc]=pantry[arg];check(!req||has(req),'需要'+blueprints[req]?.title);
+   check(arg==='ration'||!S.dish,'窗边还有一份餐点，先吃完吧。');
+   spend(cost);S.cooked++;passTime(1,1);
+   if(arg==='ration'){gain({cash:26});line=name+' · '+desc}
+   else {S.dish=arg;effect='serve';line=name+'已摆到窗边。按 J 享用。'}
+   tone='food';break}
+  case 'eat':{
+   check(S.dish,'厨房还没开火。打开手册的「起居」页可以做饭。');
+   const [name,,a,b,,desc]=pantry[S.dish];fed(a,b);line=name+' · '+desc+' 饱腹 +'+a+'，精力 +'+b;S.dish='';tone='food';break}
+  case 'linger':{
+   const waitFor=arg==='night'?21:8,hours=(waitFor-S.hour+24)%24||24;
+   passTime(hours,0,false);fed(0,20);line=arg==='night'?'天色慢慢暗下来。窗边的灯刚好照亮桌面。':'天亮了。隔着玻璃看见新的一天。';effect='window';tone='safe';break}
+  case 'snack':spend({food:1});fed(20,3);tone='food';line='打开一罐水果。饱腹 +20，精力 +3。';break;
+  case 'nap':case 'sleep':{
+   let full=verb==='sleep',h=full?8:2;passTime(h,0);if(!has('quilt'))S.hunger=Math.max(0,S.hunger-h);
+   fed(0,(full?90:26)+(has('pillow')?20:0)+(has('heater')?15:0)+Math.floor(comfort()/2));
+   gain({energy:(full?38:12)+(has('insulate')?15:0)});
+   line=full?'睡了整整八小时。暖气还在低声响。':'在沙发上小睡了一会儿。';tone='safe';effect=full?'bed':'sofa';break}
+  case 'plant':check(has('garden')&&S.grow===3,'还在生长');spend({water:1});S.grow=0;gain({green:5,food:2});tone='plant';line='收下新叶再播一茬 · 鲜蔬 +5，食材 +2';break;
+  case 'power':gain({energy:36});passTime(2,5);tone='power';line='收起手摇发电机。当前电量 '+S.bag.energy+'。';break;
+  case 'repair':check(S.hull<100,'车况完好');spend({steel:1});S.hull=Math.min(100,S.hull+36);line='检查密封条，更换护板。车况 '+S.hull+'%。';break;
+  case 'relief':check(S.bag.food<2||S.bag.water<1||S.bag.energy<8||S.hull<50,'应急补给留待储备不足时使用');passTime(2,0);gain({food:3,water:2,energy:16,steel:1});S.hull=Math.min(100,S.hull+16);S.relief++;line='沿途互助箱送来了基础补给。';tone='safe';break;
+  case 'warn':scheduleEvent(arg);line=distress[arg][0]+' · '+distress[arg][1];tone='alert';effect='window';break;
+  case 'respond':{
+   check(S.event,'暂时没有险情');
+   if(incidentRepeat()){
+    if(S.shadeBack)S.blinds=true;S.shadeBack=false;
+    S.event=null;line='预警回放已结束。物资、时间和车况均未改变。';tone='safe';return {line,tone,effect}
+   }
+   let k=S.event.kind,story=distress[k],loss=lossFor(arg),reward=incidentPay(arg),heat=incidentHeating(arg);
+   if(arg==='device')check(has(story[2]),'需要'+story[7]);
+   spend(incidentCost(arg));if(arg==='device'&&k==='storm')S.blinds=true;gain(reward);let real=Math.min(loss,S.hull-35);S.hull=Math.max(35,S.hull-loss);
+   S.bag.energy-=heat.cost;
+   const at=here();at.settled.push(k);at.trace=k;
+   if(!at.salvage)at.salvage=k;else at.backlog.push(k);
+   S.rescues++;S.aftermath=k;S.event=null;passTime(2,4,false);S.next=S.turn+4+Math.floor(Math.random()*3);tone='safe';
+   line=story[5]+' 新增一处灾后回收点。'+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');break}
+  case 'claim':{let i=+arg,[name,,ok,bonus]=targets()[i];check(ok&&!S.claimed.includes(i),'暂不可领取');S.claimed.push(i);gain(bonus);tone='safe';line=name+' · '+joinGoods(bonus);break}
+  case 'phone':{check(has('phone'),'请先购买卫星手机');check(S.battery>=15,'请先给手机充电');check(S.mail<messages.length&&S.mail<=S.bag.rep,'新邮件还在路上');const m=messages[S.mail++];S.battery-=15;gain(m[2]);tone='phone';line=m[0]+' 捎来了 '+joinGoods(m[2]);break}
+  case 'charge':check(has('phone'),'请先购买手机');if(has('charger')){S.charging=!S.charging;line=S.charging?'已接通桌面充电座。':'已移开充电器。'}else{check(S.battery<100,'电量已满');spend({energy:8});S.battery=Math.min(100,S.battery+25);line='用行车电源临时充电 +25%'}tone='power';break;
+  case 'style':check(has('quilt')||has('pillow'),'先添置寝具');S.style=+arg;line='换上'+['栗棕','雾蓝','冷杉绿'][S.style]+'色织物。';tone='plant';break;
+  case 'music':check(has('radio'),'请先添置胡桃木音响');S.music=!S.music;line=S.music?'音响开启。':'音响关闭。';tone='phone';break;
+  case 'blinds':check(has('shutter'),'在「建造」里装好风暴百叶就能开合了。');S.shadeBack=false;S.blinds=!S.blinds;line=S.blinds?'风暴百叶已降下。':'重新看见远处的天空。';tone='shutter';break;
+  case 'read':check(has('books'),'请先购买藏书');S.read++;fed(0,11);passTime(1,0);line='读完一章，精力 +11。';tone='plant';break;
+  case 'quiet':S.quiet=!S.quiet;line=S.quiet?'暂停随机险情，仍可主动追踪预警。':'恢复随机险情。';if(!S.quiet){S.next=S.turn+3;S.weatherWatch=!!S.snowTime;if(S.skyHold||S.snowTime)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
+  case 'match':S.wins++;if(S.wonDay!==S.day){S.wonDay=S.day;let n=has('computer')?24:12;gain({cash:n});line='今日翻牌首胜 · 路票 +'+n}else line='又完成了一盘。明天还有首胜奖励。';tone='safe';break;
+  default:throw Error('未知操作')
+ }
+ if(line&&verb!=='warn')logLine(line);return {tone,line,effect}
+}

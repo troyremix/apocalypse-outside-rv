@@ -1,0 +1,212 @@
+const paths={
+  snow:'M12 2v20m-3-18 3 3 3-3M9 20l3-3 3 3M3 7l18 10M4 11l4-1-1-5m10 14-1-5 4-1M3 17 21 7M7 19l1-5-4-1m16-2-4-1 1-5',
+  rain:'M5 15a4 4 0 1 1 .4-8A7 7 0 0 1 19 9a3.5 3.5 0 0 1 0 7M9 14l-3 6m7-6-3 7m7-7-2 5',
+  lamp:'M8 3h8l4 10H4ZM12 13v8m-5 0h10m-1-8v4',
+  eye:'M2 12q10-15 20 0-10 15-20 0zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  sound:'M3 10v4m5-9v14m5-17v20m5-16v12m4-8v4',
+  mute:'M3 9h4l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5',
+  fs:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  guide:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.1 9a3 3 0 1 1 4.5 2.6c-1.1.6-1.5 1.1-1.5 2.4m-.1 3h.1',
+  seat:'M6 3h12v10H6zm-2 10h16v3H4zM6 16l-1 5m13-5 1 5',
+  up:'M5 10l7-7 7 7m-7-7v18',
+  close:'M5 5l14 14M19 5 5 19',
+  cup:'M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M7 2q-2 2 0 4m5-4q-2 2 0 4',
+  leaf:'M20 3C12 7 4 3 4 13a7 7 0 0 0 7 7c11 0 10-11 9-17ZM2 22l13-13',
+  moon:'M20 14A9 9 0 0 1 10 3a9.5 9.5 0 1 0 10 11ZM17 3v6m-3-3h6',
+  peak:'M1 19 9 6l5 8 3-5 6 10Zm5-5 3-2 3 2'
+ };
+ const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+ $('load').insertAdjacentHTML('afterbegin',svg('peak'));document.querySelector('.brand').insertAdjacentHTML('afterbegin',svg('peak'));
+ for(let id of ['guide','fs','lamp'])$(id).innerHTML=svg(id);
+ const names={desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室'};
+ const keys={},stick={x:0,y:0,p:null};
+ let fridgeStep=null;
+ let timer,lastUse='',moveTime=0,inMotion=false,tip=null,tx=0,tz=0,dx=0,dz=0,lockX=0,drink=S.drink,sleepTimer,drag=null,hot=false;
+ const body=document.body,hiddenUI=()=>body.classList.contains('silent');
+ const helpHTML=$('hints').innerHTML;
+ function msg(t,n=2680){
+  clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('live');timer=setTimeout(()=>$('toast').classList.remove('live'),n)
+ }
+ function ui(){
+  const climateName=currentWeather();
+  roadHUD();
+  $('weather').innerHTML=svg(rain?'rain':'snow')+'<span>'+climateName+'</span><small>R</small>';
+  $('lamp').setAttribute('aria-pressed',String(lit));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
+  $('mixMute').textContent=muted?'开启声音':'静音';$('tourAudio').innerHTML=svg(muted?'mute':'sound');
+  const walk=player==='walk';
+  $('seat').innerHTML=svg(walk?'seat':'up')+(walk?'窗边坐下':'起身')+'<kbd>C</kbd>';
+  $('hide').innerHTML=svg('eye')+'观景';
+  $('hints').innerHTML=walk?helpHTML:('<span>'+names[player]+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':'<span>拖动环视</span>'));
+  if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
+  $('stick').hidden=!walk;
+  $('flags').textContent=climateName+'　/　室内 23°C　/　'+(lit?'照明开启':'照明关闭');
+  $('forecast').textContent=S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
+  $('quality').textContent='画质　'+(high?'精细':'流畅')+' ⇄';
+  lastUse='@'
+ }
+ function weather(){if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
+ function toggleL(){lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
+ function clear(){
+  for(const k in keys)keys[k]=false;dx=dz=stick.x=stick.y=0;stick.p=null;$('stick').firstElementChild.style.transform='';drag=null;
+ }
+ const locked=()=>document.pointerLockElement===canvas;
+ function release(){if(locked())document.exitPointerLock();clear()}
+ function silent(mode){
+  body.classList.toggle('silent',mode);$('return').classList.remove('wake');if(mode){release();wake()}
+  if(!mode)canvas.focus()
+ }
+ function wake(){if(!hiddenUI())return;$('return').classList.add('wake');clearTimeout(sleepTimer);sleepTimer=setTimeout(()=>$('return').classList.remove('wake'),1700)}
+ const destinations={
+  desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[5.016,1.336,0,1.354,-.178,65],
+  driver:[-3.963,1.316,.802,1.515,-.217,69],passenger:[-3.966,1.313,-.808,1.347,-.132,66],
+  walk:[.518,1.52,.57,.284,-.214,65]
+ };
+ let pos=V(),yaw=0,pitch=0,normalFov=65,down=0;
+ function place(ar){
+  pos.set(ar[0],ar[1],ar[2]);yaw=lockX=ar[3];pitch=ar[4];normalFov=ar[5];down=0;
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=normalFov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ }
+ const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.027,.05,-1.6],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
+ function teleport(to,after){
+  if(inMotion)return;
+  fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');
+  setTimeout(()=>{
+   let ex=exits[player];
+   place(to==='walk'&&ex?[ex[0],1.52,ex[1],ex[2],-.183,65]:destinations[to]);
+   player=to;ui();$('matte').classList.remove('black');
+   if(to==='driver')msg('已驻车 · '+spotName()+'　按 B 选择路线');
+   setTimeout(()=>{inMotion=false;if(after)after()},205)
+  },226)
+ }
+ function seatToggle(){if(player==='walk'&&!inMotion)recordSeat('desk');teleport(player==='walk'?'desk':'walk')}
+ function modal(id){if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
+ function closeModal(){if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
+ function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
+ function sip(){if(!living.sip()){ui();return}ui();lastUse='@';if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}tea=2;msg(drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')}
+ function act(k){
+  if(!k||inMotion||terminal)return;
+  if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
+  if(k==='snowSwitch')return roadAction('snowSwitch');
+  if(k==='shiftframe'||k==='misttoggle')return roadAction(k);
+  if(k==='bell')return harborShelf.ring();
+  if(k==='coveLamp')return harborShelf.glow();
+  if(k==='parcel')return parcel.open();
+  if(k==='watchKit')return showBook('danger');
+  if(k==='pet')return catFriend.use();
+  if(k==='suite')return interiors.use();
+  if(k==='trailItem')return permit(S.detour)&&!recovered(S.detour)?roadAction('layFind',S.detour):showBook('window');
+  if(k==='landmark')return showBook('window');
+  if(k.startsWith('living:'))return living.use(k.slice(7));
+  if(k==='dish'){roadAction('eat');return}
+  if(k.startsWith('decor:')){useDecor(k.slice(6));return}
+  if(k in destinations){if(k===player)seatToggle();else {recordSeat(k);teleport(k)}return}
+  switch(k){
+   case 'pc':game();break;
+   case 'tea':sip();break;
+   case 'refill':drink=drink==='热茶'?'咖啡':'热茶';S.drink=drink;living.refill();saveRoad();tea=2;msg(drink+'已经送到窗边。按 C 入座。');ui();break;
+   case 'fridge':
+    fridge=!fridge;roadHUD();clear();fridgeStep=fridge?{at:pos.clone(),t:0,yaw,pitch}:null;
+    cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　按 J 做饭':'关好冰箱了。',2230);break;
+   case 'entry':showBook('map');break;
+   case 'sound':soundToggle();break;
+   case 'light':toggleL();break;
+  }
+ }
+ const bounds={
+   fridge:[-1.91,.52,.92,-.683,1.924,1.163],driver:[-4.36,.309,.434,-3.49,1.734,1.164],passenger:[-4.36,.309,-1.164,-3.49,1.734,-.434],
+   desk:[-.482,.23,-.84,.106,.97,-.209],tea:[.129,.749,-1.327,.326,.945,-1.157],pc:[-1.016,.738,-1.632,-.453,1.065,-1.146],
+   light:[-1.34,.748,-1.592,-.775,1.418,-1.195],sofa:[.986,.21,-1.67,2.841,1.016,-.846],bed:[3.223,.23,-1.05,5.442,1.48,1.05],
+   entry:[-2.913,.106,1.534,-2.004,2.179,1.81],sound:[-2.852,.863,-1.672,-2.273,1.209,-1.38],refill:[-.418,.94,1.155,.034,1.594,1.669]
+ };
+ for(let a of items){const b=bounds[a.kind];a.bounds=new T.Box3(V(...b.slice(0,3)),V(...b.slice(3))).expandByScalar(touch?.034:.007)}
+ const intersection=V();
+ function pick(x=0,y=0){
+  ray.setFromCamera({x,y},cam);let d=99,result=null;
+  const bay=terrace.hit(ray.ray);if(bay)return bay;
+  for(let obj of items){
+   if(terrace.open&&obj.kind==='entry')continue;
+   if((obj.kind==='pc'&&has('computer'))||(obj.kind==='sound'&&has('radio')))continue;
+   if(player!=='walk'&&(!['light','pc','tea'].includes(obj.kind)||player!=='desk'))continue;
+   if(!ray.ray.intersectBox(obj.bounds,intersection))continue;
+   const t=intersection.distanceTo(cam.position);
+   if(t<.007||t>obj.reach)continue;
+   if(t<d){d=t;result=obj}
+  }
+  if(S.dish&&supperHit(ray.ray)<Math.min(d,2.82))return {kind:'dish',name:'享用'+pantry[S.dish][0]};
+  const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;
+  const memoryItem=harborShelf.hit(ray.ray);if(memoryItem&&memoryItem.t<d)return memoryItem;
+  const glassItem=objectByGlass(ray.ray);if(glassItem&&glassItem.t<d)return glassItem;
+  const pet=catFriend.hit(ray.ray);if(pet&&(pet.t<d||['passenger','sofa','bed'].includes(result?.kind)))return {...pet,name:pet.label};
+  const suite=interiors.hit(ray.ray);if(suite&&(suite.t<d||result?.kind==='sofa')){d=suite.t;result=suite}
+  const homeItem=living.hit(ray.ray);if(homeItem&&(homeItem.t<d||result?.kind==='sofa')){d=homeItem.t;result=homeItem}
+  const parcelHit=parcel.hit(ray.ray);if(parcelHit&&(parcelHit.t<d||result?.kind==='fridge'&&parcelHit.t<d+.24))return parcelHit;
+  const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
+  const found=decoratePick(ray.ray);
+  if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
+  return result||fieldPick(ray.ray)
+ }
+ function prompts(){
+  tip=pick();
+  let title=tip?.name||'';
+  if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
+  if(tip?.kind==='tea')title=(S.sips>=4?'续一杯':'喝一口')+drink;
+  if(tip?.kind==='refill'&&drink==='咖啡')title='泡一杯红茶';
+  if(title===lastUse)return;lastUse=title;
+  $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;
+ }
+ $('use').onclick=()=>act(tip?.kind);
+ $('weather').onclick=weather;$('lamp').onclick=toggleL;$('sound').onclick=soundToggle;
+ $('pLight').onclick=toggleL;$('pWeather').onclick=weather;$('seat').onclick=seatToggle;
+ $('guide').onclick=()=>modal('help');$('hide').onclick=()=>silent(true);$('return').onclick=()=>silent(false);
+ $('quality').onclick=()=>{high=!high;S.fast=!high;saveRoad();size();ui()};
+ $('reset').onclick=()=>{closeModal();fridge=false;player='walk';teleport('walk')};
+ if(!document.fullscreenEnabled)$('fs').hidden=true;
+ $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('请使用浏览器的全屏功能。')}};
+ document.querySelectorAll('.close').forEach(b=>{b.innerHTML=svg('close');b.onclick=closeModal});
+ for(let d of document.querySelectorAll('dialog')){
+  d.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
+  d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()}})
+ }
+ // Both the physical computer and the magnified board use these same accessible buttons.
+ let deck=[],matches=0,pair=-1,swap=false,flipT;
+ function storeCards(){
+  let solved=0;
+  for(let j=0;j<12;j++)if($('tiles').children[j]?.disabled)solved|=1<<j;
+  S.table={order:deck.slice(),solved,up:pair+1};saveRoad()
+ }
+ function shuffle(fresh=false){
+  clearTimeout(flipT);swap=false;matches=0;pair=-1;
+  const saved=resumeCards(fresh?null:S.table);
+  if(saved.order.length){deck=saved.order;pair=saved.up-1}
+  else{
+   deck=Object.keys(cardNames).concat(Object.keys(cardNames));
+   for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  }
+  const cards=$('tiles'),score=$('score');cards.replaceChildren();
+  function turn(i,state){
+   const b=cards.children[i],name=deck[i];
+   b.disabled=state==='match';b.className=state;b.setAttribute('aria-label',state?cardNames[name]:'第'+(i+1)+'张');
+   if(state)b.innerHTML=svg(name);else b.textContent='✧';
+  }
+  deck.forEach((k,i)=>{
+   const b=document.createElement('button');b.type='button';cards.appendChild(b);
+   if(saved.solved&(1<<i)){turn(i,'match');matches+=.5}else turn(i,i===pair?'open':'');
+   b.onclick=()=>{
+    if(swap||pair===i||b.disabled||!$('pc').open||$('memory').hidden)return;
+    cue('keycap');turn(i,'open');
+    if(pair<0){pair=i;storeCards();return}
+    const a=pair;pair=-1;
+    if(deck[a]===k){
+     turn(i,'match');turn(a,'match');note([523,659],.04);matches++;
+     storeCards();score.textContent=matches===6?('全找到了。'+settleMatch()):'已经找到 '+matches+' / 6 对。'
+    }else{
+     swap=true;storeCards();flipT=setTimeout(()=>{for(let j of [i,a])turn(j,'');swap=false},1030)
+    }
+   }
+  });
+  score.textContent=matches===6?'六对都找到了。可以随时开启下一盘。':matches?'已经找到 '+matches+' / 6 对。':'找出六对相同的图案。没有时间限制。';
+  if(fresh)storeCards()
+ }
+ $('startGame').onclick=()=>{$('memory').hidden=false;$('homepc').hidden=true;if(!deck.length)shuffle();if(!S.table.order.length)storeCards();windowDesk.enter()};
+ $('pcBack').onclick=()=>{$('memory').hidden=true;$('homepc').hidden=false;windowDesk.returnHome()};
+ $('shuffle').onclick=()=>shuffle(true);

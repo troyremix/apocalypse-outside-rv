@@ -1,0 +1,462 @@
+// The card faces are part of the existing computer display in world space. Buttons
+// remain keyboard-focusable HTML controls, projected to the same four corners.
+const windowDesk=(()=>{
+ const dialog=$('pc'),cards=$('tiles'),memory=$('memory'),look=$('deskLook'),zoom=$('deskZoom'),cup=$('deskSip'),audio=$('deskAudio'),notice=$('benchNote');
+ const ink=display.image.getContext('2d'),icons={},tau=Math.PI*2;
+ for(const k of Object.keys(cardNames))icons[k]=new Path2D(paths[k]);
+ const mat4=new T.Matrix4(),basis=new T.Matrix4().makeScale(.377/1120,-.213/653,1);
+ basis.setPosition(-.377*.5,.213*.5,0);
+ const zoomAt=V();
+ const faceWorld=()=>has('computer')?wideMonitor:monitorWorld;
+ const from=V(),dest=V(),hasBoard=()=>!memory.hidden;
+ let focus=false,wide=false,magnify=false,modeTime=1,oldFov=61,oldPitch=0,oldYaw=0,wrote=false,angle=0,tilt=-.04,dragging=null;
+ let touched=-1,usingKeys=false,delayUntil=0,tipTo=0,version=-1,previous='',cupCount=-1,caption='',lastProjection='';
+ function badge(msg,t=2.55){
+  notice.textContent=msg;tipTo=awakeTime+t;notice.classList.add('deskShown')
+ }
+ const lastDeskEye=V();
+ let lastDeskPitch=0,lastDeskYaw=0,lastDeskLens=60;
+ function resumeView(){
+  from.copy(lastDeskEye);oldPitch=lastDeskPitch;oldYaw=lastDeskYaw;oldFov=lastDeskLens;
+  modeTime=$('steady').checked?1:0
+ }
+ function startTween(){
+  from.copy(cam.position);oldFov=cam.fov;oldPitch=cam.rotation.x;oldYaw=cam.rotation.y;
+  modeTime=$('steady').checked?1:0
+ }
+ // The desk and the glass share a single player, trip, drink and deck.
+ const tools=$('paneTools'),aim=$('pcFocus'),rag=$('pcCloth'),sign=$('pcMark'),heat=$('pcHeat'),token=$('pcKeep'),power=$('pcPower');
+ const eye=V(-.128,1.374,-1.043),sight=V();
+ let closeUp=false,cleaning=false,pendingPower=false,glanceBack=null,atSignal=false;
+ function button(el,txt){el.hidden=!txt;if(txt&&el.textContent!==txt)el.textContent=txt}
+ // Reserve the actual height of wrapped tools, even with extra languages,
+ // font scaling, an enlarged touch target or a rotated screen.
+ const toolLayout=new ResizeObserver(entries=>{
+  for(const box of entries)if(box.contentRect.height>0)dialog.style.setProperty('--sill-h',Math.ceil(box.contentRect.height)+'px')
+ });
+ toolLayout.observe(tools);
+ const lensButton=$('pcWatch'),more=$('pcMore'),still=$('deskHide'),focusCar=V();
+ let replying=false,tracking=false,toolsOpen=false,returnToSpan=false,drinkingAtGlass=false;
+ function panorama(){
+  startTween();delayUntil=0;replying=true;atSignal=tracking=returnToSpan=false;
+  // Flat offsets are relative to the optical centre of the full cable span.
+  angle=0;tilt=-.071
+ }
+ function frameCar(){
+  // Anchor the view to the hanging coach, not its oscillating wheels or a second timer.
+  lantern.aimAtCar(focusCar).sub(eye);
+  angle=Math.atan2(-focusCar.x,-focusCar.z);
+  tilt=Math.atan2(focusCar.y,Math.hypot(focusCar.x,focusCar.z))
+ }
+ function cleanView(){
+  if(dialog.classList.contains('deskClean')){dialog.classList.remove('deskClean');return}
+  if(cleaning||pendingPower){lift();shelf()}
+  dialog.classList.add('deskClean')
+ }
+ still.onclick=cleanView;
+ more.onclick=()=>{
+  lift();if(tracking||returnToSpan)panorama();toolsOpen=!toolsOpen;
+  if(!toolsOpen){panorama();notice.classList.remove('deskShown')}
+  shelf()
+ };
+ lensButton.onclick=()=>{
+  lift();toolsOpen=false;
+  if(tracking||returnToSpan){panorama();badge('看全程　·　右边出发，左边进站。')}
+  else{
+   startTween();delayUntil=0;atSignal=false;tracking=replying=true;frameCar();
+   badge(touch?'轻点「净景」隐藏按钮　·　拖动可停止跟随':'按 H 隐藏界面　·　拖动可停止跟随',3)
+  }
+  shelf()
+ };
+ function snowView(){
+  if(!snowStation())return;
+  startTween();lift();delayUntil=0;closeUp=wide=true;atSignal=false;
+  glanceBack=null;toolsOpen=false;panorama();showMode();
+  badge(storedTrip&&S.snowTime?(touch?'独立参观　·　短灯　长灯　短灯　·　点上方开声音':'独立参观　·　短　长　短　·　M 听风　·　Esc 后按 Y 返回'):S.blinds?'先升起百叶，再看松岭的信号。':S.wayReply===3?'点「重温夜班车」，缆车会再走一趟。':'邮局在等一组回灯　·　短　长　短　·　没有时限',6)
+ }
+ function shelf(){
+  tools.hidden=!wide||!closeUp;
+  dialog.classList.toggle('byGlass',closeUp);dialog.classList.toggle('pcWipe',cleaning);
+  dialog.classList.toggle('nightDesk',replying&&closeUp&&!S.blinds);
+  if(tools.hidden){dialog.classList.remove('lightsOnly');return}
+  const b=S.blinds,local=!lay(),p=here(),x=landmarks[S.site],kit=S.places[0].found;
+  const send=!b&&snowStation()&&(replying||S.snowTime||S.wayLamp);
+  const compact=send&&replying;
+  more.setAttribute('aria-expanded',String(toolsOpen));
+  button(more,compact&&(toolsOpen?'回灯前':'窗边工具'));
+  const inspect=compact&&toolsOpen;
+  const simple=compact&&!inspect;
+  dialog.classList.toggle('lightsOnly',simple);
+  button(lensButton,send&&!inspect&&(tracking||returnToSpan?'看全景':'近看缆车'));
+  lensButton.setAttribute('aria-pressed',String(tracking));
+  button($('pcWarm'),!inspect&&send&&!S.wayLamp&&'装信号灯 · 1 金属 1 元件');
+  button($('pcShort'),!inspect&&send&&S.wayLamp&&S.wayReply<3&&'短灯');
+  button($('pcLong'),!inspect&&send&&S.wayLamp&&S.wayReply<3&&'长灯');
+  button($('pcAgain'),!inspect&&send&&S.wayReply===3&&'重温夜班车');
+  button(aim,simple?'':b?'升起百叶':atSignal?'望向远处':local?'望向'+x.tag:'望向地标');
+  button(rag,!simple&&!b&&(cleaning?'放下绒布':'擦窗'));rag.setAttribute('aria-pressed',String(cleaning));
+  button(sign,!simple&&!b&&local&&!p.found&&(p.marked?'查看标记':'标记货箱'));
+  button(heat,!simple&&!b&&kit&&(S.demister?(S.defog?'关闭除雾':'打开除雾'):'装上除雾条'));
+  button(token,!simple&&!b&&local&&p.found&&(p.display?'收起纪念物':'摆上'+x.keepsake));
+  button(power,!simple&&!b&&local&&p.found&&!p.restored&&(pendingPower?'确认送出':S.site===1?'接通航标':'恢复供电'));
+ }
+ function lift(){
+  if(dragging?.ink)paneCloth.lift();
+  dragging=null;cleaning=false;pendingPower=false;
+ }
+ function clearGlass(){
+  lift();tracking=toolsOpen=returnToSpan=drinkingAtGlass=false;replying=false;closeUp=false;atSignal=false;glanceBack=null;
+  dialog.classList.remove('byGlass','pcWipe','lightsOnly','nightDesk');tools.hidden=true
+ }
+ function aimAt(){
+  if(S.blinds)return;
+  const t=lay()?sight.set(...lay().aim):sight.copy(fieldAim[S.site]);
+  t.sub(eye);angle=Math.atan2(-t.x,-t.z);tilt=clamp(Math.atan2(t.y,Math.hypot(t.x,t.z))-.036,-.29,.22);
+  tracking=returnToSpan=false;atSignal=true
+ }
+ function approach(target=false){
+  if(living.busy)return;
+  if(target&&!wide&&hasBoard())recordDeskLook('q');
+  startTween();lift();delayUntil=0;
+  if(!wide){wide=true;angle=0;tilt=-.045}
+  if(!closeUp)glanceBack={angle,tilt};
+  if(closeUp&&!target){
+   angle=glanceBack?.angle||0;tilt=glanceBack?.tilt??-.045;clearGlass();
+   notice.classList.remove('deskShown')
+  }else{
+   closeUp=true;atSignal=false;angle=clamp(angle,-1.02,1.02);tilt=clamp(tilt,-.36,.44);
+   if(target)aimAt();
+   badge(S.blinds?'百叶已降下。升起后可以看向窗外。':target&&!lay()?(here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue):(touch?'点「擦窗」后用手指擦去水汽':'按住 Shift 拖动擦窗　·　Q 望向地标'),4.5)
+  }
+  showMode()
+ }
+ function doWork(action,arg=''){
+  if(action!=='restore')pendingPower=false;
+  if(roadConflict&&!storedTrip&&!fieldTrial){badge('另一页更新了旅程，请先备份并刷新。',4);return}
+  try{
+   const r=transact(action,arg);
+   if((action==='mistkit'||action==='snowLamp')&&fieldTrial&&!storedTrip)fieldTrial.built(action,arg);
+   updateRoad();
+   if(action==='snowSignal')lantern.pulse(arg);
+   if(!landmarkSound(action,arg))cue(r.tone);
+   badge(r.line,4);previous='';pendingPower=false;shelf()
+  }catch(e){pendingPower=false;shelf();badge(e.message,4)}
+ }
+ function signalNote(){
+  if(S.blinds)return;
+  if(lay()){badge(lay().object+'　·　到窗景手记查看物资。',3.5);return}
+  const p=here(),x=landmarks[S.site];
+  if(p.found)badge(p.restored?x.reply:x.find,4.6);
+  else if(!p.marked)doWork('mark');
+  else badge(S.event?'航图已标记。等险情结束后再飞。':'已存入航图。合上电脑，按 G 放飞无人机。',3.6)
+ }
+ aim.onclick=()=>{
+  lift();delayUntil=0;if(replying)toolsOpen=true;
+  if(S.blinds){doWork('blinds');return}
+  startTween();
+  if(atSignal){if(replying)panorama();else{angle=0;tilt=-.045;atSignal=false}notice.classList.remove('deskShown')}
+  else{aimAt();badge(lay()?lay().object:here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue,4.5)}
+  shelf()
+ };
+ rag.onclick=()=>{
+  const before=cleaning;lift();cleaning=!before;shelf();
+  if(cleaning)badge(rain?'按住玻璃拖动　·　外面的雨滴依然会落下':'按住玻璃拖动　·　擦开内侧的水汽和霜',2.6);else notice.classList.remove('deskShown')
+ };
+ sign.onclick=()=>{if(!atSignal)aim.onclick();signalNote()};
+ $('pcWarm').onclick=()=>{lift();if(!tracking)panorama();doWork('snowLamp')};
+ function respondLamp(s){
+  lift();
+  if(!tracking)panorama();else if(s==='again')startTween();
+  doWork('snowSignal',s)
+ }
+ $('pcShort').onclick=()=>respondLamp('short');
+ $('pcLong').onclick=()=>respondLamp('long');
+ $('pcAgain').onclick=()=>respondLamp('again');
+ heat.onclick=()=>doWork(S.demister?'misttoggle':'mistkit');
+ token.onclick=()=>doWork('keep',String(S.site));
+ power.onclick=()=>{
+  const x=landmarks[S.site];
+  if(!affordable(x.price)){badge(shortOf(x.price),4);return}
+  if(!pendingPower){
+   lift();if(!atSignal)aim.onclick();
+   pendingPower=true;shelf();
+   badge('送出'+x.work+'　·　'+Object.entries(x.price).map(([k,v])=>stores[k]+' '+v).join('，'),6);
+   return
+  }
+  doWork('restore')
+ };
+ function startInk(e){
+  if(living.busy||S.blinds||modeTime<.96||!paneCloth.onPane(e))return false;
+  paneCloth.lift();paneCloth.dab(e);dragging={id:e.pointerId,ink:true};
+  delayUntil=0;dialog.setPointerCapture(e.pointerId);e.preventDefault();return true
+ }
+ function stopInk(e){
+  if(!dragging||e&&e.pointerId!==dragging.id)return;
+  if(dragging.ink)paneCloth.lift(e?.type==='pointerup');dragging=null
+ }
+ dialog.addEventListener('lostpointercapture',stopInk);
+ window.addEventListener('blur',()=>stopInk());
+
+ function updateButtons(force=false){
+  if(force||cupCount!==S.sips){
+   cupCount=S.sips;
+   cup.textContent=(S.sips>=4?'续满':S.drink==='咖啡'?'喝咖啡':'喝茶')+' · '+(4-S.sips)+'/4';
+   cup.title='T　'+S.drink;
+  }
+  const sound=muted?'开声音':'静音';
+  if(audio.textContent!==sound)audio.textContent=sound;
+  if(!force)return;
+  still.hidden=!wide;look.textContent=wide?'回到电脑':'看窗外';look.title='空格　抬头看窗外或回到电脑';
+  zoom.textContent=wide?(closeUp?'退后':'靠窗'):magnify?'还原':'放大';zoom.title=wide?'Z　靠近或远离窗玻璃':'Z　调整牌面大小';
+  zoom.hidden=!wide&&!hasBoard();audio.title='M　开关声音';
+  $('deskLeave').textContent='关闭';$('deskLeave').title='Esc　合上电脑';
+  $('shuffle').textContent=matches===6?'再来一盘':'洗牌';
+  $('shuffle').title='换一副牌，自由重玩';
+ }
+ function showMode(){
+  const active=hasBoard()||wide;
+  dialog.classList.toggle('deskScene',active);if(!active)dialog.classList.remove('deskClean');
+  dialog.classList.toggle('deskSky',wide);
+  document.body.classList.toggle('atMonitor',active);
+  cards.inert=wide;shelf();
+  updateButtons(true);
+  if(wide||!hasBoard()){touched=-1;usingKeys=false}
+  if(!hasBoard()&&wrote){wrote=false;redraw();picturehouse.sync()}
+ }
+ function enter(){
+  if(!dialog.open)return;clearGlass();
+  $('pcAlerts').hidden=!!S.event;
+  $('startGame').textContent=S.table.solved===4095?'翻牌 · 已完成':S.table.solved||S.table.up?'继续翻牌':'窗边翻牌';
+  previous='';caption=$('score').textContent;version=-1;wide=false;focus=true;magnify=false;
+  delayUntil=0;dragging=null;lastProjection='';notice.classList.remove('deskShown');
+  startTween();showMode();
+  if(hasBoard()){drawGame();badge(touch?'轻点电脑翻牌　·　可随时抬头看窗外':'点屏幕翻牌　·　空格看窗外　·　Q 靠窗　·　T 喝一口',3.6)}
+ }
+ function end(){
+  if(!focus)return;
+  clearGlass();wide=false;focus=false;delayUntil=0;touched=-1;dragging=null;
+  dialog.classList.remove('deskScene','deskSky','deskClean','deskHover');document.body.classList.remove('atMonitor');
+  cards.inert=false;notice.classList.remove('deskShown');
+  if(wrote){wrote=false;redraw();picturehouse.sync()}
+ }
+ function returnHome(){
+  if(!focus)return;
+  $('startGame').textContent=S.table.solved===4095?'翻牌 · 已完成':S.table.solved||S.table.up?'继续翻牌':'窗边翻牌';
+  clearGlass();wide=false;magnify=false;delayUntil=0;notice.classList.remove('deskShown');
+  showMode();$('startGame').focus({preventScroll:true})
+ }
+ function watch(action=''){
+  if(!wide&&hasBoard()&&action)recordDeskLook(action);
+  startTween();clearGlass();wide=!wide;delayUntil=0;dragging=null;
+  if(wide){angle=0;tilt=-.045;badge(touch?'拖动环视　·　点「靠窗」擦去水汽':'拖动环视　·　Z 靠窗　·　空格返回电脑',2.7)}
+  else notice.classList.remove('deskShown');
+  showMode();if(usingKeys)look.focus({preventScroll:true})
+ }
+ function drinkNow(){
+  if(living.busy)return;
+  const drank=S.sips<4;
+  if(closeUp&&drank){
+   if(replying&&!atSignal&&!cleaning){startTween();drinkingAtGlass=true}
+   else{approach(false);angle=0;tilt=-.045}
+  }
+  if(drank&&!wide){watch();delayUntil=awakeTime+2.95}
+  sip();updateButtons(true);
+  badge(drank?S.sips===4?'刚好喝完。再按一次 T 可以续杯。':S.drink==='咖啡'?'咖啡还热着。':'杯沿还是暖的。':'又倒满了一杯'+S.drink+'。',1.8)
+ }
+ function sound(){soundToggle().then(()=>updateButtons(true))}
+ look.onclick=()=>watch('button');cup.onclick=drinkNow;audio.onclick=sound;
+ zoom.onclick=()=>{if(wide){approach();return}startTween();magnify=!magnify;updateButtons(true);notice.classList.remove('deskShown')};
+ $('deskLeave').onclick=closeModal;
+ $('score').setAttribute('aria-live','polite');
+ function rounded(x,y,w,h,r){ink.beginPath();ink.roundRect(x,y,w,h,r)}
+ function label(text,x,y,size,col,align='left',style='normal'){
+  ink.fillStyle=col;ink.font=style+' '+size+'px "Microsoft YaHei",sans-serif';ink.textAlign=align;ink.textBaseline='middle';ink.fillText(text,x,y)
+ }
+ function line(x1,y1,x2,y2,color){
+  ink.beginPath();ink.moveTo(x1,y1);ink.lineTo(x2,y2);ink.strokeStyle=color;ink.lineWidth=2;ink.stroke()
+ }
+ function drawGame(){
+  if(!hasBoard()||!deck.length)return;
+  const hot=usingKeys?Array.from(cards.children).indexOf(document.activeElement):touched;
+  const state=Array.from(cards.children,b=>b.disabled?'m':b.className==='open'?'v':'-').join('');
+  const stamp=state+hot+deck.join('')+S.day+S.hour+S.site+S.wet+S.wonDay;
+  if(stamp===previous&&display.version===version)return;
+  previous=stamp;wrote=true;
+  ink.save();ink.setTransform(1,0,0,1,0,0);ink.globalAlpha=1;ink.shadowBlur=0;
+  const grd=ink.createLinearGradient(0,0,1120,653);grd.addColorStop(0,'#1a2c30');grd.addColorStop(1,'#0d191b');ink.fillStyle=grd;ink.fillRect(0,0,1120,653);
+  ink.lineJoin='round';ink.lineCap='round';
+  etchedPeak(ink,64,53,.44,'#d5b981');
+  label('林间小屋',122,53,41,'#f1e2c2','left','bold');
+  label(matches===6?'六对齐了':'已找到  '+matches+' / 6',1071,54,36,'#dfcb9f','right');
+  for(let i=0;i<12;i++){
+   const x=42+(i%4)*263,y=101+Math.floor(i/4)*164;
+   const b=cards.children[i],up=state[i]!=='-',ok=b.disabled,over=hot===i&&!ok;
+   b.style.left=x+'px';b.style.top=y+'px';
+   rounded(x,y,246,148,15);ink.fillStyle=ok?'#2e4e48':up?'#e5c595':over?'#486266':'#2c4246';ink.fill();
+   ink.lineWidth=over?6:2;ink.strokeStyle=over?'#ffe5ae':up?'#b1bfa5':'#788984';ink.stroke();
+   if(up){
+    ink.save();ink.translate(x+123,y+74);ink.scale(3.6,3.6);ink.translate(-12,-12);
+    ink.strokeStyle=ok?'#dfd7ad':'#233436';ink.lineWidth=1.75;ink.stroke(icons[deck[i]]);ink.restore();
+    if(ok){line(x+202,y+26,x+211,y+34,'#b8ceb8');line(x+211,y+34,x+226,y+15,'#b8ceb8')}
+   }else{
+    for(let j=0;j<2;j++){
+     const inset=9+j*5;rounded(x+inset,y+inset,246-2*inset,148-2*inset,8);
+     ink.strokeStyle=j?'#b3b4912e':'#b3b49169';ink.lineWidth=1.5;ink.stroke()
+    }
+    ink.fillStyle='#e1ce9a';ink.beginPath();ink.arc(x+148,y+53,10,0,tau);ink.fill();
+    for(let j=0;j<3;j++){
+     ink.strokeStyle=j===2?'#d7bf8f':'#95ada5';ink.lineWidth=4.-.45*j;ink.beginPath();
+     for(let k=-6;k<=6;k++){
+      const v=x+123+k*10,h=y+92+j*6-39*Math.max(0,1-Math.abs(k+1-j*.5)/4)+Math.sin(k*2.1+j)*4;
+      if(k===-6)ink.moveTo(v,h);else ink.lineTo(v,h)
+     }
+     ink.stroke()
+    }
+   }
+  }
+  label(matches===6?'完成一局　·　可随时再来一盘':'驻车休息　/　没有倒计时',47,615,29,'#b9c4ae');
+  label('第 '+S.day+' 天　 '+String(S.hour).padStart(2,'0')+':00',1070,615,30,'#d5c49b','right');
+  ink.restore();display.needsUpdate=true;version=display.version;
+  if(caption!==$('score').textContent){
+   caption=$('score').textContent;if(matches===6)badge(caption,5.4);
+   updateButtons(true)
+  }
+ }
+ function project(){
+  // A single projective transform puts the accessible 1120 x 653 grid in screen space.
+  if(has('computer')){basis.makeScale(.538/1120,-.282/653,1);basis.setPosition(-.538*.5,.282*.5,0)}
+  else {basis.makeScale(.377/1120,-.213/653,1);basis.setPosition(-.377*.5,.213*.5,0)}
+  mat4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(faceWorld()).multiply(basis);
+  const m=mat4.elements,w=innerWidth*.5,h=innerHeight*.5,s=m[15];
+  if(s<=0){cards.style.visibility='hidden';lastProjection='';return}
+  const d=[w*(m[3]+m[0]),h*(m[3]-m[1]),0,m[3],w*(m[7]+m[4]),h*(m[7]-m[5]),0,m[7],0,0,s,0,w*(s+m[12]),h*(s-m[13]),0,s];
+  const tag='matrix3d('+d.map(n=>(n/s).toFixed(9)).join(',')+')';
+  if(tag!==lastProjection){cards.style.transform=tag;cards.style.visibility='';lastProjection=tag}
+ }
+ function frame(dt){
+  if(!focus||!dialog.open)return;
+  if(pendingPower&&awakeTime>=tipTo){pendingPower=false;shelf()}
+  if(awakeTime>tipTo&&notice.classList.contains('deskShown'))notice.classList.remove('deskShown');
+  if(delayUntil&&awakeTime>=delayUntil){delayUntil=0;if(wide){watch();resumeView()}}
+  updateButtons();if(hasBoard())drawGame();
+  if(!wide&&!hasBoard()&&modeTime>=1)return;
+  const slim=clamp((1.24-cam.aspect)/.84,0,1);
+  let lens=normalFov,x=pitch,y=yaw;dest.copy(pos);
+  if(wide){
+   if(drinkingAtGlass&&!living.busy){drinkingAtGlass=false;resumeView()}
+   if(drinkingAtGlass){
+    dest.set(-.13,1.199,-.423);lens=64+slim*29;x=-.045;y=0
+   }else if(closeUp&&tracking){
+    frameCar();dest.copy(eye);x=tilt;y=angle;
+    lens=2*Math.atan(Math.max(.112,.156/cam.aspect))*180/pi
+   }else if(closeUp&&replying&&!atSignal){
+    // Give both towers a margin. A vertical FoV alone cropped both ends on phones.
+    // Keep a real perspective projection so the glass, the hands and picking agree.
+    dest.set(-.127,1.27,-.60);
+    const spanLens=2*Math.atan(.745/cam.aspect)*180/pi;
+    lens=Math.max(55,Math.min(128,spanLens));
+    x=tilt;y=angle-lerp(.137,.047,T.MathUtils.smoothstep(cam.aspect,1.39,1.93))
+   }
+   else if(closeUp){dest.copy(eye);lens=atSignal?39+slim*22:50+slim*16}
+   else{dest.set(-.13,1.199,-.423);lens=64+slim*16}
+   if(!drinkingAtGlass&&!(closeUp&&replying&&!atSignal)){x=tilt;y=angle}
+  }else if(hasBoard()){
+   const pro=has('computer');
+   if(magnify){
+    zoomAt.set(0,0,.51).applyMatrix4(faceWorld());dest.copy(zoomAt);x=pro?-.127:-.234;y=pro?.252:.275;
+    lens=2*Math.atan(Math.max((pro?.282:.213)/(2*.51*.64),(pro?.538:.377)/(2*.51*.88*cam.aspect)))*180/pi
+   }else{
+    const room=T.MathUtils.smoothstep(cam.aspect,1.25,1.8);
+    dest.set(lerp(-.315+room*.048,-.40,slim),1.165-room*.019,-.641+slim*.085+room*.052);x=-.185;y=lerp(.109-room*.048,pro?.34:.395,slim);
+    lens=Math.max(57+slim*14,2*Math.atan((pro?.324:.265)/(.88*cam.aspect))*180/pi)
+   }
+  }
+  modeTime=Math.min(1,modeTime+dt/(wide?.79:.67));
+  const f=modeTime**2*(3-2*modeTime);
+  cam.position.lerpVectors(from,dest,f);cam.rotation.set(lerp(oldPitch,x,f),lerp(oldYaw,y,f),0,'YXZ');cam.fov=lerp(oldFov,lens,f);
+  lastDeskEye.copy(cam.position);lastDeskPitch=cam.rotation.x;lastDeskYaw=cam.rotation.y;lastDeskLens=cam.fov;
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();if(hasBoard()&&!wide)project()
+ }
+ cards.addEventListener('pointerover',e=>{usingKeys=false;touched=Array.from(cards.children).indexOf(e.target.closest('button'))});
+ cards.addEventListener('pointerleave',()=>touched=-1);
+ const cast=new T.Raycaster(),hoverPoint=V(),lampReach=items.find(item=>item.kind==='light').bounds,cupReach=new T.Box3(V(cupX-.071,top,cupZ-.073),V(cupX+.114,top+.158,cupZ+.073));
+ function deskItem(e){
+  if(modeTime<.99||magnify&&!wide||e.target.closest('button'))return '';
+  cast.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
+  if(closeUp&&!S.blinds){
+   const g=objectByGlass(cast.ray);if(g&&(!has('computer')||!cast.ray.intersectBox(lampReach,hoverPoint)))return g.kind;
+   if(fieldPick(cast.ray))return 'landmark'
+  }
+  if(!closeUp&&!living.busy&&cast.ray.intersectBox(cupReach,hoverPoint))return 'cup';
+  if(cast.ray.intersectBox(lampReach,hoverPoint))return 'lamp';
+  if(!wide&&e.clientY<innerHeight*.405)return 'sky';
+  return ''
+ }
+ dialog.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||!dialog.classList.contains('deskScene'))return;
+  if(dragging)return;
+  if(wide&&(e.shiftKey||cleaning)&&startInk(e))return;
+  dragging={id:e.pointerId,x:e.clientX,y:e.clientY,n:0,object:deskItem(e)};dialog.setPointerCapture(e.pointerId);
+ });
+ dialog.addEventListener('pointermove',e=>{
+  const d=dragging; if(!d){if(dialog.classList.contains('deskScene')&&e.pointerType!=='touch')dialog.classList.toggle('deskHover',!!deskItem(e));return}
+  if(d.id!==e.pointerId)return;
+  if(d.ink){paneCloth.dab(e);return}
+  const a=e.clientX-d.x,b=e.clientY-d.y;d.n+=Math.abs(a)+Math.abs(b);d.x=e.clientX;d.y=e.clientY;
+  if(d.n>6){if(!wide){if(d.object!=='sky')return;watch('drag');dragging=d}delayUntil=0;
+   if(closeUp&&tracking){
+    startTween();tracking=false;returnToSpan=true;angle+=lerp(.137,.047,T.MathUtils.smoothstep(cam.aspect,1.39,1.93));
+    shelf();notice.classList.remove('deskShown')
+   }
+   if(closeUp&&(atSignal||pendingPower)){atSignal=false;pendingPower=false;startTween();shelf();notice.classList.remove('deskShown')}
+   const gain=closeUp?.00197:.0032;angle=clamp(angle-a*gain,closeUp?-1.18:-1.67,closeUp?1.18:1.67);tilt=clamp(tilt-b*gain,closeUp?-.49:-1.23,closeUp?.79:1.21)}
+ });
+ dialog.addEventListener('pointercancel',stopInk);
+ dialog.addEventListener('pointerup',e=>{
+  if(!dragging||dragging.id!==e.pointerId)return;
+  if(dragging.ink){stopInk(e);return}
+  const tap=dragging.n<7,item=dragging.object;dragging=null;
+  if(!tap)return;
+  if(dialog.classList.contains('deskClean')&&touch){cleanView();return}
+  if(item==='cup'){drinkNow();return}
+  if(item==='lamp'){toggleL();return}
+  if(dialog.classList.contains('deskClean')){dialog.classList.remove('deskClean');return}
+  if(closeUp){
+   if((tracking||returnToSpan)&&!cleaning){panorama();shelf();return}
+   if(item==='landmark'){if(!atSignal)aim.onclick();else signalNote()}
+   else if(item==='shiftframe'||item==='misttoggle'||item==='snowSwitch')doWork(item);
+   else if(pendingPower){pendingPower=false;shelf();notice.classList.remove('deskShown')}
+   else if(!cleaning)approach()
+   return
+  }
+  if(wide||item==='sky')watch('tap')
+ });
+ window.addEventListener('keydown',e=>{
+  if(!dialog.open||e.ctrlKey||e.altKey||e.metaKey)return;
+  const k=e.code;
+  if(k==='Tab'){usingKeys=true;return}
+  if(!['Space','KeyT','KeyM','KeyL','KeyR','KeyP','KeyZ','KeyH','KeyK','KeyQ','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(k))return;
+  if(k.startsWith('Arrow')&&(!hasBoard()||wide))return;
+  e.stopImmediatePropagation();e.preventDefault();if(e.repeat&&!k.startsWith('Arrow'))return;
+  if(k==='KeyT')drinkNow();
+  else if(k==='KeyH'&&dialog.classList.contains('deskScene'))cleanView();
+  else if(k==='KeyM')sound();
+  else if(k==='KeyK'){
+   if(!has('photo')){badge('先在建造的数码分类添置电子相框。');return}
+   snapshotWanted=S;badge('已按下快门　·　照片可在旅记里查看。',1.7)
+  }
+  else if(k==='KeyP')closeModal();
+  else if(k==='KeyL')toggleL();
+  else if(k==='KeyR'&&!S.event){weather();shelf()}
+  else if(k==='KeyQ'){if(closeUp)aim.onclick();else approach(true)}
+  else if(k==='KeyZ'&&(wide||hasBoard()))zoom.click();
+  else if(k==='Space'||k==='KeyH')watch('space');
+  else if(k.startsWith('Arrow')){
+   usingKeys=true;const list=Array.from(cards.children);
+   let i=list.indexOf(document.activeElement),step=({ArrowRight:1,ArrowLeft:-1,ArrowUp:-4,ArrowDown:4})[k];
+   if(i<0)i=-step;
+   for(let n=0;n<12;n++){i=(12+i+step)%12;if(!list[i].disabled){list[i].focus({preventScroll:true});break}}
+  }
+ },true);
+ return {enter,returnHome,frame,end,snowView,letter: ()=>badge('夜班车进站了。白姨的回信收在旅记里。',5)}
+})();

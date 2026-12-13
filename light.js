@@ -1,0 +1,131 @@
+batch(A);
+ const skyScene=new T.Scene(),skyGlow=new T.HemisphereLight(0xe1ecf7,0xc8ced2,1.1);
+ const skyKey=new T.DirectionalLight(0xf7eeeb,1.6);skyKey.position.set(-3,4.8,-6);
+ skyScene.add(far,skyKey,skyGlow);
+ 
+ const hemi=new T.HemisphereLight(0xe2e6ed,0xb9a797,1.35);scene.add(hemi);
+ const day=new T.DirectionalLight(0xfff4e8,1.5);day.position.set(-1.34,4.64,-6);day.target.position.set(-.12,0,0);scene.add(day,day.target);
+ day.castShadow=true;Object.assign(day.shadow.camera,{left:-6.2,right:6.2,bottom:-3.62,top:3.62,near:.2,far:16});day.shadow.mapSize.set(2048,2048);day.shadow.normalBias=.007;day.shadow.bias=-.00009;
+ const fills=[];
+ for(let x of [-4,0,4.12]){
+   let l=new T.PointLight(0xe1eafa,1.42,4.53,1.63);l.position.set(x,1.71,-1.77);scene.add(l);fills.push(l);
+   lamp(scene,x,2.176,.276,x===0?.62:1.43,3.56,0xffdda8)
+ }
+ const warmAsh=new T.Color(0xfba976);
+ let nightFade=dusk();
+ function lights(dt=0){
+  nightFade+=(1-Math.pow(.945,dt*60))*(dayLook()-nightFade);
+  const flash=skyFlash(),sun=(1-.41*squall.value.y-.12*squall.value.x)*(1-.195*wet*downpour.value+.22*dayTint.value.y)*(1.-.81*nightFade)*(S.blinds?.36:1)*(S.event?.kind==='ash'?.63:1);
+  climate.value=wet;watt.value=level;
+  hemi.intensity=(1.-.55*wet)*(.815+.316*level)*(.29+sun*.71)+flash*.17;day.intensity=(1.669-1.24*wet)*sun+flash*.64;
+  scene.environmentIntensity=.314*(.34+.66*sun);
+  for(let l of fills){
+   const heat=horizon.cinder.value*(.791+.123*Math.sin(4.72*tm.value)+.086*Math.sin(11.28*tm.value+1.27*l.position.x));
+   l.intensity=(1.45-.91*wet)*sun+flash*.83+heat*.66;
+   l.color.setHex(0xe1eafa).lerp(warmAsh,Math.max(heat,dayTint.value.x*.68))
+  }
+  for(let [a,b] of lamps)a.intensity=b*level;
+  for(let e of emit)e.a.color.copy(e.c).multiplyScalar(lerp(e.off,e.brightness,level));
+  cold.intensity=open*.295;
+  const available=.092+(1.-.86*nightFade)*(1.-.64*wet)+flash*.61;
+  skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);
+  skyGlow.color.setRGB(.763,.848,.934).lerp(warmAsh,horizon.cinder.value);
+ 
+ }
+ lights();
+ for(const a of panels)a.visible=false;
+ vfx.visible=false;
+ reflectCam.update(renderer,scene);
+ for(const a of panels)a.visible=true;
+ vfx.visible=true;
+ // A single interior light probe gives metals and varnish the fields of the luminous windows.
+ const prefilter=new T.PMREMGenerator(renderer);
+ const env=prefilter.fromCubemap(cubeRT.texture);scene.environment=env.texture;scene.environmentIntensity=.314;
+ renderer.shadowMap.needsUpdate=true;
+ const target=new T.WebGLRenderTarget(64,64,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
+ const ao=new GTAOPass(scene,cam,64,64,{}, {radius:.36,distanceExponent:1.8,thickness:.178,distanceFallOff:1.37,scale:1.1,samples:14},{lumaPhi:6,depthPhi:1.8,normalPhi:2.7,radius:6,radiusExponent:1.4,rings:2,samples:11});
+ ao.output=GTAOPass.OUTPUT.Off;
+ // Isolate hot highlights in linear light, diffuse at quarter resolution and add before tone mapping.
+ const scatterX=new T.WebGLRenderTarget(64,64,{type:T.HalfFloatType,depthBuffer:false}),scatterY=scatterX.clone();
+ const halation=new FullScreenQuad(new T.ShaderMaterial({
+  uniforms:{image:{value:target.texture},stepUV:{value:new T.Vector2()},extract:{value:1}},
+  depthWrite:false,depthTest:false,
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 v;uniform float extract;uniform vec2 stepUV;uniform sampler2D image;
+   vec3 bright(vec2 d){
+    vec3 c=texture2D(image,d).rgb;
+    if(extract<.5)return c;
+    return min(c,vec3(3.2))*smoothstep(.48,1.46,dot(c,vec3(.33,.56,.11)));
+   }
+   void main(){
+    vec3 s=vec3(0.);float ws=0.;
+    for(int i=-6;i<=6;i++){
+     float r=float(i),w=exp(-r*r*.075);
+     vec2 p=v+stepUV*r;
+     if(extract>.5)s+=.5*w*(bright(p+vec2(0.,stepUV.x*.18))+bright(p-vec2(0.,stepUV.x*.18)));
+     else s+=w*bright(p);
+     ws+=w;
+    }
+    gl_FragColor=vec4(s/ws,1.);
+   }`
+ }));
+ function soften(){
+  const u=halation.material.uniforms;
+  u.image.value=target.texture;u.stepUV.value.set(1.37/scatterX.width,0);u.extract.value=1;
+  renderer.setRenderTarget(scatterX);halation.render(renderer);
+  u.image.value=scatterX.texture;u.stepUV.value.set(0,1.41/scatterY.height);u.extract.value=0;
+  renderer.setRenderTarget(scatterY);halation.render(renderer)
+ }
+ const post=new FullScreenQuad(new T.ShaderMaterial({
+  uniforms:{haloMap:{value:scatterY.texture},colorMap:{value:target.texture},aoMap:{value:ao.gtaoMap},aoOn:{value:high?1:0},res:{value:new T.Vector2()},dark:{value:0}},
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  depthTest:false,depthWrite:false,fragmentShader:`
+   uniform sampler2D colorMap,aoMap,haloMap;uniform vec2 res;uniform float aoOn,dark;varying vec2 v;
+   float random(vec2 u){return fract(52.982*(fract(dot(u,vec2(.06711056,.00583715)))));}
+   vec3 tone(vec3 c){
+    vec3 a=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+    return pow(clamp(a,.0,1.),vec3(.465));
+   }
+   void main(){
+    vec3 col=texture2D(colorMap,v).rgb;
+    float occ=aoOn>.5?clamp(texture2D(aoMap,v).r,0.,1.):1.;
+    vec2 p=v-.5;
+    col*=mix(.32,1.,pow(occ,1.36))*(1.-dot(p,p)*.53);
+    if(aoOn>.5)col+=.114*texture2D(haloMap,v).rgb;
+    vec3 c=tone(col*.893);
+    float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(lum),c,.788);
+    c=c*.973+vec3(.019,.018,.016);
+    c+=.012*(random(gl_FragCoord.xy)-.5);
+    gl_FragColor=vec4(c*(1.-dark),1.);
+   }`
+ }));
+ function size(){
+  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  const ratio=Math.min(devicePixelRatio,high?1.65:1.05,Math.sqrt((high?2350000:1080000)/(innerWidth*innerHeight)));
+  const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
+  renderer.setSize(w,h,false);target.setSize(w,h);surfacePx.value.set(w,h);realGlass.value=high?1:0;
+  scatterX.setSize(Math.max(1,w>>2),Math.max(1,h>>2));scatterY.setSize(scatterX.width,scatterX.height);
+  worldRT.setSize(w,h);worldRT.samples=high?Math.min(renderer.capabilities.maxSamples,2):0;worldRT.dispose();
+  target.samples=high?Math.min(renderer.capabilities.maxSamples,4):0;
+  target.dispose();
+  ao.setSize(Math.max(2,w*.81|0),Math.max(2,h*.81|0));
+  post.material.uniforms.res.value.set(w,h);post.material.uniforms.aoOn.value=high?1:0
+ }
+ addEventListener('resize',size);size();
+ function draw(){
+  if(flight.active){flight.draw();return}
+  const redrawShadow=renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.needsUpdate=false;
+  renderer.setRenderTarget(worldRT);renderer.render(skyScene,cam);renderer.setRenderTarget(null);
+  renderer.shadowMap.needsUpdate=redrawShadow;
+  if(high){
+   for(const a of panels)a.visible=false;
+   vfx.visible=far.visible=false;
+   const flag=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;
+   ao.render(renderer,null,null);renderer.shadowMap.needsUpdate=flag;
+   vfx.visible=far.visible=true;for(const a of panels)a.visible=true;
+  }
+  renderer.setRenderTarget(target);renderer.render(scene,cam);
+  if(high)soften();
+  renderer.setRenderTarget(null);post.render(renderer)
+ }

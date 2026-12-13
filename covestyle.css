@@ -1,0 +1,61 @@
+body.coving #hud{opacity:0;visibility:hidden}
+#coveStation{--iv:#f1e9d8;--gold:#edc594;--jade:#b4dbca;position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;color:var(--iv);background:linear-gradient(180deg,#0b1215b0,transparent 20%,transparent 62%,#0d14156b);border:0;box-shadow:none;border-radius:0;backdrop-filter:none;touch-action:none;font-size:14px;text-shadow:0 1px 4px #050908a8}
+#coveStation::backdrop{background:none}
+#coveStation [hidden]{display:none!important}
+#coveStation button{line-height:1.2;color:inherit;cursor:pointer;min-height:38px;border-radius:5px;background:#131c20ab;border:1px solid #ffe8bf36;font-size:13px;padding:0 15px;text-shadow:inherit}
+#coveStation button:not(:disabled):hover{border-color:var(--gold);color:#ffe5bc}
+#coveStation button:disabled{opacity:.56;cursor:default}
+#coveStation .cvGo{background:#e5c399;border:1px solid #ffe4b6a3;color:#18211e;font-weight:600;text-shadow:none;min-width:138px}
+#coveStation .cvGo:enabled:hover{background:#f1d8ad;color:#18211e}
+.cvTop,.cvActions,.cvEnding,.cvLine,.cvScale,.cvBrief,#cvSteps{display:flex;align-items:center;gap:9px}
+.cvTop{position:absolute;left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right));top:max(4%,env(safe-area-inset-top));justify-content:space-between}
+.cvTop b{display:block;font:normal 27px/1.25 'Noto Serif SC','Songti SC',SimSun,serif;letter-spacing:.15em;margin-top:4px}
+#coveStation small,.cvScale{font-size:12px;letter-spacing:.09em;color:var(--gold);font-variant-numeric:tabular-nums}
+#cvDeck{position:absolute;bottom:max(3.3%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(826px,94%);background:linear-gradient(110deg,#111c20ed,#111817e8);backdrop-filter:blur(11px);border:1px solid #ebd3a54d;border-radius:10px;padding:14px 21px;box-shadow:0 7px 19px #0002}
+.cvBrief,.cvEnding,.cvScale{justify-content:space-between}
+.cvBrief{gap:21px;border-bottom:1px solid #f3dbac25;padding-bottom:9px;margin-bottom:9px}
+#cvHint{color:#e2ded4;font-size:13px;line-height:1.48}
+#cvSteps{gap:5px;flex-shrink:0}
+#cvSteps button{padding:0 10px;min-height:32px;border-color:transparent;background:transparent}
+#cvSteps span{font:11px Consolas,monospace;letter-spacing:.07em;color:#edd6b9}
+#cvSteps [aria-pressed=true]{color:#ffdeb3;border-color:#f9d59f52;background:#dfbc8320}
+#cvSteps button:disabled{color:var(--jade)}
+.cvLine{gap:10px}.cvKnob{flex:1;margin-right:16px;min-width:0}
+.cvScale{letter-spacing:.03em;gap:5px}.cvLocked .cvScale{color:var(--jade)}
+#cvWaves{width:100%;height:31px;display:block;margin:3px 0 -4px}
+.cvTrack{position:relative;width:100%;height:26px;display:flex;align-items:center}
+#cvTarget{position:absolute;height:18px;width:2px;top:5px;background:var(--gold);box-shadow:0 0 6px #ffc582}
+#cvRange{position:relative;width:calc(100% + 16px);cursor:ew-resize;touch-action:none;appearance:none;margin:0 -8px;background:transparent;height:32px}
+#cvRange::-webkit-slider-runnable-track{height:2px;background:#e0e2d673}#cvRange::-moz-range-track{height:2px;background:#e0e2d673}
+#cvRange::-webkit-slider-thumb{appearance:none;background:var(--iv);height:16px;width:16px;border:3px solid #475453;box-shadow:0 1px 6px #040c0b;border-radius:50%;margin-top:-7px}
+#cvRange::-moz-range-thumb{height:14px;width:14px;border-radius:50%;background:var(--iv)}
+#cvMarks{position:absolute;inset:0;pointer-events:none}
+#cvMarks .cvMark{pointer-events:auto;position:absolute;min-width:32px;min-height:32px;padding:0;transform:translate(-50%,calc(-100% - 28px));font:14px Georgia,serif;border-radius:50%;background:#0a191bc7;border-color:#fff7}
+.cvMark:after{content:"";position:absolute;top:99%;height:20px;width:1px;background:currentColor;left:50%}
+#cvMarks .cvMark.selected{color:#ffe0a5;border-color:var(--gold);box-shadow:0 0 14px #e3b37157}
+#cvAim{position:absolute;height:39px;width:39px;border:2px dashed #ffe3b9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 8px #050a0c77}
+.cvLocked #cvAim{border:2px solid var(--jade);box-shadow:0 0 18px #c3fff950}
+#cvDeck p{margin:4px 0 0;font-size:14px;line-height:1.63}
+#cvDeck .cvQuiet{text-align:center}
+#cvSub{position:absolute;bottom:7%;width:100%;padding:0 10%;text-align:center;font:17px/1.65 'Noto Serif SC','Songti SC',SimSun,serif;letter-spacing:.09em;text-shadow:0 1px 7px #000,0 1px 2px #000}
+#cvReel{background:#fef0ce21;position:absolute;bottom:0;left:0;right:0;height:3px}
+#cvBar{display:block;width:100%;height:100%;transform-origin:left;background:var(--gold)}
+#coveStation.cvClear{background:none;cursor:none}
+#coveStation.cvClear>*{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:810px){
+ #cvDeck{padding:11px 15px}#cvSteps button{padding:0 8px}#cvSteps{justify-content:space-between}
+ .cvBrief{display:block;margin-bottom:8px;padding-bottom:7px}#cvHint{margin-top:5px}#coveStation button{padding:0 11px}
+}
+@media(max-width:610px){
+ .cvTop{align-items:flex-start;top:max(16px,env(safe-area-inset-top))}.cvTop b{font-size:21px}.cvTop .cvActions{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:48vw}#coveStation small,.cvScale{font-size:11px;letter-spacing:.01em}
+ #coveStation button{font-size:12px;padding:0 8px}.cvEnding,.cvLine{flex-wrap:wrap;justify-content:center}.cvKnob{flex:none;width:100%;margin:0;padding:0 6px}
+ #cvDeck{padding:11px;bottom:2%}#cvDeck p{font-size:13px}#cvSteps button{padding:0 4px;gap:4px}#cvSteps span{font-size:10px}#cvSteps{gap:1px}#cvHint{font-size:12px}
+ .cvLine{row-gap:4px}.cvLine>button{flex:1}#cvSub{font-size:15px}
+}
+@media(max-height:540px) and (min-width:550px){
+ .cvTop{top:9px}.cvTop b{font-size:17px}.cvTop small{font-size:10px}
+ #cvDeck{padding:6px 12px;bottom:2%;width:min(94%,770px)}
+ #coveStation button{padding:0 9px;min-height:31px;font-size:12px}#cvDeck p{font-size:12px}
+ .cvBrief{border:0;display:flex;margin:0 0 3px;padding:0;gap:8px}#cvHint{font-size:11px;margin:0;line-height:1.3}#cvSteps{gap:1px}#cvSteps button{padding:0 5px;min-height:25px}
+ .cvScale{font-size:11px}.cvTrack{height:20px}#cvTarget{top:2px}#cvWaves{height:19px}#cvMarks .cvMark{min-height:26px;min-width:26px;transform:translate(-50%,calc(-100% - 14px))}.cvMark:after{height:11px}#cvAim{height:25px;width:25px}
+}

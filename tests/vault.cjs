@@ -1,0 +1,16 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
+(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
+ const p=await b.newPage({viewport:{width:1920,height:1080},offline:true}),errors=[];
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,1900))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,500))});p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(50000);
+ const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
+ try{
+ 
+ const broken={v:2,site:0,bag:{cash:987}},raw=JSON.stringify(broken);
+ await p.addInitScript(str=>{if(!sessionStorage.checking){sessionStorage.checking='1';localStorage.setItem('weather.rover07.snowlight.v2',str)}},raw);await p.goto(uri);await ready();await wait(940);await key('r');await key('l');await key('b');await tab('notes');await snap('Quarantine');
+ const [file]=await Promise.all([p.waitForEvent('download'),act('recover')]);assert.equal(require('fs').readFileSync(await file.path(),'utf8'),raw);await key('Escape');await p.reload();await ready();await wait(790);assert.deepEqual(await st(),broken);
+ await key('b');await tab('notes');await tab('reset');await act('replace','new');await p.waitForSelector('#matte:not(.black)',{state:'attached'});await wait(650);assert.equal((await st()).bag.cash,70);let v=await st();await key('y');await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('满配参观　·　按 X'));await key('j');await p.waitForSelector('#book[open]');console.log((await read('#book')).slice(0,250));assert((await read('#book')).includes('已展开'));await act('walkin');await wait(810);await key('h');await snap('Guestgarden',1850);await key('h');await key('y');await wait(980);assert.deepEqual(await st(),v);console.log('Raw data safe and guest restored')
+console.log('ERRORS',errors);assert.equal(errors.length,0)
+ }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
+})()

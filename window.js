@@ -1,0 +1,178 @@
+// Window desk. The inventory is shared by the glass view, computer and route notebook.
+
+// A fixed signal is repeated by the roof lamps. There is no clock, miss or reset.
+const snowLetter='“七号车，谢谢你的灯。今天最后一班车上只有两个人，老贺和他女儿。进站前，她一直贴在玻璃上数你窗边的光。我们也给你留了一盏。”';
+function snowTitle(){return !S.snowTime?'山口的暴风雪':snowNames[snowStage()]+'　·　'+(S.snowTime===1800?'雪已停':S.skyHold?'停留中':'自然变化')}
+function snowPanel(){
+ const active=!!S.snowTime;
+ const trail=active&&S.snowTime<1800?btn(S.skyHold?'继续变化':'停在此刻','snowstep','hold'):'';
+ let html='<section class="skyConsole winterSky"><div class="between"><h3 id="snowTitle">'+snowTitle()+'</h3><small>约 3 分钟</small></div>'+
+  '<div class="rainstrip">'+snowNames.map((n,i)=>btn(n,'snowstep',String(i),active&&snowStage()===i?'main':'')).join('')+'</div>'+
+  '<p id="snowText">'+(active?snowText[snowStage()]:'选一个时刻停留。要看雪怎样封住山口，就从头开始。')+'</p>'+
+  '<div class="flex">'+btn('从初雪开始','snowstep','start')+trail+(active?btn('结束观雪','snowstep','end'):'')+btn('回到窗边','watch')+'</div></section>';
+ return html
+}
+function snowMail(){
+ if(!S.wayLamp&&!snowStation())return '';
+ const local=snowStation(),done=S.wayReply===3;
+ let about=!local?'信号灯随车旅行。松岭邮局能收到它的回光。':done?snowLetter:'邮局那边，末班缆车在雪里等着回灯。灯号是短、长、短。可以边喝茶边试，晚一点也没关系。';
+ let buttons=S.wayLamp?btn(S.wayLit?'熄灭信号灯':'点亮信号灯','snowSwitch'):btn('装信号灯 · 1 金属 1 元件','snowLamp');
+ if(local)buttons+=prime(done?'再看夜班车':'去灯前回信','signalView');
+ return rowBox(done?'letter':'lamp','雪线夜班'+(done?'　/　已到站':S.wayLamp?'　/　回灯 '+S.wayReply+' / 3':''),about,buttons)
+}
+function previewSnow(){
+ if(fieldTrial||flight.active||tour.active||S.travel||inMotion)return;
+ if(!storedTrip){viewGuest(3);return}
+ closeModal();release();fridge=false;fridgeStep=null;
+ // Only the independent showcase vehicle can move here. Returning with Y
+ // restores the owner's trip, including its open alert and unfinished replies.
+ Object.assign(S,{site:0,detour:0,hour:23,wet:false,skyHold:true,weatherWatch:true,sunRun:false,
+   event:null,aftermath:S.places[0].trace,wayLamp:true,wayLit:true,wayReply:0,snowTime:886,defog:false,blinds:false,shadeBack:false,quiet:true,sips:0});
+ player='desk';place(destinations.desk);updateRoad();modal('pc');windowDesk.snowView()
+}
+function visitSignal(){
+ if(!snowStation()||inMotion)return;
+ if(terminal)closeModal();if(hiddenUI())silent(false);
+ const see=()=>{modal('pc');windowDesk.snowView()};
+ if(player==='desk')see();else teleport('desk',see)
+}
+function refreshSky(){
+ if($('snowTitle')&&S.snowTime){
+  $('snowTitle').textContent=snowTitle();$('snowText').textContent=snowText[snowStage()];
+  for(const e of book.querySelectorAll('[data-do="snowstep"]'))if(/^[0-4]$/.test(e.dataset.ref))e.classList.toggle('main',+e.dataset.ref===snowStage())
+ }
+ const tag=$('rainTitle');if(!tag||!S.wet)return;
+ if($('rainCaption'))$('rainCaption').textContent=['风里有潮气，云开始贴近楼顶。','雨点连成线，顺着窗框往下淌。','白光掠过山口。等几秒，听远处的雷。','雨柱散开，窗上还挂着水珠。','低处的雾缓缓松开，积水映出天光。'][rainIndex(S.shower)];
+ tag.textContent=rainNames[rainIndex(S.shower)]+'　·　'+(S.skyHold?'停留中':'自然变化');
+ for(const e of book.querySelectorAll('[data-do="rainstep"]'))if(/^[0-4]$/.test(e.dataset.ref))e.classList.toggle('main',S.wet&&!S.event&&+e.dataset.ref===rainIndex(S.shower))
+}
+function localBox(){
+ if(lay())return layBox();
+ const p=here(),x=landmarks[S.site],at=p.restored;
+ let status=at?x.reply:p.found?x.find+'\n接通'+x.work+'，需要 '+funds(x.price)+'。':x.clue;
+ let acts='';
+ if(p.found&&!at)acts+=btn('送出 · '+x.work,'restore','','main');
+ if(!p.found&&!p.marked)acts+=btn('标记地标','mark','','main');
+ if(!p.found||p.salvage)acts+=S.event?navTo('雨停后再飞 · 查看险情','danger'):btn(p.marked?'飞往标记 · 6 电量':'放飞无人机','drone','',p.marked?'main':'');
+ acts+=btn('望向'+x.tag,'observe');
+ if(p.found)acts+=btn('打开回收舱','parcel',S.site)+btn(p.display?'收起纪念物':'摆上'+x.keepsake,'keep',String(S.site));
+ let ret=pane(regions[S.site][0]+'　/　'+(at?'回信 · '+x.call:p.found?'货物已归舱':p.marked?'航图已标记':'窗外的线索'),at?x.effect:x.name,status,acts,at?'letter':'pin');
+ if(p.salvage)ret+=rowBox('box','待回收 · '+distress[p.salvage][0],joinGoods(salvageGoods(p.salvage))+(p.backlog.length?'。另有 '+p.backlog.length+' 处在等你。':'。离开后依旧保留。'),S.event?navTo('查看险情','danger'):btn('去回收','drone'));
+ return ret
+}
+function overlook(){
+ if(lay())return focusLay();
+ const p=here(),x=landmarks[S.site];
+ if(terminal)closeModal();
+ if(S.blinds){S.blinds=false;updateRoad();cue('shutter')}
+ if(hiddenUI())silent(false);
+ if(!inMotion)teleport('desk',()=>{
+  const a=fieldAim[S.site].clone().sub(pos);yaw=lockX=Math.atan2(-a.x,-a.z);
+  pitch=clamp(Math.atan2(a.y,Math.hypot(a.x,a.z))-.017,-.21,.095);normalFov=54;
+  msg(p.restored?x.effect:p.found?'按 Q 查看驻地工程。':'点击窗外地标可查看线索。',3300)
+ })
+}
+function fieldPick(r){
+ if(S.travel||S.blinds||player==='bed'||player==='driver'||player==='passenger'||r.direction.z>-.09)return null;
+ const target=lay()?V(...lay().aim):fieldTargets[S.site],distance=r.origin.distanceTo(target);
+ const contact=r.origin.clone().addScaledVector(r.direction,(-1.79-r.origin.z)/r.direction.z);
+ if(contact.x< -1.54||contact.x>2.55||contact.y<.82||contact.y>2.193)return null;
+ if(lay())return r.distanceToPoint(target)<1.68?{kind:'trailItem',name:recovered(S.detour)?lay().piece:lay().object,t:distance}:null;
+ if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
+ return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
+}
+function windowPage(){
+ const post=S.places[0],r=rainIndex(S.shower),caption=rainNames[r];
+ const modes=['风里有潮气，云开始贴近楼顶。','雨点连成线，顺着窗框往下淌。','白光掠过山口。等几秒，听远处的雷。','雨柱散开，窗上还挂着水珠。','低处的雾缓缓松开，积水映出天光。'];
+ let html=localBox()+snowMail()+coveNote();
+ if(post.found)html+=rowBox('bolt',S.demister?'窗底除雾条 · '+(S.defog?'加热中':'已关闭'):'从红箱里找到了密封材料','装在窗框底下，能让水汽慢慢散开。反复使用不收费。',S.demister?btn(S.defog?'关掉除雾':'加热除雾','misttoggle'):prime('装上除雾条','mistkit'));
+ html+=subhead('车窗外　/　天气和天光');
+ html+=rowBox('eye','车窗内侧','按住 Shift 拖动，或拿起绒布，在玻璃上擦出一块清楚的地方。',btn('拿起绒布','cloth'));
+ if(S.event)html+=rowBox('danger',distress[S.event.kind][0],'先看完这场险情。普通雨雪将在结束后恢复。',navTo('查看应对','danger'));
+ else{
+  html+=snowPanel();
+  html+='<section class="skyConsole"><div class="between"><h3 id="rainTitle">'+(S.wet?caption+'　·　'+(S.skyHold?'停留中':'自然变化'):S.snowTime?'等一场雨':'雨势变化')+'</h3><small>一场雨约 3 分钟</small></div>'+
+   '<div class="rainstrip">'+rainNames.map((q,i)=>btn(q,'rainstep',String(i),S.wet&&r===i?'main':'')).join('')+'</div>'+
+   '<p id="rainCaption">'+(S.wet?modes[r]:'轻点一个阶段，随时停在喜欢的雨里。')+'</p>'+
+   '<div class="flex">'+btn('从第一滴雨开始','firstRain')+(S.wet?btn(S.skyHold?'继续变化':'停在此刻','rainstep','hold')+btn('换回雪天','snowback'):'')+btn('回到窗边','watch')+'</div></section>';
+ }
+ html+=rowBox('moon','一日天光 · '+(S.sunRun?'循环中':'跟随旅程'),'用 12 分钟看完日出与日落。只改变光线，行动时钟和物资不变。',btn(S.sunRun?'跟随旅程':'循环天光','sunset','auto'));
+ let found=S.places.filter(p=>p.found).length;
+ const showing=S.places.findIndex(p=>p.display);
+ if(showing>=0)html+=rowBox('camera','窗前相框 · '+landmarks[showing].keepsake,'在车内点相框也能挪动。',frameSites.map(([n],i)=>btn(n,'shiftframe',i,i===S.framePlace?'main':'')).join(''));
+ html+=subhead('从旅途中带回　/　'+found+' 件纪念物');
+ html+=gridBox(landmarks.map((x,i)=>{
+   const p=S.places[i];
+   return tileBox(p.found?'tick':'camera',p.found?x.keepsake:x.tag,p.found?x.find:'从'+x.tag+'带回一件纪念物。',p.found?btn(p.display?'收起':'放到桌上','keep',i)+btn('开箱','parcel',i):i===S.site?btn('望向窗外','observe'):navTo('查看路线','map'),regions[i][0],p.display)
+  }),true);
+ return html
+}
+const frameSites=[['台灯旁',-1.365,.751,-1.11,.54],['窗框上',-.081,.835,-1.682,-.055],['茶杯旁',.661,.751,-1.12,-.743]];
+function objectByGlass(ray){
+ if(!['desk','walk','sofa'].includes(player)||tour.active||S.travel||flight.active)return;
+ const display=S.places.findIndex(p=>p.display);
+ const test=(x,y,z,w,h,d)=>{
+  const loc=ray.intersectBox(new T.Box3(V(x-w,y-h,z-d),V(x+w,y+h,z+d)),intersection);
+  return loc&&loc.distanceTo(ray.origin)<2.81?loc.distanceTo(ray.origin):Infinity
+ };
+ if(S.wayLamp){const t=test(.356,1.002,-1.628,.099,.173,.097);if(t<Infinity)return {kind:'snowSwitch',name:(S.wayLit?'熄灭':'点亮')+'信号灯',t}}
+ if(display>=0){
+  const [,x,y,z]=frameSites[S.framePlace],t=test(x,y+.083,z,.115,.086,.069);
+  if(t<Infinity)return {kind:'shiftframe',name:'移动'+landmarks[display].keepsake+' · '+frameSites[(S.framePlace+1)%3][0],t}
+ }
+ if(S.demister){
+  const t=test(.52,.862,-1.717,1.993,.021,.019);
+  if(t<Infinity)return {kind:'misttoggle',name:S.defog?'关闭除雾条':'加热除雾条',t}
+ }
+}
+function keepsakes(){
+ const gallery=group(decor,-1.365,.751,-1.11,.54);
+ const frame=group(gallery);frame.rotation.x=-.201;
+ box(frame,0,.089,0,.225,.157,.018,wood,.007);
+ rim(frame,0,.089,.008,.216,.149,.007,.008,.005,brass);
+ box(gallery,0,.006,.005,.226,.013,.071,dark,.005);
+ function paper(){
+  const ticket=canvasMap(860,482,(c,w,h)=>{
+   c.fillStyle='#ede1c3';c.fillRect(0,0,w,h);c.fillStyle='#45706d';c.fillRect(7,12,w-14,69);
+   c.fillStyle='#ede1c3';c.font='bold 32px Georgia';c.fillText('N O R T H E R N     R A I L W A Y',50,60);
+   c.fillStyle='#283835';c.font='bold 66px SimSun';c.fillText('松 岭    →    白鸟湾',57,203);
+   c.font='31px Georgia';c.fillText('SONGLING                           WHITE BAY',60,251);
+   c.fillStyle='#75342a';c.font='bold 50px SimSun';c.fillText('07 车　 16A   靠窗',56,361);
+   c.lineWidth=4;c.strokeStyle='#7d5447';c.setLineDash([12,7]);c.beginPath();c.moveTo(691,0);c.lineTo(691,h);c.stroke();
+   c.translate(783,118);c.rotate(Q);c.font='bold 35px Georgia';c.fillText('Nº 087214',30,0)
+  });
+  return surface(frame,0,.089,.01,.202,.134,new T.MeshStandardMaterial({map:ticket,roughness:.74}))
+ }
+ function badge(i){
+  const obj=group(frame),tone=metal(i?0xb89b73:0xb28b58,.64,.42);
+  const f=canvasMap(384,384,(c,w,h)=>{
+   c.fillStyle=i?'#263f39':'#203036';c.fillRect(0,0,w,h);
+   c.strokeStyle='#dfc49b';c.fillStyle='#dfc49b';c.lineWidth=6;c.beginPath();c.arc(192,192,172,0,tau);c.stroke();
+   c.textAlign='center';c.font='bold 53px SimSun';c.fillText(i?'枞 林':'北 港',192,145);
+   c.font='bold 92px Georgia';c.fillText(i?'03':'09',192,247);c.font='24px Georgia';c.fillText(i?'R I D G E':'P I E R',192,294)
+  });
+  cyl(obj,0,.09,.016,.064,.009,tone,.064,36,Q);ring(obj,0,.09,.022,.061,.0031,tone);
+  const m=new T.MeshStandardMaterial({map:f,roughness:.43,metalness:.15});mesh(obj,new T.CircleGeometry(.059,48),m,0,.09,.021);return obj
+ }
+ const figures=[paper(),badge(false),badge(true)];
+ const rest=group(gallery);
+ for(const s of [-1,1]){
+  box(rest,.085*s,-.033,-.014,.017,.073,.026,bronze,.002);
+  box(rest,.085*s,-.063,.01,.017,.013,.059,brass,.003)
+ }
+ const strip=group(decor);
+ box(strip,.52,.858,-1.735,4.026,.022,.017,paint,.005);
+ for(let i=0;i<68;i++)box(strip,-1.425+i*.058,.861,-1.722,.035,.009,.004,bronze);
+ batch(strip);
+ const indicator=basic(0xffce91);box(strip,-1.469,.856,-1.719,.019,.013,.004,indicator,.002);
+ animators.push(()=>{
+  const selected=S.places.findIndex(p=>p.display);gallery.visible=selected>=0;
+  if(selected>=0){
+   const [,x,y,z,a]=frameSites[S.framePlace];
+   gallery.position.set(x,y,z);gallery.rotation.y=a;rest.visible=S.framePlace===1
+  }
+  for(let i=0;i<3;i++)figures[i].visible=i===selected;
+  strip.visible=S.demister;indicator.color.setHex(S.defog?0xffcb7d:0x383931)
+ })
+}
+keepsakes();

@@ -1,0 +1,88 @@
+#benchAir{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+#pc #benchAir .btn{padding:0 10px;font-size:13px;min-height:34px}
+#pc:not(.deskScene) #deskLeave{display:none}
+body.atMonitor #hud{opacity:0;visibility:hidden}
+#pc.deskScene{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;margin:0;border:0;box-shadow:none;background:none;backdrop-filter:none;touch-action:none;overflow:hidden;border-radius:0}
+#pc.deskScene::backdrop{background:none}
+#pc.deskScene .blockTitle,#pc.deskScene #flags,#pc.deskScene #homepc,#pc.deskScene #memory h3{display:none}
+#pc.deskScene #memory #score{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none;margin:0}
+#pc.deskScene #tiles{display:block;position:absolute;top:0;left:0;width:1120px;height:653px;transform-origin:0 0;margin:0;pointer-events:none}
+#pc.deskScene #tiles button{display:block;position:absolute;padding:0;margin:0;width:246px;height:148px;opacity:0;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#pc.deskScene #tiles button>*{pointer-events:none}
+#pc.deskScene #tiles button:disabled{cursor:default}
+#pc.deskScene #memory .actions,#pc.deskScene #benchAir{display:flex;position:absolute;top:max(18px,3vh,env(safe-area-inset-top));gap:6px;align-items:center;justify-content:center;margin:0}
+#pc.deskScene #memory .actions{left:max(2vw,env(safe-area-inset-left))}
+#pc.deskScene #benchAir{right:max(2vw,env(safe-area-inset-right))}
+#pc.deskScene .btn,#pc.deskScene #benchAir .btn{display:flex;align-items:center;justify-content:center;color:#f7ebd6;text-shadow:0 1px 2px #0c1517;background:#111b1dcc;border:1px solid #f0dcb438;font-size:13px;height:36px;line-height:1;padding:0 13px;backdrop-filter:blur(8px);border-radius:6px}
+#pc.deskScene .btn:hover,#pc.deskScene #benchAir .btn:hover{color:#ffe3ab;background:#233238ed;border-color:#efdbb385}
+#pc.deskScene #deskZoom[hidden]{display:none}
+#pc.deskSky{cursor:grab}#pc.deskSky:active{cursor:grabbing}
+#pc.deskSky #memory{display:none}
+#benchNote{display:none}
+#pc:not(.deskScene) #benchNote.deskShown{display:block;font-size:13px;color:#f0dbb5;margin-top:10px}
+#pc.deskScene #benchNote.deskShown{position:absolute;display:block;pointer-events:none;bottom:max(14px,3.3vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:95vw;padding:9px 16px;background:#101b1ed4;color:#f0dbb5;backdrop-filter:blur(8px);font-size:13px;line-height:1.5;letter-spacing:.045em;text-align:center;border-radius:5px;white-space:nowrap}
+@media(max-width:700px),(max-height:520px){
+ #pc.deskScene #benchAir,#pc.deskScene #memory .actions{gap:4px;top:max(9px,env(safe-area-inset-top))}
+ #pc.deskScene .btn,#pc.deskScene #benchAir .btn{font-size:12px;min-width:36px;padding:0 8px;height:33px;min-height:33px}
+ #pc.deskScene #benchNote.deskShown{bottom:6px;padding:5px 9px;font-size:11px}
+}
+@media(max-width:530px){
+ #pc.deskScene #benchAir{width:100%;left:0;flex-wrap:wrap}
+ #pc.deskScene #memory .actions{top:auto;left:50%;transform:translateX(-50%);bottom:max(15px,env(safe-area-inset-bottom))}
+ #pc.deskScene #benchNote.deskShown{bottom:max(72px,env(safe-area-inset-bottom));white-space:normal;min-width:250px}
+}
+@media(prefers-reduced-motion:reduce){#pc.deskScene *{transition:none}}
+#pc.deskScene.deskClean #benchAir,#pc.deskScene.deskClean #memory .actions,#pc.deskScene.deskClean #benchNote{opacity:0;visibility:hidden;pointer-events:none}
+
+#pc.deskScene.deskHover{cursor:pointer}
+
+/* Keep the sill controls below the horizon. */
+#pc #paneTools[hidden],#pc #paneTools button[hidden]{display:none}
+#pc #paneTools{position:absolute;bottom:max(2.8vh,16px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;justify-content:center;left:50%;transform:translateX(-50%);width:max-content;max-width:97%;flex-wrap:wrap;pointer-events:none}
+#pc #paneTools .btn{pointer-events:auto;white-space:nowrap}
+#pc #paneTools .btn[aria-pressed=true]{background:#e3d2ad;color:#15242a;text-shadow:none}
+#pc.byGlass #benchNote.deskShown{z-index:1;max-width:min(88vw,540px);width:max-content;text-wrap:pretty;white-space:normal;bottom:max(74px,9vh)}
+#pc.byGlass.pcWipe:not(:has(button:hover)){cursor:crosshair}
+#pc.deskScene.deskClean #paneTools,#pc.deskScene.deskClean #paneTools .btn{opacity:0;pointer-events:none;visibility:hidden}
+@media(max-width:680px),(max-height:500px){
+ #pc #paneTools{bottom:max(9px,env(safe-area-inset-bottom));gap:5px}
+ #pc.byGlass #benchNote.deskShown{bottom:93px;max-width:92vw}
+}
+@media(max-height:440px) and (min-width:550px){
+ #pc.byGlass #benchNote.deskShown{bottom:49px}
+}
+
+/* Dedicated light controls leave the line of travel clear on narrow screens. */
+#pc #deskHide[hidden]{display:none}
+#pc.nightDesk #paneTools .btn{min-height:40px}
+#pc.lightsOnly #paneTools .btn{min-width:60px}
+#pc.nightDesk #pcShort,#pc.nightDesk #pcLong,#pc.nightDesk #pcAgain,#pc.nightDesk #pcWarm{
+ color:#fff1d6;background:#32291be8;border-color:#d7b27882
+}
+#pc.nightDesk #pcMore{order:5}
+#pc.nightDesk #pcWatch{order:4}
+#pc.nightDesk #pcShort:before,#pc.nightDesk #pcLong:before{content:"";width:5px;height:5px;border-radius:4px;background:#e3be84;box-shadow:0 0 6px #ffaf445e;margin-right:6px}
+#pc.nightDesk #pcLong:before{width:13px}
+#pc.nightDesk #benchNote.deskShown{bottom:max(114px,env(safe-area-inset-bottom))}
+#pc.nightDesk.lightsOnly #benchNote.deskShown{bottom:calc(max(2.8vh,16px,env(safe-area-inset-bottom)) + 54px)}
+#pc.nightDesk #benchAir{max-width:100%}
+@media(min-width:810px){#pc.nightDesk #benchNote.deskShown{bottom:max(76px,10vh)}}
+@media(max-height:500px){
+ #pc.nightDesk #paneTools .btn{min-height:36px}
+ #pc.nightDesk #benchNote.deskShown{bottom:99px}
+ #pc.nightDesk.lightsOnly #benchNote.deskShown{bottom:calc(max(9px,env(safe-area-inset-bottom)) + 44px)}
+}
+@media(max-width:530px){
+ #pc.nightDesk #benchAir .btn{padding:0 6px;min-height:38px}
+ #pc.nightDesk #paneTools{padding:0 6px}
+ #pc.nightDesk.lightsOnly #paneTools .btn{padding:0 9px}
+}
+@media(max-width:365px){
+ #pc.nightDesk #benchAir .btn{padding:0 4px;min-width:34px}
+ #pc.nightDesk.lightsOnly #paneTools .btn{padding:0 7px;min-width:49px}
+}
+
+#pc.deskScene.byGlass #benchNote.deskShown{bottom:calc(var(--sill-h,74px) + max(2.8vh,16px,env(safe-area-inset-bottom)) + 10px)}
+@media(max-width:680px),(max-height:500px){
+ #pc.deskScene.byGlass #benchNote.deskShown{bottom:calc(var(--sill-h,74px) + max(9px,env(safe-area-inset-bottom)) + 9px)}
+}

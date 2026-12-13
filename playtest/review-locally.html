@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; script-src-attr 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<title>试玩复盘 · 07 号房车 · 雪幕</title>
+<style>
+:root{color-scheme:dark;--ink:#efe7d9;--dim:#b0b3a8;--gold:#e1bf8e;--yes:#a6cdb6;--no:#e0a596;--edge:#eae1c724;--panel:#1f2421;--deep:#171c1a;--serif:"Songti SC","Noto Serif CJK SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 13% 0,#453d303d,transparent 40rem),#141816;color:var(--ink);font:14px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+h1,h2,h3,p,ol,dl,dd{margin:0}
+h1,h2{font-family:var(--serif);letter-spacing:.055em;line-height:1.4}
+h1{font-size:29px}h2{font-size:21px}h3{font-size:15px;color:var(--ink)}
+button,input{font:inherit}
+button{border:1px solid #d9d1bd47;color:var(--ink);background:#ffffff03;cursor:pointer;border-radius:7px;padding:8px 14px;min-height:38px;display:inline-flex;align-items:center;gap:7px;justify-content:center;font-size:13px;line-height:1.4}
+button:hover:not(:disabled){border-color:var(--gold);background:#deb47f13}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible+span{outline:2px solid var(--gold);outline-offset:3px}
+button.primary{color:#2b241a;border-color:#e0c394;background:#e0c394;font-weight:600}
+button.primary:hover:not(:disabled){background:#f1d3a3}
+button.flat{border-color:transparent;background:none;color:var(--dim);padding:5px 7px}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+small,.muted{font-size:12px;color:var(--dim);font-weight:400}
+.eyebrow{font-size:12px;color:var(--gold);letter-spacing:.13em}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.wrapper{max-width:1220px;padding:32px 30px 45px;margin:auto}
+header{margin-bottom:24px}
+.mark{height:57px;width:57px;color:var(--gold);margin-right:7px}
+.actions{text-align:right}.actions .flex{justify-content:flex-end}.actions p{margin-top:6px}
+.panel{border:1px solid var(--edge);border-radius:12px;background:var(--panel);box-shadow:0 8px 30px #0001}
+table{border-spacing:0;width:100%;table-layout:fixed;text-align:left;border-radius:12px;overflow:hidden}
+thead{background:linear-gradient(100deg,#3d352b7d,transparent 68%),#262b28}
+th,td{padding:13px 22px;vertical-align:middle;font-weight:400}
+th:first-child{width:39%}
+th+th,td{border-left:1px solid var(--edge)}
+tbody th,td{border-top:1px solid var(--edge)}
+thead strong{font-size:16px}
+th .flex,td .flex{gap:5px 9px}
+th .goal{color:var(--gold);white-space:nowrap;font-size:13px}
+.ticks{display:flex;gap:5px;min-width:80px;flex:1;max-width:106px}
+.ticks span{display:grid;place-items:center;font:14px/1 system-ui;border-radius:3px;height:20px;flex:1;background:#141917;border:1px dashed #d5dcce31;color:var(--dim)}
+.ticks .yes,.ticks .no,.ticks .pending{border-style:solid}
+.yes,.ticks .yes{color:var(--yes)}.no,.ticks .no{color:var(--no)}.pending,.ticks .pending{color:var(--gold)}
+.ticks .yes{background:#87bf9930;border-color:#87bf9955}.ticks .no{background:#bf87762e;border-color:#bf877654}.ticks .pending{background:#d3ad7814;border-color:#d3ad7845}
+.score{font-size:13px}
+.line{padding:12px 2px 16px;gap:4px 15px}.line small span{white-space:nowrap}
+#notice{color:var(--gold);font-size:13px;overflow-wrap:anywhere}
+#notice.error{color:var(--no)}
+.workspace{display:grid;grid-template-columns:215px minmax(0,1fr);min-height:365px;overflow:hidden}
+aside{padding:20px 16px;background:#171c1a7d;border-right:1px solid var(--edge)}
+.tabs{display:flex;gap:4px;background:#131816;border:1px solid var(--edge);padding:4px;border-radius:8px}
+.tabs button{border-color:transparent;flex:1;min-height:32px;padding:5px}
+.tabs [aria-pressed=true]{color:var(--gold);background:#e5c38e20;border-color:#e5c38e30}
+#add{width:100%;margin:14px 0}
+#roster{display:grid;gap:5px}
+#roster button{padding:12px 11px;border:1px solid transparent;justify-content:space-between;text-align:left}
+#roster button[aria-current=true]{border-color:#e3c3905e;background:#e3c39011}
+#roster button[aria-current=true] strong{color:var(--gold)}
+#roster span{font-size:12px;color:var(--dim)}
+#roster .complete{color:var(--yes)}
+aside p{padding:12px 3px}
+#record{min-width:0}
+.empty{display:grid;place-content:center;text-align:center;padding:30px 24px 42px;min-height:365px;height:100%;background:radial-gradient(ellipse at center,#d6a67509,transparent 65%)}
+.empty svg{width:min(270px,100%);height:auto;margin:0 auto 18px}
+.empty p{margin:11px auto 18px;color:#c0c1b5;max-width:390px;line-height:1.9}
+.empty button{justify-self:center}
+.detailHead{padding:15px 22px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.detailHead .flex,.detailHead small{min-width:0;max-width:100%}
+.detailHead .flat:hover{color:var(--no)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,40%);align-items:start}
+.source{padding:21px 24px;min-width:0}
+.eventList{margin:10px 0 18px;border-top:1px solid var(--edge)}
+.event{display:grid;grid-template-columns:minmax(0,1.45fr) auto minmax(0,1fr);gap:10px;align-items:baseline;border-bottom:1px solid var(--edge);padding:8px 0;font-size:13px}
+.event time{color:var(--gold);font-family:ui-monospace,Consolas,monospace}
+.event .place{text-align:right;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.event.emptyEvent{color:var(--dim)}
+.raw dt{color:var(--dim);font-size:13px;margin:13px 0 5px}
+.raw dd{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;line-height:1.8;border-left:2px solid #d2b98e50;padding-left:11px}
+.raw dd.muted{border-left-color:var(--edge)}
+.judge{padding:20px;background:#171c1a82;border:1px solid var(--edge);border-radius:10px;margin:18px 18px 18px 0;min-width:0}
+.judge p{margin:8px 0 12px}
+fieldset{margin:0 0 17px;border:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:9px;font-size:13px}
+.choices{display:grid;gap:5px;grid-template-columns:repeat(3,1fr)}
+.choices label{position:relative}
+.choices input{position:absolute;opacity:0;width:1px;height:1px}
+.choices span{display:block;border-radius:6px;border:1px solid var(--edge);color:var(--dim);text-align:center;padding:7px 2px;font-size:13px;cursor:pointer}
+.choices span:hover{border-color:#e3d1aa69}
+:checked+.pending{color:var(--gold);border-color:#cfad785d;background:#cfad7816}
+:checked+.yes{color:var(--yes);border-color:#95caae7d;background:#95caae1a}
+:checked+.no{color:var(--no);border-color:#dda49478;background:#dda4941a}
+.judge button{width:100%}
+footer{margin:18px 2px 0}
+@media(max-width:1000px){
+ .wrapper{padding:24px 18px}
+ th,td{padding:12px}
+ .workspace{grid-template-columns:177px minmax(0,1fr)}
+ aside{padding:14px 10px}
+ .detail{grid-template-columns:1fr}.judge{margin:0 16px 18px}
+}
+@media(max-width:730px){
+ .wrapper{padding:19px 12px}
+ h1{font-size:24px}.mark{width:45px;height:45px}
+ header{margin-bottom:14px}
+ .actions{width:100%;text-align:left}.actions .flex{justify-content:start}
+ .actions button{flex:1;padding:8px}
+ table,thead,tbody{display:block}
+ tr{display:grid;grid-template-columns:1fr 1fr}
+ th:first-child{width:auto;grid-column:1/-1}
+ th,td{padding:9px 12px}
+ th:nth-child(2),td:nth-child(2){border-left:0}
+ td{border-top:0;padding-top:1px}
+ td .ticks{min-width:100px}.score{width:100%;font-size:12px}
+ thead th+th{border-top:1px solid var(--edge)}
+ thead strong{font-size:14px}
+ .workspace{display:block}
+ aside{border-right:0;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px}
+ #add{margin:0;padding:8px}
+ #roster{grid-column:1/-1;grid-template-columns:repeat(5,1fr);gap:2px}
+ #roster:empty{display:none}
+ #roster button{flex-direction:column;gap:4px;padding:8px 1px}
+ aside p{display:none}
+ .empty{padding:19px;min-height:285px}
+ .empty svg{margin-bottom:10px;width:200px}
+ .source,.judge{padding:15px}
+ .judge{margin:0 10px 12px}
+ .detailHead{padding:10px 14px;gap:4px}
+ .event{font-size:12px;gap:6px}
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+ <header class="flex between">
+  <div class="flex">
+   <svg class="mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="58" height="58" rx="16"/><path d="M4 39 20 21l10 11 10-15 20 25M20 43l11-13 11 13M10 49h44M35 37l9-10"/><circle cx="22" cy="14" r="3" fill="currentColor" stroke="none"/>
+   </svg>
+   <div><div class="eyebrow">07 号房车　/　雪幕 07.9.4　/　主持人工作页</div><h1>试玩复盘</h1></div>
+  </div>
+  <div class="actions">
+   <div class="flex">
+    <button id="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 7 5 5 5-5M4 15v5h16v-5"/></svg>载入汇总</button>
+    <button id="save" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>导出汇总</button>
+   </div>
+   <p class="muted" id="saveHint">仅在本页处理。刷新或关闭前请导出汇总。</p>
+  </div>
+ </header>
+ <section class="panel" aria-label="分组结果">
+  <table aria-label="两轮试玩的人工判断结果">
+   <thead><tr>
+    <th scope="col"><div class="flex between"><strong>主持人判断</strong><small>目标人数</small></div></th>
+    <th scope="col" id="group0"></th><th scope="col" id="group1"></th>
+   </tr></thead>
+   <tbody id="scores"></tbody>
+  </table>
+ </section>
+ <div class="line flex between">
+  <small>每轮 5 人。每项须有 5 份判断才显示结论。<span class="yes">✓ 通过</span>　<span class="no">× 未通过</span>　<span class="pending">? 待判</span></small>
+  <span id="notice" role="status" aria-live="polite"></span>
+ </div>
+ <main class="panel workspace">
+  <aside aria-label="选择试玩记录">
+   <div class="tabs" role="group" aria-label="选择组别"><button id="first">首测</button><button id="again">复测</button></div>
+   <button id="add" class="primary">＋ 导入试玩记录</button>
+   <nav id="roster" aria-label="匿名编号"></nav>
+   <p class="muted" id="capacity"></p>
+  </aside>
+  <section id="record" aria-label="记录与判断"></section>
+ </main>
+ <footer class="muted">全程离线，不自动保存。汇总包含原始回答、事件记录和人工判断，不包含文件名。请妥善保管导出的 JSON。</footer>
+</div>
+<input id="reports" type="file" accept=".json,application/json" multiple hidden>
+<input id="restore" type="file" accept=".json,application/json" hidden>
+<template id="empty">
+ <div class="empty">
+  <svg viewBox="0 0 290 85" fill="none" stroke="#adad99" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <circle cx="195" cy="24" r="12" fill="#d5b27e" stroke="none" opacity=".8"/>
+   <g opacity=".56"><path d="M9 56 34 38l11 7 35-28 32 30 19-12 23 7 7-10 8 3 16-11 30 24 23-16 12 9 27 9M64 30l13 0 5-5 10 6M153 42l31-8 15 3M44 61l32-11 19 8M204 60l24-8 27 9"/></g>
+   <path d="M33 65l9-11h-6l10-12 10 12h-6l8 11H33ZM46 66v9M231 63l8-11h-5l11-15 10 15h-5l8 11ZM245 63v12M18 75h252"/>
+   <g stroke="#d1b38c"><path d="M108 68h-7V40q0-7 7-7h69q7 0 9 5l11 15v15h-10M123 68h49M113 33v-4h26v4M102 59h94M161 40h-15v28M161 40v28M157 54h-3"/>
+   <rect x="109" y="40" width="30" height="13" rx="2" fill="#ceab7242"/><path d="M124 41v11M169 40h13l10 13h-23Z" fill="#ceab7242"/>
+   <circle cx="115.5" cy="68" r="7"/><circle cx="179.5" cy="68" r="7"/><circle cx="115.5" cy="68" r="2"/><circle cx="179.5" cy="68" r="2"/></g>
+  </svg>
+  <h2></h2>
+  <p>仅接受 07.9.4 的试玩记录。在游戏的「试玩中 · 记录」里导出 JSON。每人保留一份，可一次选择多人文件。进入复测时请换一组玩家。</p>
+  <button></button>
+ </div>
+</template>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const groupNames=['首测','复测'],MAX=5,format='rover-07.9.4-playtest-review-v1';
+const measures=[
+ {id:'safe',text:'认出窗外威胁，感到车内安心',target:4},
+ {id:'return',text:'建造后主动回窗，并说出变化',target:3},
+ {id:'next',text:'能具体讲出下次想做什么',target:3}
+];
+const questions=[
+ ['view','窗外发生了什么？描述一个让你注意到的细节。'],
+ ['feeling','留在车里时，你感觉如何？'],
+ ['change','刚才做过的事，让哪里发生了变化？'],
+ ['next','如果明天再来，你想做什么？'],
+ ['lost','哪里让你不知所措，或者想退出？']
+];
+const events=[['sit','首次自主落座'],['build','首次建造或添置'],['returnToWindow','建造后再坐到窗边'],['deskLook','建造后从牌局看窗外'],['stuck','首次手动标记卡住']];
+const deskActions=new Map(Object.entries({space:'空格键抬头',q:'Q 键靠窗',button:'看窗外按钮',tap:'点按窗景',drag:'拖动窗景'}));
+const marks=[['pending','待判'],['yes','通过'],['no','未通过']];
+const places=new Map(Object.entries({desk:'窗边书桌',sofa:'沙发',garden:'花园',terrace:'温室暖座',driver:'驾驶座',passenger:'副驾',bed:'卧床'}));
+const verbs=new Map(Object.entries({build:'制造',buy:'购置',extend:'扩建温室',layKit:'制作工具',beacon:'安装设备',mistkit:'装上除雾条',snowLamp:'装上信号灯'}));
+const items=new Map(Object.entries({
+ dock:'舷侧吊臂',unit:'远端机组控制台',
+ bench:'折叠工作台',power:'储能电源',solar:'折叠太阳能板',filter:'净水器',garden:'窗台水培架',cargo:'无人机扩容箱',engine:'节油动力组',
+ frame:'夹层全景玻璃',brace:'侧门加固',shutter:'风暴百叶',seal:'水密底舱',heater:'蓄热地暖',air:'空气滤芯',phone:'卫星手机',
+ charger:'桌面充电座',computer:'窗边工作站',radio:'胡桃木音响',photo:'电子相框',light:'琥珀氛围灯',oven:'嵌入式烤箱',plant:'常绿盆栽',
+ books:'旅途藏书',rug:'羊毛长毯',quilt:'雪绒冬被',pillow:'羽棉软枕',relay:'长波中继器',insulate:'静音保温层',
+ infection:'隔离线呼叫器',virus:'失联广播转发台',radiation:'辐尘指示器',
+ 1:'结绳浮钩',2:'保温回收箱',3:'气象接收台',4:'长焦镜组',5:'浮标呼叫器',6:'车载猫窝',7:'放映解码器',8:'独立通讯屏'
+}));
+let groups=[[],[]],active=0,selected=[0,0],dirty=false;
+const row=()=>groups[active].find(x=>x.id===selected[active]);
+const code=(g,id)=>(g===0?'A':'B')+String(id).padStart(2,'0');
+const count=entry=>measures.filter(m=>entry.judgments[m.id]==='pending').length;
+const time=n=>[Math.floor(n/60),n%60].map(t=>String(t).padStart(2,'0')).join(':');
+function el(tag,cls,text){
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ if(text!==undefined)node.textContent=text;
+ return node
+}
+function button(label,fn,cls){
+ const b=el('button',cls,label);
+ b.type='button';b.onclick=fn;
+ return b
+}
+function notice(text,err=false){
+ $('notice').textContent=text;
+ $('notice').className=err?'error':''
+}
+function unsaved(value){
+ dirty=value;
+ $('saveHint').textContent=dirty?'有未导出的更改。刷新或关闭前请导出汇总。':'仅在本页处理。刷新或关闭前请导出汇总。';
+ $('saveHint').className=dirty?'muted pending':'muted'
+}
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true}});
+// Copy only fields belonging to the versioned format. No imported markup, selectors or filenames.
+const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+function check(test){if(!test)throw new Error('invalid record')}
+function stamp(value){check(Number.isSafeInteger(value)&&value>=0);return value}
+function short(value){check(typeof value==='string'&&value.length>0&&value.length<=100);return value}
+function parseReport(data){
+ check(plain(data)&&data.edition==='07.9.4'&&data.session==='local-playtest'&&plain(data.answers));
+ const report={edition:short(data.edition),session:'local-playtest',seconds:stamp(data.seconds),answers:{}};
+ for(const [key] of questions){
+  if(!Object.hasOwn(data.answers,key))continue;
+  const value=data.answers[key];check(typeof value==='string'&&value.length<=480);
+  report.answers[key]=value
+ }
+ for(const [key] of events){
+  const item=data[key];
+  if(item===null){report[key]=null;continue}
+  check(plain(item));
+  const event={at:stamp(item.at)};check(event.at<=report.seconds);
+  if(key==='sit'||key==='returnToWindow'){
+   check(places.has(item.where));event.where=item.where
+  }
+  if(key==='returnToWindow'){
+   check(item.source==='manual-seat'&&['desk','sofa'].includes(event.where));
+   check(report.sit&&report.build&&event.at>=report.sit.at&&event.at>=report.build.at);
+   event.source='manual-seat'
+  }
+  if(key==='deskLook'){
+   check(item.source==='manual-board'&&deskActions.has(item.action));
+   check(report.build&&event.at>=report.build.at);
+   event.source='manual-board';event.action=item.action
+  }
+  if(key==='build'){event.action=short(item.action);event.item=short(item.item)}
+  report[key]=event
+ }
+ return report
+}
+function parseSummary(data){
+ check(plain(data)&&data.schema===format&&plain(data.groups));
+ return ['first','again'].map(group=>{
+  const list=data.groups[group],seen=new Set();
+  check(Array.isArray(list)&&list.length<=MAX);
+  return list.map(x=>{
+   check(plain(x)&&plain(x.judgments)&&Number.isInteger(x.id)&&x.id>=1&&x.id<=MAX&&!seen.has(x.id));
+   seen.add(x.id);
+   const judgments={};
+   for(const m of measures){
+    const mark=x.judgments[m.id];check(marks.some(([k])=>k===mark));judgments[m.id]=mark
+   }
+   return {id:x.id,report:parseReport(x.report),judgments}
+  }).sort((a,b)=>a.id-b.id)
+ })
+}
+function tally(group,m){
+ const values=group.map(x=>x.judgments[m.id]);
+ const yes=values.filter(x=>x==='yes').length,no=values.filter(x=>x==='no').length;
+ return {target:m.target,people:group.length,yes,no,pending:group.length-yes-no,missing:MAX-group.length,met:yes+no===MAX?yes>=m.target:null}
+}
+function totals(group){
+ return Object.fromEntries(measures.map(m=>[m.id,tally(group,m)]))
+}
+function save(){
+ const data={schema:format,groups:{first:groups[0],again:groups[1]},measures,marks:Object.fromEntries(marks),summary:{first:totals(groups[0]),again:totals(groups[1])}};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const link=el('a');link.href=url;link.download='07.9.4-雪幕-试玩复盘-'+Date.now()+'.json';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),10000);
+ unsaved(false);notice('已请求下载汇总，请确认文件保存成功。')
+}
+async function importFiles(files){
+ if(!files.length)return;
+ const list=groups[active],before=list.length;
+ let invalid=0,repeated=0,unread=0;
+ for(const [i,file] of files.entries()){
+  if(list.length>=MAX||i>=50){unread=files.length-i;break}
+  let report;
+  try{
+   check(file.size<=65536);report=parseReport(JSON.parse(await file.text()))
+  }catch{invalid++;continue}
+  const key=JSON.stringify(report);
+  const duplicate=groups.findIndex(g=>g.some(x=>JSON.stringify(x.report)===key));
+  if(duplicate!==-1&&!confirm('第 '+(i+1)+' 份与'+groupNames[duplicate]+'的一份记录内容完全相同。确认来自不同玩家，仍要加入吗？')){repeated++;continue}
+  let id=1;while(list.some(x=>x.id===id))id++;
+  list.push({id,report,judgments:{safe:'pending',return:'pending',next:'pending'}});
+  if(list.length===before+1)selected[active]=id
+ }
+ list.sort((a,b)=>a.id-b.id);
+ if(list.length!==before)unsaved(true);
+ const result=[groupNames[active]+'已加入 '+(list.length-before)+' 份'];
+ if(invalid)result.push(invalid+' 份版本不符、格式无效或超出 64 KB，请核对原始试玩文件');
+ if(repeated)result.push('跳过 '+repeated+' 份重复记录');
+ if(unread)result.push((list.length===MAX?'本组已满':'单批最多读取 50 份')+'，另有 '+unread+' 份未读取');
+ render();notice(result.join('。')+'。',invalid+repeated+unread>0)
+}
+async function loadSummary(files){
+ if(!files.length)return;
+ let parsed;
+ try{
+  check(files[0].size<=1024*1024);
+  parsed=parseSummary(JSON.parse(await files[0].text()))
+ }catch{notice('无法载入。请选择本页导出的完整汇总 JSON，原记录未改变。',true);return}
+ if(groups.some(g=>g.length)&&!confirm('载入将替换本页两组记录和全部判断。'+(dirty?'有尚未导出的更改。':'')+'确定继续吗？'))return;
+ groups=parsed;active=groups[0].length?0:1;
+ selected=groups.map(list=>list[0]?.id||0);
+ unsaved(false);render();notice('已载入两组记录，汇总按逐人判断重新计算。')
+}
+function bindPicker(input,handle){
+ input.addEventListener('change',async()=>{
+  const files=Array.from(input.files);input.value='';
+  const wrap=document.querySelector('.wrapper');wrap.inert=true;
+  try{await handle(files)}finally{wrap.inert=false}
+ })
+}
+function removeEntry(entry){
+ if(!confirm('确定移除 '+code(active,entry.id)+' 的记录和对应判断？原文件会保留在本机。'))return;
+ groups[active]=groups[active].filter(x=>x!==entry);
+ selected[active]=groups[active][0]?.id||0;
+ unsaved(true);render();notice('已从本页移除 '+code(active,entry.id)+'。')
+}
+function overview(){
+ $('save').disabled=!groups.some(g=>g.length);
+ for(const [i,g] of groups.entries()){
+  const head=el('div','flex between'),pending=g.reduce((sum,x)=>sum+count(x),0);
+  const status=[g.length<MAX?'缺 '+(MAX-g.length)+' 人':'',pending?pending+' 项待判':''].filter(Boolean).join(' · ');
+  head.append(el('strong','',groupNames[i]+'　'+g.length+'/5'),el('small',status?'muted':'yes',status||'已判完'));
+  $('group'+i).replaceChildren(head)
+ }
+ $('scores').replaceChildren();
+ for(const m of measures){
+  const tr=el('tr'),th=el('th'),line=el('div','flex between');
+  th.scope='row';line.append(el('span','',m.text),el('span','goal',m.target+' / 5'));
+  th.append(line);tr.append(th);
+  for(const [i,group] of groups.entries()){
+   const td=el('td'),box=el('div','flex between'),ticks=el('div','ticks');
+   const a=tally(group,m);
+   for(let id=1;id<=MAX;id++){
+    const mark=group.find(x=>x.id===id)?.judgments[m.id];
+    const tick=el('span',mark,mark==='yes'?'✓':mark==='no'?'×':mark==='pending'?'?':'');
+    tick.title=code(i,id)+' · '+(marks.find(([k])=>k===mark)?.[1]||'未导入');
+    tick.setAttribute('aria-label',tick.title);ticks.append(tick)
+   }
+   const result=a.met===null?(group.length?a.yes+' 通过 · '+a.pending+' 待判':'尚无记录'):a.yes+' / 5　'+(a.met?'达标':'未达标');
+   box.append(ticks,el('span','score '+(a.met===null?'muted':a.met?'yes':'no'),result));td.append(box);tr.append(td)
+  }
+  $('scores').append(tr)
+ }
+}
+function roster(){
+ const list=groups[active];
+ $('roster').replaceChildren();
+ for(const e of list){
+  const b=button('',()=>{selected[active]=e.id;render();notice('')});
+  const n=count(e);b.setAttribute('aria-current',String(e.id===selected[active]));
+  b.append(el('strong','',code(active,e.id)),el('span',n?'':'complete',n?n+' 待判':'已判完'));
+  $('roster').append(b)
+ }
+ $('add').disabled=list.length>=MAX;
+ $('add').textContent=list.length===MAX?'本组已满':'＋ 导入试玩记录';
+ $('capacity').textContent=groupNames[active]+'已收 '+list.length+' / 5 份。每人一份，请勿重复计入同一玩家。'
+}
+function describe(key,x){
+ if(key==='deskLook')return deskActions.get(x.action);
+ if(x.where)return places.get(x.where)||x.where;
+ if(key==='build'){
+  const action=verbs.get(x.action)||x.action;
+  return action+(x.action===x.item?'':' · '+(items.get(x.item)||x.item))
+ }
+ return '手动标记'
+}
+function source(report){
+ const pane=el('section','source'),line=el('div','flex between'),list=el('div','eventList');
+ line.append(el('h3','','事件记录'),el('small','','从试玩开始计时 · 分:秒'));
+ pane.append(line);
+ for(const [k,label] of events){
+  const event=report[k],item=el('div','event'+(event?'':' emptyEvent'));
+  item.append(el('span','',label),el(event?'time':'small','',event?time(event.at):'未记录'),el('span','place',event?describe(k,event):''));
+  list.append(item)
+ }
+ const answers=el('dl','raw');
+ for(const [k,q] of questions){
+  const answer=report.answers[k]||'';
+  answers.append(el('dt','',q),el('dd',answer.trim()?'':'muted',answer.trim()?answer:'未填写'))
+ }
+ pane.append(list,el('h3','','试玩者原话'),answers);
+ return pane
+}
+function judge(entry){
+ const panel=el('section','judge'),title=el('div','flex between'),progress=el('small'),next=button('下一份待判记录',()=>{
+  const list=groups[active],i=list.indexOf(entry);
+  const target=list.slice(i+1).concat(list.slice(0,i)).find(x=>count(x));
+  if(target){selected[active]=target.id;render();notice('');$('record').scrollIntoView({block:'nearest'})}
+ });
+ function update(){
+  progress.textContent='已判 '+(measures.length-count(entry))+' / 3';
+  next.disabled=!groups[active].some(x=>x!==entry&&count(x)>0)
+ }
+ title.append(el('h3','','人工判断'),progress);
+ panel.append(title,el('p','muted','再次落座和从牌局看窗外分别记录。喝热饮时自动抬头、切回牌桌都不计。请核对是否有人提示，以及玩家能否说出建造带来的变化。仅有操作记录时保留待判。'));
+ for(const m of measures){
+  const field=el('fieldset'),choices=el('div','choices');
+  field.append(el('legend','',m.text));
+  for(const [key,text] of marks){
+   const label=el('label'),input=el('input');
+   input.type='radio';input.name=m.id;input.value=key;input.autocomplete='off';
+   input.checked=entry.judgments[m.id]===key;
+   input.onchange=()=>{
+    if(!input.checked)return;
+    entry.judgments[m.id]=key;unsaved(true);
+    overview();roster();update();notice('')
+   };
+   label.append(input,el('span',key,text));choices.append(label)
+  }
+  field.append(choices);panel.append(field)
+ }
+ panel.append(next);update();
+ return panel
+}
+function render(){
+ overview();roster();
+ ['first','again'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(active===i)));
+ const entry=row();
+ if(!entry){
+  const blank=$('empty').content.cloneNode(true);
+  blank.querySelector('h2').textContent='导入'+groupNames[active]+'记录';
+  const b=blank.querySelector('button');b.textContent='选择'+groupNames[active]+'文件';b.onclick=()=>$('reports').click();
+  $('record').replaceChildren(blank);
+  return
+ }
+ const heading=el('div','detailHead flex between'),left=el('div','flex');
+ left.append(el('h2','',groupNames[active]+' '+code(active,entry.id)),el('small','','时长 '+time(entry.report.seconds)+'　版本 '+entry.report.edition));
+ heading.append(left,button('移除记录',()=>removeEntry(entry),'flat'));
+ const detail=el('div','detail');detail.append(source(entry.report),judge(entry));
+ $('record').replaceChildren(heading,detail)
+}
+['first','again'].forEach((id,i)=>$(id).onclick=()=>{active=i;render();notice('')});
+$('add').onclick=()=>$('reports').click();
+$('load').onclick=()=>$('restore').click();
+$('save').onclick=save;
+bindPicker($('reports'),importFiles);
+bindPicker($('restore'),loadSummary);
+render();
+</script>
+</body>
+</html>

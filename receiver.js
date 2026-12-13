@@ -1,0 +1,51 @@
+// Manual signal matching on the three in-world repeaters.
+const receiver=(()=>{
+ let dial=[24,53,15],relaySite=-1;
+ const bands=[[66,36,72],[40,70,45],[77,60,28]];
+ const lines=[
+  '“……山脊站……亮着的那扇窗。能听到请回话。”',
+  '“七号车……这里是北港。我们给你留了一个泊位。”',
+  '“机房一切正常。你听，风里还有松针的声音。”'
+ ];
+ function strength(){let a=bands[S.site];return Math.round(100-((Math.abs(a[0]-dial[0])+Math.abs(a[1]-dial[1])+Math.abs(a[2]-dial[2]))*.5))}
+ function wave(){
+  let plate=$('scope');if(!plate)return;
+  const ref=bands[S.site],ctx=plate.getContext('2d'),w=plate.width,h=plate.height;
+  ctx.fillStyle='#0f1918';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#c4d4bd18';ctx.lineWidth=1;
+  for(let x=0;x<w;x+=25)ctx.strokeRect(x,0,0,h);for(let y=0;y<h;y+=25)ctx.strokeRect(0,y,w,0);
+  function drawCurve(a,c,line){
+   ctx.save();ctx.beginPath();ctx.lineWidth=line;ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=6;
+   for(let x=0;x<=w;x+=2){
+    let t=x/w,sig=(t*(1.4+a[0]*.075)+a[2]*.01)*tau;
+    let y=h*.5+h*.37*(.18+a[1]*.0083)*(.85*Math.sin(sig)+.15*Math.sin(sig*2.0));
+    if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+   }
+   ctx.stroke();ctx.restore()
+  }
+  drawCurve(ref,'#d9b273',6);drawCurve(dial,'#b1ece1',3);
+  const score=Math.max(0,strength()),ok=score>=96;
+  $('powerBars').textContent='信号吻合 '+score+'%';
+  $('rxCaption').textContent=ok?lines[S.site]:score>=83?'人声越来越清晰，继续微调。':'沙沙声中夹着微弱的呼叫。';
+  for(let i=0;i<3;i++)$('showDial'+i).textContent=String(dial[i]).padStart(2,'0');
+  $('tuner').querySelector('[data-do=link]').disabled=!ok
+ }
+ function view(){
+  if(relaySite!==S.site){dial=[24,53,15];relaySite=S.site}
+  let a=pane('07　/　长波中继器',regions[S.site][5]+' · 寻找呼号','调节三只滑杆，让浅绿色波形接近金色波形。信号吻合 96% 后可以接通。','', 'sound');
+  a+='<div class="sheet" id="tuner"><div class="between"><small>金色 / 远端信号　　 绿色 / 车载中继</small><b id="powerBars"></b></div><canvas id="scope" width="1200" height="236" style="width:100%;display:block;margin:12px auto;border-radius:6px"></canvas>';
+  ['频率','幅度','相位'].forEach((name,i)=>{
+   a+='<label style="display:flex;align-items:center;gap:18px;margin:10px 0;touch-action:none">'+name+'<input aria-label="'+name+'" type="range" data-dial="'+i+'" value="'+dial[i]+'" min="0" max="99" style="flex:1;accent-color:#a5c8b3;min-width:30px;touch-action:none"><b id="showDial'+i+'"></b></label>'
+  });
+  return a+'<p id="rxCaption"></p><div class="flex">'+btn('辅助校准','assist')+btn('接通电台 · 3 元件 2 金属 8 电量','link','','main',true)+navTo('返回路线','map')+'</div></div>'
+ }
+ book.addEventListener('input',event=>{
+  const n=event.target.dataset.dial;if(n===undefined)return;
+  dial[+n]=+event.target.value;wave()
+ });
+ book.addEventListener('change',event=>{if(event.target.dataset.dial!==undefined)strength()>=96?cue('signal'):note([220+strength()*2],.019)});
+ function assist(){
+  const a=bands[S.site];let i=a.findIndex((q,j)=>q!==dial[j]);if(i>=0){dial[i]=a[i];book.querySelector('[data-dial="'+i+'"]').value=dial[i];wave();strength()>=96?cue('signal'):note([262,330,392].slice(0,i+1),.027)}
+ }
+ return {view,wave,assist}
+})();

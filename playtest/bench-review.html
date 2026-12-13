@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; script-src-attr 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<title>性能复测 · 07 号房车 · 雪幕</title>
+<style>
+:root{color-scheme:dark;--ink:#efe7d9;--dim:#b0b3a8;--gold:#e1bf8e;--yes:#a6cdb6;--no:#e0a596;--edge:#eae1c724;--panel:#1f2421;--deep:#171c1a;--serif:"Songti SC","Noto Serif CJK SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 13% 0,#453d303d,transparent 40rem),#141816;color:var(--ink);font:14px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100vh}
+h1,h2,h3,p,ol,dl,dd{margin:0}
+h1,h2{font-family:var(--serif);letter-spacing:.055em;line-height:1.4}
+h1{font-size:29px}h2{font-size:21px}h3{font-size:15px;color:var(--ink)}
+button,input{font:inherit}
+button{border:1px solid #d9d1bd47;color:var(--ink);background:#ffffff03;cursor:pointer;border-radius:7px;padding:8px 14px;min-height:38px;display:inline-flex;align-items:center;gap:7px;justify-content:center;font-size:13px;line-height:1.4}
+button:hover:not(:disabled){border-color:var(--gold);background:#deb47f13}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button.primary{color:#2b241a;border-color:#e0c394;background:#e0c394;font-weight:600}
+button.primary:hover:not(:disabled){background:#f1d3a3}
+button.flat{border-color:transparent;background:none;color:var(--dim);padding:5px 7px}
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+small,.muted{font-size:12px;color:var(--dim);font-weight:400}
+.eyebrow{font-size:12px;color:var(--gold);letter-spacing:.13em}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.wrapper{max-width:1220px;padding:32px 30px 45px;margin:auto}
+header{margin-bottom:24px}
+.mark{height:57px;width:57px;color:var(--gold);margin-right:7px}
+.actions{text-align:right}.actions .flex{justify-content:flex-end}.actions p{margin-top:6px}
+.panel{border:1px solid var(--edge);border-radius:12px;background:var(--panel);box-shadow:0 8px 30px #0001}
+summary{cursor:pointer;color:var(--gold);font-size:13px}
+summary:hover{color:var(--ink)}
+table{border-spacing:0;width:100%;text-align:right;white-space:nowrap;font-size:14px}
+th,td{padding:11px 12px;border-top:1px solid var(--edge);font-weight:400}
+th:first-child,td:first-child{text-align:left;padding-left:20px}th:last-child,td:last-child{padding-right:20px}
+thead th{font-size:12px;background:#0e100d42;color:var(--dim)}
+td b{font-weight:600}
+input{display:block;width:100%;margin-top:4px;color:var(--ink);background:#131815;border:1px solid #d9d1bd40;border-radius:6px;line-height:1.5;padding:8px 10px;font-size:14px}
+input::placeholder{color:#92958a}
+.gold{color:var(--gold)}.yes{color:var(--yes)}.no{color:var(--no)}
+#stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+#stations button{align-items:stretch;flex-direction:column;gap:13px;padding:16px 19px;background:#1d211f;border:1px solid var(--edge);border-radius:10px;text-align:left}
+#stations button:hover{border-color:#ddbb7761}
+#stations [aria-pressed=true]{border-color:#c4a074bb;background:linear-gradient(110deg,#b7895120,transparent),#242620;box-shadow:0 6px 15px #0001}
+#stations [aria-pressed=true] strong{color:var(--gold)}
+#stations strong{font-size:16px;font-weight:600}
+#stations .meter{display:flex;gap:8px;align-items:center}
+#stations .meter i{width:18px;height:6px;border-radius:2px;background:#42483f}
+#stations .meter i.done{background:#a0bfae}
+#stations .meter i.part{background:#ccad82}
+#stations .meter i.mixed{background:#bd8774}
+#stations .dotset{display:flex;gap:3px}
+.import{padding:17px 20px}
+.import h2{font-size:19px}
+.import p{margin-top:5px;font-size:13px;color:var(--dim)}
+#host{margin-top:13px;padding-top:12px;border-top:1px solid var(--edge)}
+#conditions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+#conditions label{color:var(--dim);font-size:13px}
+#status{margin:9px 0 0;color:var(--gold);font-size:13px;overflow-wrap:anywhere}
+#status:empty,#note:empty{display:none}
+#status.no{color:var(--no)}
+#note{margin:10px 0 0;font-size:13px;color:var(--no)}
+.sectionHead{margin:22px 0 12px}
+.sectionHead h2{font-size:20px}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+#cards article{min-width:0;overflow:hidden}
+.top{background:linear-gradient(105deg,#453c304d,transparent);padding:17px 20px}
+.top h3{font-size:18px}
+.top p{font-size:13px;color:var(--dim);margin-top:6px;overflow-wrap:anywhere}
+.figure{color:var(--dim)}
+.cardnote{padding:12px 20px 15px;border-top:1px solid var(--edge);font-size:13px}
+.raw{border-top:1px solid var(--edge)}
+.raw summary{padding:11px 20px}
+.raw table{font-size:12px}
+.raw .table{overflow-x:auto}
+.raw table+table{margin-top:6px}
+.raw th,.raw td{padding:7px 8px}
+.raw + .raw{border-top:1px solid var(--edge)}
+.actionsRow{padding:10px 20px 12px}
+.actionsRow button{padding:5px 10px;min-height:32px}
+.actionsRow button:hover{color:var(--no);border-color:var(--no)}
+#all{margin:15px 0;border-radius:10px;overflow:hidden}
+#all summary{padding:14px 19px}
+#summary{overflow:auto}
+#summary table{font-size:13px}
+#summary td div{display:flex;flex-direction:column;gap:3px}
+#summary .label{text-align:left}
+#summary .label small{display:block;max-width:250px;white-space:normal;overflow-wrap:anywhere}
+#all p{padding:9px 19px 13px;border-top:1px solid var(--edge)}
+footer{line-height:1.95;margin:18px 2px 4px}
+footer b{font-weight:500;color:var(--ink)}
+@media(max-width:1020px){
+ .wrapper{padding:23px 17px}
+ #stations button{padding:13px;background:#202421}
+ #stations .meter{gap:5px}
+ #stations .meter i{width:10px}
+ td,th{padding:10px 6px;font-size:13px}
+ #cards .top,#cards .cardnote,.raw summary,.actionsRow{padding:11px 14px}
+ th:first-child,td:first-child{padding-left:13px}th:last-child,td:last-child{padding-right:13px}
+}
+@media(max-width:815px){
+ #cards{grid-template-columns:1fr}#conditions{grid-template-columns:1fr 1fr}
+ #stations button{padding:12px 9px}#stations strong{font-size:14px}
+ #stations button .flex{gap:6px}#stations .meter i{width:14px}
+}
+@media(max-width:640px){
+ .wrapper{padding:18px 11px}
+ header{margin-bottom:16px}.actions{width:100%;text-align:left}.actions button{flex:1}
+ h1{font-size:24px}.mark{height:45px;width:45px}
+ #stations{gap:6px}#stations button{padding:10px 7px;gap:7px}#stations .meter i{width:11px}
+ #stations button>.flex{flex-direction:column;align-items:start}#stations strong{font-size:13px}
+ #stations .meter span{font-size:11px}.eyebrow{font-size:11px}
+ .import{padding:13px}#add{width:100%}
+ td,th,thead th,.raw td,.raw th{padding:9px 4px;font-size:12px}
+ th:first-child,td:first-child{padding-left:9px}th:last-child,td:last-child{padding-right:9px}
+ .table{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+ <header class="flex between">
+  <div class="flex">
+   <svg class="mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="58" height="58" rx="16"/><path d="M4 39 20 21l10 11 10-15 20 25M20 43l11-13 11 13M10 49h44M35 37l9-10"/><circle cx="22" cy="14" r="3" fill="currentColor" stroke="none"/>
+   </svg>
+   <div><div class="eyebrow">07 号房车　/　雪幕　/　07.9.4</div><h1>性能复测</h1></div>
+  </div>
+  <div class="actions">
+   <div class="flex">
+    <button id="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 7 5 5 5-5M4 15v5h16v-5"/></svg>载入汇总</button>
+    <button id="save" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>导出汇总</button>
+   </div>
+   <p class="muted" id="saveHint">仅在本页处理。刷新或关闭前请导出汇总。</p>
+  </div>
+ </header>
+ <main>
+  <div class="flex between"><h2>选择测试设备</h2><small id="progress"></small></div>
+  <nav id="stations" aria-label="测试设备"></nav>
+  <section class="panel import">
+   <div class="flex between">
+    <div>
+     <h2 id="target"></h2>
+     <p>在游戏问号页打开「本机性能」。固定刷新率、缩放和窗口，保持前台。先测流畅，再测精细，每档各跑三轮并分别导出 JSON。</p>
+    </div>
+    <button id="add" class="primary">＋ 批量导入测量</button>
+   </div>
+   <details id="host">
+    <summary id="deviceInfo"></summary>
+    <div id="conditions"></div>
+    <small>游戏没有写入设备身份、屏幕原生分辨率或缩放比例。每栏对应一台设备，换机器或改变硬件条件前请导出并另开本页。</small>
+   </details>
+   <div id="status" role="status" aria-live="polite"></div>
+   <p id="note"></p>
+  </section>
+  <div class="flex between sectionHead">
+   <h2>分场景结果</h2>
+   <small>流畅建议 30 FPS　 /　精细建议 60 FPS　 ·　仅参考平均帧率</small>
+  </div>
+  <div id="cards"></div>
+  <details id="all" class="panel">
+   <summary>三台设备对照　·　查看全部条件</summary>
+   <div id="summary"></div>
+   <p class="muted">上行为平均帧率与最慢 1% 帧率的三轮中位数，下行为 JS 堆范围。不同视口或实际渲染像素单列，请勿直接横比。</p>
+  </details>
+ </main>
+ <footer class="muted">
+  <p><b>测量口径</b>　每场景预热 3 秒、采样 9 秒。建议统一到 1920 × 1080 视口。实际渲染像素可能低于视口。测试期间关闭游戏限帧，按浏览器回调绘制。</p>
+  <p><b>原始读数</b>　展开每轮可查看采样期间的回调频率、次数、主动跳帧和绘制次数。主动跳帧为零时仍可能发生卡顿。浏览器、系统和屏幕也会限制帧率。</p>
+  <p><b>判断限制</b>　平均帧率和最慢 1% 分别取中位数。帧率以 FPS 计，堆为浏览器估算值，单位 MiB，不含显存。达到建议均值不能代表全程稳定。</p>
+  <p><b>本机处理</b>　仅接受 07.9.4 未开启游戏限帧的三场景完整记录。按测量内容去重，不保留文件名。请确认每份记录来自独立一轮。仅手动导出会保存设备备注和结果。</p>
+ </footer>
+</div>
+<input type="file" id="samples" accept=".json,application/json" multiple hidden>
+<input type="file" id="restore" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const version='07.9.4',format='07.9.4-bench-review-v1';
+const levels=['流畅','精细'],goals=[30,60],titles=['超级风暴','过境尸群','洪峰过境'];
+const devices=['集显笔记本','中档独显','高配桌面'];
+const fields=[
+ ['model','机型','设备型号'],['gpu','显卡','显卡型号'],['browser','浏览器','名称与版本'],
+ ['power','电源状态','接电或电池，性能模式'],['native','屏幕原生分辨率','例如 1920 × 1080'],['scaling','缩放比例','系统与浏览器缩放'],
+ ['refresh','系统设定刷新率','例如 144 Hz，注明是否可变']
+];
+const dimensions=d=>d.join(' × ');
+const key=r=>[r.quality,...r.viewport,...r.pixels].join('/');
+const emptyInfo=()=>Object.fromEntries(fields.map(([name])=>[name,'']));
+let slots=devices.map(()=>({info:emptyInfo(),runs:[]})),device=0,dirty=false;
+const current=()=>slots[device];
+const validObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
+const integer=x=>Number.isSafeInteger(x)&&x>0;
+const pair=a=>Array.isArray(a)&&a.length===2&&a.every(n=>integer(n)&&n<=65536);
+function valid(value,reason='记录不完整或数值异常'){
+ if(!value)throw new Error(reason)
+}
+// Rebuild a canonical object using the known format. No user strings become markup.
+function report(data){
+ valid(validObject(data));
+ valid(data.edition===version,'版本不符');
+ valid(data.pacing==='native-rAF','非原生回调测试');
+ valid(levels.includes(data.quality),'未知画质');
+ valid(data.warmupSeconds===3&&data.measureSeconds===9,'测量时长设置不符');
+ valid(pair(data.viewport)&&pair(data.pixels),'分辨率无效');
+ valid(Array.isArray(data.results)&&data.results.length===titles.length,'场景不完整');
+ const results=titles.map(scene=>{
+  const r=data.results.find(value=>validObject(value)&&value.scene===scene);
+  valid(r,'场景缺失或重复');
+  const {frames,seconds,mean,slowest,heapMiB,rafCallbacks,skipped,draws,rafHz}=r;
+  valid(integer(frames)&&frames<=1000000);
+  valid(positive(seconds)&&seconds<=3600&&positive(mean)&&mean<=10000);
+  valid(positive(slowest)&&slowest<=mean);
+  valid(heapMiB===null||integer(heapMiB)&&heapMiB<=1048576);
+  valid(integer(rafCallbacks)&&integer(draws)&&Number.isSafeInteger(skipped)&&skipped>=0&&positive(rafHz),'调度读数缺失或无效');
+  valid(skipped===0,'存在主动跳帧');
+  valid(rafCallbacks===draws&&draws===frames&&rafHz===mean,'回调与绘制读数不符');
+  // Seconds and rate are independently rounded to tenths by benchmark.js.
+  valid(Math.abs(frames-seconds*mean)<=.05001*(seconds+mean)+.003,'帧数与耗时不符');
+  // A long stall may put the last frame well beyond the planned nine seconds.
+  // Preserve such runs for the operator instead of silently filtering out slow devices.
+  return {scene,frames,seconds,mean,slowest,heapMiB,rafCallbacks,skipped,draws,rafHz}
+ });
+ return {edition:version,quality:data.quality,pacing:data.pacing,viewport:data.viewport,pixels:data.pixels,warmupSeconds:3,measureSeconds:9,results}
+}
+function groupsFor(slot,q){
+ const groups=new Map();
+ for(const run of slot.runs){
+  if(run.quality!==q)continue;
+  const id=key(run);
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(run)
+ }
+ return [...groups.values()]
+}
+function ready(slot,q){
+ const a=groupsFor(slot,q);
+ return a.length===1&&a[0].length===3
+}
+function mismatch(slot){
+ return new Set(slot.runs.map(r=>dimensions(r.viewport))).size>1
+}
+function metrics(list){
+ return titles.map((scene,i)=>{
+  const samples=list.map(r=>r.results[i]);
+  const heaps=samples.map(r=>r.heapMiB).filter(x=>x!==null);
+  const median=name=>samples.length===3?samples.map(r=>r[name]).sort((a,b)=>a-b)[1]:null;
+  return {scene,mean:median('mean'),slowest:median('slowest'),rafHz:median('rafHz'),heapCount:heaps.length,heapRange:heaps.length?[Math.min(...heaps),Math.max(...heaps)]:null}
+ })
+}
+function summarize(slot){
+ return levels.flatMap((quality,i)=>groupsFor(slot,quality).map(list=>{
+  const {viewport,pixels}=list[0],results=metrics(list);
+  return {quality,viewport,pixels,rounds:list.length,results,
+   referenceMeanFPS:goals[i],
+   meetsSuggestedMean:list.length===3?results.every(r=>r.mean>=goals[i]):null}
+ }))
+}
+function addOne(target,index,run){
+ const signature=JSON.stringify(run);
+ valid(!target.some(slot=>slot.runs.some(x=>JSON.stringify(x)===signature)),'内容重复');
+ const runs=target[index].runs;
+ valid(runs.filter(x=>key(x)===key(run)).length<3,'同条件已有三轮');
+ valid(runs.length<36,'本设备记录过多，请先清理不同条件');
+ runs.push(run)
+}
+function decode(data){
+ valid(validObject(data)&&data.schema===format&&data.edition===version&&Array.isArray(data.slots)&&data.slots.length===devices.length);
+ const loaded=devices.map(()=>({info:emptyInfo(),runs:[]}));
+ data.slots.forEach((slot,index)=>{
+  valid(validObject(slot)&&slot.device===devices[index]&&validObject(slot.info)&&Array.isArray(slot.runs)&&slot.runs.length<=36);
+  for(const [name] of fields){
+   const value=slot.info[name];
+   valid(typeof value==='string'&&value.length<=120);
+   loaded[index].info[name]=value
+  }
+  for(const run of slot.runs)addOne(loaded,index,report(run))
+ });
+ return loaded
+}
+function notice(text='',warn=false){
+ $('status').textContent=text;
+ $('status').className=warn?'no':''
+}
+function unsaved(value){
+ dirty=value;
+ $('saveHint').textContent=dirty?'有未导出的更改。刷新或关闭前请导出汇总。':'仅在本页处理。刷新或关闭前请导出汇总。';
+ $('saveHint').className=dirty?'muted gold':'muted';
+ $('save').disabled=!slots.some(slot=>slot.runs.length||Object.values(slot.info).some(s=>s.trim()))
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+function save(){
+ const data={schema:format,edition:version,slots:slots.map((slot,i)=>({device:devices[i],info:slot.info,runs:slot.runs,summary:summarize(slot)}))};
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ link.download=version+'-雪幕-性能复测-'+Date.now()+'.json';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+ unsaved(false);notice('已请求下载汇总，请确认文件保存成功。')
+}
+async function parseFile(file,max){
+ valid(file.size<=max,'文件过大');
+ try{return JSON.parse(await file.text())}catch{throw new Error('无法读取 JSON')}
+}
+async function load(files){
+ let loaded;
+ try{loaded=decode(await parseFile(files[0],1024*1024))}
+ catch{notice('汇总格式无效，或含有重复、混版、异常记录。本页数据未变。',true);return}
+ if(!$('save').disabled&&!confirm('载入会替换三台设备的全部测量和备注。'+(dirty?'尚有更改未导出。':'')+'确定继续吗？'))return;
+ slots=loaded;device=Math.max(0,slots.findIndex(s=>s.runs.length));
+ unsaved(false);render();notice('已恢复三栏记录。全部中位数由原始轮次重新计算。')
+}
+async function ingest(files){
+ const skipped=new Map(),accepted=[0,0];
+ for(let i=0;i<files.length;i++){
+  if(i>=100){skipped.set('单批超过 100 份',files.length-i);break}
+  try{
+   const x=report(await parseFile(files[i],65536));
+   addOne(slots,device,x);accepted[levels.indexOf(x.quality)]++
+  }catch(e){
+   skipped.set(e.message,(skipped.get(e.message)||0)+1)
+  }
+ }
+ if(accepted[0]+accepted[1])unsaved(true);
+ const note=[...skipped].map(([why,count])=>why+' '+count+' 份').join('，');
+ render();notice(devices[device]+'已加入流畅 '+accepted[0]+' 轮、精细 '+accepted[1]+' 轮。'+(note?'已跳过'+note+'。':''),!!note)
+}
+function bindPicker(id,fn){
+ $(id).onchange=async e=>{
+  const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+  const main=document.querySelector('.wrapper');main.inert=true;
+  try{await fn(files)}finally{main.inert=false}
+ }
+}
+function remove(run){
+ const list=current().runs,index=list.indexOf(run);
+ if(index<0||!confirm('从'+devices[device]+'移除本轮'+run.quality+'测量？原始文件将保留。'))return;
+ list.splice(index,1);unsaved(true);render();notice('本轮已移除。可重新导入相同条件的测量。')
+}
+function el(tag,cls,text){
+ const x=document.createElement(tag);
+ if(cls)x.className=cls;
+ if(text!==undefined)x.textContent=text;
+ return x
+}
+function addHeading(table,labels){
+ const tr=table.createTHead().insertRow();
+ for(const label of labels){const th=el('th','',label);th.scope='col';tr.append(th)}
+ return table.createTBody()
+}
+function nav(){
+ let full=0;$('stations').replaceChildren();
+ slots.forEach((slot,index)=>{
+  const button=el('button'),heading=el('div','flex between'),meters=el('div','flex between');
+  button.type='button';button.dataset.device=index;button.setAttribute('aria-pressed',String(device===index));
+  button.onclick=()=>{device=index;render();notice()};
+  const split=mismatch(slot)||levels.some(q=>groupsFor(slot,q).length>1);
+  const done=levels.every(q=>ready(slot,q))&&!split;
+  if(done)full++;
+  heading.append(el('strong','',devices[index]),el('small',split?'no':done?'yes':'',split?'条件有差异':done?'采集齐全':slot.runs.length?'待补测':'待导入'));
+  for(const q of levels){
+   const groups=groupsFor(slot,q),multi=groups.length>1;
+   const n=multi?groups.length:groups[0]?.length||0;
+   const line=el('div','meter'),dots=el('span','dotset');
+   line.append(el('span','',q+' '+(multi?n+' 组':n+'/3')));
+   for(let i=0;i<3;i++)dots.append(el('i',multi?'mixed':i<n?(n===3?'done':'part'):''));
+   line.append(dots);meters.append(line)
+  }
+  button.append(heading,meters);$('stations').append(button)
+ });
+ $('progress').textContent='同视口两档各三轮　'+full+' / 3 台已收齐'
+}
+function infoLabel(){
+ const count=Object.values(current().info).filter(x=>x.trim()).length;
+ $('deviceInfo').textContent='记录设备与环境　·　'+count+' / '+fields.length+' 项已填'
+}
+function conditions(){
+ $('target').textContent='导入到'+devices[device];
+ $('conditions').replaceChildren();
+ for(const [id,title,placeholder] of fields){
+  const label=el('label','',title),input=el('input');
+  input.maxLength=120;input.autocomplete='off';input.spellcheck=false;input.placeholder=placeholder;input.name=id;
+  input.value=current().info[id];
+  input.oninput=()=>{current().info[id]=input.value;unsaved(true);infoLabel();overall()};
+  label.append(input);$('conditions').append(label)
+ }
+ infoLabel();
+ const slot=current(),note=[];
+ if(mismatch(slot))note.push('视口尺寸不同，已分开列示。请用相同窗口重测两档。');
+ else if(slot.runs.length&&slot.runs[0].viewport.join('x')!=='1920x1080')note.push('本机视口与建议的 1920 × 1080 不同。');
+ for(const q of levels)if(groupsFor(slot,q).length>1)note.push(q+'档存在多种条件，未合并轮次。');
+ $('note').textContent=note.join(' ')
+}
+function rangeLabel(m){
+ if(!m.heapRange)return '—';
+ const [lo,hi]=m.heapRange;
+ return (lo===hi?lo:lo+'–'+hi)+(m.heapCount<3?' *':'')
+}
+function raw(run,index){
+ const details=el('details','raw'),wrapper=el('div','table'),t=el('table');
+ details.append(el('summary','','第 '+(index+1)+' 轮　·　查看原始读数或移除'));
+ const body=addHeading(t,['场景','帧数','秒','平均','最慢 1%','堆 MiB']);
+ const ticks=el('table'),pace=addHeading(ticks,['场景','回调 Hz','回调次数','主动跳帧','绘制次数']);
+ for(const x of run.results){
+  const row=body.insertRow();
+  for(const v of [x.scene,x.frames,x.seconds,x.mean,x.slowest,x.heapMiB??'—'])row.insertCell().textContent=v;
+  const tr=pace.insertRow();
+  for(const v of [x.scene,x.rafHz,x.rafCallbacks,x.skipped,x.draws])tr.insertCell().textContent=v
+ }
+ const bottom=el('div','flex between actionsRow'),removeBtn=el('button','','移除本轮');
+ removeBtn.onclick=()=>remove(run);bottom.append(el('small','','预热 3 秒　/　采样 9 秒'),removeBtn);
+ wrapper.append(t,ticks);details.append(wrapper,bottom);return details
+}
+function card(list,q,sub){
+ const title=el('div','top'),line=el('div','flex between'),article=el('article','panel');
+ const goal=goals[levels.indexOf(q)],n=list.length,first=list[0],measures=metrics(list);
+ line.append(el('h3','',q+(sub?'　·　条件 '+sub:'')),el('span',n===3?'yes':'gold',n===3?'三轮中位数':n+' / 3 轮'));
+ title.append(line,el('p','',n?'视口 '+dimensions(first.viewport)+'　 /　渲染 '+dimensions(first.pixels):'等待导入此档的三轮测量'));
+ const wrapper=el('div','table'),t=el('table'),body=addHeading(t,['场景','平均 FPS','最慢 1%','堆 MiB']);
+ for(const m of measures){
+  const row=body.insertRow();row.insertCell().textContent=m.scene;
+  const val=row.insertCell();val.append(el('b',m.mean===null?'figure':m.mean<goal?'no':'yes',m.mean??'—'));
+  row.insertCell().textContent=m.slowest??'—';row.insertCell().textContent=n===3?rangeLabel(m):'—'
+ }
+ wrapper.append(t);
+ const low=measures.filter(m=>m.mean<goal).map(m=>m.scene);
+ const note=el('div','cardnote '+(n===3?(low.length?'no':'yes'):'figure'),
+  n<3?'尚缺 '+(3-n)+' 轮，暂不判断。':low.length?low.join('、')+'低于建议均值 '+goal+' FPS。':'三个场景的平均中位数均达到建议值 '+goal+' FPS。');
+ if(n===3&&measures.some(m=>m.heapCount<3))note.append(el('div','muted','* 堆读数不全，仅列可用范围。— 表示无读数。'));
+ if(list.some(x=>x.results.some(r=>Math.abs(r.seconds-9)>.5)))note.append(el('div','gold','实际采样与计划时长相差超过半秒，请检查原始帧数与卡顿情况。'));
+ article.append(title,wrapper,note);list.forEach((r,i)=>article.append(raw(r,i)));return article
+}
+function eachGroup(slot,fn){
+ for(const q of levels){
+  const groups=groupsFor(slot,q);
+  if(!groups.length)fn([],q,0);
+  else groups.forEach((g,j)=>fn(g,q,groups.length>1?j+1:0))
+ }
+}
+function overall(){
+ const table=el('table'),body=addHeading(table,['设备','画质','视口 / 渲染','轮次',...titles]);
+ slots.forEach((slot,i)=>eachGroup(slot,(list,q)=>{
+  const tr=body.insertRow(),name=tr.insertCell(),dim=list[0];
+  name.className='label';name.append(el('strong','',devices[i]),el('small','',[slot.info.model,slot.info.gpu,slot.info.native,slot.info.refresh].filter(Boolean).join(' · ')));
+  tr.insertCell().textContent=q;
+  tr.insertCell().textContent=dim?dimensions(dim.viewport)+' / '+dimensions(dim.pixels):'—';
+  tr.insertCell().textContent=list.length+' / 3';
+  for(const m of metrics(list)){
+   const cell=tr.insertCell();
+   if(m.mean===null){cell.textContent='待补测';continue}
+   const values=el('div');values.append(el('b','',m.mean+' / '+m.slowest),el('small','',rangeLabel(m)+(m.heapRange?' MiB':'')));cell.append(values)
+  }
+ }));
+ $('summary').replaceChildren(table)
+}
+function render(){
+ nav();conditions();overall();$('cards').replaceChildren();
+ eachGroup(current(),(group,q,sub)=>$('cards').append(card(group,q,sub)));
+ unsaved(dirty)
+}
+$('load').onclick=()=>$('restore').click();
+$('add').onclick=()=>$('samples').click();
+$('save').onclick=save;
+bindPicker('samples',ingest);bindPicker('restore',load);render();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><title>窗外是末日 · 07 号房车 ｜ 雪幕</title>
+<style>
+:root{color-scheme:dark;--paper:#fbf5e8;--copper:#edce9b;--faint:#fff5df55;--serif:STZhongsong,"Noto Serif SC",SimSun,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;margin:0;overflow:hidden;user-select:none;background:#0d100f;color:var(--paper);font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;touch-action:none}
+[hidden]{display:none!important}
+button{border:none;font:inherit;cursor:pointer;color:inherit;background:none;display:inline-flex;gap:.57em;align-items:center;justify-content:center;padding:0;white-space:nowrap}button:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+#stage,#matte,#hud,#load{position:fixed;inset:0;width:100%;height:100%;display:block}#stage{cursor:grab;outline:none}#stage:active{cursor:grabbing}
+#matte{background:#0e0e0d;pointer-events:none;opacity:0;transition:opacity .21s;z-index:3}
+#matte.black{opacity:1}
+#load{background:#181a18;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:21px;z-index:5;transition:opacity .56s}
+#load.done{opacity:0;pointer-events:none}#load p{color:#c7bfb0;letter-spacing:.15em;font-size:13px;text-align:center;margin:0}#load .dash{width:170px;height:1px;background:#ffffff1f;position:relative;overflow:hidden}#load .dash:after{content:"";position:absolute;inset:0 0 0 63%;background:#d8bf95;animation:moving 1.6s infinite ease-in-out alternate}@keyframes moving{from{transform:translateX(-170%)}to{transform:translateX(0)}}
+#hud{pointer-events:none;transition:opacity .4s;background:linear-gradient(180deg,#12151491,transparent 17%,transparent 82%,#0e0d0ca6);text-shadow:0 1px 5px #060904b0}
+header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;gap:12px;left:clamp(15px,2.5vw,50px);right:clamp(15px,2.5vw,50px)}
+header{top:clamp(18px,3.45vh,49px)}footer{bottom:clamp(16px,3.9vh,49px)}
+header button,footer button,#use,#toast{pointer-events:auto}
+.brand,.actions,nav,.flags,.helpbar{display:flex;align-items:center;gap:10px}
+.brand{gap:15px}.brand>svg,#load svg{width:42px;height:46px;stroke:var(--copper);stroke-width:1.37;filter:drop-shadow(0 2px 4px #0004)}
+h1,h2,h3,p{margin:0;font-weight:400}h1{font:normal clamp(19px,1.58vw,30px)/1.3 var(--serif);letter-spacing:.18em}
+.brand p{font-size:12px;letter-spacing:.18em;margin-top:4px;opacity:.91}
+nav{gap:6px}.btn,#use,.round{background:#171a19c4;border:1px solid #efdfc033;backdrop-filter:blur(11px);border-radius:9px;height:41px;padding:0 15px;box-shadow:0 4px 18px #0e0a0512;transition:background .22s}
+.round{width:41px;padding:0}
+nav button:hover,.btn:hover,.round:hover,#use:hover{background:#353632ed;border-color:#ead5b492}
+.round[aria-pressed=true] svg{color:var(--copper)}
+#weather span{font-variant-numeric:tabular-nums}
+#weather small{margin-left:1px;font-size:11px;color:#d7cdbc}
+footer{align-items:end}.helpbar{font-size:13px;color:#f9f4ea;gap:16px;flex-wrap:wrap}
+.helpbar span{display:flex;align-items:center;gap:6px}
+kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;color:#f4ebda;min-width:22px;border-radius:4px;border:1px solid #f8efd15c;background:#211f1e90;padding:0 5px}
+.actions .btn{height:43px}.actions .btn kbd{margin-left:6px}
+#dot{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:#fffce7d9;box-shadow:0 0 0 1px #0b100d52,0 0 6px #19171380;transition:box-shadow .18s}
+#dot.hit{box-shadow:0 0 0 5px #4435235c,0 0 0 6px #ffefc5de,0 0 13px #140f07b0}
+#use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
+#toast{position:absolute;bottom:17%;left:50%;transform:translate(-50%,5px);max-width:88%;width:max-content;padding:10px 18px;background:#141816da;backdrop-filter:blur(13px);border:1px solid #e9dcc635;font-size:14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .38s,transform .38s}
+#toast.live{opacity:1;transform:translate(-50%,0)}
+body.silent #hud{visibility:hidden;opacity:0}body.silent #stage{cursor:none}
+#return{position:absolute;top:16px;right:16px;opacity:0;pointer-events:none}.silent #return.wake{opacity:1;pointer-events:auto}
+.helpOnly{display:none}
+dialog{color:var(--paper);width:min(430px,92vw);background:#171c1bed;border:1px solid #f1dfbd47;backdrop-filter:blur(25px);border-radius:16px;padding:23px 26px;max-height:88dvh;overflow:auto;box-shadow:0 9px 55px #0005;touch-action:pan-y;scrollbar-width:thin}
+dialog::backdrop{background:#0809076b}h2{font:23px/1.5 var(--serif);letter-spacing:.07em}.blockTitle{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:17px}
+.blockTitle .round{width:33px;height:33px}
+dialog p{font-size:13px;color:#cbc8be;line-height:1.85}
+dl{margin:14px 0 18px}dl div{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ebe3cb19}dd{font-size:13px;color:#e7d1a7;margin:0}
+dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dialog .actions button{height:36px;font-size:13px}
+#pc{margin:auto auto 6vh 5vw;background:#132120ee;border-radius:12px;border-color:#a8c0ab66;width:min(404px,92vw);padding:20px 22px}
+#pc::backdrop{background:#010b080f}#pc h2{font:16px monospace;letter-spacing:.08em;color:#d9e5d9}
+#pc h3{font-size:16px;margin-top:15px;color:#f3deb3}#pc p{color:#becbc5;margin-top:7px}
+#pc .btn{background:#2f413c;border-color:#a2b19954}#pc .btn:hover{background:#526454}
+#flags{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:#c8dbc8;border-block:1px solid #d0eccc2d;padding:11px 0}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:17px}
+#tiles button{height:58px;border:1px solid #e8deb32e;border-radius:6px;background:#304943;color:#cdd6c7}
+#tiles svg{width:24px;height:24px}
+#tiles button.open{background:#d9c59e;color:#1c2821}
+#tiles button.match{background:#677654;color:#fff4c7}
+#stick{position:absolute;bottom:22px;left:25px;border-radius:50%;width:98px;height:98px;background:#1318126b;border:1px solid #f2efdb66;pointer-events:auto;display:none;touch-action:none}
+#stick i{width:40px;height:40px;border-radius:50%;background:#fffcec55;border:1px solid #fdfbe6aa;position:absolute;left:28px;top:28px}
+#stick:after{content:"移动";position:absolute;bottom:-19px;left:35px;font-size:11px}
+@media(max-width:1030px){.helpbar span:nth-child(n+3){display:none}.actions .btn kbd{display:none}}
+@media(pointer:coarse){#stick{display:block}.helpbar,#use kbd,nav small,.actions .btn kbd{display:none}footer{justify-content:end}.helpOnly{display:block}}
+@media(max-width:750px),(max-height:510px){.brand>svg{display:none}header{top:11px;align-items:flex-start}header,footer{left:12px;right:12px}.brand p{font-size:10px;letter-spacing:.08em}.brand h1{font-size:17px;letter-spacing:.1em}nav{gap:4px}.round{width:34px;height:34px}.round svg{width:17px}.btn{padding:0 11px;height:34px;font-size:12px}.actions .btn{height:36px}.actions .btn svg{width:16px}nav small{display:none}#pc{margin:auto 0 auto 3vw}#pc .blockTitle{margin-bottom:8px}#tiles button{height:37px}#pc h3{margin-top:6px}#pc{padding:11px 16px}#tiles{margin-top:7px}#flags{padding:6px 0}#toast{bottom:19%}#pc .actions{margin-top:7px}#pc p{font-size:12px}}
+@media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:23%}}
+/*BOOK*/
+#tour{color:#efdab7}#help{margin:auto;width:min(466px,93vw)}
+#mixPanel{border-block:1px solid #ebe3cb23;margin:0 0 14px;padding:10px 0}
+#mixPanel .blockTitle{margin:2px 0 8px}#mixMute{height:30px;font-size:12px}
+#mixPanel>label{display:grid;grid-template-columns:auto 1fr 37px;gap:14px;align-items:center;font-size:13px;height:32px}
+#mixPanel input{accent-color:#d2b587;min-width:0;touch-action:none;cursor:pointer}
+#mixPanel output{text-align:right;color:#e8d1a8;font-variant-numeric:tabular-nums}
+.toggles{display:flex;justify-content:space-between;padding:9px 0;font-size:13px}.toggles label{display:flex;align-items:center;gap:5px}
+.touring #return{display:none}#tourbar{position:fixed;inset:auto auto 4vh 50%;transform:translateX(-50%);pointer-events:none;text-align:center;opacity:0;transition:opacity .48s}
+#tourbar.live,#tourbar:focus-within{opacity:1;pointer-events:auto}#tourname{color:#f4ecdc;margin-bottom:13px;font:normal 16px var(--serif);letter-spacing:.14em;text-shadow:0 1px 6px #000,0 1px 12px #000}
+#tourbar>div+div{display:flex;align-items:center;padding:3px 7px;background:#171a19c9;backdrop-filter:blur(12px);border:1px solid #eee1cb38;border-radius:10px}
+#tourbar button{height:37px;padding:0 11px;font-size:13px}#tourbar button:hover{color:#e8ceaa}#tourbar button:is(#tourPrev,#tourNext){font-size:22px;width:38px}
+#tourbar button svg{width:16px}
+@media(max-width:455px){#tour{padding:0 7px}nav .btn{padding:0 6px}#weather svg{display:none}#tourbar button{padding:0 6px}.brand{display:none}}
+</style></head><body>
+<canvas id="stage" tabindex="0" aria-label="07号房车，按问号查看操作"></canvas>
+<div id="matte"></div>
+<div id="hud">
+<header>
+<div class="brand"><div><h1>窗外是末日</h1><p id="location">07 号房车　/　松岭隘口</p></div></div>
+<nav>
+<button id="tour" class="btn" title="风暴巡游 · 开启声音并体验 6 幕天气，不改动存档 (I)">风暴巡游 <small>I</small></button>
+<button class="btn" id="weather" title="切换天气 (R)"></button><button class="round" id="lamp" title="开关灯光 (L)" aria-label="开关灯光"></button><button class="round" id="sound" title="开启环境音 (M)" aria-label="环境音"></button>
+<button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
+</nav></header>
+<div id="dot"></div><button id="use" hidden></button><div id="toast" role="status" aria-live="polite"></div>
+<div id="radioLine"><button id="warning" hidden></button><button id="objective"></button></div>
+<footer>
+<div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><span><kbd>Z</kbd>布置</span></div>
+<div class="actions"><button class="btn" id="seat"></button><button class="btn" id="hide" title="隐藏界面 (H)"></button><button class="btn" id="bookOpen">生存手册 <kbd>B</kbd></button></div>
+</footer><div id="stick"><i></i></div>
+</div>
+<button id="return" class="btn">显示界面</button>
+<div id="tourbar" hidden><div id="tourname"></div>
+<div><button id="tourPrev" aria-label="上一幕">‹</button><button id="tourHold">停在这里</button><button id="tourNext" aria-label="下一幕">›</button><button id="tourAudio" aria-label="开关声音"></button><button id="tourEnd">退出巡游</button></div></div>
+<dialog id="help"><div class="blockTitle"><h2>房车设置</h2><button class="round close" aria-label="返回"></button></div>
+<div id="mixPanel">
+<div class="blockTitle"><b>声音与画面</b><button id="mixMute" class="btn">开启声音</button></div>
+<label>车外风雨<input type="range" min="0" max="100" step="1" id="vol0"><output id="num0"></output></label>
+<label>车内活动<input type="range" min="0" max="100" step="1" id="vol1"><output id="num1"></output></label>
+<label>电台音乐<input type="range" min="0" max="100" step="1" id="vol2"><output id="num2"></output></label>
+<div class="toggles"><label><input type="checkbox" id="lowFlash"> 减弱闪电</label><label><input type="checkbox" id="steady"> 关闭车身震动</label></div>
+</div>
+<p>按 I 开启有声「风暴巡游」。六幕窗景循环播放，可随时停留或退出，不改变旅程。音量设置保存在本机。</p>
+<div class="actions"><button class="btn" id="quality">画质</button><button class="btn" id="reset">回到过道</button><button class="btn" id="testMenu">本机试玩</button><button class="btn" id="profileGo">本机性能</button></div>
+<p class="helpOnly">左下摇杆走动，滑动画面环视，点物品或屏幕提示互动。建议横屏。</p>
+<dl><div><dt>走动 / 环视</dt><dd>WASD 或方向键 / 拖动鼠标</dd></div>
+<div><dt>自由视角 / 释放</dt><dd>点空白处 / Esc</dd></div>
+<div><dt>使用物品</dt><dd>点击或对准后按 E</dd></div>
+<div><dt>窗景与地标 / 布置</dt><dd>Q　/　Z</dd></div>
+<div><dt>窗前入座 / 起身</dt><dd>C 或空格</dd></div>
+<div><dt>天气 / 灯光 / 环境音</dt><dd>R　/　L　/　M</dd></div>
+<div><dt>隐藏界面 / 全屏</dt><dd>H　/　F</dd></div>
+<div><dt>回到过道 / 帮助</dt><dd>Home　/　?</dd></div></dl>
+<p>按 Q 查看窗外的地标、驻地工程与雨势。按 Z 移动摆件。O 选沿途驻车点，U 展开或收起温室，到「起居」挑选内饰。仓库自动作业只在主动行动时推进。松岭和北港间可以从车里看完整旅途，按 Esc 跳过。按 B 管理营地，Y 参观满配车，J 料理与用餐，G 出动无人机，X 查看险情，N 打开手机，K 拍照，V 操作百叶。仅在外出、工作和休息时推进时间。按 P 打开电脑，选「窗边翻牌」。空格抬头，拖动环视。翻牌时 Z 放大牌面，抬头后 Z 靠近玻璃。也可按 Q 望向地标，按住 Shift 拖动擦窗。桌前按 T 喝茶或续杯，翻牌和观景时也可以喝。驾驶座可选择迁营路线。游戏自动保存在本机，换文件前请在手册「旅记」中导出存档。</p>
+</dialog>
+<dialog id="pc"><div class="blockTitle"><h2>ROVER 07　/　驻车终端</h2><button class="round close" aria-label="合上电脑"></button></div>
+<div id="flags"></div><div id="homepc"><h3 id="station">松岭隘口 · 驻车中</h3><p id="forecast"></p><p id="stock"></p>
+<div class="actions"><button id="pcWindow" class="btn">窗外线索</button><button id="pcRoad" class="btn">路线</button><button id="pcOrder" class="btn">采购</button><button id="pcAlerts" class="btn">险情</button></div>
+<div class="actions"><button id="pWeather" class="btn">换天气</button><button class="btn" id="pLight">切换灯光</button><button class="btn" id="startGame">窗边翻牌</button><button class="btn" id="pcReel" hidden>午夜放映</button></div></div>
+<div id="memory" hidden><h3>林间小屋</h3><p id="score" aria-live="polite"></p><div id="tiles" role="group" aria-label="林间小屋翻牌"></div><div class="actions"><button id="pcBack" class="btn">终端</button><button id="shuffle" class="btn">洗牌</button></div></div>
+<div id="benchAir"><button id="deskLook" class="btn">看窗外</button><button id="deskZoom" class="btn">放大</button><button id="deskSip" class="btn">喝茶</button><button id="deskAudio" class="btn">声音</button><button id="deskHide" class="btn" aria-label="隐藏界面，轻点画面恢复" title="隐藏界面　H" hidden>净景</button><button id="deskLeave" class="btn">离开电脑</button></div><div id="paneTools" role="group" aria-label="窗边操作" hidden><button class="btn" id="pcFocus"></button><button class="btn" id="pcCloth" aria-pressed="false">擦窗</button><button class="btn" id="pcMark"></button><button class="btn" id="pcHeat"></button><button class="btn" id="pcKeep"></button><button class="btn" id="pcPower"></button><button class="btn" id="pcWatch" hidden aria-pressed="false">近看缆车</button><button class="btn" id="pcMore" hidden aria-expanded="false">窗边工具</button><button class="btn" id="pcWarm" hidden></button><button class="btn" id="pcShort" hidden>短灯</button><button class="btn" id="pcLong" hidden>长灯</button><button class="btn" id="pcAgain" hidden>重温夜班车</button></div><div id="benchNote" role="status"></div></dialog>
+<dialog id="reelRoom"><canvas width="960" height="540" id="reelCanvas" aria-label="短片 白鸟湾末班车"></canvas><div class="actions"><button id="reelPlay" class="btn">暂停</button><button class="btn" id="reelExit">留在屏幕上</button><button id="reelStop" class="btn">关闭放映</button><button id="reelReturn" class="btn">返回终端</button></div></dialog>
+<dialog id="probePanel" aria-label="性能测试"></dialog><div id="profileBand" hidden><span id="probeState"></span><button class="btn" id="probeStop">取消 · Esc</button></div>
+<dialog id="study" aria-label="本机试玩"></dialog><dialog id="book"></dialog><input id="savein" type="file" accept=".json,application/json" hidden>
+<div id="crossing" hidden></div>
+<div id="load"><h1>窗外是末日</h1><div class="dash"></div><p id="msg">正在打开 07 号房车</p></div>
+<!--THREE--><script>window.PLATES=/*BG*/;/*MAIN*/</script></body></html>

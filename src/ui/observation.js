@@ -104,15 +104,19 @@ const coveView=(()=>{
    deck.innerHTML='<div class="cvQuiet"><small>'+c.items[idx][0]+'　 + '+joinGoods(c.items[idx][3])+'</small><p>'+c.items[idx][2]+'</p></div>'
   }catch(err){if($('cvHint'))$('cvHint').textContent=err.message}
  }
+ let payout=0;
  function summary(end){
   status(end?'done':'ready');
-  deck.innerHTML='<div class="cvEnding"><div><small>'+(end?c.final:'03　/　03　·　'+c.tag)+'</small><p>'+(end?c.reward:c.ready)+'</p></div><div class="cvActions">'+
+  const receipt=end&&payout?'　·　路票 '+S.bag.cash+'（+'+payout+'）':'';
+  deck.innerHTML='<div class="cvEnding"><div><small>'+(end?c.final+receipt:'03　/　03　·　'+c.tag)+'</small><p>'+(end?c.reward:c.ready)+'</p></div><div class="cvActions">'+
     (end?'<button id="cvReplay">重温</button><button id="cvShelf" class="cvGo">去看木架</button><button id="cvReturn">回车内</button>':'<button id="cvLaunch" class="cvGo">'+c.action+'</button>')+'</div></div>';
   if(end){$('cvShelf').onclick=shelf;$('cvReplay').onclick=()=>film(true);$('cvReturn').onclick=leave}
   else $('cvLaunch').onclick=()=>film(false)
  }
  function film(replay){
+  const before=S.bag.cash;
   if(!replay)coveWork('final');
+  payout=S.bag.cash-before;
   status('film');bar.style.transform='scaleX(0)';if(replay)driver.replay();else driver.arrive();coveSound(c.end)
  }
  function finish(){

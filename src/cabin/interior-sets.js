@@ -429,10 +429,10 @@ const interiors=(()=>{
  #outfitter{width:100vw;max-width:none;height:100dvh;max-height:none;inset:0;margin:0;background:transparent;backdrop-filter:none;box-shadow:none;border:none;border-radius:0;padding:0;overflow:hidden;--line:1px solid #e9dcbd32}
  #outfitter::backdrop{background:transparent}
  #outfitter[open]{display:grid;grid-template-columns:1fr clamp(314px,27vw,380px)}
- #outfitter .studio{align-self:center;max-height:calc(100dvh - 28px);margin:14px 14px 14px 0;overflow:auto;touch-action:pan-y;padding:21px 19px;border-radius:15px;border:var(--line);background:linear-gradient(160deg,#27332ff9,#131917fc);box-shadow:0 12px 64px #0007;scrollbar-width:thin}
- #outfitter .label{display:flex;align-items:center;justify-content:space-between;color:#f0e7d4;gap:9px}
+ #outfitter .studio{display:grid;grid-template-rows:auto minmax(0,1fr);align-self:center;max-height:calc(100dvh - 28px);margin:14px 14px 14px 0;overflow:hidden;touch-action:pan-y;padding:21px 19px;border-radius:15px;border:var(--line);background:linear-gradient(160deg,#27332ff9,#131917fc);box-shadow:0 12px 64px #0007}
+ #outfitter .fitScroll{overflow:auto;scrollbar-width:thin}
+ #outfitter .label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;color:#f0e7d4;gap:9px}
  #outfitter .label b{font:22px/1.6 var(--serif);letter-spacing:.12em}
- #outfitter .label small{font-size:12px;color:#e2c18d}
  #outfitter h3{font-weight:500;font-size:13px;color:#dedacf;margin:16px 0 8px;letter-spacing:.11em}
  #outfitter .options{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
  #outfitter button{font-size:13px;min-height:36px;border:var(--line);border-radius:7px;gap:7px;padding:6px 9px}
@@ -490,11 +490,13 @@ const interiors=(()=>{
  dialog.innerHTML=`
  <div class="sceneView"><p>ROVER 07　/　试装</p><div class="views">${views.map(([name],i)=>'<button data-view="'+i+'">'+name+'</button>').join('')}</div></div>
  <div class="studio">
-  <div class="label"><b>整车内饰</b><small></small><button data-op="close" aria-label="取消试装">${svg('close')}</button></div>
+  <div class="label"><b>整车内饰</b><div class="ticketBalance"></div><button data-op="close" aria-label="取消试装">${svg('close')}</button></div>
+  <div class="fitScroll">
   <h3>材质与灯饰</h3><div class="options finishes"></div><p class="desc finishCopy"></p>
   <h3>窗边布局</h3><div class="options modules"></div><p class="desc planCopy"></p>
   <div class="pay" role="status"></div>
   <div class="payment"><button data-op="reset">恢复当前</button><button data-op="apply"></button></div>
+  </div>
  </div>`;
  const el=k=>dialog.querySelector(k),price=(kind,i)=>!i||S[kind==='finish'?'decorOwned':'furnOwned']&(1<<i)?0:discount((kind==='finish'?finishes:plans)[i][2]);
  const total=()=>price('finish',candidate)+price('module',layout);
@@ -513,7 +515,7 @@ const interiors=(()=>{
  }
  function render(){
    bounds=null;
-   el('.label small').textContent='路票 '+S.bag.cash;
+   el('.ticketBalance').innerHTML=tickets.content();
    el('.finishCopy').textContent=finishes[candidate][1];el('.planCopy').textContent=plans[layout][1];
    const list=(source,kind,id,equipped)=>source.map(([name,,base,colors],i)=>{
     const cost=price(kind,i),note=equipped===i?'使用中':cost?cost+' 路票':'已拥有';

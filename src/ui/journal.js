@@ -8,6 +8,7 @@ function useDecor(id){
 }
 const pages={start:['首页','peak'],map:['路线','map'],danger:['险情','danger'],shop:['建造','tool'],usb:['快充','bolt'],camp:['营地','base'],window:['窗景','pin'],home:['起居','cup'],works:['仓库','box'],trade:['交易','box'],phone:['通讯','phone'],story:['里程','flag'],notes:['旅记','diary']};
 Object.assign(paths,{
+ ticket:'M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 5v2m0 4v2m0 4v2m4-9h5m-5 4h3',
  pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
  base:'M2 18V7a2 2 0 0 1 2-2h14l4 6v7h-3m-4 0H9m-4 0H2M3 11h18M15 5v6M5 8h7M5 18a2 2 0 1 0 4 0 2 2 0 0 0-4 0m10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0',
  map:'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15M5 11l5-3 3 4 6-2',
@@ -51,7 +52,30 @@ function roadmap(){
  p.forEach(([x,y],i)=>{const c=i===S.site?'#edcf99':'#b2c6b9';s+=`<g transform="translate(${x} ${y})"><circle r="${i===S.site?13:8}" fill="#14201d" stroke="${c}" stroke-width="1.5"/><circle r="4" fill="${c}"/><text y="${i===1?36:-24}" text-anchor="middle" fill="${c}">${(S.linked&(1<<i))?'✓ ':''}${regions[i][0]}</text></g>`});
  return s+'</svg>'
 }
+// Only compare two balances from the same journey. Switching saves or entering
+// a preview is not income. The page may be rebuilt while a receipt is visible.
+const tickets=(()=>{
+ const hud=$('hudTickets');
+ let owner,amount,delta=0,timer;
+ function content(){
+  const change=delta?'<span class="ticketChange '+(delta>0?'credit':'debit')+'">'+(delta>0?'+':'−')+Math.abs(delta)+'</span>':'';
+  return svg('ticket')+'路票 <strong>'+S.bag.cash+'</strong>'+change
+ }
+ function refresh(){
+  if(owner===S&&amount===S.bag.cash)return;
+  clearTimeout(timer);
+  delta=owner===S?S.bag.cash-amount:0;
+  owner=S;amount=S.bag.cash;
+  hud.innerHTML=content();
+  if(delta)timer=setTimeout(()=>{
+   delta=0;
+   document.querySelectorAll('.ticketChange').forEach(el=>el.remove())
+  },2400)
+ }
+ return {refresh,content}
+})();
 function roadHUD(){
+ tickets.refresh();
  const placeName=spotName(),e=S.event;
  $('location').textContent=(storedTrip?'参观　/　':fieldTrial?'试玩 F8　/　':'')+placeName+'　/　'+clockLabel();
  $('station').textContent=placeName+' · 驻车中';$('stock').textContent='储能 '+S.bag.energy+' / '+powerMax()+'　·　食材 '+S.bag.food+' 份　·　车况 '+S.hull+'%';
@@ -306,8 +330,8 @@ function renderBook(line='',error=false,preserve=false){
  const fns={start:startPage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
  const page=pageNames[bookTab],bodyHTML=(fns[bookTab]||otherView)();
  const icons=Object.keys(pages).map(k=>btn(svg(pages[k][1])+pages[k][0],'tab',k,k===bookTab?'chosen':'')).join('');
- book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${S.event&&bookTab!=='danger'?navTo('⚠ 险情','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
- <div class="supplies">${['cash','rep','energy','steel','wire','cloth','food','water','green','fuel'].map(k=>'<span>'+stores[k]+'<strong>'+S.bag[k]+'</strong></span>').join('')}</div>
+ book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${S.event&&bookTab!=='danger'?navTo('⚠ 险情','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
+ <div class="supplies">${['rep','energy','steel','wire','cloth','food','water','green','fuel'].map(k=>'<span>'+stores[k]+'<strong data-store="'+k+'">'+S.bag[k]+'</strong></span>').join('')}</div>
  <div class="jBody"><div class="jNav">${icons}</div><div class="jScroll">${bodyHTML}</div></div>
  <div class="bookfoot ${error?'err':line?'live':''}"><span>${escHTML(line||(S.event?distress[S.event.kind][0]+'　·　安全驻车，随时可回到窗边。':bookTab==='shop'?'制造消耗材料，购置只花路票，任选一种。缺少配件时点「看步骤」。':'按 B 或 Esc 收起手册。你可以无限期在车里停留。'))}</span><small>${storedTrip?'参观中 · 不存档':fieldTrial?'试玩中 · 临时新档':savedOK?'✓ 本机已保存':'请导出备份'}</small></div>`;
  if(bookTab==='tune')receiver.wave();

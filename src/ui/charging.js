@@ -183,7 +183,7 @@ animators.push(()=>{
  saveRoad();
  if(before!==S.bag.energy){
   roadHUD();
-  if(visible)book.querySelector('.supplies span:nth-child(3) strong').textContent=S.bag.energy
+  if(visible)book.querySelector('[data-store="energy"]').textContent=S.bag.energy
  }
  if(visible)usbRefresh()
 });

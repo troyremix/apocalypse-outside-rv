@@ -29,7 +29,11 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
   }
   await mode('ready');let before=await st();await click('#cvLaunch');await mode('film');let post=await st();
   assert(post.cove[end]);assert.equal(post.bag.rep,before.bag.rep+2);assert.equal(post.bag.cash,before.bag.cash+18);assert.equal(post.turn,base.turn);
-  await wait(1370);await key('Space');await wait(240);let progress=()=>p.locator('#cvBar').getAttribute('style');let first=await progress();await wait(900);assert.equal(first,await progress());await key('Space');await key('h');await snap('film'+i,7300);await key('h');await mode('done',38500);await snap('end'+i);await click('#cvReplay');await mode('film');await wait(650);await click('#cvExit');await mode('done');assert.deepEqual(await st(),post);await click('#cvReturn');await wait(500);console.log('chapter ok',i,post.cove);
+  await wait(1370);await key('Space');await wait(240);let progress=()=>p.locator('#cvBar').getAttribute('style');let first=await progress();await wait(900);assert.equal(first,await progress());await key('Space');await key('h');await snap('film'+i,7300);await key('h');await mode('done',38500);await snap('end'+i);
+  assert((await read('#cvDeck')).includes('路票 '+post.bag.cash+'（+18）'));
+  await click('#cvReplay');await mode('film');await wait(650);await click('#cvExit');await mode('done');assert.deepEqual(await st(),post);
+  assert(!(await read('#cvDeck')).includes('（+18）'));
+  await click('#cvReturn');await wait(500);console.log('chapter ok',i,post.cove);
  }
  await q();await act('coveBell');await act('coveLamp');assert.equal((await st()).cove.lantern,false);await act('coveLamp');await tab('notes');assert.match(await read('#book'),/九号灯船靠岸了/);assert.match(await read('#book'),/整座山都亮了灯/);await esc();const old=await st();await p.reload();await ready();await wait(1000);assert.deepEqual((await st()).cove,old.cove);
  await key('b');await tab('map');let e=(await st()).bag.energy;await act('gather','0');assert.equal((await st()).bag.energy,e-4);await esc();await q();await act('coveShelf');await snap('rewards',1600);await click('#cvLamp');assert.equal((await st()).cove.lantern,false);await key('l');await esc();

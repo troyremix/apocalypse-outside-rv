@@ -26,9 +26,42 @@
 #book .journalText{font:16px/2.1 var(--serif);letter-spacing:.06em;color:#e8dec9;max-width:670px}.spreadPhoto{width:100%;border-radius:6px;display:block}.journalLog{padding-left:14px;border-left:1px solid #e5d5ac3b}.journalLog p{margin-bottom:12px}#book .sectionName{font-size:16px;margin-top:20px}.twoCols{display:grid;grid-template-columns:1.2fr 1fr;gap:13px}
 #crossing{position:fixed;inset:0;z-index:7;background:#131915ed;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;letter-spacing:.12em;color:#d7d1be}#crossing svg{width:min(760px,91vw)}#crossing span{width:min(510px,80vw);height:2px;background:#ead8b330}#crossing span:after{background:#e5c490;content:'';display:block;height:100%;animation:runRoad 3.75s linear forwards}@keyframes runRoad{from{width:0}to{width:100%}}
 @media(max-width:880px){.jBody{grid-template-columns:121px 1fr}.jNav{padding:9px 4px}#book .jNav button{padding:11px}.jScroll{padding:14px}.tileset.thirds{grid-template-columns:repeat(2,1fr)}.bookhead{padding:9px 14px}.supplies{padding:7px 14px;gap:4px 11px}.sheet{padding:12px}.stats{gap:11px}.bookfoot{padding:9px 14px;min-height:42px}}
-@media(max-width:690px),(max-height:490px){#book{width:100vw;height:100dvh;border-radius:0;border:0}.jBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.jNav{display:flex;overflow-x:auto;border-right:0;border-bottom:var(--edge);padding:3px 7px;scrollbar-width:none}#book .jNav button{padding:7px 11px;width:auto;font-size:13px;flex:none;margin:0;gap:5px}.jNav svg{width:14px;height:14px}.bookhead small,.bookhead .labelHide,.bookfoot small{display:none}#book h2{font-size:17px}.bookhead{padding:5px 10px}.bookfoot{font-size:12px}.supplies{overflow:auto;flex-wrap:nowrap;scrollbar-width:none}.supplies strong{font-size:12px}.sceneRow{flex-wrap:wrap;padding:11px}.sceneRow .lead{min-width:150px}.stats{grid-template-columns:repeat(2,1fr)}#radioLine{left:12px;top:57px}#radioLine button{font-size:11px;padding:5px 7px}.bloc{padding:14px}.jScroll{padding:12px}.helpbar{display:none}footer{justify-content:end}.twoCols{grid-template-columns:1fr}}
+@media(max-width:690px),(max-height:490px){#book{width:100vw;height:100dvh;border-radius:0;border:0}.jBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.jNav{display:flex;overflow-x:auto;border-right:0;border-bottom:var(--edge);padding:3px 7px;scrollbar-width:none}#book .jNav button{padding:7px 11px;width:auto;font-size:13px;flex:none;margin:0;gap:5px}.jNav svg{width:14px;height:14px}.bookhead small,.bookhead .labelHide,.bookfoot small{display:none}#book h2{font-size:17px}.bookhead{padding:5px 10px}.bookfoot{font-size:12px}.supplies{overflow:auto;flex-wrap:nowrap;scrollbar-width:none}.supplies strong{font-size:12px}.sceneRow{flex-wrap:wrap;padding:11px}.sceneRow .lead{min-width:150px}.stats{grid-template-columns:repeat(2,1fr)}#radioLine button{font-size:11px;padding:5px 7px}.bloc{padding:14px}.jScroll{padding:12px}.helpbar{display:none}footer{justify-content:end}.twoCols{grid-template-columns:1fr}}
 @media(max-width:550px){.tileset,.tileset.thirds{grid-template-columns:1fr}.bookhead .inline{gap:6px}.bookhead .inline>svg{display:none}#book h3{font-size:15px}#book .bookhead button{padding:4px 9px}#radioLine button{max-width:90vw}}
 #book:focus{outline:none}
+.ticketBalance{
+ display:inline-flex;align-items:center;gap:7px;padding:5px 10px;min-height:32px;
+ border:1px solid #dcb5754d;border-radius:6px;background:#ceaa6812;
+ color:#e1c18e;font-size:13px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+.ticketBalance svg{width:18px;height:18px}
+.ticketBalance strong{font:600 17px/1.18 "Segoe UI","Microsoft YaHei",sans-serif;color:#ffe4b1;font-variant-numeric:tabular-nums}
+.ticketChange{font-size:14px;font-weight:600;padding-left:8px;border-left:1px solid #f5ddb638}
+.ticketChange.credit{color:#b4dbbc}
+.ticketChange.debit{color:#f6b99c}
+#hudTickets{background:#171914da;box-shadow:0 2px 10px #100c071f}
+#radioLine #hudTickets svg{color:#d9b57b}
+body:has(#book[open]) #hudTickets{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .ticketChange{animation:ticketIn .18s ease-out}
+ @keyframes ticketIn{from{opacity:.25;transform:translateY(3px)}}
+}
+@media(max-width:880px),(max-height:510px){
+ .bookhead small{display:none}
+ .ticketBalance{font-size:12px;gap:5px;padding:4px 7px;min-height:28px}
+ .ticketBalance strong{font-size:15px}
+ .ticketChange{font-size:13px;padding-left:5px}
+}
+@media(max-width:750px),(max-height:510px){
+ #radioLine{left:12px;top:60px;gap:6px}
+}
+@media(max-width:690px){
+ .bookhead .inline:last-child{justify-content:flex-end}
+ .bookhead .inline:last-child>span{display:none}
+}
+@media(max-height:490px){
+ #radioLine{display:flex;align-items:center;flex-wrap:wrap;right:12px}
+}
 /*TRIP_PHOTOS*/
 #book[data-page=start] .supplies{border:0;border-top:var(--edge);height:1px;padding:0;overflow:hidden}
 #book[data-page=start] .jScroll{display:flex;flex-direction:column}

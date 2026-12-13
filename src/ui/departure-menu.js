@@ -34,7 +34,7 @@ function startPage(){
  const service=S.hull<100?(S.bag.steel?btn('修车 · 1 金属','repair'):navTo('补充金属','trade')):'';
  return '<section class="tripHome"><div class="tripLead"><h3>今天想做什么？</h3><small>'+hereNow+'　·　车内 23°C</small></div>'+
   '<div class="tripGrid">'+choices+'</div><div class="tripNext"><p>'+tip+'</p>'+action+'</div>'+
-  '<div class="tripFoot"><span>车况 '+S.hull+'%　·　燃料 '+S.bag.fuel+'　·　路票 '+S.bag.cash+'</span>'+service+'</div></section>'
+  '<div class="tripFoot"><span>车况 '+S.hull+'%　·　燃料 '+S.bag.fuel+'</span>'+service+'</div></section>'
 }
 
 // Offer a specific way out of a shortage. Purchases and trips always need

@@ -407,6 +407,25 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id){
   if(!playing())return;
   switch(id){
+   case 'busTune':
+    air(923,.098,.21,.015,.08,room,1.1,.011);
+    tone(424,.018,.29,.154,'reed',.08,room,.021,407);
+    tone(509,.017,.48,.414,'felt',.08,room,.016);
+    break;
+   case 'busReply':{
+    const bus=fogBus.value,pan=steer(bus.z,bus.w);
+    // Close press and release. Outside the glass the missing final note
+    // returns from the coach just as the first row of seats lights up.
+    air(786,.185,.056,.01,.08,room,1.64,.003);
+    tone(238,.037,.163,.061,'wood',.08,room,.009,204);
+    air(1321,.117,.094,.39,.08,room,1.51,.004);
+    wash(380,1174,.183,1.66,.52,pan,farField,1.87,.081,.31);
+    [424,509,636,509,424,339].forEach((f,j)=>{
+     tone(f,.047,.853,.78+j*.476,'felt',pan,farField,.032);
+     tone(f*.992,.012,.389,.89+j*.476,'sine',pan,farField,.018);
+    });
+    nextEvent=ctx.currentTime+11;break
+   }
    case 'keycap':{
     const p=steer(-.697,-1.4);
     air(random(1930,2640),.105,.032,0,p,room,1.38,.001);
@@ -691,6 +710,11 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    return random(10.6,17.51)
   }
   if(kind==='virus'){
+   if(S.event?.kind==='virus'&&S.event.answered){
+    wash(162,118,.154,3.14,.02,pan,farField,2.38,.19,.41);
+    tone(127,.019,1.82,.12,'motor',pan,farField,.38,114);
+    return random(14,21)
+   }
    brokenCall(pan,.24,true);
    tone(151,.022,3.62,.028,'reed',-pan,farField,.74,129);
    wash(274,126,.253,4.67,.18,pan,farField,4.61,.29,.55);
@@ -711,7 +735,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   return random(4.97,10.12)
  }
  function sceneEffect(kind,t,first){
-  if(kind==='infection'||kind==='virus'||kind==='radiation'){
+  if(kind==='virus')return outbreakEffect(kind,steer(fogBus.value.z,fogBus.value.w),first);
+  if(kind==='infection'||kind==='radiation'){
    const x=kind==='infection'?-7.46:random(-6,7);
    return outbreakEffect(kind,steer(x,-8.33),first)
   }

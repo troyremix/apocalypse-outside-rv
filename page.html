@@ -124,6 +124,12 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div id="benchAir"><button id="deskLook" class="btn">看窗外</button><button id="deskZoom" class="btn">放大</button><button id="deskSip" class="btn">喝茶</button><button id="deskAudio" class="btn">声音</button><button id="deskHide" class="btn" aria-label="隐藏界面，轻点画面恢复" title="隐藏界面　H" hidden>净景</button><button id="deskLeave" class="btn">离开电脑</button></div><div id="paneTools" role="group" aria-label="窗边操作" hidden><button class="btn" id="pcFocus"></button><button class="btn" id="pcCloth" aria-pressed="false">擦窗</button><button class="btn" id="pcMark"></button><button class="btn" id="pcHeat"></button><button class="btn" id="pcKeep"></button><button class="btn" id="pcPower"></button><button class="btn" id="pcWatch" hidden aria-pressed="false">近看缆车</button><button class="btn" id="pcMore" hidden aria-expanded="false">窗边工具</button><button class="btn" id="pcWarm" hidden></button><button class="btn" id="pcShort" hidden>短灯</button><button class="btn" id="pcLong" hidden>长灯</button><button class="btn" id="pcAgain" hidden>重温夜班车</button></div><div id="benchNote" role="status"></div></dialog>
 <dialog id="reelRoom"><canvas width="960" height="540" id="reelCanvas" aria-label="短片 白鸟湾末班车"></canvas><div class="actions"><button id="reelPlay" class="btn">暂停</button><button class="btn" id="reelExit">留在屏幕上</button><button id="reelStop" class="btn">关闭放映</button><button id="reelReturn" class="btn">返回终端</button></div></dialog>
 <dialog id="probePanel" aria-label="性能测试"></dialog><div id="profileBand" hidden><span id="probeState"></span><button class="btn" id="probeStop">取消 · Esc</button></div>
+<dialog id="coachSet" aria-label="疏散车收音机">
+ <div class="blockTitle"><strong>北线客运　017</strong><output id="coachFreq" for="coachBand"></output><button class="round close" aria-label="收起收音机"></button></div>
+ <div class="coachScale"><input id="coachBand" type="range" min="880" max="1080" value="959" aria-label="广播频率" aria-describedby="coachWords"></div>
+ <p id="coachWords" role="status"></p>
+ <div class="coachKeys"><button id="coachAudio"></button><button id="coachSeek">自动寻台</button><button id="coachAnswer">向司机回话</button></div>
+</dialog>
 <dialog id="study" aria-label="本机试玩"></dialog><dialog id="book"></dialog><input id="savein" type="file" accept=".json,application/json" hidden>
 <div id="crossing" hidden></div>
 <div id="load"><h1>窗外是末日</h1><div class="dash"></div><p id="msg">正在打开 07 号房车</p></div>

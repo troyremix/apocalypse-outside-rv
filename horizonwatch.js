@@ -1,6 +1,22 @@
 // Emergency tableaux use the outdoor project's weathering pass and a
 // separate light group. Only the active incident (or its last remnant) draws.
 const cordonLight={value:new T.Vector4()};
+const fogBus={value:new T.Vector4()};
+// Test the ray against the rotated coach, not the empty space around its nose.
+const fogCoachBody=new T.Box3(V(-1.244,.382,-4.18),V(1.244,3.085,4.193));
+const fogCoachLocal=new T.Matrix4(),fogCoachRay=new T.Ray(),fogContact=V();
+let fogCoachEvent=null;
+function fogCoachHit(ray){
+ if(!fogCoachEvent||fogCoachEvent!==S.event||S.event.kind!=='virus'||S.blinds||
+    S.travel||tour.active||flight.active||inMotion||ray.direction.z>=-.08)return null;
+ const s=(-1.791-ray.origin.z)/ray.direction.z;
+ if(s<0)return null;
+ ray.at(s,fogContact);
+ if(fogContact.x< -1.56||fogContact.x>2.6||fogContact.y<.83||fogContact.y>2.21)return null;
+ if(!fogCoachRay.copy(ray).applyMatrix4(fogCoachLocal).intersectBox(fogCoachBody,fogContact))return null;
+ // The active coach stays at unit scale throughout the incident.
+ return {kind:'coachRadio',name:S.event.answered?'重听司机回话':'接听疏散车广播',t:fogCoachRay.origin.distanceTo(fogContact)}
+}
 function cordonPhase(out,type,age,low){
  const ease=T.MathUtils.smoothstep;
  if(type==='infection'){
@@ -26,6 +42,7 @@ function buildWatch(pack,glowMap,stencil){
  function district(type){
   const scene=group(far),main=group(scene),detail=group(main),after=group(scene),lights=[],cloths=[];
   const near=group(far),motions=[];
+  let coach,windowPower;
   const state=cordonLight.value;
   const lit=(g,x,y,z,size,tint,before,settled,shape=null)=>{
    const light=group(g,x,y,z),m=basic(tint);
@@ -86,14 +103,14 @@ function buildWatch(pack,glowMap,stencil){
    box(g,0,h,L,2*w-.184,bus?1.27:.784,.076,carbon,.054);
    for(let i of both){
     box(g,i*(w*.5-.039),h,L+.029,w-.145,bus?1.184:.711,.038,glass,.042);
-    rod(g,[i*(w-.17),h-.236,L+.058],[.056*i,h-.068,L+.058],.014,carbon,6);
+    if(!bus)rod(g,[i*(w-.17),h-.236,L+.058],[.056*i,h-.068,L+.058],.014,carbon,6);
     rod(g,[i*(w-.036),h+.211,L-.063],[i*(w+.306),h+.335,L+.072],.022,steel,7);
     box(g,i*(w+.223),h+.112,L+.088,.161,.393,.134,carbon,.043,2);
     box(g,i*(w+.227),h+.112,L+.157,.124,.352,.023,alloy,.017);
     const end=bus?L:L+.355;
     const lamps=group(g,i*(w-.236),.906,end+.073);
     box(g,i*(w-.236),.906,end+.071,.399,.23,.149,carbon,.039);
-    lit(lamps,0,0,.086,.079,white,bus?.017:.463,bus?.411:.16,[.293,.113,.034]);
+    lit(lamps,0,0,.086,.079,white,bus?()=>fogBus.value.x*(i<0?.75:.45):.463,bus?.411:.16,[.293,.113,.034]);
     box(g,i*(w-.075),.909,end+.166,.069,.112,.043,brass,.019)
    }
    if(!bus)L+=.355;
@@ -274,39 +291,134 @@ function buildWatch(pack,glowMap,stencil){
   if(type==='virus'){
    // Steel suspension, a mid-century two-door coach and the public address
    // array. The last passenger's luggage is still tied to the luggage rack.
-   const coach=group(scene,-.541,-.014,-.51,1.024);
+   coach=group(scene,-.08,-.014,-.18,.794);
    const steelBlue=0x56696b;
    platform(main,-.57,-.57,13.97,8.64);
    platform(after,-.541,-.558,10.748,7.321);
    box(coach,0,.615,0,2.413,.482,8.347,carbon,.119,2);
-   box(coach,0,1.742,0,2.435,2.339,8.314,steelBlue,.112,2);
-   box(coach,0,2.174,.023,2.502,1.263,8.031,carbon,.047);
+   box(coach,0,1.116,0,2.435,1.127,8.314,steelBlue,.096,2);
+   box(coach,0,2.17,-4.063,2.437,1.39,.227,steelBlue,.064);
+   box(coach,0,2.17,3.42,2.437,1.39,1.467,steelBlue,.064);
+   box(coach,0,2.746,-.063,2.476,.222,8.132,steelBlue,.058);
    box(coach,0,2.947,-.064,2.525,.286,8.367,putty,.092,2);
    box(coach,0,2.87,4.168,2.292,.303,.079,0x23282a);
    stencil(coach,0,2.868,4.213,1.904,.282,'疏 散 线    017','#332f2c','#ead2a0');
+   // A strip of warm light behind the real seats. The wet glass in front
+   // catches a colder sky reflection, so the silhouettes have parallax.
+   const windows=group(coach),cab=new T.ShaderMaterial({
+    uniforms:{...horizon,bus:fogBus,settled:{value:0}},vertexShader:geomV,
+    fragmentShader:skyParams+`varying vec2 v;uniform vec4 bus;uniform float settled;
+    void main(){
+     float row=v.x*6.,bay=fract(row);
+     float power=max(settled,smoothstep(0.,1.,bus.y*6.-5.+floor(row)));
+     float warmth=.81+.19*cos(floor(row)*2.37);
+     float up=smoothstep(.12,.97,v.y);
+     float tube=exp(-92.*abs(v.y-.833))*(1.-smoothstep(.28,.34,abs(bay-.5)));
+     vec3 tint=noct(vec3(.018,.03,.035)*(1.+up));
+     tint+=vec3(.94,.618,.314)*power*warmth*(.12+up*.48+tube*1.87);
+     gl_FragColor=vec4(tint,1.);
+    }`
+   });
+   const film=new T.ShaderMaterial({
+    uniforms:{...horizon},vertexShader:geomV,transparent:true,depthWrite:false,
+    fragmentShader:skyParams+`varying vec2 v;
+    void main(){
+     vec2 uv=v*vec2(6.,1.);
+     float edge=max(abs(fract(uv.x)-.5),abs(v.y-.5));
+     float grime=wn(uv*vec2(49.,4.))*.47+wn(uv*vec2(16.,6.))*.53;
+     float rim=smoothstep(.34,.58,edge+grime*.11);
+     float sky=smoothstep(.38,.65,v.y+grime*.18);
+     gl_FragColor=vec4(noct(vec3(.203,.256,.287)*(.25+.65*sky)),.08+.24*rim+.19*grime);
+    }`
+   });
+   surface(windows,-.752,2.156,-.716,6.606,1.116,cab,-Q);
+   surface(windows,-1.246,2.156,-.716,6.606,1.047,film,-Q);
+   const windshield=new T.ShaderMaterial({
+    uniforms:{...horizon,bus:fogBus},vertexShader:geomV,
+    fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform vec4 bus;
+    void main(){
+     vec3 eye=normalize(cameraPosition-wp);
+     float runs=wn(v*vec2(47.,4.))*.42+wn(v*vec2(16.,6.))*.58;
+     float ring=length((v-vec2(.85,-.12))*vec2(.64,.85));
+     float frost=mix(.19,.85,smoothstep(.67,.694,ring)+1.-smoothstep(.25,.28,ring));
+     float sky=smoothstep(.29,.71,v.y-eye.y*.57+.17*runs);
+     vec3 c=mix(vec3(.009,.016,.018),vec3(.066,.092,.113),sky*(.54+.48*runs));
+     c+=vec3(.123,.136,.141)*runs*runs*frost;
+     vec3 bulb=vec3(.471,.31,.14)*bus.x*exp(-4.9*length((v-vec2(.28,1.))*vec2(.71,1.)));
+     gl_FragColor=vec4(noct(c)+bulb,1.);
+    }`
+   });
+   for(const side of both){
+    surface(windows,side*.575,2.103,4.223,1.075,1.119,windshield);
+    rod(coach,[side*.982,1.557,4.253],[side*.493,1.987,4.253],.017,carbon,7);
+    rod(coach,[side*.744,1.793,4.252],[side*.102,2.197,4.252],.024,carbon,7);
+    box(coach,side*1.149,2.111,4.209,.049,1.231,.056,alloy,.017);
+    box(coach,side*.979,.906,4.331,.405,.202,.022,steel,.021)
+   }
+   box(coach,0,1.415,4.191,2.33,.062,.081,brass,.016);
+   box(coach,0,1.321,4.191,2.331,.092,.085,darkSteel,.014);
+   for(let j=0;j<8;j++)box(coach,0,1.161-j*.059,4.323,.987,.014,.024,alloy);
+   box(coach,.725,2.18,-.714,.024,1.26,6.78,glass);
+   for(let i=0;i<6;i++){
+    const z=-3.47+i*1.101;
+    box(coach,-.973,1.745,z-.231,.372,.597,.098,0x1e2829,.042).rotation.x=-.109;
+    box(coach,-.988,2.013,z-.261,.321,.139,.112,leaf,.044);
+    box(coach,-1.014,2.034,z-.263,.329,.061,.12,putty);
+    rod(coach,[-.991,1.67,z+.13],[-.991,2.688,z+.13],.013,brass,7);
+    if(i!==2){
+     const x=-1.051,a=z+.312;
+     box(coach,x,2.431,a,.014,.234,.026,carbon);
+     ring(coach,x,2.257,a,.067,.014,carbon,0,-Q,tau,15)
+    }
+   }
+   rod(coach,[-1.05,2.549,-3.98],[-1.05,2.549,2.67],.018,alloy,8);
    for(let side of both){
     const x=side*1.235;
-    for(let i=0;i<7;i++){
+    for(let i=0;i<6;i++){
      const z=-3.47+i*1.101;
-     pane(coach,x+side*.021,2.187,z,.994,.933,side*Q,.52+.217*Math.sin(i*4.97));
-     box(coach,x+side*.032,2.146,z-.526,.047,1.164,.069,putty)
+     box(coach,x,2.146,z-.537,.124,1.164,.112,carbon);
+     box(coach,x+side*.048,2.146,z-.537,.047,1.164,.065,putty);
+     box(coach,x,2.42,z,.054,.039,1.044,alloy);
+     box(coach,x,2.549,z+.181,.06,.249,.045,steel);
+     box(coach,x,2.146,z+.547,.104,1.164,.068,carbon);
+     box(coach,x,1.07,z,.032,.479,1.081,steelBlue);
+     box(coach,x+side*.024,1.234,z,.018,.041,.198,darkSteel)
     }
-    for(let i=0;i<10;i++)box(coach,x,1.026,-3.483+i*.759,.061,.491,.037,carbon);
-    for(let y of [.726,1.373,1.515,2.796])box(coach,x,y,-.045,.098,.048,8.147,y===.726?darkSteel:brass);
+    for(let y of [.726,1.373,1.515,1.661,2.644,2.796])box(coach,x,y,-.045,.098,.048,8.147,y===1.515?brass:darkSteel);
+    box(coach,x,2.15,2.676,.111,1.222,.23,steelBlue);
+    box(coach,x,2.15,3.926,.082,1.23,.32,steelBlue);
     box(coach,x,1.489,3.32,.059,2.239,.934,putty);
     box(coach,x+side*.081,1.573,3.32,.035,2.197,.89,carbon);
-    for(let j of both)box(coach,x+side*.116,1.769,3.317+j*.213,.041,1.632,.356,glass);
+    for(let j of both){
+     const z=3.317+j*.213;
+     box(coach,x+side*.116,1.769,z,.041,1.632,.356,glass);
+     box(coach,x+side*.151,1.471,z,.039,.109,.39,darkSteel);
+     box(coach,x+side*.151,2.545,z,.037,.056,.388,alloy);
+     rod(coach,[x+side*.194,1.254,z+.093*j],[x+side*.194,1.846,z+.093*j],.023,putty,7);
+     for(const h of [1.263,1.836])box(coach,x+side*.169,h,z+.093*j,.074,.052,.057,steel);
+     if(side<0)surface(windows,-1.375,2.024,z,.348,.972,windshield,-Q)
+    }
+    box(coach,x+side*.142,1.649,3.317,.032,1.982,.041,alloy);
+    for(const z of [-2.381,2.381])ring(coach,side*1.389,.486,z,.552,.034,steel,0,Q,pi,25);
     for(let k=0;k<5;k++)box(coach,x+side*.137,.675+.049*k,3.32,.028,.023,.785,alloy);
     for(let j=0;j<6;j++)box(coach,x+side*.027,.861+j*.069,-3.39,.045,.029,1.007,carbon);
     for(let h of [3.193,3.412])rod(coach,[.88*side,h,-3.65],[.88*side,h,1.746],.031,alloy,8);
     for(let l=0;l<6;l++)box(coach,.88*side,3.257,-3.65+l*1.077,.033,.373,.036,steel);
-    lit(coach,x+side*.041,2.947,3.973,.066,amber,.063,.677);
+    lit(coach,x+side*.041,2.947,3.973,.066,amber,()=>.014+fogBus.value.x*.423,.677);
    }
    for(let i=0;i<6;i++){
     const luggage=box(coach,.194*Math.cos(i),3.33+.027*i,-3.141+.756*i,1.228,.49+.051*i,.611,i%2?ash:rust,.059,2);
     luggage.rotation.y=.034*Math.sin(i);
     tube(coach,[[-1.01,3.1,-3.154+.756*i],[-.571,3.712+.041*i,-3.144+.756*i],[.47,3.71+.041*i,-3.138+.756*i],[1.011,3.106,-3.127+.756*i]],.024,tyre,11)
    }
+   stencil(coach,-1.281,1.104,.168,1.29,.32,'疏 散 线  017','#c5c1ad','#3b4849',-Q);
+   // Roof speaker and its sagging feed, just ahead of the luggage.
+   cyl(coach,-.41,3.265,2.531,.048,.453,darkSteel,.042,9);
+   cyl(coach,-.41,3.482,2.711,.092,.635,putty,.301,20,Q);
+   cyl(coach,-.41,3.482,3.032,.273,.017,carbon,.261,20,Q);
+   ring(coach,-.41,3.482,3.041,.281,.024,alloy);
+   cyl(coach,-.41,3.482,3.041,.065,.132,steel,.06,12,Q);
+   tube(coach,[[-.41,3.477,2.423],[-.631,3.129,2.328],[-1.326,3.112,2.27],[-1.352,2.621,2.548],[-1.319,2.837,2.934]],.016,carbon,13);
    wheels(coach,2.381,1.183,.486);front(coach,4.171,1.229,1.964,true);
    pack(coach,.073);
    for(let k=0;k<2;k++){
@@ -330,7 +442,64 @@ function buildWatch(pack,glowMap,stencil){
    }
    tube(detail,[[-5.56,4.951,.926],[-3.11,4.445,.375],[.711,4.037,-.539],[4.685,4.959,-1.477]],.018,carbon,22);
    tube(detail,[[-5.56,4.861,.926],[-3.12,4.08,.373],[-2.874,2.442,.191],[-2.667,1.54,.286]],.024,carbon,22);
-   cordon(-.755,3.164,7.614,3);
+   // An abandoned luggage trolley at the kerb. No quarantine tape here.
+   const cart=group(main,4.998,0,2.074,-.336);
+   for(const i of both){
+    for(const j of both)cyl(cart,.513*i,.108,.261*j,.109,.076,tyre,.109,13,Q);
+    rod(cart,[-.56,.203,.295*i],[-.691,.917,.295*i],.026,alloy,7)
+   }
+   rod(cart,[-.691,.917,-.295],[-.691,.917,.295],.036,tyre,8);
+   box(cart,0,.224,0,1.247,.103,.711,darkSteel,.038);
+   for(let i=0;i<2;i++){
+    const x=i?.248:-.292,y=i?.517:.623;
+    box(cart,x,y,0,.511,(y-.267)*2,.498,i?ash:rust,.063,2);
+    for(let j of both)box(cart,x+.155*j,y,0,.038,(y-.261)*2,.517,carbon,.017);
+    tube(cart,[[x-.107,2*y-.287,0],[x-.073,2*y-.212,0],[x+.073,2*y-.212,0],[x+.107,2*y-.287,0]],.019,tyre,9);
+    box(cart,x+.039,2*y-.29,.253,.098,.169,.014,chalk).rotation.z=.19
+   }
+   pack(cart);
+   const stop=group(main,5.402,0,1.52,-.552);
+   cyl(stop,0,1.584,0,.047,3.168,steel,.047,10);
+   cyl(stop,0,.337,0,.089,.691,darkSteel,.072,10);
+   box(stop,0,2.797,0,.832,.7,.112,darkSteel,.066);
+   box(stop,0,1.761,0,.427,.818,.086,leaf,.027);
+   for(let j=0;j<13;j++)box(stop,0,1.421+j*.055,.052,j%4?.324:.289,.023,.013,putty);
+   pack(stop);
+   stencil(stop,0,2.858,.062,.746,.452,'017','#334843','#d2c6aa');
+   stencil(stop,0,2.548,.063,.744,.124,'末 班 停 运','#bcac8d','#672f23');
+   const mist=new T.ShaderMaterial({
+    uniforms:{...horizon,bus:fogBus,t:tm},vertexShader:geomV,transparent:true,depthWrite:false,
+    fragmentShader:skyParams+`varying vec3 wp;uniform vec4 bus;uniform float t;
+    void main(){
+     vec2 p=vec2(wp.x*.51+t*.185,wp.y*1.318+wp.z*.38);
+     float f=.5*wn(p)+.29*wn(2.29*p+vec2(t*.074,0.))+.15*wn(p*4.88)+.06*wn(p*13.78);
+     float base=1.-smoothstep(-.54,1.15,wp.y-f);
+     float thick=smoothstep(.38,.83,f);
+     float a=.039+.215*thick+base*(.146+.39*f);
+     a*=1.-bus.y*.49;
+     vec3 col=noct(vec3(.288,.336,.367)*(.74+.41*f));
+     gl_FragColor=vec4(col,min(.81,a)*(1.-smoothstep(7.,11.,abs(wp.x))));
+    }`
+   });
+   for(const z of [-8.06,-4.151]){
+    const o=surface(near,0,1.3,z,22,12,mist);o.renderOrder=z< -6?2:3
+   }
+   // Long, soft shafts through the ground mist at the front of the bus.
+   const beam=new T.ShaderMaterial({
+    uniforms:{...horizon,bus:fogBus,t:tm},vertexShader:geomV,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform vec4 bus;uniform float t;
+    void main(){
+     float d=v.x,k=(v.y-.5)/(.068+.53*d);
+     float dust=wn(wp.xy*vec2(2.,4.)+t*.219);
+     float strength=exp(-6.5*k*k)*(1.-smoothstep(.01,.95,d))*(.236+.39*dust);
+     gl_FragColor=vec4(vec3(1.,.784,.462),strength*bus.x);
+    }`
+   });
+   for(const i of both){
+    const light=surface(windows,.993*i,.814,5.971,3.1,2.181,beam,-Q);
+    light.rotation.order='YXZ';light.rotation.z=-.061;light.renderOrder=4
+   }
+   windowPower=cab.uniforms.settled;
   }
   function downwind(){
    const station=group(near,1.213,0,-4.316,-.184),pole=group(station);
@@ -476,6 +645,9 @@ function buildWatch(pack,glowMap,stencil){
      const scale=type==='radiation'?.481:.538;
      scene.scale.setScalar(scale);scene.rotation.y=-.153;
      scene.position.set(type==='radiation'?6.82:8.03,-.782,-14.697)
+    }else if(type==='virus'){
+     scene.scale.setScalar(1);scene.rotation.y=0;
+     scene.position.set(-.86,-.32,-8.75)
     }else if(type==='radiation'){
      scene.scale.setScalar(1.268);scene.rotation.y=-sign*.138;
      scene.position.set(1.48*sign,-.995,-31.77)
@@ -483,6 +655,16 @@ function buildWatch(pack,glowMap,stencil){
      const pier=S.site===1,scale=S.detour?.71:pier?.757:.96;
      scene.scale.setScalar(scale);scene.rotation.y=-sign*.178;
      scene.position.set((S.detour?5.264:pier?3.989:.665)*sign,-.413,S.detour?-9.22:pier?-8.86:-12.27)
+    }
+   }
+   if(coach){
+    windowPower.value=resolved?.71:0;
+    if(!resolved){
+     fogCoachEvent=S.event;
+     coach.updateWorldMatrix(true,false);
+     fogCoachLocal.copy(coach.matrixWorld).invert();
+     fogContact.set(-.41,3.482,3.041).applyMatrix4(coach.matrixWorld);
+     fogBus.value.z=fogContact.x;fogBus.value.w=fogContact.z
     }
    }
    for(const {m,halo,tint,before,settled} of lights){
@@ -501,12 +683,20 @@ function buildWatch(pack,glowMap,stencil){
    }
   }}
  }
- let previous=null,key=null,age=0;
+ let previous=null,key=null,age=0,reply=0;
  animators.push((t,dt)=>{
   const resolved=!S.event&&!S.detour,kind=resolved?here().trace:S.event?.kind;
-  if(key!==S.event){key=S.event;age=0}
+  if(key!==S.event){key=S.event;age=reply=0}
   if(!inMotion)age+=dt;
   const hide=S.travel||flight.active||tour.active;
+  fogCoachEvent=null;
+  if(!hide&&!resolved&&kind==='virus'){
+   if(S.event.answered!==true)reply=0;
+   else if(!inMotion&&!S.blinds)reply=Math.min(5.7,reply+dt);
+   const ease=T.MathUtils.smoothstep;
+   fogBus.value.x=.028+.932*ease(reply,.2,1.6);
+   fogBus.value.y=T.MathUtils.clamp((reply-.9)/4.8,0,1)
+  }else fogBus.value.set(0,0,0,0);
   cordonPhase(cordonLight.value,!hide&&!resolved?kind:'',age,tour.lowFlash);
   if(previous&&(hide||stages.get(kind)!==previous)){previous.scene.visible=previous.near.visible=false;previous=null}
   if(hide)return;

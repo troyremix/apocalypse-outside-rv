@@ -45,6 +45,14 @@ batch(A);
   nightWindow.position.x+=.39*alert.w*alert.y;
   nightWindow.intensity+=.744*beacon;
   nightWindow.color.lerp(coldFront,.88*beacon).lerp(warmAsh,.59*alert.y*through);
+  // The coach cuts through the mist in two stages. The offside running
+  // lamp grazes the cup first, then the saloon washes the sill in amber.
+  const bus=fogBus.value,glint=through*bus.x,litRow=through*bus.y;
+  if(glint+litRow>.001){
+   nightWindow.position.x+=.42*glint-.64*litRow;
+   nightWindow.color.lerp(warmAsh,.36*glint+.53*litRow);
+   nightWindow.intensity+=.42*glint+.21*litRow
+  }
   nightWindow.intensity*=1-.63*gathered;
   if(ash.x>.001||ash.y>.001){
    nightWindow.position.x+=ash.z*ash.y*.43;

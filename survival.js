@@ -95,6 +95,7 @@ function validateRoad(obj){
  if(Number.isInteger(obj.drape)&&obj.drape>=0&&obj.drape<=100)o.drape=obj.drape;
  if(o.event?.kind==='ice'&&obj.event.called===true)o.event.called=true;
  if(o.event?.kind==='ash'&&obj.event.notice===true)o.event.notice=true;
+ if(o.event?.kind==='virus'&&obj.event.answered===true)o.event.answered=true;
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
@@ -104,6 +105,12 @@ let savedOK=true,storedTrip=null,fieldTrial=null,protectedRoad=null;
 // A second window may share this file's storage. Keep the last version this
 // page actually read or wrote. A stale tab must never save over another trip.
 let roadRevision=null,roadConflict=false;
+const coachBands=[
+ [916,'七号车，听见小狗叫了吗？我们在找它。','“看见了！它躲在你的车轮边。等我把车门打开。”'],
+ [1042,'七号车，码头全黑了。你们那边还亮着吗？','“看见你的灯了。小家伙把鼻子贴在玻璃上了。”'],
+ [977,'七号车，山路封了。我们今晚就停在这儿，收到吗？','“收到。后排的小狗睡了，我把灯留着。”']
+];
+function busLocked(i,freq){return Number.isInteger(freq)&&Math.abs(freq-coachBands[i][0])<=2}
 function weatherInfo(){return ({infection:['3','CORDON'],virus:['−7','SILENCE'],radiation:['8','FALLOUT'],horde:['−32','OUTBREAK'],ice:['−45','ICE STORM'],ash:['9','ASH FALL'],storm:['4','CYCLONE'],flood:['4','HIGH WATER']})[S.event?.kind]||(rain?['4','HEAVY RAIN']:['−32','SNOWFALL'])}
 function loadRoad(){
  let item=null;
@@ -249,6 +256,12 @@ function transact(verb,arg){
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
  if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
  switch(verb){
+  case 'replyBus':
+   check(S.event?.kind==='virus'&&!S.travel,'等疏散车的广播再次传来。');
+   check(!S.event.answered,'司机已经收到回话了。');
+   check(busLocked(S.site,arg),'再把指针往亮处拨一点。');
+   S.event.answered=true;
+   return {effect:'replyBus',tone:'busReply',line:coachBands[S.site][2]}
   case 'readAsh':
    check(S.event?.kind==='ash'&&!S.travel&&!S.blinds,'先升起百叶，再看看窗上的车单。');
    S.event.notice=true;

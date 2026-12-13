@@ -49,3 +49,22 @@
 #stage.wiping{cursor:grab}#stage.wiping:active{cursor:grabbing}
 body.usingCloth #hud>*:not(#toast){visibility:hidden;pointer-events:none}
 body.usingCloth #hud *{pointer-events:none!important}
+/* A shallow, backlit dial keeps the coach visible above the controls. */
+#coachSet{position:fixed;inset:auto 0 max(env(safe-area-inset-bottom),5vh);margin:auto;width:min(472px,95vw);padding:13px 19px 16px;border-radius:13px;border:1px solid #998364;background:linear-gradient(156deg,#393732,#232523 66%,#25211e);box-shadow:inset 0 1px #f4d49f5c,inset 0 -4px #171713,0 11px 38px #110c0999;color:#e5dcc7}
+#coachSet::backdrop{background:linear-gradient(transparent 43%,#100e0b88)}
+body:has(#coachSet[open]) #hud{visibility:hidden}
+#coachSet strong{letter-spacing:.11em;font:600 15px var(--serif)}
+#coachSet .round{height:32px;width:32px}
+#coachFreq{margin-left:auto;margin-right:14px;font:15px Consolas,monospace;letter-spacing:.04em;color:#f4d6a4}
+.coachScale{margin-top:9px;padding:0 9px;border:1px solid #655844;border-radius:5px;box-shadow:inset 0 3px 7px #100d09;background:#171812}
+#coachBand{display:block;margin:0 -9px;width:calc(100% + 18px);height:45px;cursor:ew-resize;touch-action:none;appearance:none;border-radius:4px;background:transparent}
+.coachScale:before{content:"";display:block;height:45px;margin-bottom:-45px;pointer-events:none;background:repeating-linear-gradient(90deg,#eee5ca99 0 1px,transparent 1px 5%) left 6px / 100% 9px no-repeat,repeating-linear-gradient(90deg,#eee5ca70 0 1px,transparent 1px 1%) left 6px / 100% 4px no-repeat,radial-gradient(ellipse 10% 110% at var(--station) 53%,#d8a45cad,transparent),linear-gradient(90deg,transparent calc(var(--station) - 1px),#ffda88 var(--station),transparent calc(var(--station) + 1px))}
+#coachBand::-webkit-slider-thumb{appearance:none;width:18px;height:36px;background:linear-gradient(90deg,transparent 7px,#ffe6bb 7px 10px,transparent 10px),linear-gradient(#bf9359,#ffe0aa) center bottom / 14px 6px no-repeat;filter:drop-shadow(0 0 3px #efae74)}
+#coachSet p{color:#e6decc;margin:9px 0;font-size:14px;line-height:1.55}
+#coachSet .coachKeys{display:flex;align-items:center;gap:8px}
+#coachSet .coachKeys button{font-size:13px;min-height:37px;padding:0 13px;border-radius:6px;border:1px solid #afa59461;background:#232521}
+#coachSet .coachKeys [hidden]{display:none}
+#coachSet #coachAudio{padding-inline:4px;margin-right:auto;border:0;background:transparent;color:#ddd1ba}
+#coachSet.tuned #coachAnswer{background:#eed1a2;color:#211e17}
+#coachSet #coachAnswer:disabled{cursor:default;color:#9f998d}
+@media(max-width:450px),(max-height:480px){#coachSet{padding:8px 12px 11px;bottom:max(2vh,env(safe-area-inset-bottom))}#coachSet p{font-size:13px;margin:6px 0}#coachSet .coachKeys button{padding-inline:9px}}

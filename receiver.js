@@ -49,3 +49,50 @@ const receiver=(()=>{
  }
  return {view,wave,assist}
 })();
+
+// The set sits below the window. Closing the dial never consumes a turn.
+const coachRadio=(()=>{
+ const panel=$('coachSet'),band=$('coachBand'),answer=$('coachAnswer'),audio=$('coachAudio');
+ let owner=null,lastTick=-Infinity,lockedOn=false;
+ function read(sound=false){
+  const [target,words,reply]=coachBands[S.site],freq=+band.value,delta=target-freq;
+  const hit=busLocked(S.site,freq),heard=!!owner.answered;
+  const mhz=(freq/10).toFixed(1)+' MHz';
+  band.setAttribute('aria-valuetext',mhz);
+  $('coachFreq').textContent=mhz;
+  $('coachWords').textContent=heard?reply:hit?'“'+words+'”':Math.abs(delta)<17?
+   '“七号车……七号……” 再往'+(delta>0?'右':'左')+'一点。':'沙沙声里有一段旋律。把指针拨到亮处。';
+  audio.textContent=muted?'开声音':'静音';
+  panel.classList.toggle('tuned',hit);
+  band.disabled=heard;answer.disabled=!hit;
+  answer.textContent=heard?'重听回话':'向司机回话';
+  $('coachSeek').hidden=heard;
+  const now=performance.now();
+  if(sound&&hit&&!lockedOn)cue('busTune');
+  else if(sound&&!hit&&now-lastTick>83){lastTick=now;tap(750+Math.min(90,Math.abs(delta))*14,.072,.091)}
+  lockedOn=hit
+ }
+ function open(){
+  if(S.event?.kind!=='virus'||inMotion||S.travel||flight.active)return;
+  if(terminal)closeModal();
+  if(player!=='desk')return teleport('desk',open);
+  const target=coachBands[S.site][0];
+  if(owner!==S.event){
+   owner=S.event;band.value=959;
+   panel.style.setProperty('--station',(target-880)/2+'%')
+  }
+  if(owner.answered||has('virus'))band.value=target;
+  lockedOn=false;read(!owner.answered);modal('coachSet');
+  (owner.answered?answer:band).focus({preventScroll:true})
+ }
+ band.oninput=()=>read(true);
+ $('coachSeek').onclick=()=>{band.value=coachBands[S.site][0];read(true);answer.focus({preventScroll:true})};
+ audio.onclick=async()=>{await soundToggle();if(panel.open){lockedOn=false;read(!muted&&!owner.answered)}};
+ panel.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.click()});
+ answer.onclick=()=>{
+  if(S.event!==owner)return closeModal();
+  if(owner.answered){closeModal();cue('busReply');msg(coachBands[S.site][2],5900);return}
+  if(busLocked(S.site,+band.value))roadAction('replyBus',+band.value)
+ };
+ return {open}
+})();

@@ -18,6 +18,24 @@ const roundtrip=()=>{let s=copy(g.s),r=g.validateRoad(saved());assert.deepEqual(
 const fresh=()=>{g.s=g.newRoad();g.updateRoad()};
 const toSite=site=>{act('go',site);act('mark');act('cargo',{goods:{},expedition:true});act('restore');g.coveWork('build')};
 const report={};
+// The receiver is optional. Frequency lock, listening and replay never
+// spend a turn or award incident loot. A saved reply survives a reload.
+for(const [site,hz] of [916,1042,977].entries()){
+ fresh();g.s.site=site;g.s.visit|=1<<site;
+ const reject=f=>{const was=copy(g.s);assert.throws(()=>act('replyBus',f));assert.deepEqual(g.s,was)};
+ reject(hz);act('warn','virus');
+ for(const bad of [hz-3,hz+3,NaN,String(hz),null])reject(bad);
+ const before=copy(g.s);act('replyBus',hz+2);roundtrip();
+ before.event.answered=true;assert.deepEqual(g.s,before);
+ reject(hz);act('respond','wait');roundtrip();
+ const settled=copy(g.s);
+ act('warn','virus');assert.equal(g.s.event.answered,undefined);
+ act('replyBus',hz-2);act('respond','wait');assert.deepEqual(g.s,settled);
+ const edited=copy(settled);
+ edited.event={kind:'ash',answered:true};assert.deepEqual(g.validateRoad(edited).event,{kind:'ash'});
+ edited.event={kind:'virus',answered:'true'};assert.deepEqual(g.validateRoad(edited).event,{kind:'virus'})
+}
+report.coachStations=3;
 // Test the two ways of powering the storm route on every main campsite.
 // Use complete snapshots so a duplicate action cannot hide a resource change.
 for(let site=0;site<3;site++){

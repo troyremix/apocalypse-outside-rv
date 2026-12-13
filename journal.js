@@ -196,6 +196,9 @@ function dangerView(){
   txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
  }
  if(e?.kind==='ash')txt+=rowBox('letter','末班车 · '+regions[S.site][0],e.notice?'车单背面的留言已抄进旅记。':(S.blinds?'先升起百叶。':'点贴在玻璃上的纸，或从这里读背面的留言。')+' 安顿险情后也能在旅记里读到。',btn('读停运单','readAsh','','',S.blinds));
+ if(e?.kind==='virus')txt+=rowBox('radio',e.answered?'017 线 · 司机已回话':'雾里的疏散车　017',
+  e.answered?coachBands[S.site][2]:'点窗外的巴士，或在这里接听。拖动指针到亮处，也可以自动寻台。回话不扣时间和物资。',
+  btn(e.answered?'重听回话':'接听广播','coachRadio','','main'));
  if(e&&(e.kind==='ash'||e.kind==='storm'||S.drape!==undefined))txt+=drapeRow();
  if(e?.kind==='ice'){
   if(!S.detour)txt+=rowBox('sound',e.called?'换热站已应答':'风雪里的换热站',
@@ -359,6 +362,9 @@ function roadAction(act,arg=''){
    if(result.line)msg(result.line,3640);
    return
   }
+  if(result.effect==='replyBus'){
+   closeModal();msg(result.line+(S.blinds?' 升起百叶看看车灯。':''),5900);return
+  }
   if(result.effect==='heatCall'){
    if(book.open||player!=='desk')lookWindow();
    msg(result.line,3080);return
@@ -385,7 +391,8 @@ function roadAction(act,arg=''){
   if(burst||act==='respond'){activeSeconds=0;nextWarning=178+Math.random()*100}
   if(burst){
    if(S.blinds&&act==='warn'){S.shadeBack=incidentRepeat();S.blinds=false;saveRoad()}
-   const hint=S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
+   const hint=S.event.kind==='virus'&&!S.blinds?' · 点雾里的巴士接听广播，或按 X。':
+    S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
    lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
   }
   if(result.effect==='serve'||result.effect==='window'){lookWindow();msg(result.line,2900);return}
@@ -434,6 +441,7 @@ book.addEventListener('click',async e=>{
  switch(a){
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
  case 'assist':receiver.assist();break;
+ case 'coachRadio':coachRadio.open();break;
  case 'cat':category=x;showBook('shop');break;
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;

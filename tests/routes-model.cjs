@@ -82,6 +82,49 @@ for(let site=0;site<3;site++){
  const wrong=copy(g.s);wrong.event.called=true;assert.equal(g.validateRoad(wrong).event.called,undefined)
 }
 report.iceRoutes=3;
+// The hand-sewn shade is portable. Only installation takes materials and
+// a manual drag commits exactly one measured opening, including full panorama.
+for(const kind of ['storm','ash','ice']){
+ fresh();g.s.quiet=true;
+ const guard=(verb,n)=>{const was=copy(g.s);assert.throws(()=>act(verb,n));assert.deepEqual(g.s,was)};
+ guard('drawDrape',0);
+ for(const value of [-1,101,12.5,'0',null,false,[]]){
+  assert.equal(g.validateRoad({...g.s,drape:value}).drape,undefined)
+ }
+ const bag=copy(g.s.bag);
+ for(const min of [{cloth:1},{steel:0}]){
+  g.s.bag={...bag,...min};guard('hangDrape')
+ }
+ g.s.bag=bag;act('warn',kind);
+ const expected=copy(g.s);act('hangDrape');guard('hangDrape');
+ expected.bag.steel--;expected.bag.cloth-=2;expected.drape=74;
+ assert.match(g.s.log[0],/听雨帘/);expected.log.unshift(g.s.log[0]);
+ assert.deepEqual(g.s,expected);roundtrip();
+ for(const value of [-1,101,7.5,'',false,undefined,null,['1'],'0.0',' 1','00'])guard('drawDrape',value);
+ for(let i=0;i<=100;i++){
+  act('drawDrape',i%2?i:String(i));assert.deepEqual(g.s,{...expected,drape:i});roundtrip()
+ }
+ act('warmBuild');act('respond','wait');roundtrip();
+ assert.equal(g.s.drape,100);assert.equal(g.s.cupHeat,2);
+ act('go',1);roundtrip();assert.equal(g.s.drape,100);
+ fresh();g.s.quiet=true;act('warn',kind);act('respond','wait');act('warn',kind);guard('hangDrape')
+}
+report.drapePositions=303;
+for(let site=0;site<3;site++){
+ fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ const reject=()=>{const was=copy(g.s);assert.throws(()=>act('readAsh'));assert.deepEqual(g.s,was)};
+ reject();g.s.gear.push('frame','shutter');
+ act('warn','storm');reject();
+ const wrong=copy(g.s);wrong.event.notice=true;assert.equal(g.validateRoad(wrong).event.notice,undefined);
+ act('respond','wait');act('warn','ash');act('blinds');reject();act('blinds');
+ const before=copy(g.s);act('readAsh');act('readAsh');roundtrip();
+ before.event.notice=true;assert.deepEqual(g.s,before);
+ const bad=copy(g.s);bad.event.notice=1;assert.equal(g.validateRoad(bad).event.notice,undefined);
+ act('respond','wait');reject();roundtrip();const after=copy(g.s);
+ assert.deepEqual(g.s.places.map(p=>p.settled.includes('ash')),[0,1,2].map(i=>i===site));
+ act('warn','ash');act('readAsh');act('respond','wait');assert.deepEqual(g.s,after)
+}
+report.notices=3;
 // Each campsite supports immediate manual retrieval, automatic recovery
 // with a sealed bay, or waiting for the same item on a later drone trip.
 let floodRoutes=0;

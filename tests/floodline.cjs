@@ -33,7 +33,12 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
  };
  const same=async(expected,label)=>{assert.deepEqual(await state(),expected,label);report.checks.push(label)};
  try{
-  await p.goto(pathToFileURL(game).href);await seat();await menu();
+  await p.goto(pathToFileURL(game).href);await seat();
+  if(process.argv.includes('--curtains')){
+   await key('1');await button('hangDrape').first().click();await wait(1490);
+   await key('1');await wait(1610);assert.equal((await state()).drape,100)
+  }
+  await menu();
   const initial=await state();
   assert.equal(initial.site,0);assert.equal(initial.turn,0);assert.equal(initial.event,null);
   assert.equal(await button('floatView').count(),0);

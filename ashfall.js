@@ -1,0 +1,210 @@
+// A crossing of the near glass, the distant convection column and the interior
+// light all use the same event clock. No dependence on travel turns or save data.
+const ashFront={value:new T.Vector4()};
+const paperHold={value:0};
+function ashPaperHit(ray){
+ if(S.event?.kind!=='ash'||S.event.notice||paperHold.value<.8||S.blinds||tour.active||flight.active||S.travel||ray.direction.z>=-.1)return;
+ const t=(-1.86-ray.origin.z)/ray.direction.z;
+ if(t<.05||t>3.44)return;
+ const dx=ray.origin.x+t*ray.direction.x-.035,dy=ray.origin.y+t*ray.direction.y-1.325;
+ if(Math.abs(dx)<.197&&Math.abs(dy-.126*dx)<.131)return {kind:'readAsh',t,name:'读末班车停运单'}
+}
+function ashWeather(out,age,gust,low){
+ const ease=T.MathUtils.smoothstep;
+ const d=age%10.8-4.16;
+ const crest=ease(d,-2.91,-.53)*(1-ease(d,.19,3.47));
+ const heat=ease(age,0,1.76)*(.136+.19*gust+.103*Math.sin(age*1.8)+.551*crest);
+ const sweep=1-ease(Math.abs(d),.28,1.21);
+ const x=.13-d*(.876+.265*d*d);
+ return out.set(heat*(low?.28:1),sweep,x,ease(age,1.27,14.13)*(.92+.079*gust))
+}
+{
+ const plume=group(far),elapsed={value:0},paperDrift={value:-4.16},uniforms={...waveHit,ashFront,elapsed,paperHold,paperDrift};
+ let owner,age=0,releaseTime=0;
+ plume.visible=false;
+ // The burning strip lies beyond the break in the highway. Its source stays
+ // fixed at ground level while buoyancy feeds a wind-sheared billowing crown.
+ const convection=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms,vertexShader:geomV,
+  fragmentShader:environmentCode+`
+   uniform float elapsed;
+   uniform vec4 ashFront;
+   varying vec2 v;varying vec3 wp;
+   void main(){
+    float y=v.y,x=v.x-.5;
+    float drift=y*y*(.19+.19*gale);
+    float t=elapsed*.163+wp.z*1.91;
+    vec2 p=vec2(8.4*(x+drift-.141),5.3*y);
+    float scale=1.-.29*y;
+    vec2 q=p*scale-vec2(-.49*t,1.35*t);
+    float eddy=fbw(q+vec2(0.,.72));
+    float roll=fbw(q*1.35+1.42*vec2(eddy,-eddy));
+    float fold=fbw(2.61*q+vec2(-1.6*roll,1.4*eddy)-vec2(.0,t*.47));
+    float smoke=.39*eddy+.35*roll+.26*fold;
+    float spine=abs(p.x+.275*sin(3.*y-t)+.24*(fold-.5));
+    float thickness=.88+1.27*y+2.85*(smoke-.5);
+    float mass=1.-smoothstep(thickness-.62,thickness+.35,spine);
+    float fringe=smoothstep(.0,.17,min(v.x,1.-v.x))*smoothstep(.0,.12,y)*(1.-smoothstep(.57,1.,y));
+    float soot=smoothstep(.11,.72,smoke);
+    float shadow=smoothstep(.26,.92,soot+.22*mass);
+    float fireRise=fbw(vec2(7.6*p.x+eddy*3.,p.y*3.5-6.36*t));
+    float split=1.-smoothstep(.1,1.75,spine+1.27*(roll-.5));
+    float fuel=.11+.117*ashFront.x+.46*(fireRise-.394)+.24*(eddy-.5)-y;
+    float flame=smoothstep(-.105,.091,fuel)*split;
+    float heat=exp(-4.27*max(0.,y-.055))*split*(.42+ashFront.x);
+    vec3 smokeTone=mix(vec3(.097,.085,.082),vec3(.011,.01,.011),shadow);
+    smokeTone=noct(smokeTone)*(.94+.36*fold)+vec3(.289,.071,.013)*heat*(1.46-shadow);
+    vec3 fire=mix(vec3(.484,.083,.014),vec3(3.26,1.26,.27),flame*flame);
+    vec3 c=mix(smokeTone,fire,flame);
+    gl_FragColor=vec4(c,cinder*fringe*max(mass*(.59+.365*soot),flame));
+   }`
+ });
+ const east=surface(plume,8.8,9.89,-39.2,32.4,23.72,convection);
+ const west=surface(plume,-10.23,5.32,-36.84,22.47,16.59,convection);
+ // A torn dispatch sheet comes close enough to see which route it belongs to.
+ // Keep the stock, printed lines and cancellation static as the fabric bends.
+ const printMap=canvasMap(384,256,(c,w,h)=>{
+  c.fillStyle='#e3d4b1';c.fillRect(0,0,w,h);
+  c.strokeStyle='#725d41';c.lineWidth=2;c.strokeRect(16,14,w-32,h-28);
+  c.font='bold 30px serif';c.fillStyle='#43362b';c.fillText('最后一班车',55,63);
+  c.font='15px monospace';c.fillText('ROUTE  07  /  N',55,85);
+  c.fillRect(32,95,311,2);c.fillRect(32,101,311,1);
+  for(let i=0;i<7;i++){
+   c.fillRect(32,116+i*16,118+(i%3)*18,3);c.fillRect(217,116+i*16,98+(i%4)*6,3)
+  }
+  c.translate(266,80);c.rotate(-.37);c.lineWidth=4;c.strokeStyle=c.fillStyle='#8d3925';
+  for(const r of [43,49]){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+  c.font='bold 27px serif';c.fillText('停 运',-31,10)
+ });
+ const paperGeom=new T.PlaneGeometry(1,1,12,8);
+ const letter=new T.ShaderMaterial({
+  uniforms:{...uniforms,printMap:{value:printMap}},side:T.DoubleSide,
+  vertexShader:`
+   attribute vec4 k;
+   uniform float elapsed,gale,windClock,paperHold,paperDrift;
+   uniform vec4 ashFront;
+   varying vec2 f;
+   varying vec3 paper;
+   mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+   void main(){
+    f=uv;
+    float d=mod(elapsed,10.8)-4.16;
+    float t=elapsed*(1.+k.y);
+    float angle=t*2.06+k.z*45.;
+    float flutter=.64*sin(t*5.26+k.z*17.)+.36*cos(t*8.94+8.*k.w);
+    vec3 p=position;
+    p.y*=.667;
+    p.z=.076*sin(5.*p.x+flutter+2.1*p.y)+.21*(p.x*p.x+p.y*p.y);
+    p.z+=.061*sin(4.81*p.y+1.1*flutter);
+    vec3 at;
+    float scale;
+    if(k.x<0.){
+     // A single notice catches on the outside of the glass. Leave the
+     // street, ash and other papers moving while the player reads.
+     d=paperDrift;
+     float a=abs(d);
+     float freeEdge=1.-paperHold;
+     at=mix(vec3(.13-d*(.876+.265*d*d),1.34+.179*sin(2.04*d)+.071*flutter+.29*d*d,-1.997-.71*d*d),vec3(.035,1.325,-1.859),paperHold);
+     p.z*=.29+.71*freeEdge;
+     p.xy=turn(.126+freeEdge*(.054+.27*flutter-.62*d))*p.xy;
+     p.xz=turn(freeEdge*(.22*flutter+.58*d+.36*d*a))*p.xz;
+     p.yz=turn(freeEdge*(.141+.27*flutter+.57*d*a))*p.yz;
+     scale=.362*(1.-smoothstep(2.51,3.69,a));
+    }else{
+     float passage=mod(k.x*32.-windClock*(2.31+k.w*1.79),32.)-16.;
+     float bob=.63*sin(angle*.89)+.326*sin(angle*1.72);
+     at=vec3(passage,mod(7.6*k.y-t*.49+bob,7.6)-1.53,-2.45-11.*k.z+.177*sin(angle*.74));
+     if(k.w<.39){
+      float j=d+k.x*1.94-.87;
+      at=vec3(.18-3.88*j,1.31+bob*.62+1.79*(k.y-.46)+.21*j*j,-2.41-3.*k.z-.61*j*j);
+     }
+     p.xy=turn(angle*.47)*p.xy;p.yz=turn(angle-.66*flutter)*p.yz;
+     p.xz=turn(2.1*flutter+angle*.52)*p.xz;
+     scale=.059+.219*k.y*k.y;
+     if(k.w<.39)scale*=1.-smoothstep(2.61,4.14,abs(d));
+    }
+    paper=vec3(k.z,k.x<0.?1.:0.,.47+.37*flutter);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(at+p*scale,1.);
+   }`,
+  fragmentShader:skyParams+`
+   uniform sampler2D printMap;uniform float elapsed,paperHold;
+   varying vec2 f;varying vec3 paper;
+   void main(){
+    vec2 u=f+vec2(19.21,7.13)*paper.x;
+    float fibre=wn(21.*u)+.41*wn(55.91*u);
+    float wall=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+    float bite=length(f-vec2(.85,.09))-.32;
+    float torn=min(wall,.71*bite)+.21*(wn(5.7*u)-.52)+.078*(fibre-.66);
+    torn-=.077*(1.-paper.y);
+    if(torn<0.||fibre<.097)discard;
+    float core=smoothstep(.012,.22,torn);
+    float ember=1.-smoothstep(.002,.032,torn);
+    float flare=smoothstep(.28,.71,wn(7.1*u-elapsed*.31));
+    vec3 page=texture2D(printMap,f).rgb;
+    vec3 charred=mix(vec3(.014,.01,.008),page,core);
+    float light=(.291+.44*paper.z)*(.51+.52*paper.y);
+    vec3 c=charred*light*(1.-.71*night)+page*flare*.067;
+    c+=vec3(3.1,.624,.077)*ember*flare*(.72+.33*fibre);
+    c=mix(c,charred*(.74-.39*night)+vec3(.45,.126,.026)*ember*flare,paper.y*paperHold);
+    gl_FragColor=vec4(c,1.);
+   }`
+ });
+ // Seed only once. Every page and every fleck then moves entirely on GPU.
+ let seed=790911;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ function scatter(source,material,n,leading){
+  const g=new T.InstancedBufferGeometry();
+  g.index=source.index;g.setAttribute('position',source.attributes.position);g.setAttribute('uv',source.attributes.uv);
+  const values=Float32Array.from({length:4*n},rand);
+  if(leading)values.set([-1,.12,.03,.4]);
+  g.setAttribute('k',new T.InstancedBufferAttribute(values,4));g.instanceCount=n;
+  const obj=new T.Mesh(g,material);obj.frustumCulled=false;plume.add(obj)
+ }
+ scatter(paperGeom,letter,49,true);
+ const flicker=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+  vertexShader:`
+   attribute vec4 k;varying vec2 f;varying float fire;
+   uniform float elapsed,windClock,gale;uniform vec4 ashFront;
+   void main(){
+    f=uv-.5;
+    float t=elapsed*(1.+.36*k.x);
+    float s=mod(k.y*32.-windClock*(3.2+k.w*2.38),32.)-16.;
+    vec3 at=vec3(s,mod(t*.74+k.x*7.+.29*cos(3.7*t+18.*k.z),7.)-1.34,-2.27-k.z*12.);
+    float brand=ashFront.x;
+    if(k.w>.61){
+     float d=mod(elapsed,10.8)-4.16;
+     at=vec3(ashFront.z+(k.y-.32)*3.9,1.18+1.92*(k.x-.3)+.34*sin(3.*t+21.*k.y),-2.19-3.73*k.z);
+     brand=ashFront.y*(.59+.37*gale);
+    }
+    float speed=.3+.72*gale;
+    float size=.019+.046*k.w;
+    vec2 p=position.xy*vec2(size*(1.+speed),size*.384);
+    p.y-=p.x*(.207+.351*sin(t*2.36+25.*k.x));
+    fire=brand*(.5+.28*sin(3.*t+k.z*11.)+.22*cos(6.51*t+k.x*11.));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(at+vec3(p,0.),1.);
+   }`,
+  fragmentShader:`
+   varying vec2 f;varying float fire;
+   void main(){
+    float dist=dot(f,f);
+    gl_FragColor=vec4(vec3(2.48,.714,.114),fire*(exp(-57.*dist)+.115*exp(-13.*dist)));
+   }`
+ });
+ scatter(new T.PlaneGeometry(1,1),flicker,672,false);
+ animators.push((t,dt)=>{
+  const enabled=S.event?.kind==='ash'&&!S.travel&&!flight.active;
+  plume.visible=enabled;
+  if(!enabled){owner=null;ashFront.value.set(0,0,0,0);paperHold.value=0;return}
+  if(owner!==S.event){owner=S.event;age=0;releaseTime=S.event.notice?4:0}
+  if(!inMotion&&!document.hidden)age+=dt;
+  if(S.event.notice&&!inMotion&&!document.hidden)releaseTime+=dt;
+  const drift=tour.active?age%10.8-4.16:Math.min(0,age-4.16)+Math.min(4,releaseTime);
+  paperDrift.value=drift;
+  paperHold.value=tour.active?0:T.MathUtils.smoothstep(drift,-.54,0)*(1-T.MathUtils.smoothstep(releaseTime,0,.64));
+  elapsed.value=age;
+  east.visible=west.visible=S.site!==2||!!S.detour;
+  west.position.y=S.site===1?8.06:5.32;
+  ashWeather(ashFront.value,age,gustForce(),tour.lowFlash)
+ })
+}

@@ -1,5 +1,5 @@
 const tm={value:0},climate={value:0},watt={value:1};
- const deckSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()};
+ const deckSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
  const horizon={pall,night:{value:dusk()},surge:{value:0},arc:{value:0},rime:{value:0},cinder:{value:0},port:{value:0},dam:{value:0},swarm:{value:0},tide:{value:0},blow:{value:0}};
  function skyFlash(){return horizon.arc.value}
@@ -38,7 +38,7 @@ const tm={value:0},climate={value:0},watt={value:1};
  const forceMap={infection:.55,virus:.18,radiation:.93,ice:1,storm:1,ash:.61,horde:.72,flood:.81};
  function gustForce(){return gale.value}
  let phaseWind=0;
- const waveHit={deckSeal,brassHeat,paneAlert,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
+ const waveHit={deckSeal,brassHeat,paneAlert,paneSoot,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
  animators.push((time,dt)=>{
   hazardWeight.value=lerp(hazardWeight.value,S.event?forceMap[S.event.kind]:.79*squall.value.x+wet*(.061+.67*downpour.value*downpour.value)+.088,1.-Math.exp(-dt*1.5));
   const hazard=S.event?.kind;
@@ -522,7 +522,7 @@ animators.push((t,dt)=>{
    depthWrite:true,side:T.DoubleSide,
    vertexShader:`varying vec3 wp,nor;varying vec2 v;
     void main(){wp=(modelMatrix*vec4(position,1.)).xyz;nor=mat3(modelMatrix)*normal;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat;uniform vec4 tapWindow,paneAlert;
+   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat;uniform vec4 tapWindow,paneAlert,paneSoot;
    vec3 spot(vec2 p,float k){
     vec2 id=floor(p),xy=fract(p);
     float seed=wh(id+6.);
@@ -766,7 +766,7 @@ animators.push((t,dt)=>{
      beyond=mix(beyond,soften*.25,min(.9,1.71*condensate));
     }
     vec3 col=beyond*vec3(.959,.974,.982)*(1.-sat(shade*.73+hand*.67));
-    vec3 milk=vec3(.576,.679,.774)*(1.-night*.81-cinder*.3+arc*.21);
+    vec3 milk=vec3(.576,.679,.774)*max(.05,1.-night*.81-cinder*.3+arc*.21);
     col=mix(col,milk,sat(frost*.55*(1.-.87*rain)+spray*.54+hand*.083));
     if(squall.z>.0001||shelterFront.w>.001){
      float lum=1.-.84*night;
@@ -787,6 +787,17 @@ animators.push((t,dt)=>{
     // the frame. The clear centre keeps the sight line to distant signals.
     float lampPool=exp(-2.32*length((wp-vec3(-.96,1.185,-1.8))*vec3(1.,1.37,1.)));
     float bead=min(1.,gloss*.76+rimWet+facetShine*.45+.24*spray);
+    if(paneSoot.w+paneSoot.y>.001){
+     // Ash gathers in the seal first. The moving reflection tracks the
+     // nearest burning sheet, even when the player turns away from it.
+     float edgeAsh=1.-smoothstep(.004,.042+.11*mistNoise,dist);
+     float deposit=wh(floor(uv*vec2(941.,633.)));
+     float flakes=smoothstep(.82,1.14,deposit+.18*mistNoise+.13*gr);
+     float soot=paneSoot.w*(.24*edgeAsh+flakes*(.083+.45*edgeAsh));
+     col=mix(col,vec3(.043,.034,.027)*(.88-.5*night),soot);
+     vec2 gap=(wp.xy-vec2(paneSoot.z,1.33))*vec2(1.89,2.36);
+     col+=vec3(.61,.224,.071)*warmPane*(paneSoot.y*exp(-dot(gap,gap))*(.113+.51*bead)+.05*paneSoot.x*edgeAsh);
+    }
     if(paneAlert.x>.002&&warmPane>.5){
      vec2 line=(wp.xy-vec2(-.155,1.47))*vec2(.749,1.81);
      col+=vec3(.132,.226,.296)*paneAlert.x*exp(-dot(line,line))*(.087+bead*1.41);

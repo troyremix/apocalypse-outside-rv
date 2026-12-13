@@ -62,17 +62,23 @@ const obstacles=[
   if(flight.active||S.travel||inMotion||terminal||benchmark.active)return;
   if(tour.active)tour.showPanel();
   if(locked()){if(tip)act(tip.kind);return}
-  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId}
+  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId,hem:windowDrape.start(e)}
  });
  document.addEventListener('mousemove',e=>{if(locked())look(e.movementX,e.movementY);if(hiddenUI()&&e.clientY<116)wake()});
  canvas.addEventListener('pointermove',e=>{
   if(!drag||locked()||drag.id!==e.pointerId)return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
-  drag.dist+=Math.abs(x)+Math.abs(y);drag.x=e.clientX;drag.y=e.clientY;look(x,y,e.pointerType==='touch')
+  drag.dist+=Math.abs(x)+Math.abs(y);drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.hem){if(drag.dist>=7)windowDrape.pull(drag.hem,e);return}
+  look(x,y,e.pointerType==='touch')
  });
  canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const tap=drag.dist<7;drag=null;if(!tap||locked()||tour.active)return;
+  const tap=drag.dist<7,grip=drag.hem;drag=null;if(locked()||tour.active)return;
+  if(!tap){
+   if(grip&&grip.owner===S&&!terminal&&!inMotion)roadAction('drawDrape',Math.round(100*grip.amount));
+   return
+  }
   if(hiddenUI()){silent(false);return}
   let item=pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
   if(item)act(item.kind);
@@ -100,6 +106,7 @@ const obstacles=[
   if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')))closeModal();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
+  if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
   if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
   if(inMotion)return;
   keys[e.code]=true;
@@ -114,6 +121,7 @@ const obstacles=[
    case 'KeyN':showBook('phone');break;
    case 'KeyK':takePhoto();break;
    case 'KeyV':roadAction('blinds');break;
+   case 'Digit1':showBook('home');break;
    case 'KeyG':roadAction('drone');break;
    case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else showBook('home');break;
    case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;

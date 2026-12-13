@@ -38,6 +38,7 @@ const paths={
   $('hide').innerHTML=svg('eye')+'观景';
   $('hints').innerHTML=walk?helpHTML:('<span>'+names[player]+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':'<span>拖动环视</span>'));
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
+  if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(lit?'照明开启':'照明关闭');
   $('forecast').textContent=S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
@@ -92,7 +93,8 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='parcel')return parcel.open();
   if(k==='watchKit')return showBook('danger');
-  if(k==='warmToggle'||k==='heatCall')return roadAction(k);
+  if(k==='curtainBody'||k==='curtainHem')return windowDrape.cycle();
+  if(k==='warmToggle'||k==='heatCall'||k==='readAsh')return roadAction(k);
   if(k==='floatCast'||k==='floatReel')return roadAction('floodLine',k==='floatCast'?'cast':'reel');
   if(k==='floatDone')return showBook('danger');
   if(k==='pet')return catFriend.use();
@@ -145,9 +147,11 @@ const paths={
   const homeItem=living.hit(ray.ray);if(homeItem&&(homeItem.t<d||result?.kind==='sofa')){d=homeItem.t;result=homeItem}
   const parcelHit=parcel.hit(ray.ray);if(parcelHit&&(parcelHit.t<d||result?.kind==='fridge'&&parcelHit.t<d+.24))return parcelHit;
   const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
+  const cloth=windowDrape.hit(ray.ray);
+  if(cloth&&cloth.t<d){d=cloth.t;result=cloth}
   const found=decoratePick(ray.ray);
   if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
-  return result||floatLine.pick(ray.ray)||frostWorks.pick(ray.ray)||fieldPick(ray.ray)
+  return result||floatLine.pick(ray.ray)||frostWorks.pick(ray.ray)||ashPaperHit(ray.ray)||fieldPick(ray.ray)
  }
  function prompts(){
   tip=pick();

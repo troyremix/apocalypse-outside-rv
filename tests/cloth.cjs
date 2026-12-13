@@ -7,6 +7,11 @@ const file=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),dest
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:96}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
  try{
  await p.goto(url.pathToFileURL(file).href);await p.waitForSelector('#load.done',{state:'attached',timeout:25000});await wait(1700);
+ if(process.argv.includes('--curtains')){
+  await key('1');await click('#book button[data-do="hangDrape"]');await wait(1550);
+  await key('1');await wait(1260);assert.equal((await st()).drape,100);
+  await snap('drawn')
+ }
  await key('m');await key('r');await wait(1500);await key('p');await click('#startGame');await wait(1170);await p.locator('#tiles button').nth(5).click();await key('q');await wait(2500);await snap('start');await click('#pcCloth');
  const before=await st(),pt=p.mouse;
  await pt.move(653,360);await pt.down();await wait(270);await snap('here');

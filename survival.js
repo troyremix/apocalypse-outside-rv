@@ -92,7 +92,9 @@ function validateRoad(obj){
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
  if(obj.cupHeat===1||obj.cupHeat===2)o.cupHeat=obj.cupHeat;
+ if(Number.isInteger(obj.drape)&&obj.drape>=0&&obj.drape<=100)o.drape=obj.drape;
  if(o.event?.kind==='ice'&&obj.event.called===true)o.event.called=true;
+ if(o.event?.kind==='ash'&&obj.event.notice===true)o.event.notice=true;
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
@@ -198,6 +200,7 @@ function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.flo
 function incidentCost(way){return incidentRepeat()?{}:way==='aid'?{food:2,water:1}:way==='device'?{energy:8}:{}}
 const guideCost={wire:1,energy:6};
 const warmerCost={steel:1,wire:1};
+const drapeCost={cloth:2,steel:1};
 // Compute heat after reserving the selected response cost, before the
 // two-hour advance can run solar, village supply, automation or charging.
 function incidentHeating(way){
@@ -246,6 +249,23 @@ function transact(verb,arg){
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
  if(['layby','layKit','layFind'].includes(verb))return takeBranch(verb,arg,check);
  switch(verb){
+  case 'readAsh':
+   check(S.event?.kind==='ash'&&!S.travel&&!S.blinds,'先升起百叶，再看看窗上的车单。');
+   S.event.notice=true;
+   return {effect:'busNote',tone:'letter',line:''}
+  case 'hangDrape':
+   check(S.drape===undefined,'听雨帘已经装好了。');
+   check(!incidentRepeat(),'离开预警回放后再制作听雨帘。');
+   spend(drapeCost);S.drape=74;
+   line='挂好听雨帘。左右拖动帘边，或按 1 换个开度。';
+   tone='craft';effect='curtain';break
+  case 'drawDrape':{
+   check(S.drape!==undefined,'可以在起居页缝制一对听雨帘。');
+   check(/^(?:0|[1-9]\d?|100)$/.test(String(arg))&&['number','string'].includes(typeof arg),'帘子拉不到这个位置。');
+   const moved=Math.abs(Number(arg)-S.drape);
+   S.drape=Number(arg);
+   return {line:'',tone:moved?'clothTrack':'',effect:'curtain'}
+  }
   case 'heatCall':
    check(S.event?.kind==='ice'&&!S.travel&&!S.detour&&!S.blinds,'请在主驻地升起百叶，等候换热站的呼叫。');
    check(!S.event.called,'站里已经收到呼叫了。');

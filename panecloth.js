@@ -15,6 +15,7 @@ const paneCloth=(()=>{
   cast.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},cam);
   const v=cast.ray.intersectPlane(plane,spot);
   if(!v||v.x< -1.56||v.x>2.60||v.y<.827||v.y>2.21||cam.position.distanceTo(v)>3.65)return null;
+  if(windowDrape.hit(cast.ray))return null;
   return [(v.x+1.56)*200,(2.21-v.y)*200,v.x]
  }
  const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;

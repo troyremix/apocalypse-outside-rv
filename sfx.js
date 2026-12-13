@@ -317,6 +317,22 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    keepsake(S.detour,pan);priorFinds=S.finds
   }
   switch(id){
+   case 'clothTrack':{
+    if(ctx.currentTime<railReady)break;
+    railReady=ctx.currentTime+.48;
+    const x=windowDrape.mix.value;
+    for(const side of [-1,1]){
+     const p=steer(.2+side*(1.54-x),-1.66);
+     wash(596,241,.103,.823,.012,p,room,.81,.27,.58);
+     wash(1726,857,.043,.57,.042,p,room,.94,.18,.46);
+     for(let j=0;j<5;j++){
+      const delay=.04+j*.088+.067*j*j/6+.013*side;
+      air(2081-j*94,.067,.066,delay,p,room,3.17,.002);
+      tone(916-31*j,.005,.122,delay,'sine',p,room,.004)
+     }
+    }
+    break
+   }
    case 'kitten':
     mew(steer(1.71,-1.12),true);break;
    case 'incoming':case 'signal':case 'broadcast':{
@@ -1003,14 +1019,15 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const closed=!plane&&S.blinds,lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
   const pan=plane?0:steer(1.72,-4.19);
   fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);
-  fade(filter.frequency,plane?4280:closed?492:(night>.46?2270:2900)*(frame?.86:1));
+  const cloth=plane||travel?0:windowDrape.mix.value*(.41+.41*near+.18*facing);
+  fade(filter.frequency,plane?4280:closed?492:(night>.46?2270:2900)*(frame?.86:1)*(1-.62*cloth));
   // Turning towards the galley takes the edge off direct impacts, while
   // the room, distant sky, low frame resonance and radio remain independent.
   const presence=travel?1:.47+.23*near+.39*facing;
-  fade(closeFilter.frequency,plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1)*presence,.116);
-  fade(skinTone.frequency,closed?770:frame?1180:1590);
-  fade(screen.gain,plane?1.08:(closed?.42:1)*windowSide*(travel?.53:1)*(lined?.83:1),.16);
-  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing),.16);
+  fade(closeFilter.frequency,plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1)*presence*(1-.58*cloth),.116);
+  fade(skinTone.frequency,closed?770:(frame?1180:1590)*(1-.28*cloth));
+  fade(screen.gain,plane?1.08:(closed?.42:1)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
+  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth),.16);
   fade(skin.gain,closed?.66:frame?.91:1,.12);
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
   fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*(closed?1.12:1-.13*push),.41);
@@ -1812,7 +1829,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   return {send,update,mute:()=>hush(true)}
  })();
  function coveSound(kind,i=0){return coveAudio.send(kind,i)}
- let doorAt=0,dustPass=0;
+ let doorAt=0,dustPass=0,flurry=0,railReady=0;
  function advance(_frame,dt){
   const alert=cordonLight.value;
   if(alert.z===1&&doorAt<1)refugeSound('gate',-.39,-6.197);
@@ -1822,7 +1839,16 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    }
   }
   doorAt=alert.z;dustPass=alert.w;
+  const soot=ashFront.value,brush=flurry<.5&&soot.y>=.5;
+  flurry=soot.y;
   if(!playing()||ctx.state!=='running')return;
+  if(brush){
+   for(let i=0;i<6;i++){
+    const p=steer(soot.z-.28*i,-1.83),a=.13*i+.026*Math.sin(2*i);
+    wash(986+i*123,456,.086,.46,a,p,farField,1.71,.24,.52);
+    air(2586-i*113,.137,.077,a+.022,p,skin,2.26,.003)
+   }
+  }
   const t=ctx.currentTime,plane=aircraft(),kind=S.travel?'':(S.event?.kind||'');
   thunderTick(t,plane);
   priorFinds=S.finds||0;

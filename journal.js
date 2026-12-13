@@ -108,7 +108,7 @@ function shopView(){
  let txt='<div class="trail">'+tabs.map(k=>btn(k,'cat',k,k===category?'chosen':'')).join('')+'</div>';
  txt+=`<div class="between"><small>材料制造或使用路票采购，交付后自动安装。已安装 ${S.gear.length} 项。</small><small>${has('computer')?'工作站采购价 · 八折':'在交易页补充材料'}</small></div>`;
  if(category==='工坊'||category==='全部')txt+=sideRoom();
- if(category==='起居'||category==='全部')txt+=warmerRow();
+ if(category==='起居'||category==='全部')txt+=warmerRow()+drapeRow();
  const icons={power:'power',solar:'bolt',filter:'rain',garden:'leaf',cargo:'plane',engine:'base',frame:'base',shutter:'danger',seal:'rain',heater:'bolt',air:'leaf',phone:'phone',charger:'bolt',computer:'base',radio:'radio',photo:'camera',light:'lamp',oven:'food',plant:'leaf',books:'diary',rug:'seat',quilt:'bed',pillow:'moon',relay:'sound',insulate:'bed'};
  if(category==='加固'||category==='全部')txt+=Object.keys(beacons).map(beaconRow).join('');
  txt+=gridBox(Object.values(blueprints).filter(it=>category==='全部'||it.cat===category).map(it=>{
@@ -136,9 +136,35 @@ function warmerRow(){
   '用 1 金属和 1 元件给书桌添个暖杯座。茶水会一直冒着热气，杯前的冰花也能慢慢化开。不需要工作台。',
   mode?btn(mode===2?'关闭保温':'开启保温','warmToggle'):btn('制作暖杯座','warmBuild','',affordable(warmerCost)?'main':''))
 }
+function drapeRow(){
+ if(S.drape===undefined)return incidentRepeat()?'':rowBox('seat','听雨帘','2 织物和 1 金属。两幅厚帘能挡住侧光，减轻雨点敲窗的声音。中央留一扇观景窗。',btn('缝制听雨帘','hangDrape','',affordable(drapeCost)?'main':''));
+ const options=[[0,'全景'],[74,'听雨'],[100,'留一扇窗']];
+ return rowBox('seat','听雨帘 · '+(options.find(([n])=>n===S.drape)?.[1]||'自定'),'左右拖动帘边，或按 1 切换。随车保存，不花电量和时间。',
+  options.map(([n,name])=>btn(name,'drawDrape',n,S.drape===n?'chosen':'')).join(''))
+}
+// The original itinerary can be reconstructed in any order, including
+// after importing a save from before the notices existed.
+const dispatches=[
+ ['17:40','松岭隘口','邮局门前','白姨','司机停车的时候，车上的人都在往山下看。我把红箱里的信递给他。\n\n他说还有一位没到，又等了五分钟。最后上来的是一只胸口有块白毛的狗。'],
+ ['19:15','北港码头','灯船引桥','阿川','末班车进港，车灯在水里晃了两下。一个孩子下了车，怀里抱着一只睡得正香的白胸脯小狗。\n\n他把一袋信交给我，说最底下那封，要留给亮灯的房车。'],
+ ['21:06','枞林水电站','机房外廊','林工','路断了，司机就把车停在机房外面。我们借着车灯分完最后一批信。\n\n七号车的朋友，如果你也到了，门边还有一壶热水。水冷了，就再烧一壶。']
+];
+let noteStation=0;
+pageNames.busNote=['末班车手记','letter'];
+function hasNote(i){return S.places[i].settled.includes('ash')||i===S.site&&S.event?.kind==='ash'&&S.event.notice}
+function dispatchView(){
+ const i=noteStation;
+ if(!hasNote(i))return pane('线路 07','车单还在路上','在「灰烬天幕」里等一等，留意贴在玻璃上的纸。',navTo('查看预警','danger'),'letter');
+ const [time,place,stop,name,story]=dispatches[i];
+ const tabs=dispatches.map(([,label],n)=>btn(label,'busStop',n,n===i?'chosen':'',!hasNote(n))).join('');
+ return '<div class="dispatchNav">'+tabs+'</div>'+
+  '<article class="lastCoach"><div class="ticketHead"><small>北线客运　 /　 0'+(i+1)+'　·　03</small><b>停运</b><h3>末班车　'+time+'</h3><strong>'+place+'　·　'+stop+'</strong></div>'+
+  '<p>'+story+'</p><div class="ticketSign">'+name+'　留于车单背面</div></article>'+
+  '<div class="dispatchNav">'+btn('回到车里','close')+(S.event?navTo('查看预警','danger'):navTo('返回旅记','notes'))+'</div>'
+}
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0))+'</div>';
- txt+=warmerRow();
+ txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
  if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch'));
@@ -169,6 +195,8 @@ function dangerView(){
     on&&!e?btn('看引路灯','lampView','', '',S.blinds):'';
   txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
  }
+ if(e?.kind==='ash')txt+=rowBox('letter','末班车 · '+regions[S.site][0],e.notice?'车单背面的留言已抄进旅记。':(S.blinds?'先升起百叶。':'点贴在玻璃上的纸，或从这里读背面的留言。')+' 安顿险情后也能在旅记里读到。',btn('读停运单','readAsh','','',S.blinds));
+ if(e&&(e.kind==='ash'||e.kind==='storm'||S.drape!==undefined))txt+=drapeRow();
  if(e?.kind==='ice'){
   if(!S.detour)txt+=rowBox('sound',e.called?'换热站已应答':'风雪里的换热站',
    (e.called?'风机已经在启动。应答不扣物资，还可以选择如何帮助邻居。':'点窗外的风机，或在这里通过电台呼叫值班室。呼叫不消耗物资和时间。')+(S.blinds?' 先升起百叶。':''),
@@ -226,6 +254,8 @@ function notesView(){
  if(roadConflict)return pane('本页暂停自动保存','其他页面已更改本机存档','这辆车仍可继续游玩。请先导出本页进度，然后刷新页面读取本机存档。刷新会丢弃本页未导出的更改。',prime('导出本页进度','export'),'diary',true);
  let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('导入','import')+navTo('我的相册','album')+navTo('新旅程','reset'),'diary');
  if(protectedRoad!==null)txt=pane('旧档已保护','无法读取上次的存档','目前的进度只在本页生效。你可以把无法读取的原始记录下载留存，导入有效的备份，或确认新建旅程后恢复自动保存。',prime('下载原始文件','recover')+btn('导入备份','import')+navTo('新旅程','reset'),'diary',true)+txt;
+ const stops=dispatches.map((d,i)=>hasNote(i)?btn(d[1],'busStop',i):'').filter(Boolean);
+ if(stops.length)txt+=rowBox('letter','末班车手记　·　'+stops.length+' / 3',stops.length===3?'北线最后一趟车，一路上的三份留言。':'在各驻地的「灰烬天幕」中，寻找同一班车留下的手记。',stops.join(''));
  if(S.wayReply===3)txt+=rowBox('letter','松岭夜班　/　下雪那天',snowLetter,snowStation()?btn('去灯前','signalView'):navTo('查看路线','map'));
  if(S.places.some(q=>q.restored)){
    txt+=subhead('留在车里的回信');
@@ -236,6 +266,7 @@ function notesView(){
  return txt
 }
 function otherView(){
+ if(bookTab==='busNote')return dispatchView();
  if(bookTab==='reading'){
   const tales=[
   ['雪线','十八岁那年，我在这条公路上看见有人把一只旧冰箱搬到了路旁。冰箱没有接电，里面是书。','今天我又开到了这里。书架上多了一本地图集，蓝色圆珠笔圈着山顶，旁边写着“能看见海”。'],
@@ -307,7 +338,7 @@ function roadAction(act,arg=''){
  const from=S.site,was=!!S.event;
  try{
   const result=transact(act,arg);
-  if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp'].includes(act))fieldTrial.built(act,arg);
+  if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape'].includes(act))fieldTrial.built(act,arg);
   updateRoad();
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();
@@ -318,6 +349,16 @@ function roadAction(act,arg=''){
    msg(result.line,3400);return
   }
   if(burst)cue('alert');else if(!landmarkSound(act,arg))cue(fx||result.tone);
+  if(result.effect==='busNote'){noteStation=S.site;showBook('busNote');return}
+  if(result.effect==='curtain'){
+   if(act==='hangDrape')windowDrape.install();
+   if(book.open){
+    closeModal();
+    if(player!=='desk'||act==='hangDrape')teleport('desk')
+   }
+   if(result.line)msg(result.line,3640);
+   return
+  }
   if(result.effect==='heatCall'){
    if(book.open||player!=='desk')lookWindow();
    msg(result.line,3080);return
@@ -397,6 +438,7 @@ book.addEventListener('click',async e=>{
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
+ case 'busStop':if(hasNote(+x)){noteStation=+x;showBook('busNote')}break;
  case 'poleWatch':poleSequence.again();break;
  case 'floatView':floatLine.view();break;
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;

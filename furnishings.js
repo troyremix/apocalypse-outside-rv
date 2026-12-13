@@ -15,7 +15,9 @@ const decoratePick=(()=>{
   root.traverse(a=>{
    const m=a.material;if(!m?.map||materials.has(m))return;
    if(m.map===lin||m.map===check||m.userData.fabric){
-    const amt=m===pale?.28:m===taupe?.52:m.map===check?.77:1;
+    const ivoryLinen=m===pale||m===pillowCover.get(pale);
+    const stoneLinen=m===taupe||m===pillowCover.get(taupe);
+    const amt=ivoryLinen?.28:stoneLinen?.52:m.map===check?.77:1;
     materials.set(m,{base:m.color.clone(),amt})
    }
   })

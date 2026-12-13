@@ -29,6 +29,7 @@
  }
  // The cover is cut as two flat panels. The filling tapers to the common
  // welt, leaving the weave continuous right up to the corners on both sides.
+ const pillowCover=new Map();
  function pillow(g,x,y,z,w,h,d,m,tilt=-.2,twist=0,backrest=false){
   const o=group(g,x,y,z,twist);o.rotation.x=tilt;
   const phase=rng()*tau,offset=backrest?rng():phase/tau;
@@ -39,24 +40,39 @@
    // Two pulled-in buttons form shallow radiating creases on each back.
    const dx=Math.abs(a)-.445,dy=b-.106;
    const tuck=backrest&&side>0?Math.exp(-65*dx*dx-20*dy*dy):0;
-   const wrinkle=.049*Math.sin(33*a+3*b+phase)*v*v+.038*Math.sin(26*b+4*a-phase)*u*u;
+   const wrinkle=.068*Math.sin(33*a+3*b+phase)*v*v+.06*Math.sin(26*b+4*a-phase)*u*u;
+   const pleat=Math.sin(13*a+phase-1.43*b);
+   const gather=(.096*Math.exp(-14*pleat*pleat)+.055*Math.sin(21*a+4*b-phase))*v;
    const puff=Math.pow(Math.max(0,edge),backrest?.235:.427);
-   const fill=.5*d*puff*(1+wrinkle+.032*Math.cos(5*a+3*b+phase)-tuck*(.29+.035*Math.sin(33*(dx+dy))));
+   const fill=.5*d*puff*(1+wrinkle-gather+.044*Math.cos(5*a+3*b+phase)-tuck*(.34+.048*Math.sin(33*(dx+dy))));
    return [
     .5*w*a*(backrest?1-.039*corner:.946+.094*v-.048*corner),
     .5*h*b*(backrest?1-.055*corner:.934+.117*u-.046*corner)+(backrest?.003:.011)*Math.cos(4*a+phase),
     side*fill+d*(.036*Math.sin(4*a+2*b+phase)+.024*b*Math.cos(6*a-phase))
    ]
   }
+  // A slight nap on the curved faces, with a darker contact band where
+  // the stuffing rests against the seat. The base colour remains dyeable.
+  if(!pillowCover.has(m)){
+   const cover=m.clone();cover.vertexColors=true;pillowCover.set(m,cover)
+  }
+  const shell=pillowCover.get(m);
   for(const side of [-1,1]){
    const geo=new T.PlaneGeometry(2,2,nx,ny),p=geo.attributes.position,uv=geo.attributes.uv;
+   const yarn=new Float32Array(p.count*3);
    for(let i=0;i<p.count;i++){
     const a=side*shape(p.getX(i)),b=shape(p.getY(i));
     p.setXYZ(i,...panel(a,b,side));
     const scale=m===plaid?.89:1.19;
+    const shadow=.54+.54*T.MathUtils.smoothstep(b,-1,-.41);
+    const roll=.85+.15*Math.cos(a*2.67)+.09*Math.sin(4*b+phase);
+    const welt=T.MathUtils.smoothstep(Math.max(Math.abs(a),Math.abs(b)),.77,1);
+    const yarnLight=shadow*(roll+welt*.57)*(m===sage?1.67:m===taupe?1.28:1.08);
+    yarn.fill(yarnLight,i*3,i*3+3);
     uv.setXY(i,a*w*scale+offset+.012*Math.sin(5*b+phase),b*h*scale+.009*Math.cos(7*a-phase))
    }
-   geo.computeVertexNormals();mesh(o,geo,m,0,0,0)
+   geo.setAttribute('color',new T.BufferAttribute(yarn,3));
+   geo.computeVertexNormals();mesh(o,geo,shell,0,0,0)
   }
   const points=[];
   for(let side of [1,-1]){
@@ -106,7 +122,17 @@
    const colors=new Float32Array(p.count*3);
    for(let j=0;j<=66;j++){
     const value=j===61||j===65?1.58:j===62||j===64?.68:j===63?1.14:1;
-    colors.fill(value,j*89*3,(j+1)*89*3)
+    for(let k=0;k<=88;k++){
+     // Pick out the folded sofa throw with broad undyed borders and
+     // fine ochre binding. The bed runner retains its dark woven checks.
+     const end=Math.min(k,88-k),binding=w<1&&(end===3||end===11||j===56||j===58);
+     const stripe=w<1&&end>=5&&end<=9;
+     const shade=value*(w<1?1.34:1.08)*(stripe?2.04:binding?2.1:1.);
+     const offset=3*(j*89+k);
+     colors[offset]=shade;
+     colors[offset+1]=shade*(binding?.71:1.);
+     colors[offset+2]=shade*(binding?.39:1.);
+    }
    }
    geo.setAttribute('color',new T.BufferAttribute(colors,3));cloth.vertexColors=true;
    tube(g,Array.from({length:89},(_,i)=>{const p=at(i/88,1);return [x+p[0],y+p[1],z+p[2]]}),.004,taupe,88);

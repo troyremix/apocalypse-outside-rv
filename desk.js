@@ -16,18 +16,26 @@ const top=.751;
  });
  rubbed.colorSpace=T.NoColorSpace;rubbed.wrapS=rubbed.wrapT=T.MirroredRepeatWrapping;
  const writingTop=new T.MeshPhysicalMaterial({
-  map:wal,color:0xf6e9d1,...microSurface.get(wal),normalScale:new T.Vector2(.31,.38),
-  roughness:.477,clearcoat:.235,clearcoatRoughness:.408,
+  map:wal,color:0xffefde,...microSurface.get(wal),normalScale:new T.Vector2(.35,.38),
+  roughness:.502,clearcoat:.32,clearcoatRoughness:.365,
   clearcoatRoughnessMap:rubbed,clearcoatNormalMap:microSurface.get(wal).normalMap,
   clearcoatNormalScale:new T.Vector2(.11,.16)
  });
  // The wet road and the high-water line project moving highlights onto
  // the varnish. Evaluate only on this material, in desk/world coordinates.
- const deskMirror={value:new T.Vector4()},deskTide={value:new T.Vector4()};
+ const deskMirror={value:new T.Vector4()},deskTide={value:new T.Vector4()},deskPane={value:new T.Vector4()};
+ const deskReveal={value:new T.Vector2(-1.56,2.6)};
+ animators.push(()=>{
+  const front=shelterFront.value;
+  deskPane.value.set(S.blinds?0:(1.-.86*skyNight())*(1.-.68*paneAlert.value.y),wet,front.x,front.y);
+  const closed=windowDrape.mix.value;
+  if(S.drape===undefined||tour.active||flight.active||S.travel||$('pc').open||benchmark.active)deskReveal.value.set(-1.56,2.6);
+  else deskReveal.value.set(-1.395+1.017*closed,2.361-1.964*closed);
+ });
  writingTop.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{deskMirror,deskTide});
-  shader.fragmentShader='uniform vec4 deskMirror,deskTide;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    if(deskMirror.w+deskTide.z>.001){
+  Object.assign(shader.uniforms,{deskMirror,deskTide,deskPane,deskReveal});
+  shader.fragmentShader='uniform vec4 deskMirror,deskTide,deskPane;uniform vec2 deskReveal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    {
      vec3 camRay=normalize(vViewPosition);
      vec3 woodPos=cameraPosition-inverseTransformDirection(camRay,viewMatrix)*length(vViewPosition);
      float crossGrain=clamp(1.-abs(dot(camRay,normal)),.0,1.);
@@ -35,6 +43,25 @@ const top=.751;
      float t=deskTide.w;
      vec2 q=woodPos.xz;
      float rim=smoothstep(-1.03,-.835,-q.y-2.04);
+     // Intersect the reflection with the actual opening above the sill.
+     // The varnish scatters the window light across the grain. A gust or
+     // a falling rain rivulet leaves a moving dark line in the highlight.
+     vec3 reflection=inverseTransformDirection(reflect(-camRay,normal),viewMatrix);
+     if(reflection.z<-.02&&deskPane.x>0.&&woodPos.y>.744){
+      vec2 glass=woodPos.xy+reflection.xy*((-1.79-woodPos.z)/reflection.z);
+      vec2 edge=min(glass-vec2(-1.56,.83),vec2(2.6,2.21)-glass);
+      float aperture=smoothstep(-.099,.155,min(edge.x,edge.y));
+      float shadeX=woodPos.x+reflection.x*((-1.671-woodPos.z)/reflection.z);
+      aperture*=smoothstep(-.14,.14,min(shadeX-deskReveal.x,deskReveal.y-shadeX));
+      float front=(glass.x-.52-deskPane.w*2.09)*.93;
+      float wash=.55+.24*sin(glass.x*39.+sin(glass.y*6.7+t*3.2))
+                    +.21*sin(glass.x*22.+t*1.73+sin(7.*glass.y+t));
+      float glow=deskPane.x*aperture*(1.-.69*deskPane.z*exp(-front*front));
+      glow*=mix(1.,.37+.46*wash,deskPane.y)*(.47+crossGrain*crossGrain*1.56);
+      outgoingLight+=glow*vec3(.024,.032,.041)*clamp(1.4-roughnessFactor,.6,1.1);
+     }
+     // Contact under the permanent leather coaster, also on low quality.
+     outgoingLight*=.61+.39*smoothstep(.096,.129,distance(q,vec2(.21,-1.246)));
      if(deskTide.z>.001){
       float a=q.x*6.45+q.y*15.36+t*2.76;
       float b=q.y*18.76-q.x*3.36-t*2.45;
@@ -44,7 +71,6 @@ const top=.751;
       outgoingLight+=vec3(.029,.059,.074)*finish*deskTide.z*rim*(.131+foam)*(.71+jet*1.74);
      }
      if(deskMirror.w>.001){
-      vec3 reflection=inverseTransformDirection(reflect(-camRay,normal),viewMatrix);
       vec3 aim=normalize(deskMirror.xyz-woodPos);
       float lobe=pow(max(.0,dot(aim,reflection)),21.);
       outgoingLight+=vec3(.183,.083,.019)*finish*deskMirror.w*lobe;
@@ -53,7 +79,22 @@ const top=.751;
     #include <opaque_fragment>
   `);
  };
- grainBox(A,-.335,.715,-1.365,2.45,.072,.839,writingTop,.018,0,1.12,2);
+ // Run the long fibres all the way across the writing area, with the
+ // figure of the timber on the open side rather than under the computer.
+ {
+  const slab=grainBox(A,-.335,.715,-1.365,2.45,.072,.839,writingTop,.018,0,1.12,2);
+  const {uv,position:p}=slab.geometry.attributes;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const across=z+Math.sign(z)*(.036-y);
+   uv.setXY(i,.459+x*.817,.496+across*1.013-.019*x)
+  }
+ }
+ // Flush double stringing, matching the metalwork of the selected finish.
+ for(const [z,d] of [[-.986,.0028],[-.994,.0013]]){
+  box(A,-.335,.7509,z,2.382,.0006,d+.003,dark);
+  box(A,-.335,.7512,z,2.375,.0005,d,inlay)
+ }
  box(A,-.335,.665,-1.365,2.403,.029,.785,bronze,.005);
  for(let x of [-1.281,.613]){
   grainBox(A,x,.357,-1.36,.468,.636,.717,dark,.012,1);

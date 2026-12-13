@@ -100,6 +100,133 @@
  box(van,.11,.88,0,2.94,.754,1.65,windowTint,.17);
  box(van,.26,1.3,0,2.78,.148,1.69,concrete,.052);
  for(const x of [-1.41,1.41])cyl(van,x,-.059,0,.36,1.87,rub,.36,11,Q);
+ // Through the open end of the hill hotel. The floors continue behind
+ // the cut so looking along the window reveals the depth of each room.
+ const hotel=group(works,-10.36,-9.87,-40.66,-.253);
+ hotel.rotation.z=-.029;
+ const wall=0x9a988c,shadow=0x302e2b,rim=0xafa792,clay=0x81523e,lining=0x5f6a67;
+ const part=(x,y,z,w,h,d,m)=>box(hotel,x,y,z,w,h,d,m);
+ const bar=(a,b,r=.048,m=corroded)=>rod(hotel,a,b,r,m,5);
+ // Folded slab with an irregular cross section and a broken front edge.
+ function shard(x,y,z,length,depth,slope,tone){
+  const points=[],n=9;
+  let prev;
+  for(let i=0;i<=n;i++){
+   const a=i/n,d=z-a*depth;
+   const u=length+(.54-dice())*1.33,t=.21+dice()*.16;
+   const row=[[0,0,d],[u,0,d],[u-.21+dice()*.48,-t,d],[0,-.26,d]];
+   if(prev)for(let k=0;k<4;k++){
+    const j=(k+1)%4;
+    points.push(...prev[k],...row[j],...row[k],...prev[k],...prev[j],...row[j])
+   }
+   else for(let k=1;k<3;k++)points.push(...row[0],...row[k+1],...row[k]);
+   prev=row
+  }
+  for(let k=1;k<3;k++)points.push(...prev[0],...prev[k],...prev[k+1]);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals();
+  mesh(hotel,geo,tone,x,y,0,0,0,slope)
+ }
+ const edge=[6.2,5.78,6.45,5.07,6.26,4.65,2.87,3.45,.61,-.72];
+ for(let i=0;i<edge.length;i++){
+  const y=2.8*i,end=edge[i];
+  // A damp corridor, papered walls, and the remains of an outside stair.
+  part(-3.91,y-.13,-2.13,6.38,.26,5.74,concrete);
+  if(i!==9)shard(-.77,y,.735,end+.77,5.73,i===6?-.22:i===8?-.31:0,i%3?concrete:wall);
+  if(i<9){
+   const span=Math.min(end,edge[i+1])-.68;
+   part(-4.15,y+1.29,-4.83,5.97,2.61,.25,shadow);
+   part(-7,y+1.29,-2.16,.24,2.61,5.62,beam);
+   for(const [x,w] of [[-5.53,2.78],[-2.73,2.8]]){
+    part(x,y+.41,.526,w,.86,.293,i%3?wall:lining);
+    part(x,y+2.419,.526,w,.344,.293,wall);
+    part(x-1.143,y+1.537,.511,.49,1.49,.28,wall);
+    part(x+1.157,y+1.54,.511,.467,1.54,.28,wall);
+    part(x,y+.815,.684,2.085,.136,.422,rim);
+    part(x,y+1.45,.069,.09,1.78,.107,beam);
+    if(dice()>.28)part(x+.391,y+1.538,.062,.793,1.459,.063,windowTint);
+    if(i%3!==1)continue;
+    part(x,y+1.537,.731,.94,1.404,.14,lining).rotation.z=.217
+   }
+   if(i<7){
+    part((span-1.54)*.5,y+1.32,-4.93,span+1.54,2.64,.212,[lining,shadow,clay,beam][i%4]);
+    if(i===6){
+     part(.92,y+1.55,-4.72,1.74,1.78,.14,shadow);
+     part(.92,y+1.55,-4.58,.127,1.78,.14,concrete)
+    }
+    part(-.59,y+1.04,-4.754,1.21,2.078,.18,rub);
+    part(-1.279,y+1.263,-2.075,.229,2.53,5.79,concrete);
+    part(-1.248,y+1.309,.708,.392,2.59,.245,wall);
+    if(i<5)part(1.323,y+1.3,-2.89,.185,2.6,3.784,beam);
+    if(i<5&&i!==3){
+     part(-.26,y+.537,-1.021,1.47,1.054,.712,corroded);
+     part(-.26,y+1.108,-.988,1.532,.079,.79,rim);
+     part(1.533,y+.286,-1.332,.545,.865,.671,shadow).rotation.z=-.512
+    }
+   }
+   if(i===3||i===4||i===6){
+    const tilt=i===4?-.312:0;
+    const ledge=group(hotel,-4.25,y,1.276);ledge.rotation.z=tilt;
+    box(ledge,0,-.12,0,5.85,.233,1.358,wall);
+    for(let j=0;j<=7;j++)box(ledge,-2.828+j*.808,.45,.634,.066,.92,.083,steelwork);
+    box(ledge,0,.94,.641,5.78,.091,.116,corroded);
+    box(ledge,-.525,.405,.611,4.832,.693,.081,i===3?lining:clay)
+   }
+  }
+  if(i>=3&&i!==6&&i<8){
+   for(let j=0;j<6;j++){
+    const x=end-.68-dice()*1.92;
+    mesh(hotel,new T.DodecahedronGeometry(.179+dice()*.22,0),j%2?concrete:clay,x,y+.067,.13-dice()*1.32,dice(),dice(),dice())
+   }
+   for(let j=0;j<5;j++){
+    const z=.49-j*1.115,reach=dice()*.81;
+    bar([end-.66,y-.17,z],[end+.64+reach,y-.31-dice()*.82,z-.167],.038)
+   }
+  }
+ }
+ // Half of a guest room has folded down the east face. Broken mullions
+ // and the service line still dangle from the high side of the joint.
+ shard(-1.13,19.61,.857,4.26,2.82,-.618,wall);
+ part(-1.216,20.47,-3.05,.32,1.972,3.55,concrete);
+ part(-1.31,20.61,.553,.393,2.031,.68,wall).rotation.z=.127;
+ bar([-1.42,21.58,.47],[-1.77,23.155,.33],.077);
+ for(const x of [-6.62,-4.41,-2.68]){
+  const h=2.16-.172*(x+4.64);
+  part(x,25.198+h*.5,-1.04,.483,h,.527,concrete);
+  for(let i=0;i<3;i++)bar([x-.13+i*.133,25.13+h,-1.04],[x-.277+dice()*.611,25.79+h+dice(),-1.16],.042)
+ }
+ part(-4.64,27.28,-1.04,5.327,.317,.448,beam).rotation.z=-.172;
+ part(-3.99,25.756,-3.45,6.2,.42,3.4,concrete).rotation.z=-.19;
+ // Unmoored fire escape. Two stringers and one handrail have stayed
+ // connected at the landing, but the foot hangs clear of the next slab.
+ const stair=group(hotel,2.41,19.58,-.66,.19);
+ stair.rotation.z=-1.032;
+ for(const s of [-.583,.583]){
+  box(stair,2.017,0,s,4.417,.168,.131,corroded);
+  for(const x of [.086,1.39,2.718,4.118])box(stair,x,.519,s,.079,1.04,.081,beam);
+  box(stair,2.096,1.032,s,4.161,.077,.079,steelwork)
+ }
+ for(let i=0;i<11;i++)if(i!==8)box(stair,.202+i*.37,.082,0,.305,.094,1.117,steelwork).rotation.z=.659;
+ part(1.109,19.469,.69,4.536,.19,.165,corroded);
+ for(const x of [-.713,.637,2.006,3.14]){
+  part(x,20.109,.697,.077,1.135,.077,steelwork)
+ }
+ part(1.13,20.657,.685,4.21,.086,.074,steelwork);
+ part(.628,20.06,.727,2.924,.804,.092,clay).rotation.z=-.076;
+ // An empty rooftop sign frame, one loose sheet lodged in the wires.
+ for(let j=0;j<3;j++){
+  const x=-6.698+j*1.912;
+  bar([x,25.044,.453],[x+.558,27.526,.956],.075,beam);
+  bar([x,25.142,-1.674],[x+.46,27.082,.886],.065)
+ }
+ for(let i=0;i<2;i++)part(-4.337,26.107+i*1.16,.697+i*.21,4.19,.089,.081,steelwork);
+ part(-5.182,26.559,.974,2.23,1.425,.158,clay).rotation.z=-.118;
+ part(-3.297,26.272,.977,1.258,1.427,.14,lining).rotation.z=.362;
+ for(const j of [0,1]){
+  tube(hotel,[[-1.42,21.427,.681+j*.12],[-.87,18.33,1.46],[.387,14.51+j*.81,2.22],[2.37,13.03+j*.9,1.69],[3.55,13.86,-.14]],.046,corroded,15);
+  tube(hotel,[[4.858,11.134,-.76+j*.75],[6.69,9.52,.351],[7.36+j*.62,6.91,.497],[5.696,5.523,.65]],.046,rub,12)
+ }
+
  works.updateMatrixWorld(true);
  const parts=[];
  works.traverse(o=>{
@@ -132,6 +259,15 @@
     float sweep=wp.x*.093-shelterFront.y+.66;
     float curtain=shelterFront.x*exp(-sweep*sweep)*(.57+.31*roadFog);
     float distanceFog=.057+.21*smoothstep(26.,48.,-wp.z)+.64*height+.095*roadFog;
+    float weathered=smoothstep(36.,38.,-wp.z);
+    if(weathered>0.){
+     float seams=wn(uv*vec2(2.57,.396));
+     float drip=wn(uv*vec2(17.,1.47))*.59+seams*.41;
+     float stain=smoothstep(.42,.81,drip+.22*streak);
+     float shade=(.49+.89*drip)*mix(.41,1.,smoothstep(-43.,-39.,wp.z));
+     c*=mix(vec3(1.),shade*mix(vec3(1.),vec3(.59,.421,.31),stain*.72),weathered);
+     distanceFog+=weathered*(-.072+.14*swarm+.084*rime+.19*pall.y);
+    }
     vec3 air=ambientFog()*(.73+.19*roadFog);
     air=mix(air,vec3(.117,.072,.047),cinder*.71+pall.z*.42);
     vec3 shaded=noct(c)+arc*(.08+.48*sky);

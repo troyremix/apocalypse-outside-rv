@@ -1,0 +1,111 @@
+/* The book opens on one recommendation. The same grouped index stays
+   available from every page, including the older four-way explorer. */
+#book .jNav{padding:10px 11px}
+#book .jNav button{padding:6px 12px;font-size:13px;gap:10px;margin:0 0 1px}
+#book .jNav button:first-child{border:0;margin-bottom:2px}
+#book .jNav svg{width:17px;height:17px}
+#book .navSection{display:block;margin:5px 10px 3px;padding-top:6px;border-top:var(--edge);font-size:11px;color:#9ba9a1;letter-spacing:.14em}
+#book[data-page=start] .bookhead small,#book[data-page=start] .bookhead .inline>span{display:none}
+#book[data-page=start] [data-do=visit]{background:none;color:#bbbfb5}
+#book .bookfoot button{white-space:nowrap;flex:none;min-height:28px;padding:3px 9px}
+#book .bookfoot>span{flex:1}
+#book .bookfoot>small{text-align:right}
+#book[data-page=start] .jScroll{padding:0 24px 16px;display:flex;flex-direction:column}
+.dayPlan{display:flex;flex-direction:column;gap:18px;flex:1;min-height:min-content}
+.dayCover{display:flex;isolation:isolate;position:relative;flex:1 0 135px;align-items:center;margin:0 -24px;overflow:hidden;border-bottom:var(--edge);padding:22px 28px;background-size:cover;background-position:55% 48%;background-color:#29332e}
+.dayCover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101714f7 0%,#131b18d9 27%,#131b1875 60%,#121b1819 100%)}
+.dayStamp{color:#ecd4ab;font-size:13px;letter-spacing:.08em}
+#book .dayCover h3{font:clamp(23px,2.4vw,33px)/1.45 var(--serif);letter-spacing:.08em;color:#fcf4e2;margin:8px 0 13px;text-shadow:0 2px 8px #08110f77}
+.dayProgress{font-size:13px;color:#e2e1d6;display:flex;align-items:center;gap:14px}
+.dayProgress i{display:block;width:100px;height:3px;background:#f1e4c72b}
+.dayProgress b{display:block;height:100%;background:#d7b683}
+.dayGrid{display:grid;grid-template-columns:minmax(210px,34%) minmax(0,1fr);gap:20px}
+.dayKicker{color:var(--gold);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;letter-spacing:.05em}
+.dayKicker span{color:#aeb8af;font-size:12px;letter-spacing:.02em}
+.dayRoute{display:grid;grid-template-rows:32px repeat(5,minmax(49px,1fr));gap:4px}
+.dayRoute .dayKicker{padding:0 12px}
+#book button.dayStep{position:relative;display:grid;grid-template-columns:38px 16px 1fr;padding:7px 11px;gap:10px;border-color:transparent;font-size:14px;line-height:1.45}
+#book .dayStep time{font:13px "Segoe UI",sans-serif;color:var(--dim);font-variant-numeric:tabular-nums}
+.dayStep i{width:12px;height:12px;border:1px solid #9aab9f;border-radius:50%;display:grid;place-items:center;justify-self:center;position:relative}
+.dayStep:not(:last-child) i:after{content:"";position:absolute;height:34px;top:15px;width:1px;background:#b9c8b540}
+#book .dayStep.checked,#book .dayStep.checked time{color:var(--green)}
+.dayStep.checked i{border:none}
+.dayStep.checked svg{width:15px;height:15px;stroke-width:2}
+#book .dayStep.selected{background:#c6a06319;border-color:#e3c49240;color:#f1d29d}
+#book .dayStep.selected i{border-color:var(--gold)}
+.dayStep.selected:not(.checked) i{background:var(--gold);box-shadow:inset 0 0 0 2px #332e25}
+.dayTask{align-self:stretch;display:flex;flex-direction:column;gap:11px;padding:20px 23px;background:#c8d6bc07;border:var(--edge);border-radius:10px}
+#book .dayTask h3{font:600 22px/1.38 var(--serif);letter-spacing:.05em}
+#book .dayTask p{font-size:14px;line-height:1.75;color:#c8cec2}
+.dayCost,.dayGain,.dayStatus{display:flex;align-items:center;gap:7px 14px;font-size:13px}
+.dayCost{flex-wrap:wrap;padding-top:11px;border-top:var(--edge)}
+#book .dayCost small{margin-left:6px;color:#adb6aa}
+#book .dayCost>small{margin:0}
+.dayRecap{color:#cfdbc8;font-size:13px}
+.daySources{margin-left:auto}
+.daySources[open]{flex-basis:100%}
+.daySources summary{color:var(--gold);font-size:12px;cursor:pointer}
+#book .daySources p{font-size:12px;color:#c8cec2;padding-top:4px}
+#book .dayTask p.dayProblem,.dayCost span.short,#book .dayCost .short small{color:#efb895}
+.dayGain{align-items:flex-start;color:#b7d7be;gap:8px;line-height:1.75}
+.dayGain svg{width:17px;height:17px;margin-top:3px}
+.dayTask .flex{margin-top:auto;padding-top:4px}
+#book .dayTask button.main{font-weight:600;padding:9px 17px;min-height:40px}
+.dayStatus{border-top:var(--edge);padding-top:13px;min-height:44px;color:#c5cbbe;flex-wrap:wrap;justify-content:space-between}
+#book .dayStatus button{padding:4px 10px;min-height:30px;font-size:12px}
+@media(max-width:960px),(max-height:740px){
+ #book .jNav{padding:7px}
+ #book .jNav button{font-size:13px;padding:5px 8px;min-height:30px;gap:7px}
+ #book .navSection{padding-top:5px;margin:5px 7px 2px;font-size:10px}
+ #book[data-page=start] .jScroll{padding:0 15px 12px}
+ .dayPlan{gap:12px}
+ .dayCover{margin:0 -15px;padding:16px 21px;flex-basis:112px}
+ #book .dayCover h3{font-size:24px;margin:5px 0 7px}
+ .dayTask{padding:14px;gap:8px}
+ .dayGrid{gap:12px;grid-template-columns:minmax(180px,32%) minmax(0,1fr)}
+ .dayRoute{grid-template-rows:27px repeat(5,minmax(45px,1fr))}
+ #book button.dayStep{font-size:13px;padding:6px;gap:6px}
+ .dayStatus{padding-top:9px}
+}
+@media(max-width:690px),(max-height:490px){
+ #book .navSection{display:none}
+ #book .jNav{padding:3px 6px}
+ #book .jNav button{width:auto;margin:0;padding:6px 9px;gap:5px}
+ #book .jNav button:first-child{margin-bottom:0}
+ #book .jNav svg{width:14px;height:14px}
+ #book .bookfoot{padding:7px 10px}
+ #book .bookfoot>span{font-size:12px}
+}
+@media(max-width:650px){
+ #book[data-page=start] .jScroll{padding:0 12px 10px}
+ .dayCover{flex:0 0 auto;margin:0 -12px;padding:15px 17px}
+ .dayStamp{font-size:12px}
+ #book .dayCover h3{font-size:22px}
+ .dayGrid{display:flex;flex-direction:column;gap:10px}
+ .dayRoute{grid-template-rows:22px auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .dayRoute .dayKicker{grid-column:1/-1;padding:0 3px}
+ #book button.dayStep{display:flex;flex-direction:column;padding:6px 3px;gap:3px;justify-content:flex-start;align-items:center;text-align:center;background:#d4d9b406;font-size:11px;overflow-wrap:anywhere}
+ .dayStep i{display:none}
+ .dayStep.checked time:before{content:'✓ '}
+ #book .dayStep time{font-size:12px}
+ #book .dayTask h3{font-size:20px}
+ #book .dayTask p{font-size:13px}
+ .dayCost{gap:5px 10px}
+ .dayStatus{font-size:12px}
+}
+@media(max-height:490px) and (min-width:651px){
+ .dayPlan{gap:8px}
+ .dayCover{flex:0 0 auto;padding:9px 15px}
+ .dayCover>div{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+ #book .dayCover h3{font-size:18px;margin:0}
+ .dayStamp,.dayProgress{font-size:12px}
+ .dayProgress i{display:none}
+ .dayRoute{grid-template-rows:20px repeat(5,minmax(30px,1fr));gap:2px}
+ #book button.dayStep{padding:4px 9px;min-height:30px}
+ .dayStep:not(:last-child) i:after{height:15px}
+ .dayTask{padding:10px 14px;gap:5px}
+ #book .dayTask h3{font-size:18px}
+ #book .dayTask p,.dayGain{font-size:12px;line-height:1.5}
+ .dayCost{padding-top:4px}
+ #book .dayTask button.main{padding:6px 12px;min-height:32px}
+}

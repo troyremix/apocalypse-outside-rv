@@ -29,14 +29,16 @@ npm test
 | [encounters](../src/encounters/) | 洪水、灰烬、隔离区和其他险情演出 |
 | [travel](../src/travel/) | 自动行驶、路边停靠与无人机 |
 | [systems](../src/systems/) | 存档、经济、建造、驻地、支线和小游戏 |
-| [ui](../src/ui/) | 页面模板、样式、出发与建造、手记和窗边界面 |
+| [ui](../src/ui/) | 页面模板、样式、今日行程、自由探索、手记和窗边界面 |
 | [diagnostics](../src/diagnostics/) | 自愿试玩记录和本机性能采样 |
 
 脚本按 [src/modules.json](../src/modules.json) 的顺序拼接，多个文件共享 `awake()` 的局部变量。新增模块要登记在使用它的初始化代码之前。模板在 [src/ui/index.html](../src/ui/index.html)，正式游玩请打开构建后的文件。
 
-构建时会嵌入 11 张 PNG、4 张菜单照片、界面样式和 Three.js 许可。纹理索引和菜单照片顺序在 `build.cjs` 中定义。参考图不会嵌入。Three.js 的 MIT 许可见 [THREE-LICENSE.txt](../THREE-LICENSE.txt)。
+构建时会嵌入 11 张 PNG、4 张自由探索照片、6 张驻地日夜实景、界面样式和 Three.js 许可。纹理索引和菜单照片顺序在 `build.cjs` 中定义。参考图不会嵌入。Three.js 的 MIT 许可见 [THREE-LICENSE.txt](../THREE-LICENSE.txt)。
 
 ## 模块协作
+
+- [行程模型](../src/systems/day-plan.js)从旅程时间、驻地进度和库存生成当日建议。`agenda` 只记当日主题、地点、用餐标记与计数起点。旧档在读取时补齐，换日或换驻地时由 `updateRoad` 更新。[行程界面](../src/ui/day-plan.js)的预览选择不入档。所有行动仍走手册的原有结算流程。
 
 - [充电模型](../src/systems/charging.js)管理设备、线材、分配和充电结算。[充电面板](../src/ui/charging.js)处理选购、配线、前台计时及近景，[车内模型](../src/cabin/charging-station.js)根据同一功率读数更新桌面。旧档缺失 `usb` 时使用默认随身设备，不改变卫星手机电量。
 

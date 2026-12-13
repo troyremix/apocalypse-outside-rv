@@ -12,6 +12,7 @@ read('src/systems/side-stories.js'),
 read('src/systems/memory-game.js'),
 read('src/systems/settlements.js'),
 read('src/systems/charging.js'),
+read('src/systems/day-plan.js'),
 read('src/systems/survival.js'),
 part('src/systems/workshop.js','function newWorks()','function worksOrders()'),
 part('src/systems/workshop.js','function worksOrders()','let worksFocus='),
@@ -28,13 +29,13 @@ const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v2'));
 const act=(a,b)=>{let o=g.transact(a,b);g.updateRoad();return o};
 const copy=o=>structuredClone(o);
 const roundtrip=()=>{let s=copy(g.s),r=g.validateRoad(saved());assert.deepEqual(r,s);g.s=r};
-const fresh=()=>{g.s=g.newRoad();g.updateRoad()};
+const fresh=(site=0)=>{g.s=g.newRoad();g.s.site=site;g.s.visit|=1<<site;g.updateRoad()};
 const toSite=site=>{act('go',site);act('mark');act('cargo',{goods:{},expedition:true});act('restore');g.coveWork('build')};
 const report={};
 // The receiver is optional. Frequency lock, listening and replay never
 // spend a turn or award incident loot. A saved reply survives a reload.
 for(const [site,hz] of [916,1042,977].entries()){
- fresh();g.s.site=site;g.s.visit|=1<<site;
+ fresh(site);
  const reject=f=>{const was=copy(g.s);assert.throws(()=>act('replyBus',f));assert.deepEqual(g.s,was)};
  reject(hz);act('warn','virus');
  for(const bad of [hz-3,hz+3,NaN,String(hz),null])reject(bad);
@@ -53,7 +54,7 @@ report.coachStations=3;
 // Use complete snapshots so a duplicate action cannot hide a resource change.
 for(let site=0;site<3;site++){
  for(const response of ['wait','aid','device']){
-  fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+  fresh(site);g.s.quiet=true;
   const guard=()=>{const before=copy(g.s);assert.throws(()=>act('relight'));assert.deepEqual(g.s,before)};
   guard();
   const invalid=copy(g.s);invalid.places[site].guide=true;
@@ -90,7 +91,7 @@ for(let site=0;site<3;site++){
 report.litRoutes=9;
 // The cup warmer belongs to the RV, while a call belongs to one ice warning.
 for(let site=0;site<3;site++){
- fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ fresh(site);g.s.quiet=true;
  const guard=verb=>{const before=copy(g.s);assert.throws(()=>act(verb));assert.deepEqual(g.s,before)};
  guard('warmToggle');guard('heatCall');
  for(const key of ['steel','wire']){
@@ -142,7 +143,7 @@ for(const kind of ['storm','ash','ice']){
 }
 report.drapePositions=303;
 for(let site=0;site<3;site++){
- fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ fresh(site);g.s.quiet=true;
  const reject=()=>{const was=copy(g.s);assert.throws(()=>act('readAsh'));assert.deepEqual(g.s,was)};
  reject();g.s.gear.push('frame','shutter');
  act('warn','storm');reject();
@@ -160,7 +161,7 @@ report.notices=3;
 // with a sealed bay, or waiting for the same item on a later drone trip.
 let floodRoutes=0;
 for(let site=0;site<3;site++)for(const steps of [0,1,2])for(const way of ['wait','aid','device']){
- fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ fresh(site);g.s.quiet=true;
  g.s.gear.push('bench','shutter');if(way==='device')g.s.gear.push('seal');
  const place=()=>g.s.places[site],got=()=>g.hasFloatLamp(place());
  const guard=arg=>{

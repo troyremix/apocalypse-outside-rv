@@ -9,12 +9,13 @@
 | 命令 | 检查内容 |
 | --- | --- |
 | `npm test` | [离线模型](model/)的全部测试，包括经济、旧档、供暖、喝茶、天气与帧率调度。无需浏览器 |
-| `npm run test:menu` | [出发与建造](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
+| `npm run test:day` | [今日行程](progression/day-plan.cjs)的时段预览、无人机取箱、恢复供电、用餐、建造、短信、缺料、风暴应对及跨夜行动。截图写入 `tests/artifacts/day-plan/` |
+| `npm run test:menu` | [今日与自由探索](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
 | `npm run test:tickets` | [路票余额](progression/tickets.cjs)的车内与手册显示、试装、买卖、零余额、观景、参观及读档。截图写入 `tests/artifacts/tickets/` |
 | `npm run test:charging` | [窗边充电台](progression/charging.cjs)的选购、换线、限功率、暂停、存读档和实物交互。截图写入 `tests/artifacts/charging/` |
 | `npm run test:playtest` | [试玩入口与报告](diagnostics/playtest-reports.cjs)的相对路径、版本校验、去重、导出与恢复 |
 
-后四项需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
+后五项需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
 
 ## 按功能查找
 

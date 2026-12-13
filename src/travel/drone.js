@@ -1354,7 +1354,7 @@ const flight=(()=>{
    alertText('货舱已满，正在返航');
    homeTimer=setTimeout(returnHome,1630)
   }else if(a===questSpot&&typeof landmarks!=='undefined'){
-   const l=landmarks[S.site];alertText('已装载　'+l.part+' · '+l.keepsake,2460)
+   const l=landmarks[S.site];alertText(l.part+'已入舱　·　返航后按 B 接通'+l.work,3900)
   }else alertText('已收取　'+a.text,1450)
  }
  function returnHome(){
@@ -1393,7 +1393,8 @@ const flight=(()=>{
   const residual=({flood:'积水',ice:'冰封',ash:'余烬',storm:'风灾',horde:'游荡者',infection:'隔离站',virus:'疏散点',radiation:'工业区'})[api.aftermath];
   $('airInfo').textContent=(snow?'风雪':'阵雨')+' / '+(night>.49?'夜航':'日航')+(residual?' · '+residual:'');
   updateBag();
-  alertText(questSpot&&place.marked?'已标记 '+siteTitle+'　·　点左侧目标导航':place.restored?['对楼已经恢复供电','引航灯已接通','机组正在运转'][S.site]:'点物资标签回收 · V 切换机载视角',3050);
+  const goal=landmarks[S.site];
+  alertText(questSpot?'点左侧「'+sitePlace+'」取回'+goal.part+'，接通'+goal.work:place.restored?['对楼已经恢复供电','引航灯已接通','机组正在运转'][S.site]:'点物资标签回收 · V 切换机载视角',4200);
   stamp=performance.now();lastDraw=stamp-16;cue('launch');draw()
  }
  function paintMap(){

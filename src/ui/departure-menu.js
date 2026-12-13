@@ -1,38 +1,17 @@
 // A view onto the existing actions, with no second inventory, quest state or clock.
 pageNames.install=['安装步骤','tool'];
 let installTarget='frame';
-function startPage(){
+function explorePage(){
  const hereNow=spotName(),active=S.event,where=active?distress[active.kind][0]:'';
  const card=(title,sub,act,id)=>btn('<span><strong>'+title+'</strong><small>'+sub+'</small></span><i aria-hidden="true">›</i>',act,id,'tripCard');
  const choices=card('开车出发',active?'先处理当前险情':'3 处驻地 · 8 个沿途停车点','tab','map')+
   card(active?'回到险情':'体验末日',where||'风暴、极寒、尸群等 8 种','tab','danger')+
   card('加固房车','玻璃、车门、风暴百叶','cat','加固')+
   card('添置装备','充电器、数据线、工作台与音响','cat','常用');
- let tip,action;
- if(active){
-  tip='窗外是'+where+'。可以一直看，想换地点时再处理。';
-  action=navTo('选择应对','danger',true)
- }else if(!S.legs&&S.site===0&&affordable(tripCost())){
-  tip='第一站推荐北港码头。'+(S.express?'当前为快速迁营。':'自动行驶约 45 秒。')+'抵达后按 X 选一场末日。';
-  action=prime('驶向北港 · 燃料 '+tripCost().fuel+' / 4 小时','go',1)
- }else if(!S.rescues){
-  tip='在'+hereNow+'就能看一场超级风暴。无需装备，按 X 选择何时结束。';
-  action=prime('看超级风暴','warn','storm')
- }else if(!has('frame')){
-  tip='先给落地窗加一层玻璃，今后每次遇险都能减少车体损耗。';
-  action=prime('看看怎么装','install','frame')
- }else if(!has('bench')){
-  tip='有了折叠工作台，就能做电源、净水器和更多设备。';
-  action=prime('准备工作台','install','bench')
- }else if(!has('phone')){
-  tip='卫星手机可以接收邻居的短信和补给。';
-  action=prime('查看手机','install','phone')
- }else{
-  tip=lay()?lay().clue:here().restored?'下一段路由你决定。还可以把车停在沿途的八处风景里。':landmarks[S.site].clue;
-  action=here().restored&&!lay()?navTo('看沿途地图','stops',true):navTo('去窗边看看','window',true)
- }
+ const tip=active?'正在经历'+where+'。安顿后就可以继续外出。':'这里没有顺序限制。建造和采购会同步到今日行程，换驻地后按当地情况重新推荐。';
+ const action=active?navTo('选择应对','danger',true):navTo('回到今日行程','start');
  const service=S.hull<100?(S.bag.steel?btn('修车 · 1 金属','repair'):navTo('补充金属','trade')):'';
- return '<section class="tripHome"><div class="tripLead"><h3>今天想做什么？</h3><small>'+hereNow+'　·　车内 23°C</small></div>'+
+ return '<section class="tripHome"><div class="tripLead"><h3>自由探索</h3><small>'+hereNow+'　·　随时可以回到今日行程</small></div>'+
   '<div class="tripGrid">'+choices+'</div><div class="tripNext"><p>'+tip+'</p>'+action+'</div>'+
   '<div class="tripFoot"><span>车况 '+S.hull+'%　·　燃料 '+S.bag.fuel+'</span>'+service+'</div></section>'
 }

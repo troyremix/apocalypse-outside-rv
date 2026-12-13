@@ -25,7 +25,9 @@ fs.mkdirSync(out,{recursive:true});
  p.setDefaultTimeout(11000);
  try{
   await p.goto(pathToFileURL(game).href,{timeout:80000});await ready();
-  await key('b');await book.locator('.tripCard').filter({hasText:'添置装备'}).click();
+  await key('b');await book.waitFor();assert.equal(await book.getAttribute('data-page'),'start');
+  await book.locator('button[data-do="tab"][data-ref="explore"]').first().click();
+  await book.locator('.tripCard').filter({hasText:'添置装备'}).click();
   await book.locator('.sceneRow [data-ref="usb"]').first().click();
   await snap('catalog');await resize(390,844);await snap('mobile-shop');await resize(1440,810);
   assert.equal((await read()).bag.cash,70);

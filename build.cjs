@@ -29,11 +29,12 @@ const textures = [
   image('textures/atlas.png', 'png'),
   ...scenery.map(name => image('scenery/' + name + '.png', 'png'))
 ];
-const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment'].map((name, i) =>
-  '#book .tripCard:nth-child(' + (i + 1) + ')::before{background-image:url(' +
-  image('menu/' + name + '.jpg', 'jpeg') + ')}'
-).join('');
-const styles = ['journal', 'side-stories', 'window-desk', 'charging']
+const camps = ['songling','northport','firhill'].flatMap(name => [name,name+'-night']);
+const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment', ...camps].map((name, i) => {
+  const card = i<4 ? ',#book .tripCard:nth-child(' + (i + 1) + ')::before' : '';
+  return '#book .dayCover.' + name + card + '{background-image:url(' + image('menu/' + name + '.jpg', 'jpeg') + ')}';
+}).join('');
+const styles = ['journal', 'side-stories', 'window-desk', 'charging', 'day-plan']
   .map(name => read('src/ui/styles/' + name + '.css')).join('\n');
 const license = read(path.resolve(path.dirname(require.resolve('three')), '../LICENSE'));
 const html = read('src/ui/index.html')

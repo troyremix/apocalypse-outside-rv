@@ -63,8 +63,8 @@ body:has(#book[open]) #hudTickets{visibility:hidden}
  #radioLine{display:flex;align-items:center;flex-wrap:wrap;right:12px}
 }
 /*TRIP_PHOTOS*/
-#book[data-page=start] .supplies{border:0;border-top:var(--edge);height:1px;padding:0;overflow:hidden}
-#book[data-page=start] .jScroll{display:flex;flex-direction:column}
+#book:is([data-page=start],[data-page=explore]) .supplies{border:0;border-top:var(--edge);height:1px;padding:0;overflow:hidden}
+#book[data-page=explore] .jScroll{display:flex;flex-direction:column}
 #book .tripHome{display:flex;flex-direction:column;gap:16px;margin:auto 0;flex:1;min-height:min-content}
 .tripLead,.tripNext,.tripFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #book .tripLead h3{font:clamp(21px,2.1vw,28px)/1.6 var(--serif);letter-spacing:.09em}

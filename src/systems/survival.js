@@ -74,7 +74,8 @@ const messages=[
  ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
 ];
 function newRoad(){
- return {...freshValley(),usb:usbRestore(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:15,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false}
+ const s={...freshValley(),usb:usbRestore(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
+ s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v2';
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier),comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0),dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
@@ -87,7 +88,7 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...newRoad(),usb:null},{...freshValley(),...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...newRoad(),usb:null,agenda:null},{...freshValley(),...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  o.usb=usbRestore(obj.usb);
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
@@ -100,7 +101,7 @@ function validateRoad(obj){
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
- if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';return restoreValley(o,obj,ev)
+ if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);return o
 }
 let savedOK=true,storedTrip=null,fieldTrial=null,protectedRoad=null;
 // A second window may share this file's storage. Keep the last version this
@@ -370,7 +371,13 @@ function transact(verb,arg){
    tone='food';break}
   case 'eat':{
    check(S.dish,'厨房还没开火。打开手册的「起居」页可以做饭。');
-   const [name,,a,b,,desc]=pantry[S.dish];fed(a,b);line=name+' · '+desc+' 饱腹 +'+a+'，精力 +'+b;S.dish='';tone='food';break}
+   const [name,,a,b,,desc]=pantry[S.dish];fed(a,b);S.agenda.ate=true;line=name+' · '+desc+' 饱腹 +'+a+'，精力 +'+b;S.dish='';tone='food';break}
+  case 'until':{
+   const target=+arg;
+   check([10,14,18,22].includes(target)&&target>S.hour,'已过这个时间，可以随时继续。');
+   passTime(target-S.hour,0,false);
+   line='在窗边待到 '+dayHours(target)+'。';tone='safe';break
+  }
   case 'linger':{
    const waitFor=arg==='night'?21:8,hours=(waitFor-S.hour+24)%24||24;
    passTime(hours,0,false);fed(0,20);line=arg==='night'?'天色慢慢暗下来。窗边的灯刚好照亮桌面。':'天亮了。隔着玻璃看见新的一天。';effect='window';tone='safe';break}

@@ -1,0 +1,90 @@
+# 窗外是末日 · 自动测试
+
+[项目首页](../README.md) · [开发指南](../docs/development.md) · [真人试玩](../playtest/)
+
+## 常用命令
+
+在仓库根目录用 Node.js 22 或更高版本运行。先执行一次 `npm ci`，源码变更后执行 `npm run build` 更新离线游戏。
+
+| 命令 | 检查内容 |
+| --- | --- |
+| `npm test` | [离线模型](model/)的全部测试，包括经济、旧档、供暖、喝茶、天气与帧率调度。无需浏览器 |
+| `npm run test:menu` | [出发与建造](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
+| `npm run test:playtest` | [试玩入口与报告](diagnostics/playtest-reports.cjs)的相对路径、版本校验、去重、导出与恢复 |
+
+后两项需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
+
+## 按功能查找
+
+[车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)
+
+直接运行单个脚本时，先进入 `tests` 目录，默认读取上一级的离线游戏。下列命令可按需选择。完整行程和长时驻车测试使用真实时间。
+
+```sh
+cd tests
+node cabin/window-actions.cjs
+node cabin/touch-reach.cjs
+node weather/audio.cjs
+node model/frame-pacing.cjs
+node cabin/desk-session.cjs
+node cabin/touch-desk.cjs
+node progression/browser-tabs.cjs
+node travel/routes.cjs
+node travel/side-trips.cjs
+node progression/campaign.cjs
+node travel/landmarks.cjs
+node progression/late-game.cjs
+node travel/driving.cjs
+```
+
+| 脚本 | 主要检查 |
+|---|---|
+| [cabin/window-actions](cabin/window-actions.cjs)、[cabin/touch-reach](cabin/touch-reach.cjs) | 从正式新档桌前标记、无人机取件、装配及支付到逐层通电、刷新。另用触摸模拟测试多种视口、百叶、擦窗、取消和确认支付 |
+| [weather/audio](weather/audio.cjs) | 读取隔离 Chrome 的 Web Audio 声像和闪电图形数据，验证转头、昼夜、主雷、四声回响和近窗浪击。使用 fixtures/legacy-save.json 初始化测试档 |
+| [model/frame-pacing](model/frame-pacing.cjs) | 在虚拟时钟下核对不同屏幕刷新率的调度、低功耗和跑分采样。真实设备用 performance/frame-rate |
+| [cabin/desk-session](cabin/desk-session.cjs)、[cabin/computer](cabin/computer.cjs)、[cabin/touch-desk](cabin/touch-desk.cjs) | 牌局续玩、首胜奖励、触屏旋转、电脑照片、按键与 336 个牌面中心命中检查 |
+| [model/memory-game](model/memory-game.cjs) | 遍历六对牌共 53,248 种掩码与翻开位置组合，验证导入时不会保留半组配对 |
+| [performance/desk-idle](performance/desk-idle.cjs) | 暴风中翻开一张牌并喝茶，真实驻车半小时，导出并刷新比对。重复执行需要指定新的日志名，如 `node performance/desk-idle.cjs ../RV.html second.jsonl` |
+| [progression/browser-tabs](progression/browser-tabs.cjs)、[model/routes](model/routes.cjs) | 真实浏览器标签冲突、参观隔离、百叶恢复与支线操作排列组合。model/routes 使用本地源码和模拟渲染器 |
+| [diagnostics/playtest-reports](diagnostics/playtest-reports.cjs) | 以虚构输入测试本地记录工具版本、去重和设备名称，不会产生真人测试报告 |
+| [travel/routes](travel/routes.cjs) | 新档迁营、手动及辅助操作、中途保存、两段自然演出、暂停与回放、燃料及电力效果、木架纪念物 |
+| [travel/side-trips](travel/side-trips.cjs) | 独立参观、横竖屏与小窗、旧存档导入、非法进度、奖励与回充 |
+| [progression/campaign](progression/campaign.cjs)、[progression/integration](progression/integration.cjs)、[progression/guest](progression/guest.cjs)、[cabin/seats](cabin/seats.cjs) | 基础 27 件升级、三地中继、导入导出、参观、原有座位和厨房 |
+| [travel/landmarks](travel/landmarks.cjs) | 新档旧邮局、北港灯船和枞林机组，防止重温刷取、除雾与摆件保存 |
+| [travel/driving](travel/driving.cjs)、[travel/repeat-trips](travel/repeat-trips.cjs) | 正反向真实公路、跳过等价性和十次连续迁营 |
+| [progression/late-game](progression/late-game.cjs) | 正常新档收集原料、自动航线、温室采收、内饰、猫咪和电影 |
+| [weather/warnings](weather/warnings.cjs)、[travel/roadside-stops](travel/roadside-stops.cjs) | 测试存档设置较多资源，加速验证八种预警队列和八个支线停靠点 |
+| [progression/legacy-save](progression/legacy-save.cjs)、[progression/save-recovery](progression/save-recovery.cjs)、[weather/blackout](weather/blackout.cjs) | 读取旧版测试存档、保护异常记录、异常离开巡游、低电量下的风暴百叶 |
+| [diagnostics/playtest](diagnostics/playtest.cjs)、[diagnostics/mobile](diagnostics/mobile.cjs) | 试玩隔离、记录导出、触屏操作和小屏布局 |
+| [diagnostics/tour](diagnostics/tour.cjs)、[weather/greenhouse](weather/greenhouse.cjs) | 巡游、混音、减弱闪光偏好和温室的不同窗景 |
+| [weather/rain-clock](weather/rain-clock.cjs)、[performance/parking](performance/parking.cjs)、[performance/endurance](performance/endurance.cjs) | 完整三分钟雨势、约 30 分钟和一小时驻车 |
+| [travel/settlements](travel/settlements.cjs)、[cabin/photo-frame](cabin/photo-frame.cjs)、[cabin/window-wipe](cabin/window-wipe.cjs) | 三地对准、开箱、回电与回信，实体相框与除雾条点击，擦窗与留档 |
+| [diagnostics/entry](diagnostics/entry.cjs) | 普通打开、主动打开试玩说明与性能测试，不自动开始记录 |
+| [performance/frame-rate](performance/frame-rate.cjs) | 本机三景性能采样和中止恢复 |
+
+真实桌前驻车一小时请运行 `node performance/desk-idle.cjs ../窗外是末日·雪幕.html hour.jsonl 60`，日志名应未被使用。内置跑分时停用普通交互的刷新限制，报告要带 native-rAF 字段并记录所有回调与绘制。不能与 07.9 的限帧数据合并。
+
+如需单独指定测试文件，在 tests 目录执行 `node performance/frame-rate.cjs ../RV.html fast`，末尾的 fast 指切换至流畅档。运行性能测试时尽量只开这一项。此处的 JS 堆读数来自浏览器，不能当作显存或整机内存。游戏内置的「本机性能」也可导出测试结果。
+
+## 雪幕的实机验证
+
+- 暴雪从普通驻车状态的窗景手记进入。src/weather/weather-clock.js 使用独立的 1–1800 个十分之一秒的进度。src/weather/blizzard.js 绘制三层雪雾体、碎雪及积雪近景，src/weather/exterior.js 按窗面坐标生长霜花，src/core/audio.js 读取同一风力和雪幕强度。雪势停留保留风吹雪和车内声音。
+- src/systems/settlements.js 处理信号灯制造、灯号进度、雪势与旧档补齐。src/world/cable-car.js 独立绘制车内信号灯、索道和吊舱。抵达标记在第三个灯号即保存，再读档时缆车已到站，演出可在松岭重看。#snow 进入单独的满配参观车，#playtest 仍先询问是否参与。
+- 构建后可在 tests 里运行 node weather/snow-clock.cjs 和 node travel/night-cable-car.cjs。前者按实际时间走完五段天气并切换雨雪。后者用正常界面验证建灯、容错、存档往返、换站、独立参观和缺少元件。再次运行时，请指定游戏文件与新的输出子目录。
+
+## 其他实机验证
+
+- `src/cabin/cup-grip.js` 用带椭圆截面的扫掠曲面建手套、袖口和外套。握杯与按绒布共用袖筒几何。靠窗时的手势跟随 `src/cabin/window-wipe.js` 在玻璃上的交点。超出近距范围仍能擦雾，手臂不会跟着无限伸长。`src/cabin/desk.js` 更新杯中液面，`src/cabin/interactions.js` 控制接触、放下和物资结算。液面是受杯壁约束的近似，未模拟完整流体。
+- `src/weather/exterior.js` 用实例化的四边形画雨，精细和流畅档有不同的实例数。雨丝两端使用相同的出生位置和裁剪条件。普通雪与灰烬保留基础粒子，在雪幕时会淡出部分基础雪点。独立几何测试取同一段顶点着色器和可复现的测试种子，验证九个模拟视角的裁剪边界。
+- `src/cabin/cockpit.js` 和 `src/travel/driving.js` 负责挡风玻璃外侧的雨刷，同一帧更新擦除区域。行程结束时停止待播音源。两段完整行程和两种跳过方式都可以用脚本复测。
+- `src/diagnostics/playtest.js` 单独记录建造后第一次从翻牌主动看向窗外。由动作来源区分按钮、空格、Q 键、点按与拖动。自动喝茶抬头、自动返回电脑和自动入座不计入。记录本身无法判定玩家是否注意到变化。
+
+在源码根目录完成构建后进入 tests 目录。下面的脚本均在本机临时浏览器运行。cabin/cup-grip 和 cabin/window-cloth 保存动作帧，需要查看截图判断接触质量。performance/suspend 在本机临时空白配置下启动无界面 Chrome，通过临时回环连接观察 freeze 与 resume，结束后关闭。默认使用 Windows 下的 Chrome，可用 ROVER_TEST_CHROME 指定浏览器程序。该测试无法代表系统睡眠或设备断电。
+
+```sh
+node cabin/cup-grip.cjs
+node cabin/window-cloth.cjs
+node weather/rain-shader.cjs
+node performance/suspend.cjs
+node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
+```

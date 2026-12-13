@@ -6,9 +6,9 @@ node_modules/
 *.tmp
 Thumbs.db
 .DS_Store
-/tests/*.jpg
-/tests/*.png
-/tests/*.json
-!/tests/legacy-fixture.json
-/tests/*/
+/tests/**
+!/tests/*/
+!/tests/*/*.cjs
+!/tests/fixtures/legacy-save.json
+!/tests/README.md
 /panorama/

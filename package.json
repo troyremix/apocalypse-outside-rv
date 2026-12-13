@@ -1,4 +1,13 @@
 {
+  "name": "apocalypse-outside-rv",
+  "private": true,
+  "description": "《窗外是末日》｜第一人称末日房车生存建造游戏",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test \"tests/model/*.cjs\"",
+    "test:menu": "node tests/progression/departure-menu.cjs",
+    "test:playtest": "node tests/diagnostics/playtest-reports.cjs"
+  },
   "dependencies": {
     "esbuild": "^0.25.5",
     "three": "^0.176.0"

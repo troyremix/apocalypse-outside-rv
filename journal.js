@@ -160,6 +160,16 @@ function dangerView(){
     on&&!e?btn('看引路灯','lampView','', '',S.blinds):'';
   txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
  }
+ if(e?.kind==='flood'){
+  const n=e.haul||0;
+  const ends=incidentRepeat()?'重温只演示收索过程，不改变收藏和补给。':
+    '处理后浮灯会挂在书桌上方。也可直接使用水密底舱，或事后派无人机取灯。';
+  txt+=rowBox('rain',n===2?'漂流箱已系牢':n?'收回浮索':'窗边的漂流箱',
+   (n===2?'现在可以选择应对方式。':'点窗外带灯的箱子，或在这里操作。放索和收索都不耗电、不占时间。')+ends+
+   (S.blinds?' 请先升起百叶。':''),n===2?btn('看漂流箱','watch','', '',S.blinds):
+    btn(n?'收索到车边':'放出浮索','floodLine',n?'reel':'cast','main',S.blinds))
+ }
+ if(!e&&hasFloatLamp(here()))txt+=rowBox('lamp',regions[S.site][0]+'的浮灯','挂在窗边的灯会跟着阅读灯明暗变化。',btn('看窗前浮灯','floatView'));
  if(alert){
   if(incidentRepeat())return txt+rowBox('tick','这场预警已经安顿妥当','可以免费重温。退出不扣时间和物资，也不会重复发放奖励。',prime('结束重温','respond','wait'));
   if(beacons[e.kind]&&!has(e.kind))txt+=beaconRow(e.kind);
@@ -288,6 +298,10 @@ function roadAction(act,arg=''){
   if(act==='music'&&S.music&&muted)soundToggle();
   const burst=!was&&S.event;
   const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({read:'letter',snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
+  if(act==='floodLine'){
+   if(book.open||player!=='desk')lookWindow();
+   msg(result.line,3400);return
+  }
   if(burst)cue('alert');else if(!landmarkSound(act,arg))cue(fx||result.tone);
   if(result.effect==='branch'){sideVisit();return}
   if(result.effect==='discovery'){closeModal();msg(result.line,6900);return}
@@ -303,7 +317,8 @@ function roadAction(act,arg=''){
   if(burst||act==='respond'){activeSeconds=0;nextWarning=178+Math.random()*100}
   if(burst){
    if(S.blinds&&act==='warn'){S.shadeBack=incidentRepeat();S.blinds=false;saveRoad()}
-   lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+' · 按 X 应对，车内安全。',6200);return
+   const hint=S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
+   lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
   }
   if(result.effect==='serve'||result.effect==='window'){lookWindow();msg(result.line,2900);return}
   if(result.effect==='travel'){closeModal();startTrip(from);return}
@@ -356,6 +371,7 @@ book.addEventListener('click',async e=>{
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
  case 'poleWatch':poleSequence.again();break;
+ case 'floatView':floatLine.view();break;
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
  case 'observe':overlook();break;
  case 'cloth':paneCloth.start();break;

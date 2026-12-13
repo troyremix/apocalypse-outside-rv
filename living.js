@@ -229,7 +229,8 @@ const living=(()=>{
    brew.position.y=.026+.098*fraction;
    // Only the tilted liquid surface moves, never the porcelain.
    tilt=clamp(tilt,-Math.atan((.138-brew.position.y)/.058),Math.atan((.138-brew.position.y)/.058));
-   if(brew.visible)setTeaSurface(brew.position.y,tilt,actionTime,actionTime<0&&!$('steady').checked?poleSequence.impulse():-1);
+   const shock=S.event?.kind==='flood'&&paneStrike.kind==='flood'?tm.value-tapWindow.value.w:poleSequence.impulse();
+   if(brew.visible)setTeaSurface(brew.position.y,tilt,actionTime,actionTime<0&&!$('steady').checked?shock:-1);
  }
  function cupboard(){
    const leafs=pantryLeaves;

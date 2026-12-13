@@ -11,6 +11,7 @@
  let impactTime=-1e4,hazardTime=0,nextImpact=2.28,tapper=0,echo=false;
  const windNow={value:.41},burst={value:0},washCenter={value:.24},seaLevel={value:-1.31};
  const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,
+  floatWake:floatLine.wake,floatGlow:floatLine.light,
   berth:northPier.wake,wharfGlow:northPier.lamplight,craneLight:northPier.worklamp,parcels:northPier.drift};
  function pulse(kind,x,y,t){
   Object.assign(paneStrike,{kind,x,y,strength:1,serial:paneStrike.serial+1});impactTime=t
@@ -22,7 +23,7 @@
    gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
    uniform float time,rain,seaLevel,wharfGlow;
-   uniform vec4 berth,craneLight;
+   uniform vec4 berth,craneLight,floatGlow;
    void main(){
     vec3 view=cameraPosition-world;
     float d=length(view);
@@ -82,6 +83,11 @@
      float porthole=wharfGlow*exp(-dot(rail,rail)*.57);
      col+=tint*(vec3(.78,.612,.39)*cabinWindow*headlight*2.4+vec3(.92,.56,.23)*porthole);
      col+=vec3(.47,.323,.146)*deckLamp*(.057+.18*night)*(.35+max(dot(n,normalize(work)),0.));
+    }
+    if(floatGlow.w>0.){
+     vec3 delta=floatGlow.xyz-world;
+     float pool=floatGlow.w*exp(-dot(delta,delta)*3.71);
+     col+=vec3(.73,.371,.115)*pool*(.047+tint)*(.22+.78*max(dot(n,normalize(delta)),0.));
     }
     col+=tint*vec3(.74,.48,.28)*max(0.,n.z)*max(0.,1.-d/5.5)*(.21+.39*night);
     gl_FragColor=vec4(col,1.);
@@ -509,6 +515,7 @@
  // Adaptive density around the coach. All wave faces, including the dark
  // submerged meniscus, share the same displacement field, in world metres.
  const floodset=group(weatherLayer),debrisLayer=group(floodset);
+ const driftCase=floatLine.install(debrisLayer,pack,glowMap,stencil);
  const waveParams=skyParams+`
   uniform float time,rain,windNow,burst,washCenter,seaLevel,deckSeal;
   float swell(vec2 p){
@@ -534,7 +541,7 @@
  }`;
  const waterMat=new T.ShaderMaterial({uniforms:{...oceanUniforms,layAtlas,layState},side:T.DoubleSide,transparent:true,forceSinglePass:true,
  vertexShader:waveV,fragmentShader:waveParams+`
- uniform sampler2D layAtlas;uniform vec4 layState,berth,parcels[3],craneLight;uniform float wharfGlow;
+ uniform sampler2D layAtlas;uniform vec4 layState,berth,parcels[3],craneLight,floatGlow,floatWake;uniform float wharfGlow;
  varying vec3 p;varying float crest;
  float ripples(vec2 a){
   vec2 s=a*vec2(1.79,3.73)+vec2(time*1.47,-time*.68);
@@ -560,6 +567,14 @@
     float edge=abs(r-parcel.z);
     cargo+=parcel.w*exp(-edge*7.1)*(.67+.34*sin(19.*r-4.1*time));
    }
+  }
+  if(floatWake.w>0.){
+   vec2 rel=a-floatWake.xy;
+   vec2 side=vec2(cos(floatWake.z),-sin(floatWake.z));
+   vec2 local=vec2(dot(side,rel),dot(vec2(-side.y,side.x),rel));
+   float chine=length(max(abs(local)-vec2(.411,.254),vec2(0.)));
+   cargo+=floatWake.w*exp(-8.6*chine)*(.92+.44*sin(chine*42.-time*8.));
+   cargo+=floatWake.w*exp(-5.4*abs(abs(local.x)-.36+.47*local.y))*smoothstep(.0,.62,-local.y)*exp(min(0.,local.y*.73));
   }
   return .47*nearSide*tide+impact+max(sluice,.83*wake)+cargo;
  }
@@ -596,6 +611,15 @@
     result+=vec3(.111,.137,.129)*berth.w*foam*min(1.,stir);
     vec2 falloff=uv-craneLight.xz;
     result+=craneLight.w*vec3(.18,.13,.082)*exp(-.72*dot(falloff,falloff))*f*(.12+.88*night);
+   }
+   if(floatGlow.w>0.){
+    vec3 delta=floatGlow.xyz-p;
+    float sparkle=pow(max(0.,dot(R,normalize(delta))),23.);
+    float falloff=1./(1.+dot(delta,delta)*3.6);
+    result+=vec3(.937,.438,.109)*floatGlow.w*falloff*(.13+sparkle*1.24+.38*foam);
+    float rake=smoothstep(.06,.29,-N.z+.06*f)*smoothstep(-.12,.163,crest);
+    result+=vec3(.064,.085,.081)*foam*(.18+.82*night);
+    result+=night*vec3(.041,.067,.093)*(rake*(.33+.71*pores)+.38*fr);
    }
    float waterAlpha=1.;
    if(layState.x>.5){
@@ -782,7 +806,7 @@
  atlas.needsUpdate=true;
  const bind=[V(0,.905,0),V(0,.91,0),V(0,1.461,.061)];
  for(const s of [-1,1])bind.push(V(s*.184,1.355,0),V(s*.184,1.045,0),V(s*.184,.765,0),V(s*.088,.896,0),V(s*.088,.475,0),V(s*.088,.068,0));
- const crowdMat=new T.ShaderMaterial({vertexColors:true,uniforms:{...h,poses:{value:atlas},time:tm,lampsOn:watt},
+ const crowdMat=new T.ShaderMaterial({vertexColors:true,uniforms:{...h,poses:{value:atlas},time:tm,lampsOn:watt,movingBeam:rescueLight},
   vertexShader:`attribute vec3 joint;attribute float rowId;uniform highp sampler2D poses;
   varying vec3 world,norm,tint,local;varying float patchy;
   mat4 pose(int bone,int row){int x=bone*4;return mat4(texelFetch(poses,ivec2(x,row),0),texelFetch(poses,ivec2(x+1,row),0),texelFetch(poses,ivec2(x+2,row),0),texelFetch(poses,ivec2(x+3,row),0));}
@@ -799,7 +823,7 @@
    world=(bone*vec4(form,1.)).xyz;norm=normalize(mat3(bone)*normal);local=position;
    tint=color*mix(vec3(.71,.75,.78),vec3(1.65,1.29,.81),patchy);
    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-  }`,fragmentShader:skyParams+`uniform float time,lampsOn;varying vec3 world,norm,tint,local;varying float patchy;
+  }`,fragmentShader:skyParams+`uniform float time,lampsOn;uniform vec2 movingBeam;varying vec3 world,norm,tint,local;varying float patchy;
   void main(){
    vec3 V=normalize(cameraPosition-world);float d=length(cameraPosition-world);
    vec3 N=normalize(norm);
@@ -816,12 +840,13 @@
    // Warm interior spill catches details of the nearest faces and fingers only.
    float warm=1.-smoothstep(2.,5.36,abs(world.z));
    col=noct(col)+vec3(1.,.75,.62)*fabric*max(0.,N.z)*warm*(.26+.28*night)*lampsOn;
+   ${rescueSweep.shade}
    float frost=smoothstep(.46,.75,N.y)*smoothstep(.59,.78,grime)*rainStreak;
    col+=noct(vec3(.16,.191,.218)*frost);
    vec2 drift=world.xy*vec2(.68,2.6)+vec2(time*1.7,world.z*.25);
    float haze=.45*wn(drift)+.29*wn(drift*2.84)+.26*wn(drift*.32);
    float fog=smoothstep(2.6,14.,d);
-   float floorMist=(1.-smoothstep(-.41,1.21,world.y));
+   float floorMist=(1.-smoothstep(-.41,1.21,world.y))*(1.-.78*warm);
    float veil=clamp(.87*fog+.32*floorMist+(.61+haze)*(.35+fog)*pow(haze,2.)*.58,.011,.954);
    vec3 fogColor=noct(vec3(.203,.247,.29)*(.57+.72*haze));
    col=mix(col,fogColor,veil);
@@ -940,11 +965,24 @@
    const start=p.length/3,rows=22,n=43;
    for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
     const a=i/n*tau,t=j/rows,c=Math.cos(a),s=Math.sin(a),rad=Math.cos(t*Q);
-    const x=.089*s*rad*(1+.07*Math.sin(a*11+t*4)),y=.107-.14*c*rad+.008*Math.sin(a*8)*rad;
-    const z=.084+.018*c-.232*Math.sin(t*Q)+.008*Math.sin(7*a)*rad;
+    const x=.118*s*rad*(1+.049*Math.sin(a*11+t*4)),y=.089-.174*c*rad+.008*Math.sin(a*8)*rad;
+    const z=.105+.008*c-.269*Math.sin(t*Q)+.008*Math.sin(7*a)*rad;
     add(x,y,z,j<2?lining:rag,.57+rand()*.48);
-    if(i>0&&j>0){const k=start+j*(n+1)+i;idx.push(k-1,k-n-2,k,k,k-n-2,k-n-1)}
+    if(i>0&&j>0){const k=start+j*(n+1)+i;idx.push(k-1,k,k-n-2,k,k-n-1,k-n-2)}
    }
+   // The lining needs its own inward normals; backface culling would leave
+   // a hollow ring around the face when the wearer turns to the window.
+   const liningStart=p.length/3;
+   for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
+    const a=i/n*tau,t=j/rows,c=Math.cos(a),s=Math.sin(a),rad=Math.cos(t*Q);
+    add(.110*s*rad,.089-.167*c*rad,.1+.008*c-.255*Math.sin(t*Q),lining,.52);
+    if(i>0&&j>0){const k=liningStart+j*(n+1)+i;idx.push(k-1,k-n-2,k,k,k-n-2,k-n-1)}
+   }
+   const hem=Array.from({length:46},(_,i)=>{
+    const a=i*tau/45,c=Math.cos(a),s=Math.sin(a);
+    return [.118*s*(1+.049*Math.sin(a*11)),.089-.174*c+.008*Math.sin(a*8),.105+.008*c+.008*Math.sin(7*a),.017+.004*Math.sin(12*a)]
+   });
+   strand(hem,rag,8)
   }else{
    loft([[.069,.073,.085,-.031],[.151,.088,.099,-.015],[.197,.079,.087,-.012],[.221,.06,.066,-.01],[.235,.013,.024,-.013],[.237,.002,.001,-.013]],ink,near?47:12,(q,s,c,t,i)=>{
     if(i===0){q.y+=Math.max(0,c)*.113+.015*Math.sin(t*6);q.z+=.019*c}
@@ -952,11 +990,12 @@
    });
    if(near)for(let j=0;j<84;j++){
     const a=rand()*tau,s=Math.sin(a),c=Math.cos(a),x=.074*s,z=.086*c;
-    const end=.035+.118*Math.max(0,c)-rand()*.052;
+    const end=.035+.144*Math.max(0,c)-rand()*.052;
     const dir=.015*Math.sin(j*12);
     strand([[x*.74,.207,.72*z,.004],[x,.18,z+.003,.007],[x*1.07+dir,.163,z+.012,.004],[x*1.061+dir+.021,end,z+.023,.00045]],j%4?ink:0x392d28,4)
    }
   }
+  if(style===0)rescueSweep.helmet(loft,strand,shape);
   // Collapsed weather shell, raised seams, torn hems and a sagging zipped placket.
   bone=1;
   loft([[.421,.065,.064,.012],[.49,.052,.058,.029],[.564,.047,.048,.054],[.63,.058,.065,.06]],jaw);
@@ -994,6 +1033,7 @@
     }
    }
   }
+  if(near)rescueSweep.coat(style,loft,strand,shape);
   // Short layered sleeves, cuffs and hands with three individual phalanges per finger.
   for(const s of [-1,1]){
    const b=s===-1?3:9;
@@ -1005,6 +1045,7 @@
     q.x*=.91;q.z*=.92;
     return [rag,.81+.17*Math.cos(t*8+i),i<5?b+1:1,i<5?clamp((-q.y-.26)*9,0,1):clamp((q.y+.04)*8.2,0,.98)]
    });
+   if(style===0)rescueSweep.sleeve(loft);
    bone=b+1;
    const bare=(s===1&&style===0);
    loft([[-.294,.026,.023],[-.256,.033,.029],[-.225,.038,.037],[-.188,.044,.039],[-.134,.049,.045],[-.087,.058,.057],[-.043,.061,.057],[.016,.062,.061]],skin,near?18:9,(q,x,c,t,i)=>[i%3?skin:jaw,.83+.17*Math.sin(4*t),b,clamp((q.y+.031)*15.,0,.87)]);
@@ -1095,7 +1136,7 @@
    approach=.59+.41*Math.sin(time*.89+phase);
    x=(i?.99:-.437)+(.06*beat+.215*drift)*(1.-snap);
    z=-2.894-.42*(1-approach)-arrival*3.9;
-   z=lerp(z,-2.613,snap);
+   z=lerp(z,-2.568,snap);
    yaw=(i?-.14:.061)+.11*breath;
   }else if(i<=12){
    // Several converging lanes, with the lowest bodies crossing the foreground.
@@ -1115,6 +1156,7 @@
    z=-6.43-lane*1.601+.512*Math.cos(phase+time*.23);
    yaw=sz*(1.235+.37*breath)-.057*x
   }
+  if(contact)y+=.166*T.MathUtils.smoothstep(z,-4.09,-3.64);
   basis.makeRotationY(yaw).scale(dest.setScalar(scale)).setPosition(x,y,z);
   const slant=down?1.245+.096*lilt:contact?.291+.105*snap+.088*breath:.036+.154*breath+lean*.89;
   const hipHeight=down?.355+.025*lilt:.885-.046*Math.abs(beat)-.054*Math.max(0,slant-.42)+.016*Math.sin(time*.87+phase);
@@ -1131,7 +1173,8 @@
     base.set(.263*s,.075+.136*Math.max(0,-s*lilt),.61+s*.239*beat);
     ik(j,base,.82*s,.07,-1);extremity(j+2,-1.31,0,.021*s)
    }else if(contact&&lead){
-    const X=i===0?-.247:.894,Y=i===0?1.18:1.09;
+    // Target the wrist behind the contact point so the palm meets the glass.
+    const X=i===0?-.2785:.929,Y=i===0?1.183:1.186;
     part.copy(basis).invert();
     base.set(X,Y,-1.929).applyMatrix4(part);
     base.lerp(dest.set(start.x+s*.068,start.y-.172+.091*lilt+.126*approach,start.z+.269+.183*approach-.21*draw),1-snap);
@@ -1152,7 +1195,7 @@
    extremity(j+5,down?.61:.18*Math.max(0.,-s*lilt),s*.11,.041*lilt)
   }
   for(let k=0;k<15;k++)part.multiplyMatrices(basis,body[k]).toArray(atlas.image.data,(i*15+k)*16);
-  imprints.setMatrixAt(i,part.makeScale(down?1.18:.86,1,down?1.76:.81).setPosition(x,-.358,z))
+  imprints.setMatrixAt(i,part.makeScale(down?1.18:.86,1,down?1.76:.81).setPosition(x,y+.02,z))
  }
  function crowd(time){
   if(styles.length===0)initCrowd();
@@ -1169,6 +1212,8 @@
  for(let j=-11;j<=11;j++)box(deck,j,-.38,-7.6,.061,.031,10.2,steel);
  for(let j=-12;j<=12;j+=2)box(deck,j,-.074,-12.58,.058,.732,.067,steel);
  box(deck,0,.26,-12.58,24,.067,.067,steel);
+ box(deck,.25,-.296,-3.152,2.73,.166,1.389,steel);
+ const illuminate=rescueSweep.install(deck,procession,glowMap,pack);
  pack(deck);
  let eventName='',pulseT=0,period=6.7,hasFork=false;
  animators.push((time,dt)=>{
@@ -1239,14 +1284,19 @@
    const baseY=Math.max(beach?-.4:-3,(S.site===2&&name!=='flood'?-2.04:-1.29)+2.32*(name==='flood'?h.tide.value:0))+.078*Math.sin(time*.66);
    const Y=northPier.step(time,dt,baseY,force);
    floodset.position.y=seaLevel.value=Y;
+   if(name==='flood')driftCase(true,time,dt,Y,gust,washCenter.value,burst.value);
    if(name==='flood')for(const {g,x,z,drift,phase} of flotsam){
-    const X=frac((x-time*drift)/36)*36-18,Z=z+.154*Math.cos(time+.43*phase);
+    const X=frac((x-time*drift)/36)*36-18;
+    const bend=(1.-T.MathUtils.smoothstep(Math.abs(X-1.2),1.98,4.8))*T.MathUtils.smoothstep(z,-8.51,-3.51);
+    const Z=z+.154*Math.cos(time+.43*phase)-4.12*bend;
     const a=X*2.29+time*2.78+Z*.795,b=Z*3.18-time*2.49+X*.61;
     g.position.set(X,.089*Math.sin(a)+.061*Math.sin(b),Z);
     g.rotation.set(-.247*Math.cos(b),phase+time*.106,.231*Math.cos(a))
    }
   }else seaLevel.value=-1.31;
+  if(name!=='flood')driftCase(false);
   procession.visible=name==='horde';
-  if(procession.visible)crowd(time)
+  rescueSweep.beam(hazardTime,procession.visible,tour.lowFlash);
+  if(procession.visible){illuminate();crowd(time)}
  })
  }

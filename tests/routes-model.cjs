@@ -8,7 +8,7 @@ const source=[
 'const ui=()=>{}, redraw=()=>{},audiomix=()=>{},cue=()=>{},msg=()=>{},coveSound=()=>{},release=()=>{},shuffle=()=>{},clear=()=>{},size=()=>{},place=()=>{},teleport=()=>{};',
 'const mock=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},click(){},append(){},appendChild(){},querySelectorAll(){return []},addEventListener(){},setAttribute(){},getContext(){return {drawImage(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}},toDataURL(){return "data:image/jpeg;base64,AAAAA"}}); const tau=2*Math.PI,destinations={},cam={aspect:1.5},canvas={width:960,height:600}, window=mock(),dom=new Map(),$=id=>{if(!dom.has(id))dom.set(id,mock());return dom.get(id)},document={createElement:t=>t==="dialog"?$("coveStation"):mock(),body:mock()};const modal=id=>{$(id).open=true;terminal=true},closeModal=()=>{$("coveStation").open=false;terminal=false},hiddenUI=()=>false;',
 read('laybys'),read('covedata'),read('pairtable'),read('places'),read('survival'),part('works','function newWorks()','function worksOrders()'),part('works','function worksOrders()','let worksFocus='),part('journal','function updateRoad()','function sayRoad('),part('journal','function takePhoto()','function roadTick'),part('journal','function applyRoadQuality('),read('covebook'),read('coveview'),part('controls',"$('quality').onclick=","$('reset').onclick="),
-'return { get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
+'return { hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
 ].join('\n');
 const store=new Map(),g=Function('localStorage',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)});
 const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v2'));
@@ -57,6 +57,43 @@ for(let site=0;site<3;site++){
  }
 }
 report.litRoutes=9;
+// Each campsite supports immediate manual retrieval, automatic recovery
+// with a sealed bay, or waiting for the same item on a later drone trip.
+let floodRoutes=0;
+for(let site=0;site<3;site++)for(const steps of [0,1,2])for(const way of ['wait','aid','device']){
+ fresh();g.s.quiet=true;g.s.site=site;g.s.visit|=1<<site;
+ g.s.gear.push('bench','shutter');if(way==='device')g.s.gear.push('seal');
+ const place=()=>g.s.places[site],got=()=>g.hasFloatLamp(place());
+ const guard=arg=>{
+  const was=copy(g.s);assert.throws(()=>act('floodLine',arg));assert.deepEqual(g.s,was)
+ };
+ guard('cast');act('warn','ice');guard('cast');act('respond','wait');
+ const malformed=copy(g.s);malformed.places[site].floatLamp=true;
+ malformed.event={kind:'flood',haul:'2'};
+ assert.equal(g.validateRoad(malformed).places[site].floatLamp,undefined);
+ assert.equal(g.validateRoad(malformed).event.haul,undefined);
+ act('warn','flood');guard('reel');
+ act('blinds');guard('cast');act('blinds');
+ const before=copy(g.s);
+ for(let k=0;k<steps;k++){
+  const order=k?'reel':'cast';
+  act('floodLine',order);guard(order);roundtrip();
+  assert.deepEqual(g.s,{...before,event:{kind:'flood',haul:k+1}});
+ }
+ assert.equal(got(),false);act('respond',way);guard('cast');roundtrip();
+ assert.equal(got(),way==='device'||steps===2);
+ assert.equal(g.s.turn,before.turn+1);assert.equal(g.s.rescues,before.rescues+1);
+ assert.deepEqual(place().backlog,['flood']);
+ const settled=copy(g.s);act('warn','flood');act('floodLine','cast');roundtrip();
+ act('floodLine','reel');act('respond','wait');assert.deepEqual(g.s,settled);
+ act('cargo',{goods:{},salvage:true});assert.equal(place().salvage,'flood');
+ assert.equal(got(),way==='device'||steps===2);
+ act('cargo',{goods:{},salvage:true});roundtrip();assert.equal(got(),true);
+ assert.deepEqual(g.s.places.map(g.hasFloatLamp),[0,1,2].map(i=>i===site));
+ const empty=copy(g.s);assert.throws(()=>act('cargo',{goods:{},salvage:true}));assert.deepEqual(g.s,empty);
+ floodRoutes++
+}
+report.floodRoutes=floodRoutes;
 function permutations(list){return list.length===0?[[]]:list.flatMap(i=>permutations(list.filter(k=>k!==i)).map(a=>[i,...a]))}
 let steps=0;
 for(const sites of permutations([1,2])){

@@ -92,6 +92,8 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='parcel')return parcel.open();
   if(k==='watchKit')return showBook('danger');
+  if(k==='floatCast'||k==='floatReel')return roadAction('floodLine',k==='floatCast'?'cast':'reel');
+  if(k==='floatDone')return showBook('danger');
   if(k==='pet')return catFriend.use();
   if(k==='suite')return interiors.use();
   if(k==='trailItem')return permit(S.detour)&&!recovered(S.detour)?roadAction('layFind',S.detour):showBook('window');
@@ -143,7 +145,7 @@ const paths={
   const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
   const found=decoratePick(ray.ray);
   if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
-  return result||fieldPick(ray.ray)
+  return result||floatLine.pick(ray.ray)||fieldPick(ray.ray)
  }
  function prompts(){
   tip=pick();

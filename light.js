@@ -14,7 +14,7 @@ batch(A);
  // Bounce from the recessed strip above the desk. A single practical gives
  // the cup and the crease in the upholstery a warm edge at night.
  const coveSpill=lamp(scene,.53,2.151,-1.458,1.04,2.82,0xffcc91);
- const warmAsh=new T.Color(0xfba976),coldFront=new T.Color(0xa5c4df);
+ const warmAsh=new T.Color(0xfba976),coldFront=new T.Color(0xa5c4df),floodBounce=new T.Color(0x91b5bd);
  let nightFade=dusk();
  function lights(dt=0){
   nightFade+=(1-Math.pow(.945,dt*60))*(dayLook()-nightFade);
@@ -32,8 +32,19 @@ batch(A);
    l.intensity=(1.39-.72*wet)*sun*(1.-.58*shade)+flash*.83+heat*.66;
    l.color.setHex(0xdceafa).lerp(coldFront,.36*force+.48*shade).lerp(warmAsh,Math.max(heat,dayTint.value.x*.68))
   }
+  const through=S.blinds?0:1,wetGlass=horizon.tide.value*through;
+  const {x:hit,y:water}=floatLine.wash.value,search=rescueLight.value;
+  const passing=search.y*through*Math.exp(-.73*search.x*search.x);
+  const nightWindow=fills[1];
+  nightWindow.position.set(search.x*passing+.31*hit*wetGlass,1.71-.42*wetGlass,-1.77);
+  nightWindow.color.lerp(floodBounce,wetGlass*.73).lerp(coldFront,passing);
+  nightWindow.intensity+=wetGlass*(.18+.43*water)+.562*passing;
+  deskMirror.value.copy(floatLine.light.value);deskMirror.value.w*=through;
+  deskTide.value.set(hit,water,wetGlass,tm.value);
   for(let [a,b] of lamps)a.intensity=b*level;
-  coveSpill.intensity*=.93+.13*nightFade;
+  const recovered=S.places.reduce((n,p)=>n+Number(hasFloatLamp(p)),0);
+  coveSpill.intensity*=.93+.14*nightFade+Math.min(3,recovered)*.119;
+  coveSpill.color.setHex(0xffcc91).lerp(warmAsh,nightFade*.33);
   for(let e of emit)e.a.color.copy(e.c).multiplyScalar(lerp(e.off,e.brightness,level));
   cold.intensity=open*.295;
   const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;

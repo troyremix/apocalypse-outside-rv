@@ -251,6 +251,14 @@ function transact(verb,arg){
    line=regions[S.site][0]+'的三盏引路灯已接通。沿路的人能看见回去的方向了。';
    tone='signal';effect='roadLamps';break
   }
+  case 'floodLine':{
+   check(!S.travel&&S.event?.kind==='flood'&&!S.blinds,'请先回到能看见洪水的窗边。');
+   const n=S.event.haul||0;
+   check(n<2&&arg===(n?'reel':'cast'),'浮索已经到位。');
+   S.event.haul=n+1;
+   const next=incidentRepeat()?'重温结束时恢复原来的物资。':'处理完预警，浮灯会挂在窗边。';
+   return {effect:'floatLine',tone:'',line:n?'正在收索。'+next:'浮索已放出。再点一次漂流箱就能收索，不必赶时间。'}
+  }
   case 'beacon':{
    const item=beacons[arg];check(item&&!has(arg),'设备已安装');check(has('bench'),'请先造折叠工作台');spend(item[2]);S.beacons|=item[0];
    line='已安装'+item[1]+'。'+item[3];break}
@@ -286,7 +294,7 @@ function transact(verb,arg){
    if(special){at.found=at.marked=true;load(dest.pay);logLine(dest.name+' · '+dest.find)}
    if(salvaged){load(salvageGoods(salvaged));at.salvage=at.backlog.shift()||''}
    gain(loot);passTime(2,6,false);
-   line=(special?'找到了'+dest.keepsake+'，放在冰箱下方的回收舱。按 Q 开箱。':'')+(salvaged?'灾后物资归舱。':'')+'收到 '+joinGoods(loot);
+   line=(special?'找到了'+dest.keepsake+'，放在冰箱下方的回收舱。按 Q 开箱。':'')+(salvaged?'灾后物资归舱。':'')+(salvaged==='flood'&&!at.floatLamp?'浮灯已挂在窗前。':'')+'收到 '+joinGoods(loot);
    tone=special?'signal':'buy';break}
   case 'go':{
    check(!S.event,'请先安顿当前险情');check(+arg!==S.site,'已在该营地');spend(tripCost());
@@ -327,9 +335,10 @@ function transact(verb,arg){
    S.bag.energy-=heat.cost;
    const at=here();at.settled.push(k);at.trace=k;
    if(k==='storm'&&arg==='device')at.guide=true;
+   if(k==='flood'&&(arg==='device'||S.event.haul===2))at.floatLamp=true;
    if(!at.salvage)at.salvage=k;else at.backlog.push(k);
    S.rescues++;S.aftermath=k;S.event=null;passTime(2,4,false);S.next=S.turn+4+Math.floor(Math.random()*3);tone='safe';
-   line=story[5]+' 新增一处灾后回收点。'+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');break}
+   line=story[5]+(k==='flood'?(at.floatLamp?' 取下的浮灯挂在窗前。':' 无人机能带回箱上的浮灯。'):'')+' 新增一处灾后回收点。'+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');break}
   case 'claim':{let i=+arg,[name,,ok,bonus]=targets()[i];check(ok&&!S.claimed.includes(i),'暂不可领取');S.claimed.push(i);gain(bonus);tone='safe';line=name+' · '+joinGoods(bonus);break}
   case 'phone':{check(has('phone'),'请先购买卫星手机');check(S.battery>=15,'请先给手机充电');check(S.mail<messages.length&&S.mail<=S.bag.rep,'新邮件还在路上');const m=messages[S.mail++];S.battery-=15;gain(m[2]);tone='phone';line=m[0]+' 捎来了 '+joinGoods(m[2]);break}
   case 'charge':check(has('phone'),'请先购买手机');if(has('charger')){S.charging=!S.charging;line=S.charging?'已接通桌面充电座。':'已移开充电器。'}else{check(S.battery<100,'电量已满');spend({energy:8});S.battery=Math.min(100,S.battery+25);line='用行车电源临时充电 +25%'}tone='power';break;

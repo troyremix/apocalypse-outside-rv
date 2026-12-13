@@ -18,11 +18,13 @@ function restoreValley(out,raw,ev){
   p.trace=ev(src.trace)?src.trace:i===out.site&&ev(raw.aftermath)?raw.aftermath:'';
   p.settled=kinds(src.settled);
   if(p.settled.includes('storm')&&flag(src.guide))p.guide=true;
+  if(p.settled.includes('flood')&&flag(src.floatLamp))p.floatLamp=true;
   const waiting=kinds([src.salvage,...kinds(src.backlog)]).filter(k=>p.settled.includes(k));
   p.salvage=waiting.shift()||'';p.backlog=waiting;
   return p
  });
  out.aftermath=out.places[out.site].trace;
+ if(out.event?.kind==='flood'&&[1,2].includes(raw.event.haul))out.event.haul=raw.event.haul;
  out.demister=out.places[0].found&&flag(raw.demister);out.defog=out.demister&&flag(raw.defog);
  out.furnOwned=(out.furnOwned&7)|1;out.decorOwned=(out.decorOwned&15)|1;
  out.interior=out.interior<=3&&out.decorOwned&(1<<out.interior)?out.interior:0;
@@ -45,6 +47,12 @@ function restoreValley(out,raw,ev){
  return out
 }
 function here(){return S.places[S.site]}
+// A missed lamp comes home with the drone. No per-frame progress, deadline
+// or duplicate cargo award, and older recovered crates count as well.
+function hasFloatLamp(place){
+ return place.settled.includes('flood')&&(place.floatLamp===true||
+   (place.salvage!=='flood'&&!place.backlog.includes('flood')))
+}
 function salvageGoods(k){
  return ({infection:{cloth:4,food:2,water:3},virus:{wire:4,steel:2,cash:14},radiation:{fuel:2,steel:4,wire:3},storm:{wire:3,cash:16},horde:{cloth:2,food:2},flood:{steel:4,food:4,fuel:2,cash:16},ice:{cloth:3,wire:2},ash:{wire:2,steel:3}})[k]||{}
 }

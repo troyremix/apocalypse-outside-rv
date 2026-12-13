@@ -21,6 +21,38 @@ const top=.751;
   clearcoatRoughnessMap:rubbed,clearcoatNormalMap:microSurface.get(wal).normalMap,
   clearcoatNormalScale:new T.Vector2(.11,.16)
  });
+ // The wet road and the high-water line project moving highlights onto
+ // the varnish. Evaluate only on this material, in desk/world coordinates.
+ const deskMirror={value:new T.Vector4()},deskTide={value:new T.Vector4()};
+ writingTop.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{deskMirror,deskTide});
+  shader.fragmentShader='uniform vec4 deskMirror,deskTide;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(deskMirror.w+deskTide.z>.001){
+     vec3 camRay=normalize(vViewPosition);
+     vec3 woodPos=cameraPosition-inverseTransformDirection(camRay,viewMatrix)*length(vViewPosition);
+     float crossGrain=clamp(1.-abs(dot(camRay,normal)),.0,1.);
+     float finish=.45+crossGrain*crossGrain*1.26;
+     float t=deskTide.w;
+     vec2 q=woodPos.xz;
+     float rim=smoothstep(-1.03,-.835,-q.y-2.04);
+     if(deskTide.z>.001){
+      float a=q.x*6.45+q.y*15.36+t*2.76;
+      float b=q.y*18.76-q.x*3.36-t*2.45;
+      float w=sin(a+.85*cos(b))+sin(b+.64*sin(a*.65))+.26*cos(2.77*a-1.84*b);
+      float foam=exp(-3.95*abs(w-.462))+.51*exp(-2.55*abs(w+.65));
+      float jet=exp(-1.45*pow(abs(q.x-deskTide.x),2.))*deskTide.y;
+      outgoingLight+=vec3(.029,.059,.074)*finish*deskTide.z*rim*(.131+foam)*(.71+jet*1.74);
+     }
+     if(deskMirror.w>.001){
+      vec3 reflection=inverseTransformDirection(reflect(-camRay,normal),viewMatrix);
+      vec3 aim=normalize(deskMirror.xyz-woodPos);
+      float lobe=pow(max(.0,dot(aim,reflection)),21.);
+      outgoingLight+=vec3(.183,.083,.019)*finish*deskMirror.w*lobe;
+     }
+    }
+    #include <opaque_fragment>
+  `);
+ };
  grainBox(A,-.335,.715,-1.365,2.45,.072,.839,writingTop,.018,0,1.12,2);
  box(A,-.335,.665,-1.365,2.403,.029,.785,bronze,.005);
  for(let x of [-1.281,.613]){

@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -1323,6 +1323,24 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  // the entire cue, including while muted. Other actions keep their old cue.
  // Short, position-dependent mechanical transients. The distant stay and
  // timber run through the window filter, the low thump through the shell.
+ function floatSound(step,x,z){
+  if(!playing()||S.event?.kind!=='flood'||S.travel||aircraft()||tour.active)return;
+  const end=steer(x,z),guide=steer(-.676,-1.908);
+  if(step===1){
+   wash(516,1359,.176,.53,0,guide,skin,2.3,.14,.41);
+   for(let i=0;i<4;i++)air(296+47*i,.135,.186,.084*i,lerp(guide,end,i/3),farField,1.91,.006);
+   air(169,.258,.366,.405,end,farField,1.57,.012);
+   tone(721,.037,.401,.419,'sine',end,farField,.016,652)
+  }else{
+   wash(116,199,.104,2.917,0,guide,skin,4.73,.22,.68);
+   for(let i=0;i<16;i++){
+    const a=i/15,t=2.93*(.47*a+.53*Math.acos(1-2*a)/pi);
+    air(i%4?634:441,.061+.049*Math.sin(pi*a),.085,t,guide,skin,2.62,.006)
+   }
+   air(158,.249,.535,3.148,guide,skin,1.51,.014);
+   tone(266,.035,.424,3.17,'wood',guide,skin,.009,168)
+  }
+ }
  function poleSound(kind,x,z,index=0){
   if(!playing()||S.travel||S.detour||aircraft()||tour.active)return;
   const p=steer(x,z),weight=clamp(at(x,z)*2.48,.48,1.16);
@@ -1879,5 +1897,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound}
 })();

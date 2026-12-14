@@ -538,7 +538,7 @@ const decoratePick=(()=>{
    const show=!!has(id);
    if(g.visible!==show){dirty=true;g.visible=show}
   }
-  oldLaptop.visible=!has('computer');oldRadio.visible=!has('radio');
+  oldLaptop.visible=!has('computer');oldRadio.visible=!has('radio');stockBedCover.visible=!has('quilt');
   if(leaning!==(player==='bed')){
    leaning=player==='bed';
    item('pillow').visible=has('pillow')&&!leaning;dirty=true

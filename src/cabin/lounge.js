@@ -131,9 +131,10 @@
  cyl(scent,0,.132,0,.019,.004,ebony);
  for(let j=-3;j<=3;j++)rod(scent,[.0023*j,.118,0],[.024*j,.302+.022*Math.sin(j*3),.045*Math.cos(j*4)],.00155,j%2?inlay:clay,7);
  grainBox(bed,0,.726,1.14,1.94,.052,2.04,taupe,.048,0,.9,5);
- // Two separate falls: a fitted linen cover and a narrower wool runner.
- blanket(bed,0,.775,.86,1.96,1.32,.44,pale);
- blanket(bed,-.045,.835,1.711,1.519,.551,.48,plaid,196);
+ // Two separate falls on the stock bed; hidden cleanly once the winter quilt is installed.
+ const stockBedCover=group(decor,5.594,0,bedShiftZ,-Q);
+ blanket(stockBedCover,0,.765,.86,1.95,1.32,.42,pale);
+ blanket(stockBedCover,-.045,.788,1.711,1.519,.551,.46,plaid,196);
  grainBox(bed,0,1.92,.126,1.383,.81,.079,ebony,.01);
  box(bed,0,1.92,.17,1.326,.759,.013,0xddd6c5);
  const landscape=canvasMap(1024,520,(c,w,h)=>{

@@ -61,7 +61,7 @@ const paths={
  }
  function wake(){if(!hiddenUI())return;$('return').classList.add('wake');clearTimeout(sleepTimer);sleepTimer=setTimeout(()=>$('return').classList.remove('wake'),1700)}
  const destinations={
-  desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[5.016,1.336,0,1.354,-.178,65],
+  desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[4.82,1.24,-1.32,.28,-.06,66],
   driver:[-3.963,1.316,.802,1.515,-.217,69],passenger:[-3.966,1.313,-.808,1.347,-.132,66],
   walk:[.518,1.52,.57,.284,-.214,65]
  };
@@ -70,7 +70,7 @@ const paths={
   pos.set(ar[0],ar[1],ar[2]);yaw=lockX=ar[3];pitch=ar[4];normalFov=ar[5];down=0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=normalFov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
- const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.027,.05,-1.6],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
+ const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.85,.78,-.82],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
  function teleport(to,after,view){
   if(inMotion)return;
   fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');

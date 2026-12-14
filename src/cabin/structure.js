@@ -42,7 +42,7 @@
  }
  wall(left,-5.7,-5.43,0,2.39);win(left,-5.43,-3.27,.89,2.16);wall(left,-3.27,-1.59,0,2.39);
  win(left,-1.59,2.63,.797,2.24,.16);wall(left,2.63,3.23,0,2.39);
- win(left,3.23,5.28,1.01,2.08);wall(left,5.28,5.7,0,2.39);
+ win(left,3.23,5.35,.72,2.12);wall(left,5.35,5.7,0,2.39);
  wall(right,-5.7,-5.25,0,2.39);win(right,-5.25,-3.36,1.01,2.08);
  wall(right,-3.36,-2.52,0,2.39);win(right,-2.52,.09,1.04,1.749,.083);
  // Keep the existing K07 entry as a real opening behind its travelling door.
@@ -88,9 +88,7 @@
  grainBox(A,-.26,.012,.555,5.3,.021,.81,sage,.008,0,.38);
  for(let z of [.19,.91,.218,.886])box(A,-.26,.023,z,5.25,.001,.007,taupe);
  for(let x of [-2.845,2.325])for(let j=0;j<78;j++)box(A,x,.013,.18+j*.0097,.17+rng()*.04,.007,.004,taupe);
- for(let g of [left,right]){
-  curtains(g,4.95,1.56,.101,.27,1.22);
-  curtains(g,-5.02,1.56,.101,.28,1.22)
- }
+ curtains(left,5.36,1.44,.101,.24,1.38);curtains(right,4.95,1.56,.101,.27,1.22);
+ for(let g of [left,right])curtains(g,-5.02,1.56,.101,.28,1.22);
  // Photo prints and blackout drape tracks.
  print(left,-1.787,1.646,.096,.19,.221,ice,.039);print(left,-1.79,1.374,.095,.194,.183,flood,-.046);

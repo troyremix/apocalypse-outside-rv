@@ -288,7 +288,7 @@ const decoratePick=(()=>{
 
  // Sleeping suite. The sewn-through quilt is a continuous curved shell with
  // inflated boxes, soft piping, a folded header and a rolled drop over the edge.
- const quilt=group(item('quilt'),5.594,0,0,-Q);
+ const quilt=group(item('quilt'),5.594,0,-.71,-Q);
  const satin=tex(0xb6a58c,lin,.86,.0022),border=tex(0x756756,lin,.9,.0022);
  const quiltCloth=satin.clone();quiltCloth.side=T.DoubleSide;
  const cover=new T.PlaneGeometry(1,1,132,126),cp=cover.attributes.position,cu=cover.attributes.uv;
@@ -316,14 +316,14 @@ const decoratePick=(()=>{
  }
  grainBox(quilt,0,1.027,.956,2.047,.161,.337,pale,.078,0,.32,6).rotation.x=-.072;
  tube(quilt,[[-.998,1.032,1.106],[-.932,1.032,1.126],[.918,1.032,1.126],[.998,1.032,1.106]],.004,satin,36);
- hit('quilt',3.234,.696,0,.165,.746,2.069);
- const cushion=group(item('pillow'),5.594,0,0,-Q);
+ hit('quilt',3.234,.696,-.71,.165,.746,2.069);
+ const cushion=group(item('pillow'),5.594,0,-.71,-Q);
  for(let x of [-.559,.559]){
   pillow(cushion,x,1.244,.571,.767,.468,.269,satin,-.244,x*.146);
   pillow(cushion,x*.746,1.201,.847,.561,.395,.245,sage,-.266,x*.216);
   ball(cushion,x*.746,1.197,.977,.018,.018,.009,border,16)
  }
- hit('pillow',4.85,1.277,0,.492,.41,1.878,2.96,()=>player!=='bed');
+ hit('pillow',4.85,1.277,-.71,.492,.41,1.878,2.96,()=>player!=='bed');
  // A patterned kilim runner with bound edges and knotted wool fringe.
  const woven=canvasMap(586,2576,(c,w,h)=>{
   c.fillStyle='#756151';c.fillRect(0,0,w,h);
@@ -396,7 +396,7 @@ const decoratePick=(()=>{
  const slat=metal(0x5a5e57,.41,.53);
  const tracks=[
   [.52,-1.8,.797,2.24,4.22,0,.16],[-4.35,-1.8,.89,2.16,2.16,0,.119],
-  [4.255,-1.8,1.01,2.08,2.05,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
+  [4.29,-1.8,.72,2.12,2.12,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
   [1.215,1.8,1.04,1.749,2.61,pi,.083],[-4.345,1.8,.89,2.16,2.17,pi,.119],
   [-5.6,0,.826,2.19,3.38,Q,.173]
  ];

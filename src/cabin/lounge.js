@@ -66,25 +66,28 @@
  }
  books(bookcase,.158,.897,.025,5,.93);action('sound','开关环境音',-2.54,1.046,-1.44,.27,2.46);
  lamp(A,-2.28,1.98,-1.38,.336,1.96);
- // Rear sleeping suite
- const bed=group(A,5.594,0,0,-Q);
+ // Rear sleeping suite: bed sits flush against the left panoramic window,
+ // opening a full walkable aisle on the right side with a shared bedside console.
+ const bedShiftZ=-.71,bed=group(A,5.594,0,bedShiftZ,-Q);
  grainBox(bed,0,.34,1.153,1.971,.414,2.098,dark,.08,2,1.47,4);
  grainBox(bed,0,.586,1.135,1.934,.248,2.08,pale,.105,0,.672,6);
  for(let j=-4;j<=4;j++){
-  grainBox(bed,j*.227,.977,.113,.222,.962,.164,leather,.051,1,.51,3);
-  roundSeam(bed,j*.227,.977,.194,.137,.861,.029,bronze,.0012)
+  grainBox(bed,j*.218,.977,.113,.213,.962,.164,leather,.051,1,.51,3);
+  roundSeam(bed,j*.218,.977,.194,.131,.861,.029,bronze,.0012)
  }
- for(let j=0;j<50;j++)grainBox(bed,(j-24.5)*.068,1.911,.04,.043,.94,.06,dark,.009,1);
+ for(let j=0;j<50;j++)grainBox(bed,(j-24.5)*.068-bedShiftZ,1.911,.04,.043,.94,.06,dark,.009,1);
+ // Single generous nightstand on the open aisle side (s = +1).
+ bank(bed,1.34,.16,.352,.62,.513,.632,1);
+ grainBox(bed,1.34,.699,.362,.67,.058,.651,oak,.012);
+ for(let j=0;j<3;j++){
+  const pile=group(bed,1.49,.747+j*.035,.42,.089*j);
+  box(pile,0,0,0,.248,.024,.153,0xb8ad94,.003);
+  for(let sd of [-1,1])grainBox(pile,0,.014*sd,0,.263,.005,.162,[wood,taupe,leather][j],.002,0,.29);
+  grainBox(pile,0,0,-.075,.265,.034,.019,[wood,taupe,leather][j],.006)
+ }
  for(let s of [-1,1]){
-  bank(bed,s*1.322,.16,.352,.62,.513,.632,1);
-  grainBox(bed,s*1.322,.699,.362,.67,.058,.651,oak,.012);
-  for(let j=0;j<3;j++){
-   const pile=group(bed,s*1.343,.747+j*.035,.42,.089*j);
-   box(pile,0,0,0,.248,.024,.153,0xb8ad94,.003);
-   for(let sd of [-1,1])grainBox(pile,0,.014*sd,0,.263,.005,.162,[wood,taupe,leather][j],.002,0,.29);
-   grainBox(pile,0,0,-.075,.265,.034,.019,[wood,taupe,leather][j],.006)
-  }
-  const x=1.286*s;rod(bed,[x,1.59,.125],[x,2.318,.125],.012,iron);
+  const x=s<0?-.82:1.286;
+  rod(bed,[x,1.59,.125],[x,2.318,.125],.012,iron);
   rod(bed,[x,1.59,.125],[x,1.59,.352],.027,brass);
   lathe(bed,x,1.412,.367,[[.097,0],[.101,.009],[.094,.033],[.073,.151],[.067,.178],[.046,.196],[.013,.205],[0,.205]],enamel,44);
   goldBand(bed,x,1.441,.367,.094,.002,inlay);
@@ -98,7 +101,7 @@
   pillow(bed,s*.473,.958,.455,.906,.575,.243,pale,-.506,-.02*s).rotateZ(-s*.022);
   pillow(bed,s*.323,.908,.751,.585,.391,.22,s===1?sage:taupe,-.395,-.063*s).rotateZ(s*.056);
  }
- const bedside=group(bed,-1.331,.836,.412,.18);
+ const bedside=group(bed,1.15,.728,.412,-.22);
  const clockMap=canvasMap(512,512,()=>{});let displayedHour=-1;
  function setDial(){
    const min=S.sunRun?S.sunMin:S.hour*60;
@@ -122,7 +125,7 @@
  face(bedside,0,.082,.032,.134,.134,.067,basic(0xc7b797,{map:clockMap}));
  cyl(bedside,0,.082,.037,.004,.006,bronze,.004,16,Q);
  cyl(bedside,0,.156,0,.009,.014,brass);
- const scent=group(bed,1.338,.836,.423);
+ const scent=group(bed,1.51,.728,.22);
  lathe(scent,0,0,0,[[0,.001],[.043,.001],[.048,.006],[.052,.046],[.045,.083],[.022,.104],[.019,.122],[0,.122]],mat(0x60412a,{roughness:.157,metalness:.13}),38);
  cyl(scent,0,.119,0,.024,.025,brass);
  cyl(scent,0,.132,0,.019,.004,ebony);
@@ -142,4 +145,4 @@
  rim(bed,0,1.92,.177,1.362,.794,.006,.004,.005,inlay);
  rim(bed,0,1.92,.178,1.218,.63,.004,.004,.002,bronze);
  nameplate(bed,0,1.578,.179,.171,.024,inkMap(588,88,'#d6cbb6','#655f58','A WINTER AT THE PASS'));
- action('bed','倚在床头',3.62,.88,0,.823,2.55);
+ action('bed','靠窗躺下',4.25,.88,-.71,.95,2.75);

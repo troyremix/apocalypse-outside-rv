@@ -38,7 +38,8 @@ const paths={
   const walk=player==='walk';
   $('seat').innerHTML=svg(walk?'seat':'up')+(walk?'窗边坐下':'起身')+'<kbd>C</kbd>';
   $('hide').innerHTML=svg('eye')+'观景';
-  $('hints').innerHTML=walk?helpHTML:('<span>'+names[player]+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':'<span>拖动环视</span>'));
+  const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
+  $('hints').innerHTML=walk?helpHTML:('<span>'+names[player]+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
@@ -94,6 +95,7 @@ const paths={
   if(k==='shiftframe'||k==='misttoggle')return roadAction(k);
   if(k==='bell')return harborShelf.ring();
   if(k==='coveLamp')return harborShelf.glow();
+  if(k==='drawing')return harborShelf.drawing();
   if(k==='parcel')return parcel.open();
   if(k==='watchKit')return showBook('danger');
   if(k==='coachRadio')return coachRadio.open();

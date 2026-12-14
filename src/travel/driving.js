@@ -9,8 +9,8 @@ const journey=(()=>{
  skyScene.add(wiperBase);
  const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const bend=s=>7.6*Math.sin(.023*s+.55)+2.38*Math.sin(.041*s+.11);
- const uni={km:{value:0},bay:{value:0},alpine:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
- const shade=`uniform float km,bay,alpine,inside,speed,clockRun,evening,heading,direction;
+ const uni={km:{value:0},bay:{value:0},alpine:{value:0},sunbreak:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
+ const shade=`uniform float km,bay,alpine,sunbreak,inside,speed,clockRun,evening,heading,direction;
  const vec3 sodium=vec3(1.,.452,.168);
  const vec3 quartz=vec3(.644,.797,1.);
  float satr(float a){return clamp(a,0.,1.);}
@@ -19,8 +19,14 @@ const journey=(()=>{
  float hh(vec2 p){vec3 k=fract(p.xyx*vec3(.1031,.1030,.0973));k+=dot(k,k.yxz+33.33);return fract((k.x+k.y)*k.z);}
  float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}
  float fog(float d){return 1.-exp(-.000132*d*d);}
- vec3 veil(){return mix(vec3(.409,.478,.531),vec3(.168,.213,.263),bay)*mix(vec3(1.),vec3(.052,.079,.136),evening)+evening*(1.-evening)*vec3(.184,.093,.054);}
- vec3 overcast(){return mix(vec3(.86,.955,1.),vec3(.493,.582,.681),bay)*mix(vec3(1.),vec3(.066,.102,.157),evening);}
+ vec3 veil(){
+  vec3 storm=mix(vec3(.409,.478,.531),vec3(.168,.213,.263),bay)*mix(vec3(1.),vec3(.052,.079,.136),evening)+evening*(1.-evening)*vec3(.184,.093,.054);
+  return mix(storm,vec3(.92,.76,.56),sunbreak);
+ }
+ vec3 overcast(){
+  vec3 storm=mix(vec3(.86,.955,1.),vec3(.493,.582,.681),bay)*mix(vec3(1.),vec3(.066,.102,.157),evening);
+  return mix(storm,vec3(1.06,.94,.78),sunbreak);
+ }
  `;
  const vertex=`attribute vec3 paint;attribute float kind;attribute vec2 labelUV;
  varying vec3 world,surfacePos,albedo;varying float typeId;varying vec2 decal;
@@ -103,7 +109,8 @@ const journey=(()=>{
   }else if(k<3.5){
    vec2 p=vec2(s,x); float wave=noise2(p*vec2(.59,2.6)+clockRun*.54);
    col=veil()*mix(.22+.24*wave+.18*noise2(p*.47+clockRun*.25),.34+.22*wave+.14*noise2(p*.31+clockRun*.12),alpine);
-   col+=sodium*mix(.47,.26,alpine)*pulse(lamp(s+wave*4.,22.)*.42)*wave*wave;
+   col+=sodium*mix(.47,.26,alpine)*pulse(lamp(s+wave*4.,22.)*.42)*wave*wave*(1.-.7*sunbreak);
+   col+=sunbreak*vec3(1.15,.82,.44)*pow(wave,2.1)*.58;
   }else if(k<5.5){
    col=albedo*(k<4.5?1.:(.067+2.1*pow(max(0.,sin(4.48*clockRun)),3.)));
   }else if(k<6.5){
@@ -490,7 +497,7 @@ const journey=(()=>{
     float d=length(q-cameraPosition);
     float s=km-q.x*direction;
     float cover=smoothstep(145.,150.,s)*(1.-smoothstep(271.,276.,s));
-    alpha=(1.-cover)*(1.-smoothstep(4.,21.,d))*(1.-evening*.58)*mix(.56,.124,bay)*(.62+.38*flake);
+    alpha=(1.-cover)*(1.-smoothstep(4.,21.,d))*(1.-evening*.58)*mix(.56,.124,bay)*(.62+.38*flake)*(1.-sunbreak*.96);
     if(abs(q.z)<2.&&abs(q.x)<5.81)alpha=0.;
     gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
    }`,fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.85,.9,.94,alpha);}`}));
@@ -508,13 +515,22 @@ const journey=(()=>{
  #runHint{font-size:13px;color:#f0e8d9}
  #runStill[aria-pressed=true]{border-color:#ebd7a891;color:#ebd5aa}
  #runProgress{position:absolute;bottom:0;height:3px;background:#e5c68e;opacity:.84;width:100%;transform-origin:left;transform:scaleX(0)}
- @media(max-width:725px),(max-height:530px){#runHint,#runPanel kbd{display:none}#runPanel .btn{padding:0 10px;font-size:13px;height:38px;gap:7px}#runKeys{gap:7px}#runPhase{font-size:11px;letter-spacing:.03em}#runPanel{--edge:14px}}
+ #runCaption{position:absolute;bottom:calc(var(--edge) + 56px);left:50%;transform:translateX(-50%);max-width:min(680px,90vw);padding:10px 20px;border-radius:10px;background:#141a18cc;border:1px solid #edce9b45;backdrop-filter:blur(10px);color:#f7edd9;font:15px/1.65 var(--serif);letter-spacing:.06em;text-align:center;transition:opacity .6s}
+ @media(max-width:725px),(max-height:530px){#runHint,#runPanel kbd{display:none}#runPanel .btn{padding:0 10px;font-size:13px;height:38px;gap:7px}#runKeys{gap:7px}#runPhase{font-size:11px;letter-spacing:.03em}#runPanel{--edge:14px}#runCaption{font-size:13px;padding:8px 14px}}
  </style><div id="runPlace"><div><div id="runName"></div><div id="runPhase"></div></div><button class="btn" id="runSkip">跳过旅途<kbd>Esc</kbd></button></div>
+ <div id="runCaption" hidden></div>
  <div id="runKeys"><button class="btn" id="runView" title="切换机位（1 驾驶座，2 窗边书桌，3 沙发）"></button>
  <button class="btn" id="runStill">稳定镜头 <kbd>V</kbd></button><button class="round" id="runAudio" title="环境声音 M"></button><span id="runHint">拖动环视　·　1 – 3 选座　·　H 隐藏界面</span></div>
  <div id="runProgress"></div>`;
  body.append(panel);
- let highway,from,reverse=false,alpineRoad=false,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='';
+ let highway,from,reverse=false,alpineRoad=false,whitebirdMode=false,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='',captionText='',whitebirdShot='';
+ const whitebirdLines=[
+  [0,'白姨 · 山脊电台：「七号车，山上的雾散了一点。路上的热茶别凉了。」'],
+  [12,'阿川 · 北港灯船：「潮水退下去了。孩子们在甲板上挥手呢，顺风。」'],
+  [24,'林工 · 枞林机房：「三座中继站都在线。前面隧道出去，就是白鸟湾了。」'],
+  [35,'白鸟湾，靠窗。暴雪过后，海面第一次亮起暖金色的光。']
+ ];
+ const warmDawn=new T.Color(0xffd296);
  let rubberNoise,brush;
  function releaseBrush(){
   if(!brush)return;
@@ -565,18 +581,20 @@ const journey=(()=>{
   $('runAudio').setAttribute('aria-label',muted?'开启声音':'静音');
   $('runAudio').innerHTML=svg(muted?'mute':'sound')
  }
- function start(origin){
+ function start(origin,mode=''){
   if(api.active)return;
   dismissSoundInvite();
   release();fridge=false;fridgeStep=null;
   from=origin;
-  alpineRoad=(origin===0&&S.site===2)||(origin===2&&S.site===0);
-  reverse=origin===1||(origin===2&&S.site===0);
-  api.active=S.travel=true;closing=false;runAt=0;phase='';
+  whitebirdMode=mode==='whitebird';
+  alpineRoad=!whitebirdMode&&((origin===0&&S.site===2)||(origin===2&&S.site===0));
+  reverse=!whitebirdMode&&(origin===1||(origin===2&&S.site===0));
+  api.active=S.travel=true;closing=false;runAt=0;phase='';captionText='';whitebirdShot='';
   $('hud').hidden=true;$('toast').classList.remove('live');
-  $('runName').textContent=regions[origin][0]+' → '+regions[S.site][0];
+  $('runName').textContent=whitebirdMode?regions[origin][0]+' → 白鸟湾 · 靠窗':regions[origin][0]+' → '+regions[S.site][0];
   $('runProgress').style.transform='scaleX(0)';
   $('runPhase').textContent='07　/　准备出发';
+  $('runCaption').hidden=!whitebirdMode;$('runCaption').textContent='';
   hidden=panel.hidden=false;
   hold=$('steady').checked;showButtons();seat(0);canvas.focus();
   $('matte').classList.add('black');
@@ -589,17 +607,32 @@ const journey=(()=>{
   }
   cut=setTimeout(()=>$('matte').classList.remove('black'),335)
  }
+ function captureWhitebird(){
+  try{
+   draw();
+   const c=document.createElement('canvas');c.width=Math.min(960,canvas.width);c.height=Math.round(c.width*canvas.height/canvas.width);
+   c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);
+   whitebirdShot=c.toDataURL('image/jpeg',.86)
+  }catch{}
+ }
  function finish(){
   if(!api.active||closing)return;closing=true;releaseBrush();
+  const wasWhitebird=whitebirdMode;
+  if(wasWhitebird&&!whitebirdShot)captureWhitebird();
   clearTimeout(cut);$('matte').classList.add('black');
   cut=setTimeout(()=>{
    if(highway)highway.stage.visible=highway.weather.visible=false;
-   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=0;
+   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=0;whitebirdMode=false;uni.sunbreak.value=0;
    wet=climate.value=+rain;nightFade=horizon.night.value=dusk();
    for(let a of movingWipers)a.rotation.z=0;setCabSpeed(-1);
-   panel.hidden=true;$('hud').hidden=false;grip=null;release();
-   place(destinations[player]);ui();canvas.focus();lights();audiomix();cue('latch');
-   $('matte').classList.remove('black');msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
+   panel.hidden=true;$('runCaption').hidden=true;$('hud').hidden=false;grip=null;release();
+   place(destinations[player]);ui();canvas.focus();lights();audiomix();cue(wasWhitebird?'broadcast':'latch');
+   $('matte').classList.remove('black');
+   if(wasWhitebird){
+    if(!storedTrip&&whitebirdUnlocked(S))roadAction('whitebird');
+    api.whitebirdShot=whitebirdShot;
+    showBook('whitebird');
+   }else msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
   },230)
  }
  function actRun(code){
@@ -644,7 +677,7 @@ const journey=(()=>{
   const period=3.16,duration=period/1.88;
   const start=.482+period*Math.floor((runAt-.482)/period);
   const before=reverse?length-leave-5:enter-5,after=reverse?length-enter+5:leave+5;
-  const clear=travelled(clamp(start+duration-1.5,0,42))<before||travelled(clamp(start-1.5,0,42))>after;
+  const clear=travelled(clamp(start+duration-1.5,0,42))<before||(!whitebirdMode&&travelled(clamp(start-1.5,0,42))>after);
   const phase=clear&&start>=0&&start+duration<43.5?(runAt-start)/duration:0;
   api.sweep=phase>0&&phase<1?1.89*Math.sin(pi*phase)**2:0;
   for(const arm of movingWipers)arm.rotation.z=-api.sweep;
@@ -660,19 +693,22 @@ const journey=(()=>{
   const s=reverse?length-distance:distance,turn=Math.atan(.5*(bend(s+1)-bend(s-1)));
   const tunnel=smooth(enter-5,enter+6,s)*(1-smooth(leave-6,leave+5,s));
   const bay=alpineRoad?.08+.1*smooth(158,253,s):smooth(158,253,s);
-  const twilight=dusk();
+  const clearSky=whitebirdMode?smooth(258,332,s):0;
+  const twilight=whitebirdMode?dusk()*(1-clearSky):dusk();
   far.visible=false;
   highway.stage.rotation.y=sign*Q+turn;
   highway.strip.position.set(-bend(s),-.92,s);
-  uni.km.value=s;uni.bay.value=bay;uni.alpine.value=alpineRoad?1:0;uni.inside.value=api.tunnel=tunnel;uni.speed.value=api.speed=v;
+  uni.km.value=s;uni.bay.value=bay;uni.alpine.value=alpineRoad?1:0;uni.sunbreak.value=clearSky;uni.inside.value=api.tunnel=tunnel;uni.speed.value=api.speed=v;
   uni.clockRun.value=runAt;uni.evening.value=twilight;uni.heading.value=turn;uni.direction.value=sign;
-  wet=climate.value=(alpineRoad?.14:lerp(.16,.863,bay))*(1-.924*tunnel);
+  wet=climate.value=(alpineRoad?.14:lerp(.16,.863,bay))*(1-.924*tunnel)*(1-clearSky*.95);
   const pass=1-Math.abs(((s-154+1000)%10)-5)*.2;
-  hemi.intensity*=1-.81*tunnel;day.intensity*=1-.97*tunnel;
+  hemi.intensity*=1-.81*tunnel+clearSky*.45;day.intensity*=1-.97*tunnel+clearSky*.85;
+  if(clearSky>.01)day.color.lerp(warmDawn,clearSky*.58);
   for(const l of fills){
-   l.intensity=lerp(l.intensity,.22+.78*(1-pass)**2,tunnel);
-   l.color.lerp(warmAsh,.94*tunnel)
+   l.intensity=lerp(l.intensity,.22+.78*(1-pass)**2,tunnel)+clearSky*.52;
+   l.color.lerp(warmAsh,.94*tunnel).lerp(warmDawn,clearSky*.55)
   }
+  if(whitebirdMode&&clearSky>.82&&!whitebirdShot&&u>35)captureWhitebird();
   setCabSpeed(runAt<43.75?v*3.6:-1);
   if(!hold){
    const magnitude=v/vmax;
@@ -683,11 +719,17 @@ const journey=(()=>{
   }
   let place;
   if(runAt<1.5)place='准备出发';
-  else if(u>=42)place='驻车';
-  else if(u>36)place=S.site===1?'减速靠岸':S.site===2?'减速进坝':'减速进站';
+  else if(u>=42)place=whitebirdMode?'白鸟湾 · 靠窗':'驻车';
+  else if(u>36)place=whitebirdMode?'停靠观海':S.site===1?'减速靠岸':S.site===2?'减速进坝':'减速进站';
+  else if(whitebirdMode)place=s<112?'雪线公路':s<enter?'山谷北坡':s<leave?'山腹隧道':s<328?'云隙破晓':'白鸟湾海岸';
   else if(alpineRoad)place=Math.abs(s-62)<25?'松岭检查站':s<112?'雪线公路':s<enter?'冷杉林道':s<leave?'山腹隧道':s<345?'高压铁塔坡':'坝顶检修路';
   else if(from===2||S.site===2)place=s<72?'坝顶检修路':s<enter?'冷杉林道':s<leave?'山腹隧道':s<362?'沿海高架':'九号码头';
   else place=Math.abs(s-62)<25?'松岭检查站':s<122?'雪线公路':s<enter?'隘口北坡':s<leave?'隘口隧道':s<362?'沿海高架':'九号码头';
+  if(whitebirdMode){
+   let nextLine='';
+   for(const [at,line] of whitebirdLines)if(runAt>=at)nextLine=line;
+   if(captionText!==nextLine){captionText=nextLine;$('runCaption').textContent=nextLine}
+  }
   const label='07　/　'+place+'　 ·　'+Math.round(v*3.6)+' km/h';
   if(phase!==label)$('runPhase').textContent=phase=label;
   $('runProgress').style.transform='scaleX('+clamp(runAt/seconds,0,1)+')';

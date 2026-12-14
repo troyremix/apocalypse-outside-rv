@@ -10,6 +10,7 @@ const image = (file, type) => 'data:image/' + type + ';base64,' + fs.readFileSyn
 // 纯逻辑系统以标准 ES Modules 维护；其余渲染与交互模块按清单顺序拼接进 awake() 作用域。
 const esmImports = [
   "import * as sideStoriesMod from './src/systems/side-stories.mjs';",
+  "import * as narrativeMod from './src/systems/narrative.mjs';",
   "import * as memoryGameMod from './src/systems/memory-game.mjs';",
   "import * as settlementsMod from './src/systems/settlements.mjs';",
   "import * as chargingMod from './src/systems/charging.mjs';",

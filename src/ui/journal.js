@@ -29,7 +29,7 @@ Object.assign(paths,{
 });
 const book=$('book'),escHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let bookTab='camp',category='常用',snapshotWanted=null,activeSeconds=0,nextWarning=145,detailPic=-1,imported=null,guestQuality=null;
-const pageNames={...pages,stops:['沿途驻车','map'],tune:['长波调谐','sound'],reading:['窗下阅读','diary'],album:['窗景相册','camera'],ending:['长夜广播','radio'],letter:['回信','letter'],reset:['重新出发','base'],import:['确认读档','diary']};
+const pageNames={...pages,stops:['沿途驻车','map'],tune:['长波调谐','sound'],reading:['窗下阅读','diary'],album:['窗景相册','camera'],ending:['长夜广播','radio'],whitebird:['白鸟湾，靠窗','peak'],letter:['回信','letter'],reset:['重新出发','base'],import:['确认读档','diary']};
 function btn(title,act,arg='',type='',disabled=false){return `<button data-do="${act}" data-ref="${arg}" class="${type}" ${disabled?'disabled':''}>${title}</button>`}
 const navTo=(label,target,hot=false)=>btn(label,'tab',target,hot?'main':''),prime=(label,act,arg='')=>btn(label,act,arg,'main');
 const glyph=(id,cls='glyph')=>svg(id).replace('<svg ','<svg class="'+cls+'" ');
@@ -270,8 +270,15 @@ function phoneView(){
 }
 function storyView(){
  const online=regions.filter((r,i)=>S.linked&(1<<i)).length;
- let txt=pane('公路故事　/　'+online+' 座中继站在线','还有人听见吗','陌生的声音在电台里说，隘口、码头、水电站曾共用一张广播网。做几份委托获得 3 声望，造好长波中继器，开车去三处营地点亮它们。',navTo('去路线图','map',true)+(online===3?navTo('重听最后的广播','ending'):btn('中继器图纸','cat','工坊')),'radio');
+ let txt=pane('公路故事　/　'+online+' 座中继站在线','还有人听见吗','陌生的声音在电台里说，隘口、码头、水电站曾共用一张广播网。做几份委托获得 3 声望，造好长波中继器，开车去三处营地点亮它们。',navTo('去路线图','map',true)+(online===3?prime('驶往白鸟湾','whitebirdGo')+navTo('重听最后的广播','ending'):btn('中继器图纸','cat','工坊')),'radio');
  if(online===3)txt+=rowBox('base','远行 '+S.tier+' 级　·　持续升级','每级委托收入增加 2 票，前六级每级增加 1 防护。下一级需要 '+funds(rankCost()),prime('升级房车','tier'));
+ txt+=subhead('断路重连 · 跨站捎信 '+relayCompleteCount(S)+' / '+relayStories.length);
+ relayStories.forEach((st,i)=>{
+  const info=relayStatus(S,i),costTxt=Object.keys(st.cost).length?'所需 '+funds(st.cost)+' · ':'';
+  const desc=info.done?st.reply:st.hook+' '+costTxt+'回报 '+joinGoods(st.reward)+(i===0?' · 解锁车厢挂画':'');
+  const op=info.done?'<em>✓ 已完成</em>':info.ready?prime(st.action,'errand',String(i)):navTo(info.reason,'map');
+  txt+=rowBox(info.done?'tick':'letter',st.title+'　<small>'+st.route+'</small>',desc,op)
+ });
  txt+=coveStory();
  txt+=subhead('里程奖励　·　已领取 '+S.claimed.length+' / '+targets().length);
  targets().forEach(([n,t,ok,c,where],i)=>{
@@ -294,6 +301,11 @@ function notesView(){
    for(let i=0;i<3;i++)if(S.places[i].restored)txt+=rowBox('letter',landmarks[i].call+'　/　'+regions[i][0],landmarks[i].reply,S.site===i&&!lay()?btn('望向窗外','observe'):navTo('查看路线','map'))
  }
  for(const c of coveRoutes.slice(1))if(coveDone(c))txt+=rowBox('letter',c.final,c.mail.replace('\n','<br>'),c===coveHere()?navTo('重温','window'):navTo('查看路线','map'));
+ const doneRelays=relayStories.filter((_,i)=>relayDone(S,i));
+ if(doneRelays.length){
+  txt+=subhead('断路重连回响 · '+doneRelays.length+' / '+relayStories.length);
+  for(const st of doneRelays)txt+=rowBox('letter',st.title+'　/　'+st.route,st.reply,'<em>已记录</em>')
+ }
  txt+=subhead('驻车记录 · 最近 48 条')+'<div class="journalLog">'+S.log.map(s=>'<p>'+escHTML(s)+'</p>').join('')+'</div>';
  return txt
 }
@@ -310,6 +322,9 @@ function endingEpilogue(){
  const keepsakes=Array.from({length:8},(_,i)=>(S.finds>>i)&1).reduce((a,b)=>a+b,0);
  if(keepsakes>0)echoes.push('沿途 8 处停靠点里，你替这条旧路收好了 '+keepsakes+' 件纪念。');
  if(S.photos.length)echoes.push('桌上的相框与相册留着 '+S.photos.length+' 张窗景，记下了雨雪停过的瞬间。');
+ const relayCount=relayCompleteCount(S);
+ if(relayCount>0)echoes.push('你替山海之间的邻居完成了 '+relayCount+' 次跨站捎信，小满画的「有轮子的家」正挂在沙发旁的木墙上。');
+ if(S.whitebird)echoes.push('07 号房车已经开过山腹隧道，见过白鸟湾放晴后的金色海面。');
  const stats='第 '+S.day+' 天　·　迁营 '+S.legs+' 次　·　守过 '+S.rescues+' 场险情　·　互助 '+S.jobs+' 次';
  const lines=echoes.length?echoes.map(s=>'<p>'+s+'</p>').join(''):'<p>三座中继站已经在雪线与海湾之间连成了一条安静的电波。</p>';
  return '<div class="sheet done"><div class="inline">'+glyph('flag')+'<div class="intro"><h3>一路留下的灯与记号</h3><small>'+stats+'</small></div></div>'+lines+'</div>'
@@ -325,19 +340,25 @@ function otherView(){
   return pane('旅途藏书　 /　'+(1+S.read%3)+'　·　3',tales[0],'<span class="journalText">'+tales.slice(1).join('<br><br>')+'</span>',prime('读下一章 · 1 小时','read')+navTo('放回书架','home'),'diary')
  }
  if(bookTab==='album'){
-  if(!has('photo'))return pane('窗景相册','收藏一片窗外的风景','添置电子相框后，按 K 拍摄当前画面。',btn('选购相框','cat','数码'),'camera');
+  if(!has('photo'))return pane('窗景相册','收藏一片窗外的风景','添置电子相框后，按 K 拍摄当前画面。拍下的窗景可一键导出复古胶片明信片。',btn('选购相框','cat','数码'),'camera');
   const pic=S.photos[detailPic];
-  if(pic)return '<img class="spreadPhoto" src="'+pic.src+'"><div class="between">'+escHTML(pic.caption)+btn('返回相册','pic',-1)+'</div>';
-  return pane('相册　 /　'+S.photos.length+'　·　6','为这一刻留一张照片','取景时按 K。最近六张保存在存档里，最新一张会自动放入电子相框。',prime('拍下眼前的风景','photo'),'camera')+gridBox(S.photos.map((p,i)=>'<div class="sheet"><img class="spreadPhoto" src="'+p.src+'">'+btn(escHTML(p.caption)+'　放大','pic',i)+'</div>'))
+  if(pic)return '<img class="spreadPhoto" src="'+pic.src+'"><div class="between">'+escHTML(pic.caption)+'<div class="flex">'+prime('导出胶片明信片','postcard',String(detailPic))+btn('返回相册','pic',-1)+'</div></div>';
+  return pane('相册　 /　'+S.photos.length+'　·　6','为这一刻留一张照片','取景时按 K（靠窗躺下时也可拍摄）。最近六张保存在存档里，支持导出带驻地与天气印章的胶片明信片。',prime('拍下眼前的风景','photo'),'camera')+gridBox(S.photos.map((p,i)=>'<div class="sheet"><img class="spreadPhoto" src="'+p.src+'"><div class="flex">'+btn(escHTML(p.caption)+'　放大','pic',i)+btn('导出明信片','postcard',String(i))+'</div></div>'))
  }
  if(bookTab==='reset'||bookTab==='import'){
   const reset=bookTab==='reset';
   return pane('确认更换存档',reset?'从松岭隘口重新出发？':'载入第 '+imported.day+' 天的旅程？','这会覆盖本机当前的旅程。需要保留进度时，请先导出存档。',btn('导出当前存档','export')+prime(reset?'确认开始新旅程':'确认载入','replace',reset?'new':'read')+navTo('取消','notes'),'diary',true)
  }
+ if(bookTab==='whitebird'){
+  const body='<span class="journalText">穿过山腹隧道的那一刻，压了整季的灰云裂开了一道暖金色的缝。<br><br>雨刷停在挡风玻璃下方，海湾里的水第一次映出天光。旧车票背面那行“白鸟湾，靠窗”，原来真的在这里。<br><br>你依然可以随时开回松岭、北港或枞林，在熟悉的窗边煮汤、听雨、等下一场雪。</span>';
+  const cardBtn=journey.whitebirdShot?prime('导出白鸟湾明信片','whitebirdCard'):'';
+  const preview=journey.whitebirdShot?'<img class="spreadPhoto" src="'+journey.whitebirdShot+'" style="margin-bottom:14px">':'';
+  return preview+pane('终局公路　/　07 号房车','白鸟湾，靠窗',body,cardBtn+btn('重温驶往白鸟湾','whitebirdGo')+btn('静景看窗外','quietWindow')+navTo('继续公路生活','story'),'peak')+endingEpilogue()
+ }
  const ending=bookTab==='ending';
  if(ending){
   const body='<span class="journalText">我先听见山上的风。接着是码头的汽笛、林子里机组的低鸣，最后，有人在频率里问了一句，七号车，今天睡得好吗？<br><br>车窗上还结着霜。山腰，湾口，对岸，三盏微小的灯依次亮起。<br><br>我撕开一包新茶，把第二只杯子放到了桌上。</span>';
-  return pane('长夜广播　 /　07','三盏灯',body,prime('静景看窗外','quietWindow')+btn('回到窗边','watch')+navTo('继续旅程','story'),'radio')+endingEpilogue()
+  return pane('长夜广播　 /　07','三盏灯',body,(whitebirdUnlocked(S)?prime('驶往白鸟湾','whitebirdGo'):'')+btn('静景看窗外','quietWindow')+btn('回到窗边','watch')+navTo('继续旅程','story'),'radio')+endingEpilogue()
  }
  return pane('长夜广播　 /　07','来自'+regions[S.site][6]+'的回信','<span class="journalText">'+regions[S.site][7]+'</span>',prime('回到窗边','watch')+navTo('继续旅程','story'),'radio')
 }
@@ -467,6 +488,50 @@ function takePhoto(){
  if(!has('photo'))return msg('在「建造 · 数码」里添置电子相框后即可拍照。');
  if(terminal)closeModal();snapshotWanted=S
 }
+function exportPostcard(index,custom=null){
+ const pic=custom||S.photos[index];
+ if(!pic&&!custom){sayRoad('先按 K 拍下一张窗景吧。',true);return}
+ const img=new Image();
+ img.onload=()=>{
+  const w=1200,h=900,pad=58,foot=178,pw=w-pad*2,ph=h-pad-foot;
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+  // Warm cotton archival paper background
+  ctx.fillStyle='#f3ece0';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#cfc1a8';ctx.lineWidth=2;ctx.strokeRect(18,18,w-36,h-36);
+  // Subtle film print framing with cover crop
+  const scale=Math.max(pw/img.width,ph/img.height);
+  const sw=pw/scale,sh=ph/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+  ctx.save();ctx.beginPath();ctx.rect(pad,pad,pw,ph);ctx.clip();
+  ctx.drawImage(img,sx,sy,sw,sh,pad,pad,pw,ph);
+  ctx.restore();
+  ctx.strokeStyle='#3d352d33';ctx.lineWidth=2;ctx.strokeRect(pad,pad,pw,ph);
+  // Bottom typographic stamp
+  const baseY=pad+ph+62;
+  ctx.fillStyle='#322b24';ctx.font='600 32px STZhongsong,"Noto Serif SC",SimSun,serif';
+  ctx.fillText('窗外是末日  ·  07 号房车',pad,baseY);
+  ctx.fillStyle='#6d6052';ctx.font='21px "Microsoft YaHei","PingFang SC",sans-serif';
+  ctx.fillText(pic.caption,pad,baseY+44);
+  // Postmark seal on bottom right
+  const cx=w-pad-64,cy=pad+ph+90;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.14);
+  ctx.strokeStyle='#9b764688';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,48,0,tau);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,38,0,tau);ctx.stroke();
+  ctx.fillStyle='#8c683b';ctx.textAlign='center';
+  ctx.font='bold 14px Georgia,serif';ctx.fillText('ROVER 07',0,-8);
+  ctx.font='12px Georgia,serif';ctx.fillText('SNOWLIGHT',0,10);
+  ctx.font='11px "Microsoft YaHei",sans-serif';ctx.fillText('寄自窗边',0,26);
+  ctx.restore();
+  const a=document.createElement('a');
+  a.href=c.toDataURL('image/png');
+  a.download='窗外是末日-明信片-'+(custom?'白鸟湾':(index+1))+'.png';
+  a.click();
+  cue('letter');
+  if(book.open)sayRoad('明信片已保存到下载目录。');else msg('明信片已保存到下载目录。')
+ };
+ img.src=pic.src;
+}
 function savePicture(){
  const owner=snapshotWanted;snapshotWanted=null;
  if(owner!==S||!has('photo'))return;
@@ -507,6 +572,16 @@ book.addEventListener('click',async e=>{
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
  case 'quietWindow':lookWindow();silent(true);break;
+ case 'whitebirdGo':
+  if(S.event){sayRoad('先安顿当前险情，再启程去白鸟湾。',true);break}
+  if(!whitebirdUnlocked(S)&&!storedTrip){sayRoad('先接通三座中继站，就能沿着信号开往白鸟湾。',true);break}
+  closeModal();journey.start(S.site,'whitebird');break;
+ case 'whitebirdCard':
+  if(journey.whitebirdShot)exportPostcard(0,{src:journey.whitebirdShot,caption:'第 '+S.day+' 天 · 白鸟湾，靠窗 · 破云放晴'});
+  else sayRoad('先完整开往一次白鸟湾即可生成明信片。',true);break;
+ case 'whitebirdVisit':
+  if(storedTrip){closeModal();journey.start(0,'whitebird');break}
+  viewGuest(4);break;
  case 'busStop':if(hasNote(+x)){noteStation=+x;showBook('busNote')}break;
  case 'poleWatch':poleSequence.again();break;
  case 'floatView':floatLine.view();break;
@@ -534,6 +609,7 @@ book.addEventListener('click',async e=>{
  case 'audio':await soundToggle();if(book.open)renderBook(muted?'已静音。':'正在收听车内外环境音。',false,true);break;
  case 'play':closeModal();if(player==='desk'){modal('pc');$('startGame').click()}else teleport('desk',()=>{modal('pc');$('startGame').click()});break;
  case 'photo':takePhoto();break;
+ case 'postcard':exportPostcard(+x);break;
  case 'pic':detailPic=+x;renderBook();break;
  case 'trialData':closeModal();studyPanel.show();break;
  case 'recover':{
@@ -589,12 +665,13 @@ function viewGuest(preview=0){
   S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,day:8});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }
  category='常用';player='walk';fridge=false;activeSeconds=0;updateRoad();shuffle();$('pcBack').click();
  teleport('walk',()=>{
+  if(storedTrip&&preview===4){journey.start(0,'whitebird');return}
   if(storedTrip&&preview===3){previewSnow();return}
   if(storedTrip&&(preview===1||preview===2)){previewCove(preview);return}
    if(storedTrip)place([-1.35,1.52,.134,-.82654,-.1473,65]);

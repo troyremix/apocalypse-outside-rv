@@ -1,4 +1,4 @@
-// Verify all 6 standalone pure ES Modules work without browser/DOM or shared awake() globals.
+// Verify all 7 standalone pure ES Modules work without browser/DOM or shared awake() globals.
 'use strict';
 const assert=require('node:assert/strict');
 const sideStories=require('../../src/systems/side-stories.mjs');
@@ -7,6 +7,7 @@ const settlements=require('../../src/systems/settlements.mjs');
 const charging=require('../../src/systems/charging.mjs');
 const dayPlan=require('../../src/systems/day-plan.mjs');
 const workshop=require('../../src/systems/workshop.mjs');
+const narrative=require('../../src/systems/narrative.mjs');
 
 // 1. memory-game.mjs
 assert.equal(Object.keys(memoryGame.cardNames).length,6);
@@ -75,4 +76,47 @@ assert.equal(wsState.bag.cloth,6);
 assert.equal(wsState.bag.food,5);
 assert.equal(logs.length,1);
 
-console.log('PASS all 6 standalone ES Modules (side-stories, memory-game, settlements, charging, day-plan, workshop)');
+// 7. narrative.mjs: 3-act neighbor relay chain & Whitebird Bay arrival
+assert.equal(narrative.relayStories.length,3);
+assert.equal(narrative.whitebirdUnlocked({linked:3}),false);
+assert.equal(narrative.whitebirdUnlocked({linked:7}),true);
+const narState={
+ site:1,detour:0,linked:3,errands:0,whitebird:false,
+ places:[{restored:false},{restored:true},{restored:true}],
+ bag:{cloth:3,wire:3,cash:0,rep:0}
+};
+let timePasses=0;
+const narCheck=(ok,m)=>{if(!ok)throw Error(m)};
+const narDeps={
+ spend:c=>{for(const [k,n] of Object.entries(c)){if((narState.bag[k]||0)<n)throw Error('缺'+k);narState.bag[k]-=n}},
+ gain:c=>{for(const [k,n] of Object.entries(c))narState.bag[k]=(narState.bag[k]||0)+n},
+ passTime:()=>{timePasses++},
+ joinGoods:c=>Object.entries(c).map(([k,n])=>k+n).join(' ')
+};
+assert.equal(narrative.relayStatus(narState,0).ready,false);
+assert.throws(()=>narrative.relayAct(narState,'errand','0',narCheck,narDeps));
+narState.places[0].restored=true;
+assert.equal(narrative.relayStatus(narState,0).ready,true);
+narrative.relayAct(narState,'errand','0',narCheck,narDeps);
+assert.equal(narState.errands,1);
+assert.equal(narState.bag.cloth,2);
+assert.equal(narState.bag.cash,24);
+assert.throws(()=>narrative.relayAct(narState,'errand','0',narCheck,narDeps));
+narState.site=2;
+narrative.relayAct(narState,'errand','1',narCheck,narDeps);
+assert.equal(narState.errands,3);
+assert.equal(narState.bag.wire,2);
+assert.equal(narState.bag.cash,52);
+narrative.relayAct(narState,'errand','2',narCheck,narDeps);
+assert.equal(narState.errands,7);
+assert.equal(narrative.relayCompleteCount(narState),3);
+assert.equal(timePasses,3);
+assert.throws(()=>narrative.relayAct(narState,'whitebird','',narCheck,narDeps));
+narState.linked=7;
+const firstMsg=narrative.relayAct(narState,'whitebird','',narCheck,narDeps)[0];
+assert.equal(narState.whitebird,true);
+assert.match(firstMsg,/第一次停在了放晴的白鸟湾/);
+const repeatMsg=narrative.relayAct(narState,'whitebird','',narCheck,narDeps)[0];
+assert.match(repeatMsg,/再次开往白鸟湾/);
+
+console.log('PASS all 7 standalone ES Modules (side-stories, memory-game, settlements, charging, day-plan, workshop, narrative)');

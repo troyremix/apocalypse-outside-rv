@@ -9,6 +9,7 @@ const source=[
 'const mock=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},click(){},append(){},appendChild(){},querySelectorAll(){return []},addEventListener(){},setAttribute(){},getContext(){return {drawImage(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}},toDataURL(){return "data:image/jpeg;base64,AAAAA"}}); const tau=2*Math.PI,destinations={},cam={aspect:1.5},canvas={width:960,height:600}, window=mock(),dom=new Map(),$=id=>{if(!dom.has(id))dom.set(id,mock());return dom.get(id)},document={createElement:t=>t==="dialog"?$("coveStation"):mock(),body:mock()};const modal=id=>{$(id).open=true;terminal=true},closeModal=()=>{$("coveStation").open=false;terminal=false},hiddenUI=()=>false;',
 read('src/travel/roadside-stops.js'),
 read('src/systems/side-stories.js'),
+read('src/systems/narrative.js'),
 read('src/systems/memory-game.js'),
 read('src/systems/settlements.js'),
 read('src/systems/charging.js'),
@@ -24,12 +25,13 @@ part('src/core/controls.js',"$('quality').onclick=","$('reset').onclick="),
 'return { hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
 ].join('\n');
 const sideStoriesMod=require(path.join(dir,'src/systems/side-stories.mjs'));
+const narrativeMod=require(path.join(dir,'src/systems/narrative.mjs'));
 const memoryGameMod=require(path.join(dir,'src/systems/memory-game.mjs'));
 const settlementsMod=require(path.join(dir,'src/systems/settlements.mjs'));
 const chargingMod=require(path.join(dir,'src/systems/charging.mjs'));
 const dayPlanMod=require(path.join(dir,'src/systems/day-plan.mjs'));
 const workshopMod=require(path.join(dir,'src/systems/workshop.mjs'));
-const store=new Map(),g=Function('localStorage','sideStoriesMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
+const store=new Map(),g=Function('localStorage','sideStoriesMod','narrativeMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,narrativeMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
 const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v2'));
 const act=(a,b)=>{let o=g.transact(a,b);g.updateRoad();return o};
 const copy=o=>structuredClone(o);
@@ -222,7 +224,7 @@ report.shades={before:shadeBefore,afterReloadDuringTask:reloaded.blinds,afterNor
 fresh();const qualityBefore=g.high;g.viewGuest();g.quality();g.viewGuest();report.quality={before:qualityBefore,afterGuest:g.high,shouldBe:!g.s.fast};
 fresh();g.viewGuest();g.takePhoto();g.viewGuest();assert(g.captured);g.savePicture();report.photo={officialGear:saved().gear,afterGuestSnapThenY:saved().photos.length};
 fresh();toSite(1);for(let i=0;i<3;i++)g.coveWork('catch',i);g.coveWork('final');act('layby',3);let beforeFuel=g.s.bag.fuel;act('go',2);report.branch={home:true,route:'airport to dam',beforeFuel,afterFuel:g.s.bag.fuel};
-const tab=()=>Function('localStorage','sideStoriesMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
+const tab=()=>Function('localStorage','sideStoriesMod','narrativeMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,narrativeMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
 fresh();const b=tab();toSite(1);for(let i=0;i<3;i++)g.coveWork('catch',i);g.coveWork('final');
 let ok=saved();b.saveRoad();let lost=saved();
 report.secondTab={beforeStaleExit:ok.cove,afterStaleExit:lost.cove,siteWas:ok.site,siteNow:lost.site};
@@ -232,4 +234,10 @@ assert.equal(report.quality.afterGuest,report.quality.before);
 assert.equal(report.photo.afterGuestSnapThenY,0);
 assert.equal(report.secondTab.afterStaleExit.home,true);
 assert.equal(report.secondTab.siteNow,1);
+// Verify legacy saves missing errands/whitebird load cleanly and out-of-range errands are rejected.
+const stripped=copy(old);delete stripped.errands;delete stripped.whitebird;
+const upgraded=g.validateRoad(stripped);
+assert.equal(upgraded.errands,0);
+assert.equal(upgraded.whitebird,false);
+assert.throws(()=>g.validateRoad({...upgraded,errands:8}));
 console.log(JSON.stringify(report,null,2));

@@ -32,7 +32,7 @@ npm test
 | [ui](../src/ui/) | 页面模板、样式、今日行程、自由探索、手记和窗边界面 |
 | [diagnostics](../src/diagnostics/) | 自愿试玩记录和本机性能采样 |
 
-纯逻辑系统正按增量方式迁移为标准 ES Modules（`.mjs`）：当前已独立抽离 [`side-stories.mjs`](../src/systems/side-stories.mjs)、[`memory-game.mjs`](../src/systems/memory-game.mjs)、[`settlements.mjs`](../src/systems/settlements.mjs)、[`charging.mjs`](../src/systems/charging.mjs)、[`day-plan.mjs`](../src/systems/day-plan.mjs) 与 [`workshop.mjs`](../src/systems/workshop.mjs) 六个核心纯逻辑模块，它们不依赖隐式闭包全局变量，可直接在 Node 离线测试中导入；对应的 `.js` 文件保留为薄适配层（及局部 UI 视图），由 `build.cjs` 在顶层 `import` 后经 `esbuild` 统一打包为单文件离线产物。其余渲染与交互脚本按 [src/modules.json](../src/modules.json) 的顺序拼接，共享 `awake()` 的局部变量。新增模块要登记在使用它的初始化代码之前。模板在 [src/ui/index.html](../src/ui/index.html)，正式游玩请打开构建后的文件。
+纯逻辑系统正按增量方式迁移为标准 ES Modules（`.mjs`）：当前已独立抽离 [`side-stories.mjs`](../src/systems/side-stories.mjs)、[`memory-game.mjs`](../src/systems/memory-game.mjs)、[`settlements.mjs`](../src/systems/settlements.mjs)、[`charging.mjs`](../src/systems/charging.mjs)、[`day-plan.mjs`](../src/systems/day-plan.mjs)、[`workshop.mjs`](../src/systems/workshop.mjs) 与 [`narrative.mjs`](../src/systems/narrative.mjs) 七个核心纯逻辑模块，它们不依赖隐式闭包全局变量，可直接在 Node 离线测试中导入；对应的 `.js` 文件保留为薄适配层（及局部 UI 视图），由 `build.cjs` 在顶层 `import` 后经 `esbuild` 统一打包为单文件离线产物。其余渲染与交互脚本按 [src/modules.json](../src/modules.json) 的顺序拼接，共享 `awake()` 的局部变量。新增模块要登记在使用它的初始化代码之前。模板在 [src/ui/index.html](../src/ui/index.html)，正式游玩请打开构建后的文件。
 
 构建时会嵌入 1 张无损材质图集（`atlas.png`，保留法线/粗糙度实时采样精度）、10 张高质量 JPEG 远景图、4 张自由探索照片、6 张驻地日夜实景、界面样式和 Three.js 许可。纹理索引和菜单照片顺序在 `build.cjs` 中定义。参考图不会嵌入。Three.js 的 MIT 许可见 [THREE-LICENSE.txt](../THREE-LICENSE.txt)。
 

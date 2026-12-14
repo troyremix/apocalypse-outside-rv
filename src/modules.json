@@ -3,6 +3,7 @@
   "core/materials.js",
   "travel/roadside-stops.js",
   "systems/side-stories.js",
+  "systems/narrative.js",
   "systems/memory-game.js",
   "systems/settlements.js",
   "systems/charging.js",

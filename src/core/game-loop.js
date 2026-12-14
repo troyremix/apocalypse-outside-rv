@@ -125,7 +125,7 @@ const obstacles=[
    case 'KeyV':roadAction('blinds');break;
    case 'Digit1':showBook('home');break;
    case 'KeyG':roadAction('drone');break;
-   case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else showBook('home');break;
+   case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
    case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;
    case 'KeyR':weather();break;
    case 'KeyL':toggleL();break;

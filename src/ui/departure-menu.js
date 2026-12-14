@@ -41,7 +41,7 @@ function routePicker(){
     btn('驶往'+name+' · 燃料 '+fuel,'go',i,full?'main':'',!!S.event||S.bag.fuel<fuel);
   return tileBox(local?'pin':'base',name,desc,go,sub,local)
  });
- return txt+gridBox(places,true)+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
+ return txt+gridBox(places,true)+(whitebirdUnlocked(S)?rowBox('peak','白鸟湾，靠窗 · 终局公路','三座中继站已全部上线。顺着信号穿过山腹隧道，看看暴雪过后第一次放晴的海湾。',prime('驶往白鸟湾','whitebirdGo','',!!S.event)):'')+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
   rowBox('base','沿途公路观景',S.express?'已开启快速迁营，三处主驻地间直接转场。':'松岭、北港与枞林之间均可从驾驶座、窗边和沙发看公路。按 Esc 提前抵达。',btn(S.express?'改为沿途观景':'改为快速迁营','routeLength'))
 }
 function scenarioPicker(){

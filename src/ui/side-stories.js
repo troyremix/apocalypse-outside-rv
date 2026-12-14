@@ -10,7 +10,7 @@ function coveNote(){
  }
  if(v.home||v.town)response+=rowBox('camera','带回车里的灯火','在大窗右边的木架上，也可以直接点击使用。',
    btn('走近木架','coveShelf')+(v.home?btn('轻敲船钟','coveBell'):'')+(v.town?btn(v.lantern?'熄灭雪屋':'点亮雪屋','coveLamp'):''));
- if(!fieldTrial&&!S.event)response+=rowBox('map','独立参观　/　灯火归途','从装好设备的车里开始。参观进度独立，按 Y 回到原旅程。',btn('松岭雪夜','winterVisit')+btn('北港归航','coveSample',1)+btn('枞林长夜','coveSample',2));
+ if(!fieldTrial&&!S.event)response+=rowBox('map','独立参观　/　灯火归途','从装好设备的车里开始。参观进度独立，按 Y 回到原旅程。',btn('松岭雪夜','winterVisit')+btn('北港归航','coveSample',1)+btn('枞林长夜','coveSample',2)+btn('白鸟湾晴空','whitebirdVisit'));
  return response
 }
 function coveStory(){

@@ -81,9 +81,57 @@ const harborShelf=(()=>{
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(fall,3));const flakes=new T.Points(g,new T.PointsMaterial({size:.0024,color:0xffeedc,transparent:true,depthWrite:false,opacity:.78}));flakes.frustumCulled=false;snow.add(flakes);
  const snowLight=new T.PointLight(0xffbf7e,0,.38,1.5);snowLight.position.set(0,.089,.031);snow.add(snowLight);
 
+ // Xiao Man's hand-drawn crayon picture "有轮子的家", framed on the wall between sofa and bedroom.
+ const drawingFrame=group(decor,2.852,1.53,-1.705);
+ const drawingTex=canvasMap(512,360,(c,w,h)=>{
+  c.fillStyle='#f4ecdc';c.fillRect(0,0,w,h);
+  // Soft sky & fluffy cloud
+  c.fillStyle='#dce5ec';c.fillRect(16,16,w-32,h-32);
+  c.fillStyle='#f7f3ea';
+  for(const [cx,cy,r] of [[156,88,34],[192,76,42],[232,88,32],[340,94,28],[372,88,34],[400,98,24]]){
+   c.beginPath();c.arc(cx,cy,r,0,tau);c.fill()
+  }
+  // Gentle rain streaks
+  c.strokeStyle='#7a93a688';c.lineWidth=2.5;
+  for(let i=0;i<22;i++){const rx=36+i*21,ry=124+(i*37)%65;c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-5,ry+18);c.stroke()}
+  // Ground & snow hill
+  c.fillStyle='#b7c1b8';c.beginPath();c.moveTo(16,274);c.quadraticCurveTo(256,246,w-16,272);c.lineTo(w-16,h-16);c.lineTo(16,h-16);c.closePath();c.fill();
+  // Hand-drawn 07 RV body
+  c.fillStyle='#b87c4b';c.strokeStyle='#4a3525';c.lineWidth=5;
+  c.beginPath();c.roundRect(140,174,232,90,14);c.fill();c.stroke();
+  c.fillStyle='#7e583b';c.fillRect(140,236,232,28);
+  // Warm glowing panoramic window
+  c.fillStyle='#ffd98a';c.strokeStyle='#4a3525';c.lineWidth=4;
+  c.beginPath();c.roundRect(162,190,126,42,6);c.fill();c.stroke();
+  c.beginPath();c.roundRect(302,192,52,38,6);c.fill();c.stroke();
+  // Little cat silhouette & reading lamp glow inside window
+  c.fillStyle='#5c3f2b';c.beginPath();c.arc(212,224,9,0,tau);c.fill();
+  c.beginPath();c.moveTo(205,218);c.lineTo(207,210);c.lineTo(212,216);c.fill();
+  c.beginPath();c.moveTo(212,216);c.lineTo(217,210);c.lineTo(219,218);c.fill();
+  // Wheels
+  for(const wx of [188,324]){
+   c.fillStyle='#35322e';c.beginPath();c.arc(wx,268,20,0,tau);c.fill();
+   c.fillStyle='#d8c7a3';c.beginPath();c.arc(wx,268,8,0,tau);c.fill()
+  }
+  // Child's caption
+  c.fillStyle='#46392d';c.font='bold 24px "Microsoft YaHei",sans-serif';c.fillText('07 · 有轮子的家',42,324);
+  c.font='18px Georgia,serif';c.textAlign='right';c.fillText('— 小满',w-38,324)
+ });
+ grainBox(drawingFrame,0,0,0,.352,.254,.018,wood,.006);
+ box(drawingFrame,0,0,.008,.318,.22,.005,0xeae1cf);
+ surface(drawingFrame,0,0,.012,.298,.204,new T.MeshStandardMaterial({map:drawingTex,roughness:.78}));
+ cyl(drawingFrame,0,.134,.005,.006,.012,brass,.006,12,Q);
+ drawingFrame.visible=false;
+
  const h=V(),bounds=new T.Box3();let when=-99;
  function hit(r,focused=false){
-  if(!rail.visible||!focused&&!['walk','desk','sofa'].includes(player))return null;
+  if(!focused&&!['walk','desk','sofa'].includes(player))return null;
+  if(drawingFrame.visible){
+   bounds.min.set(2.66,1.38,-1.76);bounds.max.set(3.04,1.68,-1.62);
+   const p=r.intersectBox(bounds,h);
+   if(p){const t=p.distanceTo(r.origin);if(t<3.2)return {kind:'drawing',name:'看小满的画',t}}
+  }
+  if(!rail.visible)return null;
   for(const [on,k,x,z,label] of [[S.cove.home,'bell',2.218,-1.631,'轻敲船钟'],[S.cove.town,'coveLamp',2.39,-1.593,S.cove.lantern?'熄灭雪屋':'点亮雪屋']]){
    if(!on)continue;
    bounds.min.set(x-.083,1.308,z-.089);bounds.max.set(x+.083,k==='bell'?1.576:1.527,z+.085);
@@ -91,6 +139,11 @@ const harborShelf=(()=>{
    if(t<3.3)return {kind:k,name:label,t}
   }
   return null
+ }
+ function viewDrawing(){
+  if(!drawingFrame.visible)return;
+  cue('letter');
+  msg('小满画的「有轮子的家」——“我把它停在一朵云下面。”',4600)
  }
  function chime(){
   if(!S.cove.home||awakeTime-when<.45)return;
@@ -101,6 +154,7 @@ const harborShelf=(()=>{
  }
  animators.push(t=>{
   const v=S.cove;rail.visible=v.home||v.town;stand.visible=bell.visible=v.home;snow.visible=v.town;
+  drawingFrame.visible=!!((S.errands||0)&1);
   if(bell.visible){
    const a=Math.max(0,t-when);
    bell.rotation.z=.28*Math.sin(a*14.6)*Math.exp(-a*2.74);pendulum.rotation.z=-.5*Math.sin(a*19.7)*Math.exp(-a*3.54)
@@ -113,5 +167,5 @@ const harborShelf=(()=>{
    g.attributes.position.needsUpdate=true;flakes.rotation.y=t*.092
   }
  });
- return {hit,ring:chime,glow}
+ return {hit,ring:chime,glow,drawing:viewDrawing}
 })();

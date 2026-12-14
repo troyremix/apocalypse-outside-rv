@@ -76,6 +76,7 @@ const paths={
   if(inMotion)return;
   fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');
   setTimeout(()=>{
+   if(typeof skyLoft!=='undefined'&&skyLoft.active&&!view&&to!=='loftSeat'&&to!=='loftScope')skyLoft.resetDown();
    let ex=exits[player];
    place(view||(to==='walk'&&ex?[ex[0],1.52,ex[1],ex[2],-.183,65]:destinations[to]));
    player=to;ui();$('matte').classList.remove('black');
@@ -83,7 +84,11 @@ const paths={
    setTimeout(()=>{inMotion=false;if(after)after()},205)
   },226)
  }
- function seatToggle(){if(player==='walk'&&!inMotion)recordSeat('desk');teleport(player==='walk'?'desk':'walk')}
+ function seatToggle(){
+  if(typeof skyLoft!=='undefined'&&(player==='loftSeat'||player==='loftScope'))return skyLoft.leaveSeat();
+  if(player==='walk'&&!inMotion)recordSeat('desk');
+  teleport(player==='walk'?'desk':'walk')
+ }
  function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
  function closeModal(){if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
@@ -91,6 +96,7 @@ const paths={
  function act(k){
   if(!k||inMotion||terminal)return;
   if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
+  if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k==='snowSwitch')return roadAction('snowSwitch');
   if(k==='shiftframe'||k==='misttoggle')return roadAction(k);
   if(k==='bell')return harborShelf.ring();
@@ -134,6 +140,11 @@ const paths={
  function pick(x=0,y=0){
   ray.setFromCamera({x,y},cam);let d=99,result=null;
   const bay=terrace.hit(ray.ray);if(bay)return bay;
+  if(typeof skyLoft!=='undefined'){
+   const loft=skyLoft.hit(ray.ray);
+   if(skyLoft.active)return loft;
+   if(loft)return loft
+  }
   const knob=warmBase.hit(ray.ray);if(knob)return knob;
   for(let obj of items){
    if(terrace.open&&obj.kind==='entry')continue;

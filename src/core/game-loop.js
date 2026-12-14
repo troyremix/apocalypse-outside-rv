@@ -6,6 +6,7 @@ const obstacles=[
   [2.885,3.043,-1.849,-1.008],[2.885,3.043,1.008,1.83],[3.36,5.59,-1.84,.28],[4.91,5.59,.28,.95]
  ];
  function walkTo(x,z){
+  if(typeof skyLoft!=='undefined'&&skyLoft.walk(x,z))return;
   if(terrace.walk(x,z))return;
   const r=.222;
   for(let n=0;n<3;n++){
@@ -126,6 +127,7 @@ const obstacles=[
    case 'Digit1':showBook('home');break;
    case 'Digit2':showBook('rig');break;
    case 'Digit3':case 'F2':e.preventDefault();roadAction('rig','beam');break;
+   case 'Digit5':if(typeof skyLoft!=='undefined')skyLoft.toggleFloor();break;
    case 'KeyG':roadAction('drone');break;
    case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
    case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;

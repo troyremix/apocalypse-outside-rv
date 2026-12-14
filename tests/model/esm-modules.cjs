@@ -120,28 +120,35 @@ assert.match(firstMsg,/第一次停在了放晴的白鸟湾/);
 const repeatMsg=narrative.relayAct(narState,'whitebird','',narCheck,narDeps)[0];
 assert.match(repeatMsg,/再次开往白鸟湾/);
 
-// 8. rv-mods.mjs: modular exterior/interior RV mods, searchlight beam, lighting mood & fabric decoupling
-assert.equal(rvMods.rigCatalog.length,7);
-assert.deepEqual(rvMods.rigRestore(null),{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1});
-assert.deepEqual(rvMods.rigRestore({owned:1,equipped:255,beam:2,mood:99,dim:-1,fabric:2}),{owned:1,equipped:1,beam:2,mood:0,dim:0,fabric:2});
-const rigState={bag:{cash:100,steel:6,wire:4,cloth:2,green:2},rig:rvMods.rigRestore()};
+// 8. rv-mods.mjs: modular exterior/interior RV mods, spatial expansions, lighting mood & fabric decoupling
+assert.equal(rvMods.rigCatalog.length,8);
+assert.equal(rvMods.terraceThemes.length,3);
+assert.deepEqual(rvMods.rigRestore(null),{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1,terraceTheme:0});
+assert.deepEqual(rvMods.rigRestore({owned:1,equipped:255,beam:2,mood:99,dim:-1,fabric:2,terraceTheme:2}),{owned:1,equipped:1,beam:2,mood:0,dim:0,fabric:2,terraceTheme:2});
+const rigState={deck:false,bag:{cash:200,steel:12,wire:8,cloth:6,green:2},rig:rvMods.rigRestore()};
 const rigCheck=(ok,m)=>{if(!ok)throw Error(m)};
 const rigDeps={
  discount:n=>n,
  spend:c=>{for(const [k,n] of Object.entries(c)){if((rigState.bag[k]||0)<n)throw Error('缺'+k);rigState.bag[k]-=n}}
 };
 assert.throws(()=>rvMods.rigAct(rigState,'beam',rigCheck,rigDeps));
+assert.throws(()=>rvMods.rigAct(rigState,'terrace:1',rigCheck,rigDeps));
+rigState.deck=true;
+rvMods.rigAct(rigState,'terrace:2',rigCheck,rigDeps);
+assert.equal(rigState.rig.terraceTheme,2);
 rvMods.rigAct(rigState,'craft:searchlight',rigCheck,rigDeps);
 assert.equal(rvMods.rigHas(rigState.rig,'searchlight'),true);
 assert.equal(rigState.rig.beam,1);
-assert.equal(rigState.bag.steel,4);
+assert.equal(rigState.bag.steel,10);
 rvMods.rigAct(rigState,'beam',rigCheck,rigDeps);
 assert.equal(rigState.rig.beam,2);
+rvMods.rigAct(rigState,'buy:skyloft',rigCheck,rigDeps);
+assert.equal(rvMods.rigHas(rigState.rig,'skyloft'),true);
 rvMods.rigAct(rigState,'buy:fairy',rigCheck,rigDeps);
-assert.deepEqual(rvMods.rigStats(rigState.rig),{armor:1,cozy:2});
+assert.deepEqual(rvMods.rigStats(rigState.rig),{armor:2,cozy:6});
 rvMods.rigAct(rigState,'toggle:fairy',rigCheck,rigDeps);
 assert.equal(rvMods.rigHas(rigState.rig,'fairy'),false);
-assert.deepEqual(rvMods.rigStats(rigState.rig),{armor:1,cozy:0});
+assert.deepEqual(rvMods.rigStats(rigState.rig),{armor:2,cozy:4});
 rvMods.rigAct(rigState,'mood:2',rigCheck,rigDeps);
 rvMods.rigAct(rigState,'dim:1',rigCheck,rigDeps);
 rvMods.rigAct(rigState,'fabric:2',rigCheck,rigDeps);

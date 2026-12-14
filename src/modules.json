@@ -56,6 +56,7 @@
   "ui/side-stories.js",
   "cabin/souvenirs.js",
   "cabin/rv-mods.js",
+  "cabin/sky-loft.js",
   "cabin/window-wipe.js",
   "systems/workshop.js",
   "cabin/cargo-drawer.js",

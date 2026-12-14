@@ -241,6 +241,6 @@ const stripped=copy(old);delete stripped.errands;delete stripped.whitebird;delet
 const upgraded=g.validateRoad(stripped);
 assert.equal(upgraded.errands,0);
 assert.equal(upgraded.whitebird,false);
-assert.deepEqual(upgraded.rig,{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1});
+assert.deepEqual(upgraded.rig,{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1,terraceTheme:0});
 assert.throws(()=>g.validateRoad({...upgraded,errands:8}));
 console.log(JSON.stringify(report,null,2));

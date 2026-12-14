@@ -35,6 +35,11 @@ export const rigCatalog=[
   id:'dashglow',bit:64,group:'interior',name:'驾驶舱与窗沿氛围灯带',
   tip:'在仪表台下方与大窗台沿嵌入柔和暗藏灯带，随灯光色温实时变色。',
   cash:30,parts:{wire:2,steel:1},armor:0,cozy:1
+ },
+ {
+  id:'skyloft',bit:128,group:'space',name:'车顶 360° 落地玻璃星空舱',
+  tip:'在车顶加建四面全落地玻璃 + 玻璃穹顶的二层观景阁楼，含暖火小壁炉、观星软榻与黄铜望远镜。按 5 登舱。',
+  cash:88,parts:{steel:5,wire:3,cloth:2},armor:1,cozy:4
  }
 ];
 
@@ -47,6 +52,11 @@ export const rigMoods=[
 
 export const rigDims=['明亮','柔和','守夜微光'];
 export const rigFabrics=['跟随木饰面','栗棕格纹','雾蓝亚麻','冷杉绿绒'];
+export const terraceThemes=[
+ ['水培玻璃温室','原装水培菜架 + 鲜蔬采收 + 暖座茶几'],
+ ['雪夜壁炉茶室','落地铸铁暖火壁炉 + 柴火架 + 围炉低茶台'],
+ ['观雪暖雾汤屋','下沉雪松木热雾汤池 + 暖石边台，可泡汤观雪']
+];
 export const RIG_ALL_MASK=(1<<rigCatalog.length)-1;
 
 export function rigRestore(raw){
@@ -57,7 +67,8 @@ export function rigRestore(raw){
  const mood=Number.isSafeInteger(r.mood)&&r.mood>=0&&r.mood<rigMoods.length?r.mood:0;
  const dim=Number.isSafeInteger(r.dim)&&r.dim>=0&&r.dim<rigDims.length?r.dim:0;
  const fabric=Number.isSafeInteger(r.fabric)&&r.fabric>=-1&&r.fabric<=2?r.fabric:-1;
- return {owned,equipped,beam,mood,dim,fabric}
+ const terraceTheme=Number.isSafeInteger(r.terraceTheme)&&r.terraceTheme>=0&&r.terraceTheme<terraceThemes.length?r.terraceTheme:0;
+ return {owned,equipped,beam,mood,dim,fabric,terraceTheme}
 }
 
 export function rigById(id){
@@ -130,6 +141,13 @@ export function rigAct(S,arg,check,{discount,spend}){
   check(Number.isInteger(idx)&&idx>=-1&&idx<=2,'布艺搭配无效。');
   S.rig.fabric=idx;
   return ['车厢织物搭配已设为「'+rigFabrics[idx+1]+'」。','plant']
+ }
+ if(cmd==='terrace'){
+  const idx=+val;
+  check(S.deck,'请先在「起居」中安装观景温室侧舱。');
+  check(Number.isInteger(idx)&&idx>=0&&idx<terraceThemes.length,'侧舱空间主题无效。');
+  S.rig.terraceTheme=idx;
+  return ['侧舱落地玻璃房已改造为「'+terraceThemes[idx][0]+'」。','craft']
  }
  throw Error('未知改装操作')
 }

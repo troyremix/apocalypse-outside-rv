@@ -20,11 +20,11 @@ const skyLoft=(()=>{
  // Dedicated upstairs lights (active only when player is in the sky-loft so downstairs stays untouched)
  const loftLamp=new T.PointLight(0xffd39a,0,5.2,1.55);
  loftLamp.position.set(CX,Y0+1.98,CZ);scene.add(loftLamp);
- const stoveLight=new T.PointLight(0xff8238,0,4.6,1.65);
- stoveLight.position.set(CX+1.26,Y0+.54,CZ-.88);scene.add(stoveLight);
+ const stoveLight=new T.PointLight(0xff8238,0,4.8,1.6);
+ stoveLight.position.set(CX+1.22,Y0+.48,CZ-.62);scene.add(stoveLight);
  const flameSprites=[];
  const emberMat=basic(0xff6b24);
- let stoveGlowMesh=null;
+ let stoveGlowMesh=null,stokeBoost=0;
 
  const flameTex=canvasMap(96,96,(c)=>{
   const g=c.createRadialGradient(48,60,4,48,50,42);
@@ -118,25 +118,27 @@ const skyLoft=(()=>{
   cyl(tbl,-.11,.42,.08,.042,.088,mat(0xe3d7c2,{roughness:.32}),.04,20);
   cyl(tbl,-.11,.455,.08,.036,.008,mat(0x522e1b,{roughness:.18}),.036,16);
 
-  // 3. Cast-Iron Glass-Front Wood Stove (front-right corner, facing inward toward daybed & center!)
-  const stove=group(furn,1.32,0,-.94,-.78);
-  cyl(stove,0,.02,0,.36,.03,mat(0x3a3d40,{roughness:.75}),.38,24);
-  for(const sx of [-.14,.14])for(const sz of [-.14,.14])cyl(stove,sx,.10,sz,.022,.16,castIron,.018,10);
-  box(stove,0,.40,0,.40,.46,.38,castIron,.025,3);
-  box(stove,0,.64,0,.44,.04,.42,castIron,.012);
-  rim(stove,0,.41,.195,.25,.24,.02,.02,.015,brass);
-  stoveGlowMesh=face(stove,0,.41,.198,.21,.20,.01,emberMat);
-  // Flue chimney rising cleanly to top corner frame
+  // 3. Cast-Iron Glass-Front Wood Stove (front-right corner, door facing straight toward stargazing daybed!)
+  const stove=group(furn,1.32,0,-.94,-.20);
+  cyl(stove,0,.02,0,.38,.03,mat(0x3a3d40,{roughness:.75}),.40,24);
+  for(const sx of [-.15,.15])for(const sz of [-.14,.14])cyl(stove,sx,.10,sz,.022,.16,castIron,.018,10);
+  box(stove,0,.40,0,.42,.46,.38,castIron,.022,3);
+  box(stove,0,.64,0,.46,.04,.42,castIron,.012);
+  // Brass-framed glass firebox door cleanly proud of the +0.190 front face (zero z-fighting/clipping)
+  rim(stove,0,.41,.201,.28,.25,.020,.020,.016,brass);
+  stoveGlowMesh=face(stove,0,.41,.204,.235,.205,.006,emberMat);
+  box(stove,.152,.41,.212,.014,.062,.014,brass,.003);
+  // Flue chimney rising cleanly to top frame
   cyl(stove,0,1.38,-.04,.055,1.46,castIron,.055,16);
   ring(stove,0,.67,-.04,.068,.012,brass,Q);
-  // Stacked firewood cradle beside stove
-  box(stove,-.36,.12,-.04,.22,.02,.28,castIron,.005);
-  for(let k=0;k<4;k++)cyl(stove,-.36+(k%2-.5)*.08,.17+Math.floor(k/2)*.065,-.04,.034,.24,wood,.032,10,Q);
-  // Animated flame sprites inside firebox (placed in root so they stay dynamic)
+  // Stacked firewood cradle cleanly on open left side (away from glass walls)
+  box(stove,-.36,.12,.02,.22,.02,.28,castIron,.005);
+  for(let k=0;k<4;k++)cyl(stove,-.36+(k%2-.5)*.08,.17+Math.floor(k/2)*.065,.02,.034,.24,wood,.032,10,Q);
+  // Animated flame sprites seated cleanly in front of the firebox glass (never intersecting stove walls)
   for(let i=0;i<3;i++){
    const sp=new T.Sprite(new T.SpriteMaterial({map:flameTex,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));
-   sp.scale.set(.16+i*.03,.20+i*.02,1);
-   root.add(sp);flameSprites.push({sp,ph:i*2.1})
+   sp.scale.set(.105+i*.015,.135+i*.015,1);
+   root.add(sp);flameSprites.push({sp,dx:(i-1)*.048,ph:i*2.1})
   }
 
   // 4. Brass Observatory Telescope on Walnut Tripod (front-left corner aimed out over ruins)
@@ -216,13 +218,17 @@ const skyLoft=(()=>{
  const upHatchBox=new T.Box3().setFromCenterAndSize(V(CX-1.12,Y0+.06,CZ+.88),V(.86,.26,.86));
  const upBedBox=new T.Box3().setFromCenterAndSize(V(CX+1.06,Y0+.42,CZ+.58),V(1.28,.76,1.42));
  const upScopeBox=new T.Box3().setFromCenterAndSize(V(CX-1.04,Y0+.95,CZ-.86),V(.68,1.55,.88));
+ const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));
  const cross=V();
  function hit(r){
-  if(!enabled()||player!=='walk')return null;
-  const tests=upstairs?[
+  if(!enabled()||(player!=='walk'&&player!=='loftSeat'))return null;
+  const tests=player==='loftSeat'?[
+   ['stove',upStoveBox,'往壁炉添一块柴']
+  ]:upstairs?[
    ['down',upHatchBox,'回到一楼车厢'],
    ['bed',upBedBox,'躺进观星软榻'],
-   ['scope',upScopeBox,'用黄铜望远镜眺望']
+   ['scope',upScopeBox,'用黄铜望远镜眺望'],
+   ['stove',upStoveBox,'往壁炉添一块柴']
   ]:[
    ['up',downHatchBox,'登上车顶 360° 玻璃舱'],
    ['up',downLadderBox,'登上车顶 360° 玻璃舱']
@@ -240,9 +246,13 @@ const skyLoft=(()=>{
   if(!enabled()||inMotion||terminal)return;
   if(id==='up')return goUp();
   if(id==='down')return goDown();
+  if(id==='stove'){
+   stokeBoost=1;cue('latch');
+   msg('往铸铁炉里添了块松木柴，炉火噼啪旺了起来。',3400);return
+  }
   if(id==='bed'){
    destinations.loftSeat=seatView;exits.loftSeat=[CX+.08,CZ+.48,-.24];names.loftSeat='观星软榻';
-   teleport('loftSeat',()=>msg('半躺在 360° 玻璃穹舱里 · 拖动环视星空与雪幕，按 C 起身',3800),seatView);return
+   teleport('loftSeat',()=>msg('半躺在 360° 玻璃穹舱里 · 对准炉门按 E 可添柴，按 C 起身',3800),seatView);return
   }
   if(id==='scope'){
    scopeActive=true;
@@ -252,26 +262,30 @@ const skyLoft=(()=>{
  }
 
  const moodHex=[0xffcf88,0xff8e4a,0x7cb4ee,0xb6de8c];
- animators.push((t)=>{
+ animators.push((t,dt)=>{
   const on=enabled();
   if(on&&!ready)build();
   root.visible=on;
   ladderRoot.visible=on;
   if(!on&&upstairs){upstairs=false;scopeActive=false;if(player==='loftSeat'||player==='loftScope')player='walk';place(downWalk)}
   if(!on||!ready){loftLamp.intensity=stoveLight.intensity=0;return}
+  stokeBoost=Math.max(0,stokeBoost-(dt||.016)*.14);
   const r=activeRig()||rigRestore();
   const dimMul=[1,.68,.38][r.dim||0]||1;
   loftLamp.color.setHex(moodHex[r.mood||0]||moodHex[0]);
   loftLamp.intensity=upstairs?(1.35*Math.max(.35,level)*dimMul):0;
   const flick=.82+.18*Math.sin(t*14.3)+.11*Math.cos(t*23.7);
-  stoveLight.intensity=upstairs?2.1*flick:0;
-  emberMat.color.setHex(0xff6b24).multiplyScalar(.9+.35*flick);
+  const boost=1+stokeBoost*.55;
+  stoveLight.intensity=upstairs?2.2*flick*boost:0;
+  emberMat.color.setHex(0xff6b24).multiplyScalar((.9+.35*flick)*boost);
   for(let i=0;i<flameSprites.length;i++){
    const f=flameSprites[i];
    f.sp.visible=upstairs;
    if(!upstairs)continue;
-   f.sp.position.set(1.18+.03*Math.sin(t*9+f.ph),.42+.025*Math.sin(t*13+f.ph),-.80+.02*Math.cos(t*11+f.ph));
-   f.sp.material.opacity=.65+.25*Math.sin(t*16+f.ph)
+   const lx=f.dx+.012*Math.sin(t*8+f.ph);
+   f.sp.position.set(1.276+lx*.980,.41+.022*Math.sin(t*13+f.ph),-.722+lx*.199);
+   f.sp.scale.set((.105+i*.014)*boost,(.135+i*.015)*boost,1);
+   f.sp.material.opacity=Math.min(1,(.65+.25*Math.sin(t*16+f.ph))*boost)
   }
  });
 

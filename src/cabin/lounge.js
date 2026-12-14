@@ -134,7 +134,7 @@
  // Two separate falls on the stock bed; hidden cleanly once the winter quilt is installed.
  const stockBedCover=group(decor,5.594,0,bedShiftZ,-Q);
  blanket(stockBedCover,0,.765,.86,1.95,1.32,.42,pale);
- blanket(stockBedCover,-.045,.788,1.711,1.519,.551,.46,plaid,196);
+ blanket(stockBedCover,-.045,.852,1.711,1.519,.551,.46,plaid,196);
  grainBox(bed,0,1.92,.126,1.383,.81,.079,ebony,.01);
  box(bed,0,1.92,.17,1.326,.759,.013,0xddd6c5);
  const landscape=canvasMap(1024,520,(c,w,h)=>{

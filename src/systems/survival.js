@@ -74,11 +74,11 @@ const messages=[
  ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
 ];
 function newRoad(){
- const s={...freshValley(),usb:usbRestore(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
+ const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v2';
-const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier),comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0),dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
+const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy,dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
  if(!obj||obj.v!==2)throw Error('请选择 07 号房车的存档。');
@@ -88,8 +88,9 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...newRoad(),usb:null,agenda:null},{...freshValley(),errands:0,whitebird:false,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...newRoad(),usb:null,rig:null,agenda:null},{...freshValley(),errands:0,whitebird:false,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  o.usb=usbRestore(obj.usb);
+ o.rig=rigRestore(obj.rig);
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.errands>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
@@ -246,6 +247,11 @@ function targets(){
 function transact(verb,arg){
  let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
  const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
+ if(verb==='rig'){
+  const [line,tone]=rigAction(arg,check);
+  if(String(arg).startsWith('buy:')||String(arg).startsWith('craft:'))logLine(line);
+  return {tone,line,effect:''}
+ }
  if(['errand','whitebird'].includes(verb)){
   const [line,tone,effect]=relayAct(verb,arg,check);
   if(line)logLine(line);return {tone,line,effect}

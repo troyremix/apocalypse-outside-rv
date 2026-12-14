@@ -11,6 +11,7 @@ const image = (file, type) => 'data:image/' + type + ';base64,' + fs.readFileSyn
 const esmImports = [
   "import * as sideStoriesMod from './src/systems/side-stories.mjs';",
   "import * as narrativeMod from './src/systems/narrative.mjs';",
+  "import * as rvModsMod from './src/systems/rv-mods.mjs';",
   "import * as memoryGameMod from './src/systems/memory-game.mjs';",
   "import * as settlementsMod from './src/systems/settlements.mjs';",
   "import * as chargingMod from './src/systems/charging.mjs';",

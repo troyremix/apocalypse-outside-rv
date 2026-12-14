@@ -1,0 +1,9 @@
+// Thin adapter binding pure ESM rv-mods.mjs into awake() scope with live preview support.
+const {rigCatalog,rigMoods,rigDims,rigFabrics,RIG_ALL_MASK,rigRestore,rigById,rigHas,rigOwned,rigStats,rigAct}=rvModsMod;
+let rigPreview=null;
+function activeRig(){
+ return rigPreview||S.rig
+}
+function rigAction(arg,check){
+ return rigAct(S,arg,check,{discount,spend})
+}

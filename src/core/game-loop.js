@@ -104,11 +104,11 @@ const obstacles=[
  addEventListener('keyup',e=>keys[e.code]=false);
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||flight.active||S.travel)return;
-  if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')))closeModal();return}
+  if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')||(bookTab==='rig'&&e.code==='Digit2')))closeModal();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
-  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
+  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
   if(inMotion)return;
   keys[e.code]=true;
   switch(e.code){
@@ -124,6 +124,8 @@ const obstacles=[
    case 'KeyK':takePhoto();break;
    case 'KeyV':roadAction('blinds');break;
    case 'Digit1':showBook('home');break;
+   case 'Digit2':showBook('rig');break;
+   case 'Digit3':case 'F2':e.preventDefault();roadAction('rig','beam');break;
    case 'KeyG':roadAction('drone');break;
    case 'KeyJ':if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
    case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;

@@ -99,6 +99,29 @@
   surface(tower,.504,4.568,2.516,4.043,1.358,batteredSign('ROAD CLOSED','M I L E    4 2      /      N O   A C C E S S',0),Q);
   const broken=surface(tower,.511,3.32,-1.271,2.644,1.171,batteredSign('E X I T   3','D E T O U R      ›      ›',1),Q);broken.rotation.order='XYZ';broken.rotation.x=.952;
   for(let j=0;j<2;j++)beacon(tower,.49,5.38,j===0?1.1:3.972,.096,true);
+  // Living roadside micro-motion: swaying broken highway sign, intermittent wreck hazards & sparking streetlight
+  const hazardMat=basic(0xff9b32,{transparent:true,opacity:0});
+  const wreckBlinkA=mesh(wreck,new T.SphereGeometry(.095,8,8),hazardMat,2.14,.88,.76);
+  const wreckBlinkB=mesh(wreck,new T.SphereGeometry(.095,8,8),hazardMat,2.14,.88,-.76);
+  const sparkMat=basic(0xd9eeff,{transparent:true,opacity:0});
+  const lampSpark=mesh(lampPole,new T.SphereGeometry(.14,8,8),sparkMat,0,4.96,1.54);
+  const sparkLight=new T.PointLight(0x9fd2ff,0,8.5,1.8);sparkLight.position.set(0,4.92,1.54);lampPole.add(sparkLight);
+  animators.push((t)=>{
+   const gust=typeof gustForce==='function'?gustForce():.3;
+   const swing=(.018+.065*gust)*Math.sin(t*(1.4+gust*1.7)+.4)+.014*Math.sin(t*3.9);
+   broken.rotation.x=.952+swing;
+   const nF=horizon.night.value;
+   // Abandoned car hazard flasher pulses intermittently (7s burst every ~29s)
+   const cyc=t%29;
+   const blink=cyc<7.2&&Math.sin(t*7.6)>.18?(.55+.45*nF):0;
+   hazardMat.opacity=blink;wreckBlinkA.visible=wreckBlinkB.visible=blink>.02;
+   // Streetlamp electrical short-circuit sputter in rain/wind
+   const sCyc=(t*1.17+5.3)%17.5;
+   const sputter=sCyc<.65&&Math.sin(t*53)*Math.cos(t*37)>.35?(1+.8*wet):0;
+   sparkMat.opacity=Math.min(1,sputter);
+   lampSpark.scale.setScalar(.7+sputter*.9);
+   sparkLight.intensity=sputter*2.4*(.45+.55*nF)
+  });
   for(let i=0;i<120;i++){
    const m=random()**2,x=(random()>.5?1:-1)*(16.37+random()*5.35),z=-2.7+random()*14.91;
    const stone=mesh(road,new T.DodecahedronGeometry(.65+random()*.57,0),[dull,iron,0x635c52][i%3],x,-1.074,z,random(),random(),random());

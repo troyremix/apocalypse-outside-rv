@@ -1,7 +1,7 @@
 // Selection is a preview only. All game actions use the existing book dispatcher.
 let daySelection=-1;
 function journalNavigation(){
- const groups=[['',['start','explore']],['在路上',['map','window','danger']],['车内生活',['home','shop','usb','camp']],['沿途往来',['trade','works','phone']],['旅途记录',['story','notes']]];
+ const groups=[['',['start','explore']],['在路上',['map','window','danger']],['车内生活',['home','rig','shop','usb','camp']],['沿途往来',['trade','works','phone']],['旅途记录',['story','notes']]];
  return groups.map(([name,tabs])=>(name?'<span class="navSection">'+name+'</span>':'')+tabs.map(k=>btn(svg(pages[k][1])+pages[k][0],'tab',k,k===bookTab?'chosen':'')).join('')).join('')
 }
 function dayHint(){

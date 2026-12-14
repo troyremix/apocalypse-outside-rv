@@ -6,7 +6,7 @@ function useDecor(id){
  if(id==='shutter'||id==='radio')return roadAction(id==='radio'?'music':'blinds');
  showBook(({phone:'phone',charger:'phone',power:'camp',frame:'danger',brace:'danger',bench:'shop',books:'reading',photo:'album'})[id]||'home')
 }
-const pages={start:['今日行程','diary'],explore:['自由探索','peak'],map:['路线','map'],danger:['险情','danger'],shop:['建造','tool'],usb:['快充','bolt'],camp:['营地','base'],window:['窗景','pin'],home:['起居','cup'],works:['仓库','box'],trade:['交易','box'],phone:['通讯','phone'],story:['里程','flag'],notes:['旅记','diary']};
+const pages={start:['今日行程','diary'],explore:['自由探索','peak'],map:['路线','map'],danger:['险情','danger'],shop:['建造','tool'],rig:['改装','tool'],usb:['快充','bolt'],camp:['营地','base'],window:['窗景','pin'],home:['起居','cup'],works:['仓库','box'],trade:['交易','box'],phone:['通讯','phone'],story:['里程','flag'],notes:['旅记','diary']};
 Object.assign(paths,{
  ticket:'M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 5v2m0 4v2m0 4v2m4-9h5m-5 4h3',
  pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0zM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -186,7 +186,7 @@ function dispatchView(){
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0))+'</div>';
  txt+=warmerRow()+drapeRow();
- txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+sideRoom()+catFriend.panel();
+ txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
  if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch'));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
@@ -362,10 +362,48 @@ function otherView(){
  }
  return pane('长夜广播　 /　07','来自'+regions[S.site][6]+'的回信','<span class="journalText">'+regions[S.site][7]+'</span>',prime('回到窗边','watch')+navTo('继续旅程','story'),'radio')
 }
+function rigView(){
+ const r=S.rig||rigRestore(),st=rigStats(r),ownedCnt=rigCatalog.filter(m=>r.owned&m.bit).length;
+ let txt=pane('07 号房车改装工坊　/　已装 '+ownedCnt+' / '+rigCatalog.length,'外挂装甲 · 窗檐氛围 · 灯光色温',
+  '每项改装都有实装 3D 模型与实时交互，且支持免费试装预览。当前改装加成：防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
+  prime('木饰面与沙发格局','suite')+btn('回窗边看实车','watch')+btn('车窗动向 · Q','tab','window'),'tool');
+ if(rigPreview){
+  txt+=rowBox('eye','正在 3D 试装预览（未扣费）','可收起手册在车内环视效果，确认后再建造或购置。',prime('收起看实车','watch')+btn('退出预览','rigPreviewExit'))
+ }
+ txt+=subhead('车厢氛围 · 灯光色温与亮度（随时免费切换）');
+ txt+=gridBox([
+  tileBox('lamp','灯光色温 · '+rigMoods[r.mood][0],rigMoods[r.mood][1]+'。同步影响顶灯、灯带、串灯与驾驶舱氛围灯。',
+   rigMoods.map(([n],i)=>btn(n,'rig','mood:'+i,r.mood===i?'chosen':'')).join('')),
+  tileBox('moon','亮度与织物自由混搭','打破木饰面绑定，独立调节车厢亮度和全车织物色系。',
+   rigDims.map((n,i)=>btn(n,'rig','dim:'+i,r.dim===i?'chosen':'')).join('')+'<br>'+
+   rigFabrics.map((n,i)=>btn(n,'rig','fabric:'+(i-1),r.fabric===i-1?'chosen':'')).join(''))
+ ]);
+ const renderCard=m=>{
+  const own=!!(r.owned&m.bit),eq=!!(r.equipped&m.bit),price=discount(m.cash),canCraft=affordable(m.parts);
+  const foot=(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
+  let ops='';
+  if(own){
+   ops+=btn(eq?'临时卸下':'装上车身','rig','toggle:'+m.id,eq?'chosen':'main');
+   if(m.id==='searchlight'&&eq){
+    ops+=['关灯','扫射废墟','定焦照亮'].map((lbl,i)=>btn(lbl,'rig','beam:'+i,r.beam===i?'main':'')).join('')
+   }
+  }else{
+   ops+=btn('试装预览','rigPreview',m.id)+
+    btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
+    btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
+  }
+  return tileBox(own?'tick':m.group==='exterior'?'danger':'lamp',m.name,m.tip,ops,foot,eq)
+ };
+ txt+=subhead('硬核外挂与机能改装 · 窗外实景可见（加防护）');
+ txt+=gridBox(rigCatalog.filter(m=>m.group==='exterior').map(renderCard));
+ txt+=subhead('窗檐与车厢氛围改装 · 车内实景可见（加舒适）');
+ txt+=gridBox(rigCatalog.filter(m=>m.group==='interior').map(renderCard));
+ return txt
+}
 function renderBook(line='',error=false,preserve=false){
  const keep=preserve?book.querySelector('.jScroll')?.scrollTop||0:0;
  book.dataset.page=bookTab;
- const fns={start:todayPage,explore:explorePage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
+ const fns={start:todayPage,explore:explorePage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,rig:rigView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
  const page=pageNames[bookTab],bodyHTML=(fns[bookTab]||otherView)();
  const icons=journalNavigation();
  book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${S.event&&bookTab!=='danger'?navTo('⚠ 险情','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
@@ -571,6 +609,24 @@ book.addEventListener('click',async e=>{
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
+ case 'sighting':{
+  if(S.event){sayRoad('先安顿当前险情，再观察窗外动向。',true);break}
+  if(S.blinds){S.blinds=false;updateRoad();cue('shutter')}
+  ambientWorld.trigger(x);
+  const found=ambientWorld.list.find(it=>it[0]===x);
+  lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
+ }
+ case 'rigPreview':{
+  const m=rigById(x);if(!m)break;
+  const cur=rigPreview?{...rigPreview}:{...S.rig};
+  cur.owned|=m.bit;cur.equipped|=m.bit;
+  if(m.id==='searchlight')cur.beam=1;
+  rigPreview=cur;lights();
+  closeModal();if(m.id==='bullbar'||m.id==='dashglow')teleport('driver');else teleport('desk');
+  msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
+ }
+ case 'rigPreviewExit':rigPreview=null;lights();renderBook('已退出改装预览。',false,true);break;
+ case 'rig':rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':
   if(S.event){sayRoad('先安顿当前险情，再启程去白鸟湾。',true);break}
@@ -627,6 +683,7 @@ book.addEventListener('click',async e=>{
   if(!checkRoadRevision()&&roadConflict){imported=null;showBook('notes');break}
   if(bookTab==='reset'&&x==='new')S=newRoad();else if(bookTab==='import'&&imported)S=imported;else break;
   applyRoadQuality(!touch&&!S.fast);
+  rigPreview=null;
   protectedRoad=null;imported=null;activeSeconds=0;category='常用';player='walk';fridge=false;updateRoad();closeModal();teleport('walk');shuffle();$('pcBack').click();msg('欢迎回到 07 号房车。');break;
  default:roadAction(a,x)
  }
@@ -659,13 +716,14 @@ function viewGuest(preview=0){
  if(inMotion||flight.active||S.travel)return;
  if(hiddenUI())silent(false);
  closeModal();release();
+ rigPreview=null;
  if(storedTrip){S=storedTrip;storedTrip=null;applyRoadQuality(guestQuality);guestQuality=null}
  else{
   if(preview!==3)saveRoad();storedTrip=S;guestQuality=high;
   S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64,beam:1,mood:0,dim:0,fabric:-1}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }

@@ -1,0 +1,135 @@
+// Pure ES Module: modular RV exterior/interior modifications, lighting mood & dimmer, and fabric decoupling.
+// Zero implicit globals; legacy saves without `rig` smoothly upgrade via rigRestore().
+export const rigCatalog=[
+ {
+  id:'searchlight',bit:1,group:'exterior',name:'车顶电动探照灯',
+  tip:'装在大窗外檐上方。按 F2 或在改装台开关，可在雪夜扫射或定焦照亮窗外废墟。',
+  cash:46,parts:{steel:2,wire:2},armor:1,cozy:0
+ },
+ {
+  id:'visor',bit:2,group:'exterior',name:'防爆遮雨檐与外窗装甲网',
+  tip:'大窗外框加装重装遮雨眉檐与护网支架，抵御横风暴雨并强化车体防护。',
+  cash:52,parts:{steel:4,wire:1},armor:2,cozy:0
+ },
+ {
+  id:'rack',bit:4,group:'exterior',name:'顶置远征行李架',
+  tip:'车顶前檐伸出防滚架、备用油桶与长波天线轮廓，强化越野末日气场。',
+  cash:42,parts:{steel:3,cloth:1},armor:1,cozy:0
+ },
+ {
+  id:'bullbar',bit:8,group:'exterior',name:'前舱防撞杠与琥珀雾灯',
+  tip:'驾驶室风挡前可见重型防撞护杠与双雾灯，穿越风雪与险情更从容。',
+  cash:58,parts:{steel:4,wire:2},armor:2,cozy:0
+ },
+ {
+  id:'fairy',bit:16,group:'interior',name:'全景窗暖光串灯',
+  tip:'沿客厅全景窗与卧室靠窗上檐垂挂暖黄爱迪生小灯珠，随车厢氛围联动。',
+  cash:28,parts:{wire:2,cloth:1},armor:0,cozy:2
+ },
+ {
+  id:'ivy',bit:32,group:'interior',name:'悬吊常春藤与黄铜风铃',
+  tip:'全景窗角垂落绿植藤蔓与轻晃的黄铜风铃，为末日避风港增添生机。',
+  cash:24,parts:{green:2,cloth:1},armor:0,cozy:2
+ },
+ {
+  id:'dashglow',bit:64,group:'interior',name:'驾驶舱与窗沿氛围灯带',
+  tip:'在仪表台下方与大窗台沿嵌入柔和暗藏灯带，随灯光色温实时变色。',
+  cash:30,parts:{wire:2,steel:1},armor:0,cozy:1
+ }
+];
+
+export const rigMoods=[
+ ['暖琥珀','经典旅居暖光'],
+ ['炉火橙红','深冬壁炉微醺'],
+ ['极夜战术蓝','低干扰守夜观景'],
+ ['营地暖绿','复古野营灯色温']
+];
+
+export const rigDims=['明亮','柔和','守夜微光'];
+export const rigFabrics=['跟随木饰面','栗棕格纹','雾蓝亚麻','冷杉绿绒'];
+export const RIG_ALL_MASK=(1<<rigCatalog.length)-1;
+
+export function rigRestore(raw){
+ const r=raw&&typeof raw==='object'?raw:{};
+ const owned=Number.isSafeInteger(r.owned)&&r.owned>=0&&r.owned<=RIG_ALL_MASK?r.owned:0;
+ const equipped=Number.isSafeInteger(r.equipped)&&r.equipped>=0?(r.equipped&owned):0;
+ const beam=Number.isSafeInteger(r.beam)&&r.beam>=0&&r.beam<=2?(owned&1?r.beam:0):0;
+ const mood=Number.isSafeInteger(r.mood)&&r.mood>=0&&r.mood<rigMoods.length?r.mood:0;
+ const dim=Number.isSafeInteger(r.dim)&&r.dim>=0&&r.dim<rigDims.length?r.dim:0;
+ const fabric=Number.isSafeInteger(r.fabric)&&r.fabric>=-1&&r.fabric<=2?r.fabric:-1;
+ return {owned,equipped,beam,mood,dim,fabric}
+}
+
+export function rigById(id){
+ return rigCatalog.find(m=>m.id===id)||null
+}
+
+export function rigHas(rig,id){
+ const m=rigById(id);
+ return !!(m&&((rig?.equipped||0)&m.bit))
+}
+
+export function rigOwned(rig,id){
+ const m=rigById(id);
+ return !!(m&&((rig?.owned||0)&m.bit))
+}
+
+export function rigStats(rig){
+ let armor=0,cozy=0;
+ const eq=rig?.equipped||0;
+ for(const m of rigCatalog){
+  if(eq&m.bit){armor+=m.armor;cozy+=m.cozy}
+ }
+ return {armor,cozy}
+}
+
+export function rigAct(S,arg,check,{discount,spend}){
+ if(!S.rig)S.rig=rigRestore();
+ const [cmd,val]=String(arg||'').split(':');
+ if(cmd==='buy'||cmd==='craft'){
+  const m=rigById(val);
+  check(m,'未找到这个改装件。');
+  check(!(S.rig.owned&m.bit),'已经拥有这项改装。');
+  if(cmd==='buy')spend({cash:discount(m.cash)});
+  else spend(m.parts);
+  S.rig.owned|=m.bit;
+  S.rig.equipped|=m.bit;
+  if(m.id==='searchlight'&&!S.rig.beam)S.rig.beam=1;
+  return [m.name+'已安装完成。','build']
+ }
+ if(cmd==='toggle'){
+  const m=rigById(val);
+  check(m,'未找到这个改装件。');
+  check(S.rig.owned&m.bit,'请先安装这项改装。');
+  S.rig.equipped^=m.bit;
+  const on=!!(S.rig.equipped&m.bit);
+  if(m.id==='searchlight'&&!on)S.rig.beam=0;
+  return [on?m.name+'已装上车身。':m.name+'已临时卸下收纳。','latch']
+ }
+ if(cmd==='beam'){
+  check((S.rig.owned&1)&&(S.rig.equipped&1),'请先安装并启用车顶电动探照灯。');
+  const next=val!==undefined&&val!==''?+val:(S.rig.beam+1)%3;
+  check(Number.isInteger(next)&&next>=0&&next<=2,'探照灯挡位无效。');
+  S.rig.beam=next;
+  return ['车顶探照灯已切至：'+['关闭','慢速扫射废墟','定焦照亮前方'][next]+'。','switch']
+ }
+ if(cmd==='mood'){
+  const idx=+val;
+  check(Number.isInteger(idx)&&idx>=0&&idx<rigMoods.length,'灯光氛围无效。');
+  S.rig.mood=idx;
+  return ['车厢灯色已切换为「'+rigMoods[idx][0]+'」。','switch']
+ }
+ if(cmd==='dim'){
+  const idx=+val;
+  check(Number.isInteger(idx)&&idx>=0&&idx<rigDims.length,'亮度挡位无效。');
+  S.rig.dim=idx;
+  return ['车厢亮度已调为「'+rigDims[idx]+'」。','switch']
+ }
+ if(cmd==='fabric'){
+  const idx=+val;
+  check(Number.isInteger(idx)&&idx>=-1&&idx<=2,'布艺搭配无效。');
+  S.rig.fabric=idx;
+  return ['车厢织物搭配已设为「'+rigFabrics[idx+1]+'」。','plant']
+ }
+ throw Error('未知改装操作')
+}

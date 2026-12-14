@@ -558,8 +558,9 @@ const decoratePick=(()=>{
    sprout.scale.set(.35+.231*growth,.18+.31*growth,.35+.216*growth)
   }
   for(const bulb of pearls)bulb.intensity=has('light')?level*.589:0;
-  if(style!==S.style){
-   style=S.style||0;
+  const effStyle=activeRig()?.fabric>=0?activeRig().fabric:(S.style||0);
+  if(style!==effStyle){
+   style=effStyle;
    for(let [m,v] of materials)tintCloth(m,v.base,style,v.amt)
   }
   const want=has('shutter')&&S.blinds&&!S.travel?1:0;

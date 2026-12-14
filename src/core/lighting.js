@@ -14,7 +14,10 @@ batch(A);
  // Bounce from the recessed strip above the desk. A single practical gives
  // the cup and the crease in the upholstery a warm edge at night.
  const coveSpill=lamp(scene,.53,2.151,-1.458,1.04,2.82,0xffcc91);
- const warmAsh=new T.Color(0xfba976),coldFront=new T.Color(0xa5c4df),floodBounce=new T.Color(0x91b5bd);
+ const warmAsh=new T.Color(0xfba976),coldFront=new T.Color(0xa5c4df),floodBounce=new T.Color(0x91b5bd),ambientTint=new T.Color();
+ const moodLamps=[new T.Color(0xffd59f),new T.Color(0xff9c58),new T.Color(0x7fb4ea),new T.Color(0xbfe096)];
+ const moodCove=[new T.Color(0xffcc91),new T.Color(0xff8442),new T.Color(0x6b9ed4),new T.Color(0xa2cc78)];
+ const dimLevels=[1,.68,.38];
  let nightFade=dusk();
  function lights(dt=0){
   nightFade+=(1-Math.pow(.945,dt*60))*(dayLook()-nightFade);
@@ -53,6 +56,12 @@ batch(A);
    nightWindow.color.lerp(warmAsh,.36*glint+.53*litRow);
    nightWindow.intensity+=.42*glint+.21*litRow
   }
+  const aw=typeof ambientWorld!=='undefined'?ambientWorld.wash:null;
+  if(aw&&aw.w*through>.002){
+   ambientTint.setRGB(aw.x,aw.y,aw.z);
+   nightWindow.color.lerp(ambientTint,Math.min(.75,aw.w*through));
+   nightWindow.intensity+=aw.w*through*.72
+  }
   nightWindow.intensity*=1-.63*gathered;
   if(ash.x>.001||ash.y>.001){
    nightWindow.position.x+=ash.z*ash.y*.43;
@@ -61,11 +70,14 @@ batch(A);
   }
   deskMirror.value.copy(floatLine.light.value);deskMirror.value.w*=through;
   deskTide.value.set(hit,water,wetGlass,tm.value);
-  for(let [a,b] of lamps)a.intensity=b*level;
+  const rigActive=typeof activeRig==='function'?activeRig():S.rig;
+  const moodIdx=rigActive?.mood||0,dimMul=dimLevels[rigActive?.dim||0]||1;
+  const lampTint=moodLamps[moodIdx]||moodLamps[0],coveTint=moodCove[moodIdx]||moodCove[0];
+  for(let [a,b] of lamps){a.intensity=b*level*dimMul;a.color.copy(lampTint)}
   const recovered=S.places.reduce((n,p)=>n+Number(hasFloatLamp(p)),0);
   coveSpill.intensity*=.93+.14*nightFade+Math.min(3,recovered)*.119+.125*brassHeat.value+.26*gathered;
-  coveSpill.color.setHex(0xffcc91).lerp(warmAsh,nightFade*.33);
-  for(let e of emit)e.a.color.copy(e.c).multiplyScalar(lerp(e.off,e.brightness,level));
+  coveSpill.color.copy(coveTint).lerp(warmAsh,moodIdx===0?nightFade*.33:0);
+  for(let e of emit)e.a.color.copy(e.c).lerp(lampTint,moodIdx?0.45:0).multiplyScalar(lerp(e.off,e.brightness*dimMul,level));
   cold.intensity=open*.295;
   const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;
   skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);

@@ -95,6 +95,12 @@ function windowPage(){
    '<div class="rainstrip">'+rainNames.map((q,i)=>btn(q,'rainstep',String(i),S.wet&&r===i?'main':'')).join('')+'</div>'+
    '<p id="rainCaption">'+(S.wet?modes[r]:'轻点一个阶段，随时停在喜欢的雨里。')+'</p>'+
    '<div class="flex">'+btn('从第一滴雨开始','firstRain')+(S.wet?btn(S.skyHold?'继续变化':'停在此刻','rainstep','hold')+btn('换回雪天','snowback'):'')+btn('回到窗边','watch')+'</div></section>';
+  const curSight=typeof ambientWorld!=='undefined'?ambientWorld.current():null;
+  const beamOn=rigHas(S.rig,'searchlight');
+  html+='<section class="skyConsole"><div class="between"><h3>窗外末日动向　·　'+(curSight?curSight[1]:'自然偶发中')+'</h3><small>平时每隔片刻自动出现</small></div>'+
+   '<div class="rainstrip">'+ambientWorld.list.map(([id,name])=>btn(name,'sighting',id,curSight&&curSight[0]===id?'main':'')).join('')+'</div>'+
+   '<p>'+(curSight?curSight[2]:'远方废墟与夜空不再静止。可等它自然发生，或直接召唤一幕在窗边细看。')+'</p>'+
+   '<div class="flex">'+(beamOn?btn('车顶探照灯 · '+['关','扫射','定焦'][S.rig.beam],'rig','beam'):navTo('安装车顶探照灯','rig'))+btn('回到窗边','watch')+'</div></section>';
  }
  html+=rowBox('moon','一日天光 · '+(S.sunRun?'循环中':'跟随旅程'),'用 12 分钟看完日出与日落。只改变光线，行动时钟和物资不变。',btn(S.sunRun?'跟随旅程':'循环天光','sunset','auto'));
  let found=S.places.filter(p=>p.found).length;

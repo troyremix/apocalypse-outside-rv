@@ -286,44 +286,44 @@ const decoratePick=(()=>{
   batch(g);parent.add(g);g.position.copy(pos);g.rotation.copy(rot);g.scale.copy(s)
  }
 
- // Sleeping suite. The sewn-through quilt is a continuous curved shell with
- // inflated boxes, soft piping, a folded header and a rolled drop over the edge.
- const quilt=group(item('quilt'),5.594,0,-.71,-Q);
- const satin=tex(0xb6a58c,lin,.86,.0022),border=tex(0x756756,lin,.9,.0022);
+ // Sleeping suite. The sewn-through quilt is a natural low-loft shell resting
+ // flush on the mattress, with soft piping and a slim folded header.
+ const quilt=group(item('quilt'),5.594,0,-.77,-Q);
+ const satin=tex(0xb6a58c,lin,.86,.0018),border=tex(0x756756,lin,.9,.0018);
  const quiltCloth=satin.clone();quiltCloth.side=T.DoubleSide;
  const cover=new T.PlaneGeometry(1,1,132,126),cp=cover.attributes.position,cu=cover.attributes.uv;
  function seam(a,b){
-  const x=(a-.5)*2.094,l=b*2.256;
+  const x=(a-.5)*1.97,l=b*2.26;
   const e=Math.min(a,1-a),ed=clamp01(e*27);
-  const shape=Math.pow(Math.abs(Math.sin(a*9*pi)*Math.sin(b*9*pi)),.53);
-  const filling=ed*(.029+.056*shape)+.017*Math.cos(17*a+.5)*Math.sin(8*b)+.006*Math.cos(43*a+4*b);
-  const drape=.022*Math.sin(17*a+6*b)+.01*Math.cos(35*a-4*b);
-  const f=clamp((l-1.346)/.277,0,1),angle=f*Q;
-  const drop=Math.max(0,l-1.623);
-  const z=.859+Math.min(1.346,l)+(.176+filling)*Math.sin(angle)+drop*drape;
-  const y=.942-.176+(.176+filling)*Math.cos(angle)-drop+.013*Math.sin(b*18)+drape*.37;
-  return [x+.009*Math.sin(b*13)-Math.sign(x)*.007*Math.sin(b*29),y,z]
+  const shape=Math.pow(Math.abs(Math.sin(a*9*pi)*Math.sin(b*9*pi)),.58);
+  const filling=ed*(.018+.028*shape)+.009*Math.cos(17*a+.5)*Math.sin(8*b)+.003*Math.cos(43*a+4*b);
+  const drape=.014*Math.sin(17*a+6*b)+.006*Math.cos(35*a-4*b);
+  const f=clamp((l-1.46)/.24,0,1),angle=f*Q;
+  const drop=Math.max(0,l-1.70);
+  const z=.80+Math.min(1.40,l)+(.115+filling)*Math.sin(angle)+drop*drape;
+  const y=.812-.115+(.115+filling)*Math.cos(angle)-drop+.008*Math.sin(b*18)+drape*.28;
+  return [x+.006*Math.sin(b*13)-Math.sign(x)*.005*Math.sin(b*29),y,z]
  }
  for(let i=0;i<cp.count;i++){
-  const a=cu.getX(i),b=1-cu.getY(i);cp.setXYZ(i,...seam(a,b));cu.setXY(i,a*4,b*4.32)
+  const a=cu.getX(i),b=1-cu.getY(i);cp.setXYZ(i,...seam(a,b));cu.setXY(i,a*7.2,b*7.8)
  }
  cover.computeVertexNormals();mesh(quilt,cover,quiltCloth,0,0,0);
  for(let k of [0,1]){
-  tube(quilt,Array.from({length:121},(_,i)=>seam(i/120,k)),.013,border,142);
-  tube(quilt,Array.from({length:121},(_,i)=>seam(k,i/120)),.013,border,142);
+  tube(quilt,Array.from({length:121},(_,i)=>seam(i/120,k)),.009,border,142);
+  tube(quilt,Array.from({length:121},(_,i)=>seam(k,i/120)),.009,border,142);
   const p=seam(k,.1);
-  grainBox(quilt,p[0],.835,1.609,.063,.237,1.526,border,.031,2,.42,3)
+  grainBox(quilt,p[0],.755,1.52,.045,.15,1.52,border,.022,2,.75,3)
  }
- grainBox(quilt,0,1.027,.956,2.047,.161,.337,pale,.078,0,.32,6).rotation.x=-.072;
- tube(quilt,[[-.998,1.032,1.106],[-.932,1.032,1.126],[.918,1.032,1.126],[.998,1.032,1.106]],.004,satin,36);
- hit('quilt',3.234,.696,-.71,.165,.746,2.069);
- const cushion=group(item('pillow'),5.594,0,-.71,-Q);
- for(let x of [-.559,.559]){
-  pillow(cushion,x,1.244,.571,.767,.468,.269,satin,-.244,x*.146);
-  pillow(cushion,x*.746,1.201,.847,.561,.395,.245,sage,-.266,x*.216);
-  ball(cushion,x*.746,1.197,.977,.018,.018,.009,border,16)
+ grainBox(quilt,0,.848,.845,1.95,.074,.24,pale,.034,0,.78,6).rotation.x=-.045;
+ tube(quilt,[[-.96,.858,.955],[-.90,.858,.97],[.90,.858,.97],[.96,.858,.955]],.0035,satin,36);
+ hit('quilt',3.234,.696,-.77,.165,.746,1.97);
+ const cushion=group(item('pillow'),5.594,0,-.77,-Q);
+ for(let x of [-.52,.52]){
+  pillow(cushion,x,1.02,.46,.72,.40,.20,satin,-.52,x*.12);
+  pillow(cushion,x*.72,.97,.68,.50,.32,.17,sage,-.58,x*.16);
+  ball(cushion,x*.72,.97,.78,.014,.014,.008,border,16)
  }
- hit('pillow',4.85,1.277,-.71,.492,.41,1.878,2.96,()=>player!=='bed');
+ hit('pillow',4.85,1.06,-.77,.492,.41,1.82,2.96,()=>player!=='bed');
  // A patterned kilim runner with bound edges and knotted wool fringe.
  const woven=canvasMap(586,2576,(c,w,h)=>{
   c.fillStyle='#756151';c.fillRect(0,0,w,h);
@@ -396,7 +396,7 @@ const decoratePick=(()=>{
  const slat=metal(0x5a5e57,.41,.53);
  const tracks=[
   [.52,-1.8,.797,2.24,4.22,0,.16],[-4.35,-1.8,.89,2.16,2.16,0,.119],
-  [4.29,-1.8,.72,2.12,2.12,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
+  [4.29,-1.8,.68,2.12,2.12,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
   [1.215,1.8,1.04,1.749,2.61,pi,.083],[-4.345,1.8,.89,2.16,2.17,pi,.119],
   [-5.6,0,.826,2.19,3.38,Q,.173]
  ];
@@ -541,8 +541,9 @@ const decoratePick=(()=>{
   oldLaptop.visible=!has('computer');oldRadio.visible=!has('radio');
   if(leaning!==(player==='bed')){
    leaning=player==='bed';
-   item('pillow').position.set(leaning?.214:0,leaning?-.238:0,0);dirty=true
+   item('pillow').visible=has('pillow')&&!leaning;dirty=true
   }
+  if(leaning&&item('pillow').visible)item('pillow').visible=false;
   if(has('phone'))refreshPhone();
   if(has('power'))refreshPower();
   if(has('photo'))refreshPhoto();

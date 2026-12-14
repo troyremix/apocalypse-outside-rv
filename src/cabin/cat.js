@@ -262,7 +262,7 @@ const catFriend=(()=>{
    const key=id+':'+plan+':'+bedding;
    if(where!==key||lastSave!==S){
     where=key;lastSave=S;stroke=-12;hush();
-    const coords=id===0?[[1.714,.595,-1.121,-.203],[1.644,.609,-1.116,-.084],[2.194,.609,-1.119,-.203]][plan]:id===1?[3.812,bedding?1.032:.927,-.297,-1.823]:[-4.031,.659,-.801,-1.419];
+    const coords=id===0?[[1.714,.595,-1.121,-.203],[1.644,.609,-1.116,-.084],[2.194,.609,-1.119,-.203]][plan]:id===1?[3.812,bedding?.89:.84,-.357,-1.823]:[-4.031,.659,-.801,-1.419];
     root.position.set(...coords.slice(0,3));root.rotation.y=coords[3];root.visible=true;
     root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert();renderer.shadowMap.needsUpdate=true
    }

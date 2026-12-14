@@ -68,12 +68,12 @@
  lamp(A,-2.28,1.98,-1.38,.336,1.96);
  // Rear sleeping suite: bed sits flush against the left panoramic window,
  // opening a full walkable aisle on the right side with a shared bedside console.
- const bedShiftZ=-.71,bed=group(A,5.594,0,bedShiftZ,-Q);
+ const bedShiftZ=-.77,bed=group(A,5.594,0,bedShiftZ,-Q);
  grainBox(bed,0,.34,1.153,1.971,.414,2.098,dark,.08,2,1.47,4);
- grainBox(bed,0,.586,1.135,1.934,.248,2.08,pale,.105,0,.672,6);
+ grainBox(bed,0,.586,1.135,1.934,.248,2.08,pale,.105,0,.95,6);
  for(let j=-4;j<=4;j++){
-  grainBox(bed,j*.218,.977,.113,.213,.962,.164,leather,.051,1,.51,3);
-  roundSeam(bed,j*.218,.977,.194,.131,.861,.029,bronze,.0012)
+  grainBox(bed,j*.215,.977,.113,.21,.962,.164,leather,.051,1,.51,3);
+  roundSeam(bed,j*.215,.977,.194,.128,.861,.029,bronze,.0012)
  }
  for(let j=0;j<50;j++)grainBox(bed,(j-24.5)*.068-bedShiftZ,1.911,.04,.043,.94,.06,dark,.009,1);
  // Single generous nightstand on the open aisle side (s = +1).
@@ -86,7 +86,7 @@
   grainBox(pile,0,0,-.075,.265,.034,.019,[wood,taupe,leather][j],.006)
  }
  for(let s of [-1,1]){
-  const x=s<0?-.82:1.286;
+  const x=s<0?-.80:1.286;
   rod(bed,[x,1.59,.125],[x,2.318,.125],.012,iron);
   rod(bed,[x,1.59,.125],[x,1.59,.352],.027,brass);
   lathe(bed,x,1.412,.367,[[.097,0],[.101,.009],[.094,.033],[.073,.151],[.067,.178],[.046,.196],[.013,.205],[0,.205]],enamel,44);
@@ -98,8 +98,8 @@
   ring(bed,x,1.421,.367,.097,.006,brass,Q);
   cyl(bed,x,1.413,.367,.093,.006,sheen);
   lamp(bed,x,1.319,.391,.697,1.49);
-  pillow(bed,s*.473,.958,.455,.906,.575,.243,pale,-.506,-.02*s).rotateZ(-s*.022);
-  pillow(bed,s*.323,.908,.751,.585,.391,.22,s===1?sage:taupe,-.395,-.063*s).rotateZ(s*.056);
+  pillow(bed,s*.46,.825,.42,.82,.42,.19,pale,-.95,-.02*s).rotateZ(-s*.018);
+  pillow(bed,s*.33,.805,.65,.50,.30,.15,s===1?sage:taupe,-.82,-.05*s).rotateZ(s*.04);
  }
  const bedside=group(bed,1.15,.728,.412,-.22);
  const clockMap=canvasMap(512,512,()=>{});let displayedHour=-1;
@@ -130,10 +130,10 @@
  cyl(scent,0,.119,0,.024,.025,brass);
  cyl(scent,0,.132,0,.019,.004,ebony);
  for(let j=-3;j<=3;j++)rod(scent,[.0023*j,.118,0],[.024*j,.302+.022*Math.sin(j*3),.045*Math.cos(j*4)],.00155,j%2?inlay:clay,7);
- grainBox(bed,0,.739,1.535,1.938,.077,1.367,taupe,.064,0,.51,5);
+ grainBox(bed,0,.726,1.14,1.94,.052,2.04,taupe,.048,0,.9,5);
  // Two separate falls: a fitted linen cover and a narrower wool runner.
- blanket(bed,0,.805,.903,1.979,1.283,.492,pale);
- blanket(bed,-.045,.892,1.711,1.519,.551,.532,plaid,196);
+ blanket(bed,0,.775,.86,1.96,1.32,.44,pale);
+ blanket(bed,-.045,.835,1.711,1.519,.551,.48,plaid,196);
  grainBox(bed,0,1.92,.126,1.383,.81,.079,ebony,.01);
  box(bed,0,1.92,.17,1.326,.759,.013,0xddd6c5);
  const landscape=canvasMap(1024,520,(c,w,h)=>{
@@ -145,4 +145,4 @@
  rim(bed,0,1.92,.177,1.362,.794,.006,.004,.005,inlay);
  rim(bed,0,1.92,.178,1.218,.63,.004,.004,.002,bronze);
  nameplate(bed,0,1.578,.179,.171,.024,inkMap(588,88,'#d6cbb6','#655f58','A WINTER AT THE PASS'));
- action('bed','靠窗躺下',4.25,.88,-.71,.95,2.75);
+ action('bed','靠窗躺下',4.25,.84,-.77,.95,2.75);

@@ -61,7 +61,7 @@ const paths={
  }
  function wake(){if(!hiddenUI())return;$('return').classList.add('wake');clearTimeout(sleepTimer);sleepTimer=setTimeout(()=>$('return').classList.remove('wake'),1700)}
  const destinations={
-  desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[4.82,1.24,-1.32,.28,-.06,66],
+  desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[4.94,1.16,-1.28,.48,-.12,66],
   driver:[-3.963,1.316,.802,1.515,-.217,69],passenger:[-3.966,1.313,-.808,1.347,-.132,66],
   walk:[.518,1.52,.57,.284,-.214,65]
  };

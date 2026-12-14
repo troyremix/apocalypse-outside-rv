@@ -42,7 +42,7 @@
  }
  wall(left,-5.7,-5.43,0,2.39);win(left,-5.43,-3.27,.89,2.16);wall(left,-3.27,-1.59,0,2.39);
  win(left,-1.59,2.63,.797,2.24,.16);wall(left,2.63,3.23,0,2.39);
- win(left,3.23,5.35,.72,2.12);wall(left,5.35,5.7,0,2.39);
+ win(left,3.23,5.35,.68,2.12);wall(left,5.35,5.7,0,2.39);
  wall(right,-5.7,-5.25,0,2.39);win(right,-5.25,-3.36,1.01,2.08);
  wall(right,-3.36,-2.52,0,2.39);win(right,-2.52,.09,1.04,1.749,.083);
  // Keep the existing K07 entry as a real opening behind its travelling door.

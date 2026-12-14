@@ -34,6 +34,12 @@ kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex
 #use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
 #toast{position:absolute;bottom:17%;left:50%;transform:translate(-50%,5px);max-width:88%;width:max-content;padding:10px 18px;background:#141816da;backdrop-filter:blur(13px);border:1px solid #e9dcc635;font-size:14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .38s,transform .38s}
 #toast.live{opacity:1;transform:translate(-50%,0)}
+#soundInvite{position:absolute;bottom:clamp(84px,12.5vh,124px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;pointer-events:auto;z-index:2;animation:inviteIn .48s ease}
+#soundInvite #soundEnter{background:#191f1de8;border-color:#edce9b8c;color:#f9edd7;padding:0 16px;box-shadow:0 8px 28px #06090888}
+#soundInvite #soundEnter:hover{background:#2d342ff2;border-color:#f4ddb4}
+#soundInvite #soundEnter svg{color:var(--copper)}
+#soundInvite #soundLater{width:34px;height:34px;background:#171a19c4;border-color:#efdfc033;font-size:16px;color:#cfc7b8}
+@keyframes inviteIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 body.silent #hud{visibility:hidden;opacity:0}body.silent #stage{cursor:none}
 #return{position:absolute;top:16px;right:16px;opacity:0;pointer-events:none}.silent #return.wake{opacity:1;pointer-events:auto}
 .helpOnly{display:none}
@@ -86,6 +92,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
 </nav></header>
 <div id="dot"></div><button id="use" hidden></button><div id="toast" role="status" aria-live="polite"></div>
+<div id="soundInvite" hidden><button id="soundEnter" class="btn">推门上车 · 开启窗外风雨声</button><button id="soundLater" class="round" aria-label="静音继续" title="静音继续">×</button></div>
 <div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button></div>
 <footer>
 <div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><span><kbd>Z</kbd>布置</span></div>

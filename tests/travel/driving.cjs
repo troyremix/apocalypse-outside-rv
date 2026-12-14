@@ -59,11 +59,12 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
  };
  async function trip(to,mode,label){
   await page('map');const before=await st();assert.notEqual(before.site,to);assert(!before.event);
-  const scenic=before.site+to===1&&!before.express;
+  const scenic=!before.express;
   assert.equal(scenic,mode!=='short');const at=Date.now();await act('go',to);
   if(scenic){
    await p.waitForSelector('#runPanel:visible');
-   assert((await read('#runName')).includes(to?'松岭隘口 → 北港码头':'北港码头 → 松岭隘口'));
+   const titles=['松岭隘口','北港码头','枞林水电站'];
+   assert((await read('#runName')).includes(titles[before.site]+' → '+titles[to]));
    assert((await read('#runView')).includes('驾驶座'));
    if(mode==='full'){
     await phases(label,to?[['松岭检查站','check'],['隘口隧道','tunnel'],['沿海高架','bay'],['九号码头','dock'],['减速靠岸','lights']]:[['九号码头','dock'],['沿海高架','bay'],['隘口隧道','tunnel'],['松岭检查站','check'],['减速进站','station']])
@@ -110,7 +111,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
   for(let i=0;i<legs.length;i++){
    const dest=legs[i],q=await st();
    if(i===7||i===8){await page('map');await act('routeLength')}
-   const simple=dest+q.site!==1||(await st()).express;
+   const simple=(await st()).express;
    await trip(dest,simple?'short':i===0?'seats':i%2?'button':'escape','repeat-'+(i+1));
    if(dest===2){await page('window');await act('mark')}
   }

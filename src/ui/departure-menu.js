@@ -35,14 +35,14 @@ function routePicker(){
  let txt='<div class="between"><h3>从'+spotName()+'出发</h3><em>剩余燃料 '+S.bag.fuel+'</em></div>'+
   '<p>选好目的地，房车会自动开过去。停车后按 X，任选一场末日。</p>'+fuelHelp(fuel);
  const places=regions.map(([name,desc],i)=>{
-  const local=i===S.site,full=!local&&i+S.site===1&&!S.express;
+  const local=i===S.site,full=!local&&!S.express;
   const sub=local?(lay()?'返回主路 · 1 小时':'目前停在这里'):(full?'沿途观景约 45 秒':'快速转场')+' · 游戏中 4 小时';
   const go=local?(lay()?btn('返回驻地 · 不耗油','layby',0,'',!!S.event):navTo('在这里体验末日','danger')):
     btn('驶往'+name+' · 燃料 '+fuel,'go',i,full?'main':'',!!S.event||S.bag.fuel<fuel);
   return tileBox(local?'pin':'base',name,desc,go,sub,local)
  });
  return txt+gridBox(places,true)+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
-  rowBox('base','松岭 ⇄ 北港',S.express?'已开启快速迁营，直接转场。':'可以从驾驶座、窗边和沙发看公路。按 Esc 提前抵达。',btn(S.express?'改为沿途观景':'改为快速迁营','routeLength'))
+  rowBox('base','沿途公路观景',S.express?'已开启快速迁营，三处主驻地间直接转场。':'松岭、北港与枞林之间均可从驾驶座、窗边和沙发看公路。按 Esc 提前抵达。',btn(S.express?'改为沿途观景':'改为快速迁营','routeLength'))
 }
 function scenarioPicker(){
  const intros={storm:'断桥上的雷暴与折断的电杆',ice:'冻雨敲窗，远处的供暖站停了',flood:'洪水涌上高架，漂流箱靠近',horde:'丧尸穿过雪幕，逼近房车',ash:'灰烬弥漫，车单贴上玻璃',virus:'雾里停着一辆失联巴士',infection:'隔离门后传来救援呼叫',radiation:'冷却塔旁卷起一堵尘墙'};

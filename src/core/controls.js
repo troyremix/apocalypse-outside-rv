@@ -27,7 +27,9 @@ const paths={
  function msg(t,n=2680){
   clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('live');timer=setTimeout(()=>$('toast').classList.remove('live'),n)
  }
+ function dismissSoundInvite(){const el=$('soundInvite');if(el)el.hidden=true}
  function ui(){
+  if(!muted)dismissSoundInvite();
   const climateName=currentWeather();
   roadHUD();
   $('weather').innerHTML=svg(rain?'rain':'snow')+'<span>'+climateName+'</span><small>R</small>';
@@ -53,6 +55,7 @@ const paths={
  const locked=()=>document.pointerLockElement===canvas;
  function release(){if(locked())document.exitPointerLock();clear()}
  function silent(mode){
+  if(mode)dismissSoundInvite();
   body.classList.toggle('silent',mode);$('return').classList.remove('wake');if(mode){release();wake()}
   if(!mode)canvas.focus()
  }
@@ -80,7 +83,7 @@ const paths={
   },226)
  }
  function seatToggle(){if(player==='walk'&&!inMotion)recordSeat('desk');teleport(player==='walk'?'desk':'walk')}
- function modal(id){if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
+ function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
  function closeModal(){if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
  function sip(){if(!living.sip()){ui();return}ui();lastUse='@';if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}tea=2;msg(drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')}

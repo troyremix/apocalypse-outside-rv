@@ -9,8 +9,8 @@ const journey=(()=>{
  skyScene.add(wiperBase);
  const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const bend=s=>7.6*Math.sin(.023*s+.55)+2.38*Math.sin(.041*s+.11);
- const uni={km:{value:0},bay:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
- const shade=`uniform float km,bay,inside,speed,clockRun,evening,heading,direction;
+ const uni={km:{value:0},bay:{value:0},alpine:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
+ const shade=`uniform float km,bay,alpine,inside,speed,clockRun,evening,heading,direction;
  const vec3 sodium=vec3(1.,.452,.168);
  const vec3 quartz=vec3(.644,.797,1.);
  float satr(float a){return clamp(a,0.,1.);}
@@ -36,7 +36,7 @@ const journey=(()=>{
   float x=surfacePos.x,h=surfacePos.y,s=surfacePos.z,dist=length(world-cameraPosition);
   float k=typeId;
   float windTunnel=smoothstep(147.,156.,s)*(1.-smoothstep(265.,274.,s));
-  float snow=1.-smoothstep(126.,219.,s);
+  float snow=mix(1.-smoothstep(126.,219.,s),1.-.18*smoothstep(240.,390.,s),alpine);
   float run=lamp(s-154.,10.);
   float bulbs=pulse(run*.323);
   vec3 ambient=overcast();
@@ -102,8 +102,8 @@ const journey=(()=>{
    col+=beam*.058;
   }else if(k<3.5){
    vec2 p=vec2(s,x); float wave=noise2(p*vec2(.59,2.6)+clockRun*.54);
-   col=veil()*(.22+.24*wave+.18*noise2(p*.47+clockRun*.25));
-   col+=sodium*.47*pulse(lamp(s+wave*4.,22.)*.42)*wave*wave;
+   col=veil()*mix(.22+.24*wave+.18*noise2(p*.47+clockRun*.25),.34+.22*wave+.14*noise2(p*.31+clockRun*.12),alpine);
+   col+=sodium*mix(.47,.26,alpine)*pulse(lamp(s+wave*4.,22.)*.42)*wave*wave;
   }else if(k<5.5){
    col=albedo*(k<4.5?1.:(.067+2.1*pow(max(0.,sin(4.48*clockRun)),3.)));
   }else if(k<6.5){
@@ -112,6 +112,7 @@ const journey=(()=>{
    vec4 leaf=texture2D(spruce,decal);if(leaf.a<.35)discard;
    col=albedo*(leaf.rgb+vec3(.012,.019,.025))*ambient;
    col*=.66+.56*smoothstep(1.,11.,h);
+   col=mix(col,veil(),smoothstep(22.,78.,dist)*.38);
   }else{
    vec3 n=abs(normalize(cross(dFdx(world),dFdy(world))));
    vec2 q=vec2(s*n.z+x*n.x+s*n.y,h+x*n.y);
@@ -513,7 +514,7 @@ const journey=(()=>{
  <button class="btn" id="runStill">稳定镜头 <kbd>V</kbd></button><button class="round" id="runAudio" title="环境声音 M"></button><span id="runHint">拖动环视　·　1 – 3 选座　·　H 隐藏界面</span></div>
  <div id="runProgress"></div>`;
  body.append(panel);
- let highway,from,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='';
+ let highway,from,reverse=false,alpineRoad=false,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='';
  let rubberNoise,brush;
  function releaseBrush(){
   if(!brush)return;
@@ -566,8 +567,12 @@ const journey=(()=>{
  }
  function start(origin){
   if(api.active)return;
+  dismissSoundInvite();
   release();fridge=false;fridgeStep=null;
-  from=origin;api.active=S.travel=true;closing=false;runAt=0;phase='';
+  from=origin;
+  alpineRoad=(origin===0&&S.site===2)||(origin===2&&S.site===0);
+  reverse=origin===1||(origin===2&&S.site===0);
+  api.active=S.travel=true;closing=false;runAt=0;phase='';
   $('hud').hidden=true;$('toast').classList.remove('live');
   $('runName').textContent=regions[origin][0]+' → '+regions[S.site][0];
   $('runProgress').style.transform='scaleX(0)';
@@ -638,7 +643,7 @@ const journey=(()=>{
   runAt+=Math.min(.42,(now-stamp)*.001);stamp=now;
   const period=3.16,duration=period/1.88;
   const start=.482+period*Math.floor((runAt-.482)/period);
-  const before=from?length-leave-5:enter-5,after=from?length-enter+5:leave+5;
+  const before=reverse?length-leave-5:enter-5,after=reverse?length-enter+5:leave+5;
   const clear=travelled(clamp(start+duration-1.5,0,42))<before||travelled(clamp(start-1.5,0,42))>after;
   const phase=clear&&start>=0&&start+duration<43.5?(runAt-start)/duration:0;
   api.sweep=phase>0&&phase<1?1.89*Math.sin(pi*phase)**2:0;
@@ -649,18 +654,19 @@ const journey=(()=>{
  // final position and saved expenses do not depend on frame rate or skipping.
  animators.push((t,dt)=>{
   if(!api.active||!highway)return;
-  const u=clamp(runAt-1.5,0,42),sign=from?-1:1;
+  const u=clamp(runAt-1.5,0,42),sign=reverse?-1:1;
   const v=vmax*Math.min(1,u/7,(42-u)/7);
   const distance=travelled(u);
-  const s=from?length-distance:distance,turn=Math.atan(.5*(bend(s+1)-bend(s-1)));
-  const tunnel=smooth(enter-5,enter+6,s)*(1-smooth(leave-6,leave+5,s)),bay=smooth(158,253,s);
+  const s=reverse?length-distance:distance,turn=Math.atan(.5*(bend(s+1)-bend(s-1)));
+  const tunnel=smooth(enter-5,enter+6,s)*(1-smooth(leave-6,leave+5,s));
+  const bay=alpineRoad?.08+.1*smooth(158,253,s):smooth(158,253,s);
   const twilight=dusk();
   far.visible=false;
   highway.stage.rotation.y=sign*Q+turn;
   highway.strip.position.set(-bend(s),-.92,s);
-  uni.km.value=s;uni.bay.value=bay;uni.inside.value=api.tunnel=tunnel;uni.speed.value=api.speed=v;
+  uni.km.value=s;uni.bay.value=bay;uni.alpine.value=alpineRoad?1:0;uni.inside.value=api.tunnel=tunnel;uni.speed.value=api.speed=v;
   uni.clockRun.value=runAt;uni.evening.value=twilight;uni.heading.value=turn;uni.direction.value=sign;
-  wet=climate.value=lerp(.16,.863,bay)*(1-.924*tunnel);
+  wet=climate.value=(alpineRoad?.14:lerp(.16,.863,bay))*(1-.924*tunnel);
   const pass=1-Math.abs(((s-154+1000)%10)-5)*.2;
   hemi.intensity*=1-.81*tunnel;day.intensity*=1-.97*tunnel;
   for(const l of fills){
@@ -675,8 +681,13 @@ const journey=(()=>{
    cam.position.y+=magnitude*(.0033*Math.sin(7.4*u)+.0011*Math.sin(31*u));
    cam.updateMatrixWorld()
   }
-  let place=runAt<1.5?'准备出发':u>=42?'驻车':u>36?'减速靠岸':Math.abs(s-62)<25?'松岭检查站':s<122?'雪线公路':s<enter?'隘口北坡':s<leave?'隘口隧道':s<362?'沿海高架':'九号码头';
-  if(from&&u>36&&u<42)place='减速进站';
+  let place;
+  if(runAt<1.5)place='准备出发';
+  else if(u>=42)place='驻车';
+  else if(u>36)place=S.site===1?'减速靠岸':S.site===2?'减速进坝':'减速进站';
+  else if(alpineRoad)place=Math.abs(s-62)<25?'松岭检查站':s<112?'雪线公路':s<enter?'冷杉林道':s<leave?'山腹隧道':s<345?'高压铁塔坡':'坝顶检修路';
+  else if(from===2||S.site===2)place=s<72?'坝顶检修路':s<enter?'冷杉林道':s<leave?'山腹隧道':s<362?'沿海高架':'九号码头';
+  else place=Math.abs(s-62)<25?'松岭检查站':s<122?'雪线公路':s<enter?'隘口北坡':s<leave?'隘口隧道':s<362?'沿海高架':'九号码头';
   const label='07　/　'+place+'　 ·　'+Math.round(v*3.6)+' km/h';
   if(phase!==label)$('runPhase').textContent=phase=label;
   $('runProgress').style.transform='scaleX('+clamp(runAt/seconds,0,1)+')';

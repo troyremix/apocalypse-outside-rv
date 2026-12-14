@@ -157,11 +157,19 @@ const obstacles=[
   if(benchmark.active)benchmark.frame(performance.now());
   if(snapshotWanted)savePicture();
   if(count===1){$('load').classList.add('done');canvas.focus();
+   const invite=$('soundInvite'),enterBtn=$('soundEnter'),laterBtn=$('soundLater');
+   const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;
+   if(enterBtn&&typeof svg==='function'){
+    enterBtn.innerHTML=svg('sound')+'推门上车 · 开启窗外风雨声';
+    enterBtn.onclick=async()=>{dismissSoundInvite();if(muted)await soundToggle();msg(rain?'窗外正在落雨。按 B 打开今日行程，按 C 坐到书桌前。':'窗外正在落雪。按 B 打开今日行程，按 C 坐到书桌前。',5200)};
+    laterBtn.onclick=()=>{dismissSoundInvite();canvas.focus();if(freshHint)msg('按 B 打开今日行程，查看下一步要做什么。',5200)}
+   }
    // A local test invitation only opens the information sheet. Start remains a separate choice.
    if(location.hash==='#playtest')studyPanel.show();
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
-   else if(!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad)msg('按 B 打开今日行程，查看下一步要做什么。',6500)
+   else if(typeof muted!=='undefined'&&muted&&invite)invite.hidden=false;
+   else if(freshHint)msg('按 B 打开今日行程，查看下一步要做什么。',6500)
   }
   if(count>14&&count<106&&high&&delta>49)lowCount++;
   if(count===107&&high&&lowCount>58&&!benchmark.active){high=false;size();ui();msg('已调为流畅画质，可在帮助中切换。')}

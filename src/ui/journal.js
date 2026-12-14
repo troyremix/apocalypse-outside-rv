@@ -383,7 +383,7 @@ function lookWindow(){
  if(!inMotion)teleport('desk',()=>{if(S.dish&&!S.event){yaw=.15;pitch=-.405}})
 }
 function startTrip(from){
- if(!S.express&&from+S.site===1)return journey.start(from);
+ if(!S.express&&from!==S.site)return journey.start(from);
  release();S.travel=true;$('hud').hidden=true;$('crossing').hidden=false;
  $('crossing').innerHTML='<small>07　 /　公路迁营</small><h2>'+regions[from][0]+'　→　'+regions[S.site][0]+'</h2>'+roadmap()+'<span></span><p>预计行程 4 小时</p>';
  player='driver';place(destinations.driver);ui();

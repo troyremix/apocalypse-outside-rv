@@ -14,8 +14,7 @@ read('src/systems/settlements.js'),
 read('src/systems/charging.js'),
 read('src/systems/day-plan.js'),
 read('src/systems/survival.js'),
-part('src/systems/workshop.js','function newWorks()','function worksOrders()'),
-part('src/systems/workshop.js','function worksOrders()','let worksFocus='),
+part('src/systems/workshop.js','function newWorks()','let worksFocus='),
 part('src/ui/journal.js','function updateRoad()','function sayRoad('),
 part('src/ui/journal.js','function takePhoto()','function roadTick'),
 part('src/ui/journal.js','function applyRoadQuality('),
@@ -24,10 +23,13 @@ read('src/ui/observation.js'),
 part('src/core/controls.js',"$('quality').onclick=","$('reset').onclick="),
 'return { hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
 ].join('\n');
+const sideStoriesMod=require(path.join(dir,'src/systems/side-stories.mjs'));
 const memoryGameMod=require(path.join(dir,'src/systems/memory-game.mjs'));
+const settlementsMod=require(path.join(dir,'src/systems/settlements.mjs'));
 const chargingMod=require(path.join(dir,'src/systems/charging.mjs'));
 const dayPlanMod=require(path.join(dir,'src/systems/day-plan.mjs'));
-const store=new Map(),g=Function('localStorage','memoryGameMod','chargingMod','dayPlanMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},memoryGameMod,chargingMod,dayPlanMod);
+const workshopMod=require(path.join(dir,'src/systems/workshop.mjs'));
+const store=new Map(),g=Function('localStorage','sideStoriesMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
 const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v2'));
 const act=(a,b)=>{let o=g.transact(a,b);g.updateRoad();return o};
 const copy=o=>structuredClone(o);
@@ -220,7 +222,7 @@ report.shades={before:shadeBefore,afterReloadDuringTask:reloaded.blinds,afterNor
 fresh();const qualityBefore=g.high;g.viewGuest();g.quality();g.viewGuest();report.quality={before:qualityBefore,afterGuest:g.high,shouldBe:!g.s.fast};
 fresh();g.viewGuest();g.takePhoto();g.viewGuest();assert(g.captured);g.savePicture();report.photo={officialGear:saved().gear,afterGuestSnapThenY:saved().photos.length};
 fresh();toSite(1);for(let i=0;i<3;i++)g.coveWork('catch',i);g.coveWork('final');act('layby',3);let beforeFuel=g.s.bag.fuel;act('go',2);report.branch={home:true,route:'airport to dam',beforeFuel,afterFuel:g.s.bag.fuel};
-const tab=()=>Function('localStorage','memoryGameMod','chargingMod','dayPlanMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},memoryGameMod,chargingMod,dayPlanMod);
+const tab=()=>Function('localStorage','sideStoriesMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod);
 fresh();const b=tab();toSite(1);for(let i=0;i<3;i++)g.coveWork('catch',i);g.coveWork('final');
 let ok=saved();b.saveRoad();let lost=saved();
 report.secondTab={beforeStaleExit:ok.cove,afterStaleExit:lost.cove,siteWas:ok.site,siteNow:lost.site};

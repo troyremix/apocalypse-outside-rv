@@ -39,7 +39,7 @@ const skyLoft=(()=>{
   if(ready)return;ready=true;
   const shell=group(root),furn=group(root);
   const joinery=tex(0x9f876a,wal,.46,.0025),linen=tex(0xa8977e,lin,.88,.003);
-  const castIron=mat(0x232527,{metalness:.68,roughness:.52});
+  const castIron=pbrCastIron;
   const lip=metal(0x8a7555,.65,.34);
 
   // Floor deck & slim base plinth
@@ -120,7 +120,7 @@ const skyLoft=(()=>{
 
   // 3. Cast-Iron Glass-Front Wood Stove (front-right corner, door facing straight toward stargazing daybed!)
   const stove=group(furn,1.32,0,-.94,-.20);
-  cyl(stove,0,.02,0,.38,.03,mat(0x3a3d40,{roughness:.75}),.40,24);
+  cyl(stove,0,.02,0,.38,.03,pbrSlate,.40,24);
   for(const sx of [-.15,.15])for(const sz of [-.14,.14])cyl(stove,sx,.10,sz,.022,.16,castIron,.018,10);
   box(stove,0,.40,0,.42,.46,.38,castIron,.022,3);
   box(stove,0,.64,0,.46,.04,.42,castIron,.012);

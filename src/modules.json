@@ -25,6 +25,7 @@
   "world/ruins.js",
   "world/ambient-events.js",
   "world/viaduct.js",
+  "world/instanced-city.js",
   "world/lit-windows.js",
   "world/post-office.js",
   "world/signal-lights.js",

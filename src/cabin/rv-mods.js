@@ -3,8 +3,8 @@
 // interior mods mount into decor/scene and respond live to lighting mood & dimmer.
 const rvRig=(()=>{
  const extRoot=group(skyScene),intRoot=group(decor);
- const tacticalMat=mat(0x2d3236,{metalness:.62,roughness:.44});
- const armorTrim=mat(0x474d50,{metalness:.55,roughness:.52});
+ const tacticalMat=pbrCastIron;
+ const armorTrim=mat(0x4a5054,{metalness:.62,roughness:.46});
  const jerryMat=mat(0x525d48,{roughness:.62,metalness:.18});
  const moodHex=[0xffcf88,0xff8e4a,0x7cb4ee,0xb6de8c];
 

@@ -2,6 +2,54 @@
  const millRand=(()=>{let bits=1794257;return ()=>((bits=Math.imul(1664525,bits)+1013904223>>>0)/4294967296)})();
  const stitch=mat(0xb29a78,{roughness:.92});
  const inlay=metal(0xb49b73,.55,.41);
+ // Procedural PBR micro-surface materials (sand-cast iron, cleft dark slate, warm Hinoki cedar)
+ const pbrCastIron=(()=>{
+  const map=canvasMap(256,256,(c,w,h)=>{
+   c.fillStyle='#26292c';c.fillRect(0,0,w,h);
+   for(let i=0;i<6800;i++){
+    const x=millRand()*w,y=millRand()*h,v=26+Math.floor(millRand()*34);
+    c.fillStyle=`rgb(${v},${v+2},${v+4})`;c.fillRect(x,y,1.5+millRand()*2.2,1.5+millRand()*2.2)
+   }
+   for(let i=0;i<60;i++){
+    c.fillStyle='rgba(140,148,156,.06)';c.fillRect(millRand()*w,millRand()*h,14+millRand()*38,1+millRand()*2)
+   }
+  });
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,2);
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0038,roughnessMap:map,roughness:.62,metalness:.66})
+ })();
+ const pbrSlate=(()=>{
+  const map=canvasMap(256,256,(c,w,h)=>{
+   c.fillStyle='#32363a';c.fillRect(0,0,w,h);
+   for(let y=0;y<h;y+=3){
+    const v=42+Math.floor(Math.sin(y*.13)*9+millRand()*12);
+    c.fillStyle=`rgba(${v},${v+3},${v+5},.45)`;c.fillRect(0,y,w,3)
+   }
+   for(let i=0;i<3200;i++){
+    const v=34+Math.floor(millRand()*36);
+    c.fillStyle=`rgba(${v},${v+2},${v+4},.35)`;c.fillRect(millRand()*w,millRand()*h,4+millRand()*16,1.5+millRand()*3)
+   }
+  });
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,2);
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0055,roughnessMap:map,roughness:.76,metalness:.08})
+ })();
+ const pbrHinoki=(()=>{
+  const map=canvasMap(256,256,(c,w,h)=>{
+   c.fillStyle='#b88956';c.fillRect(0,0,w,h);
+   for(let y=0;y<h;y++){
+    const grain=Math.sin(y*.28+Math.sin(y*.05)*3.)*14+Math.sin(y*.9)*6;
+    const r=Math.min(255,Math.max(0,178+grain)),g=Math.min(255,Math.max(0,132+grain*.82)),b=Math.min(255,Math.max(0,84+grain*.58));
+    c.fillStyle=`rgb(${r|0},${g|0},${b|0})`;c.fillRect(0,y,w,1)
+   }
+   for(let p=0;p<4;p++){
+    c.fillStyle='rgba(58,36,18,.38)';c.fillRect(0,p*64,w,2)
+   }
+   for(let i=0;i<1400;i++){
+    c.fillStyle='rgba(245,212,168,.07)';c.fillRect(millRand()*w,millRand()*h,12+millRand()*34,1)
+   }
+  });
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,2);
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0032,roughness:.46,metalness:.04})
+ })();
  function roundSeam(g,x,y,z,w,h,r,m,radius=.0013,rx=0){
    const line=rim(g,x,y,z,w,h,Math.max(r,radius*1.27),radius*1.59,radius*.77,m);
    line.rotation.x=rx;

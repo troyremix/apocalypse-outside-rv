@@ -232,7 +232,7 @@ const terrace=(()=>{
   batch(furn);batch(hydroGroup);batch(pack);
   // Alternate Theme 1: Fireside Glass Tea Lounge (cast-iron panoramic fireplace + tea brazier)
   {
-   const slate=mat(0x2c3033,{roughness:.84}),cast=mat(0x202224,{metalness:.66,roughness:.52});
+   const slate=pbrSlate,cast=pbrCastIron;
    const hearth=group(hearthGroup,-1.18,0,1.48,Q);
    box(hearth,0,.035,0,2.24,.07,.82,slate,.014);
    // Freestanding cast-iron panoramic hearth facing into the glass room
@@ -266,7 +266,7 @@ const terrace=(()=>{
   }
   // Alternate Theme 2: Panoramic Cedar Onsen Bathhouse (steaming hot-spring soaking tub)
   {
-   const cedar=tex(0xc79e6b,wal,.42,.0025),stone=mat(0x3a3e40,{roughness:.88});
+   const cedar=pbrHinoki,stone=pbrSlate;
    const onsen=group(onsenGroup,-1.10,0,1.50);
    // Outer Hinoki cedar tub walls + wide deck coping
    grainBox(onsen,0,.28,-1.18,.96,.56,.12,cedar,.016,0,.9,2);
@@ -286,18 +286,23 @@ const terrace=(()=>{
    // Slate stepping bench beside tub
    box(onsen,.58,.11,.15,.26,.22,1.35,stone,.016);
    batch(onsenGroup);
-   // Live animated rippling warm-water surface shader inside the cedar tub
+   // Live animated rippling warm-water surface shader with dual-layer caustics & Fresnel reflection
    onsenWaterMat=new T.ShaderMaterial({
     transparent:true,uniforms:{time:tm,night:horizon.night},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform float time,night;varying vec2 vUv;
+    vertexShader:'varying vec2 vUv;varying vec3 wp;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`uniform float time,night;varying vec2 vUv;varying vec3 wp;
      void main(){
-      vec2 p=vUv*vec2(5.,11.);
-      float w=sin(p.x*1.8+time*1.3)*cos(p.y*1.4-time*1.1)+.5*sin(p.x*3.4-p.y*2.6+time*1.9);
-      vec3 deep=mix(vec3(.16,.31,.32),vec3(.09,.17,.20),night);
-      vec3 glow=vec3(.88,.72,.52)*(.16+.12*w)*(1.-.3*night);
-      float rim=smoothstep(.0,.14,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));
-      gl_FragColor=vec4(deep+glow,.82+.12*rim);
+      vec2 p=vUv*vec2(5.5,12.);
+      float w1=sin(p.x*2.1+time*1.35)*cos(p.y*1.6-time*1.05);
+      float w2=sin(p.x*3.8-p.y*2.9+time*1.85)*cos(p.x*1.4+p.y*2.2-time*.9);
+      float caustic=pow(max(0.,(w1+w2)*.38+.52),3.2);
+      vec3 V=normalize(cameraPosition-wp);
+      float fres=pow(1.-clamp(V.y,.05,1.),3.);
+      vec3 deep=mix(vec3(.13,.26,.28),vec3(.07,.15,.18),night);
+      vec3 warmBounce=vec3(.96,.74,.48)*(.12+.22*caustic);
+      vec3 skyRef=mix(vec3(.42,.54,.64),vec3(.18,.26,.36),night)*fres*.48;
+      float edge=smoothstep(.0,.12,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));
+      gl_FragColor=vec4(deep+warmBounce+skyRef,.84+.11*edge);
      }`
    });
    const water=new T.Mesh(new T.PlaneGeometry(.74,2.24),onsenWaterMat);

@@ -228,25 +228,56 @@ const tm={value:0},climate={value:0},watt={value:1};
   gl_FragColor=vec4(c,1.);
  }`});
  const sky=mesh(far,new T.SphereGeometry(82,128,76),exterior,0,0,0);sky.castShadow=false;
- const ground=new T.ShaderMaterial({uniforms:{...horizon,wet:climate},vertexShader:geomV,fragmentShader:skyParams+`
-  varying vec3 wp;uniform float wet;
+ const ground=new T.ShaderMaterial({uniforms:{...horizon,wet:climate,time:tm,gale},vertexShader:geomV,fragmentShader:skyParams+`
+  varying vec3 wp;uniform float wet,time,gale;
   float hash(vec2 p){return fract(sin(dot(p,vec2(137.53,59.21)))*41317.1);}
   float noise(vec2 p){vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+  float ripple(vec2 p,float t){
+   vec2 id=floor(p),f=fract(p)-.5;
+   float h=hash(id),age=fract(t*.72+h);
+   float d=length(f-(vec2(hash(id+7.1),hash(id+13.7))-.5)*.45);
+   float ring=sin((d-age*.55)*34.)*exp(-d*7.5)*(1.-age)*smoothstep(0.,.08,age);
+   return ring;
+  }
   void main(){
    vec2 p=wp.xz;
    float n=noise(p*1.8)*.29+noise(p*14.)*.09+noise(p*73.)*.09;
    float m=smoothstep(.0,1.,n+.1);
    float road=smoothstep(3.,3.2,p.y)*(1.-smoothstep(8.,8.21,p.y));
    float line=1.-smoothstep(.064,.073,abs(p.y-5.4));line*=step(.52,fract(p.x*.23));
-   vec3 cold=vec3(.64,.66,.695)*(.65+m*.83)-vec3(.26*road);
-   vec3 hot=vec3(.068,.077,.078)*(.54+m*1.2)-vec3(.032*road);
-   vec3 t=mix(cold,hot,wet)+line*vec3(.1,.09,.082);
-   gl_FragColor=vec4(noct(t*mix(vec3(1.),vec3(.24,.18,.15),cinder))+arc*vec3(.13,.19,.25),1.);
+   // Wind-sculpted snowdrifts + subtle crystalline micro-glint
+   float drift=noise(p*vec2(.38,1.15))*.65+noise(p*vec2(1.4,3.1))*.35;
+   vec3 cold=mix(vec3(.52,.58,.66),vec3(.76,.80,.85),drift)*(.72+m*.58)-vec3(.24*road);
+   float glint=step(.984,hash(floor(p*34.)+floor(cameraPosition.xz*3.)))*(1.-wet)*(.35+.65*night);
+   cold+=vec3(.75,.85,1.)*glint*.42;
+   // Wet asphalt with organic puddles, raindrop ripples & Fresnel lamp reflections
+   float puddleN=noise(p*vec2(.32,.52)+3.7)*.62+noise(p*vec2(1.1,1.6))*.38;
+   float puddle=smoothstep(.45,.66,puddleN)*(0.35+0.65*road)*wet;
+   float rip=(ripple(p*1.75,time)+.65*ripple(p*2.85+5.3,time*1.22))*puddle;
+   vec3 hot=vec3(.048,.055,.058)*(.56+m*1.12)-vec3(.018*road);
+   hot*=1.-.38*puddle;
+   vec3 V=normalize(cameraPosition-wp);
+   float fres=pow(1.-clamp(V.y+rip*.14,.04,1.),3.2);
+   // Sky & dusk mirror in wet puddles
+   vec3 skyRef=mix(vec3(.20,.27,.34),vec3(.035,.052,.078),night)+vec3(.16,.09,.04)*night*(1.-night);
+   // Elongated warm amber reflection streaks from roadside streetlamps & RV windows (post-noct so night puddles gleam!)
+   float lampStreak=0.;
+   for(int i=0;i<4;i++){
+    float lx=-12.+float(i)*6.;
+    float dx=(p.x-lx)+rip*.52;
+    float dz=max(0.,9.42-p.y);
+    lampStreak+=exp(-dx*dx*(.32+.14*dz))*exp(-dz*.095);
+   }
+   float hutRef=exp(-pow((p.x+2.4)*.32,2.))*exp(-max(0.,13.-p.y)*.16)*(.4+.6*night);
+   float cabinSpill=exp(-pow((p.x-.3)*.22,2.))*exp(-abs(p.y-2.4)*.34)*(.35+.65*night);
+   vec3 wetNightRef=skyRef*fres*(.22+.58*puddle)+(vec3(1.,.66,.28)*(lampStreak*.55+hutRef*.45)+vec3(1.,.78,.46)*cabinSpill*.42)*(.24+.86*puddle)*(.42+.58*fres);
+   vec3 t=mix(cold,hot,wet)+line*vec3(.1,.09,.082)*(1.-.55*puddle);
+   gl_FragColor=vec4(noct(t*mix(vec3(1.),vec3(.24,.18,.15),cinder))+wetNightRef*wet*(1.-.4*cinder)+arc*vec3(.13,.19,.25)*(1.+1.5*puddle),1.);
   }`});
  surface(far,0,-1.05,4.82,44,15.4,ground,0,-Q);
  const vergeMat=ground.clone();
  vergeMat.transparent=true;vergeMat.depthWrite=false;vergeMat.uniforms=ground.uniforms;
- vergeMat.fragmentShader=ground.fragmentShader.replace('arc*vec3(.13,.19,.25),1.);','arc*vec3(.13,.19,.25),(.9-.10*wet)*(1.-smoothstep(9.,16.,abs(p.x)))*(1.-smoothstep(7.1,15.,abs(p.y))));');
+ vergeMat.fragmentShader=ground.fragmentShader.replace(',1.);',',(.9-.10*wet)*(1.-smoothstep(9.,16.,abs(p.x)))*(1.-smoothstep(7.1,15.,abs(p.y))));');
  const verge=surface(far,0,-1.15,-8.82,32,12.2,vergeMat,0,-Q);
  animators.push(()=>{verge.visible=!!S.detour&&S.detour!==1&&S.detour!==5});
  const outsideMetal=mat(0x696762,{metalness:.48,roughness:.56});

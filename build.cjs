@@ -7,8 +7,13 @@ process.chdir(__dirname);
 const read = file => fs.readFileSync(file, 'utf8');
 const image = (file, type) => 'data:image/' + type + ';base64,' + fs.readFileSync('assets/' + file).toString('base64');
 
-// 模块共享 awake() 的作用域，必须按清单顺序拼接。
-const source = modules.map(file => read('src/' + file)).join('\n');
+// 纯逻辑系统以标准 ES Modules 维护；其余渲染与交互模块按清单顺序拼接进 awake() 作用域。
+const esmImports = [
+  "import * as memoryGameMod from './src/systems/memory-game.mjs';",
+  "import * as chargingMod from './src/systems/charging.mjs';",
+  "import * as dayPlanMod from './src/systems/day-plan.mjs';"
+].join('\n');
+const source = esmImports + '\n' + modules.map(file => read('src/' + file)).join('\n');
 const bundle = esbuild.buildSync({
   stdin: { contents: source, resolveDir: __dirname, sourcefile: 'apocalypse-outside-rv.js' },
   write: false,
@@ -27,7 +32,7 @@ const scenery = [
 ];
 const textures = [
   image('textures/atlas.png', 'png'),
-  ...scenery.map(name => image('scenery/' + name + '.png', 'png'))
+  ...scenery.map(name => image('scenery/' + name + '.jpg', 'jpeg'))
 ];
 const camps = ['songling','northport','firhill'].flatMap(name => [name,name+'-night']);
 const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment', ...camps].map((name, i) => {

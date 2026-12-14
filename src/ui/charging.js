@@ -94,7 +94,7 @@ function usbShop(){
  return '<div class="usbHeading"><div><h3>选一台车载充电器</h3><p>每台附送一根 30 W 线。'+(u.hub?'换机后需要重新接线。':'买好点「一键配线」，就能给随身设备充电。')+'</p></div>'+
  (u.hub?usbButton('返回充电台','browse:bench','chosen'):navTo('赚路票','trade'))+'</div>'+
  '<div class="usbGoods">'+hubs+'</div><div class="usbHeading"><h3>USB-C 数据线</h3><small>一口一线，拔下后可以再用。</small></div>'+
- '<div class="usbGoods usbCables">'+wires+'</div><p class="usbHint">想让 MacBook Pro 跑到 140 W？选 140 W 或 200 W 充电器的 C1 口，配 240 W 线。'+(u.hub?'充电器和闲置线材都会保留。':'五台数码设备已随车携带。')+' '+navTo('去交易','trade')+'</p>'
+ '<div class="usbGoods usbCables">'+wires+'</div><p class="usbHint">想让便携工作本跑到 140 W？选 140 W 或 200 W 充电器的 C1 口，配 240 W 线。'+(u.hub?'充电器和闲置线材都会保留。':'五台数码设备已随车携带。')+' '+navTo('去交易','trade')+'</p>'
 }
 function usbPanel(){
  const u=S.usb,t=usbDesk,m=usbMeter(),h=m.hub;

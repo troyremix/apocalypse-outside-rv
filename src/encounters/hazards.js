@@ -832,22 +832,23 @@
    float rainStreak=wn(uv*vec2(118.,15.))*.68+.32*wn(uv*vec2(216.,34.));
    vec3 fabric=tint*mix(vec3(.19,.23,.26),vec3(.82,.87,.91),grime);
    fabric*=mix(vec3(1.),vec3(.44,.19,.13),smoothstep(.52,.74,grime+.28*rainStreak-.099));
-   float shadow=clamp(.39+N.y*.24+dot(N,normalize(vec3(-.41,.52,-.72)))*.39,.16,.87);
-   float occlusion=smoothstep(-.47,.76,world.y);
-   vec3 col=fabric*(.39+.61*occlusion)*shadow;
-   float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
-   col+=vec3(.138,.17,.214)*rim*(.22+.7*max(N.y,.0))*(.42+.58*rainStreak);
-   // Warm interior spill catches details of the nearest faces and fingers only.
-   float warm=1.-smoothstep(2.,5.36,abs(world.z));
-   col=noct(col)+vec3(1.,.75,.62)*fabric*max(0.,N.z)*warm*(.26+.28*night)*lampsOn;
+   float shadow=clamp(.27+N.y*.22+dot(N,normalize(vec3(-.41,.52,-.72)))*.36,.10,.78);
+   float occlusion=smoothstep(-.47,.78,world.y);
+   vec3 col=fabric*(.26+.54*occlusion)*shadow;
+   float rim=pow(1.-clamp(dot(N,V),0.,1.),2.65);
+   col+=vec3(.21,.265,.33)*rim*(.34+.66*max(N.y,.0))*(.48+.52*rainStreak);
+   // Keep bodies deep in cold silhouette; warm cabin spill only grazes the closest hands and faces.
+   float warm=1.-smoothstep(1.85,4.35,abs(world.z));
+   col=noct(col)+vec3(1.,.74,.58)*fabric*max(0.,N.z)*warm*(.18+.21*night)*lampsOn;
    ${rescueSweep.shade}
    float frost=smoothstep(.46,.75,N.y)*smoothstep(.59,.78,grime)*rainStreak;
    col+=noct(vec3(.16,.191,.218)*frost);
    vec2 drift=world.xy*vec2(.68,2.6)+vec2(time*1.7,world.z*.25);
    float haze=.45*wn(drift)+.29*wn(drift*2.84)+.26*wn(drift*.32);
-   float fog=smoothstep(2.6,14.,d);
-   float floorMist=(1.-smoothstep(-.41,1.21,world.y))*(1.-.78*warm);
-   float veil=clamp(.87*fog+.32*floorMist+(.61+haze)*(.35+fog)*pow(haze,2.)*.58,.011,.954);
+   float fog=smoothstep(1.85,12.2,d);
+   float nearMist=(.10+.15*haze)*smoothstep(1.6,3.8,d);
+   float floorMist=(1.-smoothstep(-.41,1.25,world.y))*(1.-.72*warm);
+   float veil=clamp(.85*fog+nearMist+.34*floorMist+(.61+haze)*(.35+fog)*pow(haze,2.)*.56,.06,.96);
    vec3 fogColor=noct(vec3(.203,.247,.29)*(.57+.72*haze));
    col=mix(col,fogColor,veil);
    gl_FragColor=vec4(col,1.);

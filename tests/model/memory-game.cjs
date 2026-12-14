@@ -1,6 +1,6 @@
-// Exhaustive input validation for the six-pair save, no clocks or browser needed.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const read=Function(fs.readFileSync(path.join(__dirname,'../..','src/systems/memory-game.js'),'utf8')+'\nreturn resumeCards;')();
+// Exhaustive input validation for the six-pair save, importing the pure ES Module directly.
+const assert=require('node:assert/strict');
+const {resumeCards:read}=require('../../src/systems/memory-game.mjs');
 const empty=read(null),keys=['snow','moon','rain','leaf','cup','peak'];
 assert.deepEqual(empty,{order:[],solved:0,up:0});
 for(const broken of [null,0,{},true,'x',[],keys,keys.concat(keys.slice(1),'X'),keys.concat(keys.slice(1),'__proto__'),Array(12).fill('cup'),Array(12),[...keys,...keys,...keys]])assert.deepEqual(read({order:broken,solved:4095,up:8}),empty);

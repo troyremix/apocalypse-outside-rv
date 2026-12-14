@@ -1,11 +1,13 @@
-// Run the real USB module against an isolated coach battery and ticket balance.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'../../src/systems/charging.js'),'utf8');
+// Run the pure ESM USB module against an isolated coach battery and ticket balance.
+const assert=require('node:assert/strict');
+const charging=require('../../src/systems/charging.mjs');
+const {usbRestore,usbDevices,usbCables}=charging;
 const S={bag:{energy:82,cash:70}};
 const check=(ok,reason)=>{if(!ok)throw Error(reason)};
 const spend=cost=>{check(S.bag.cash>=cost.cash,'路票不足');S.bag.cash-=cost.cash};
-const {usbRestore,usbAction,usbMeter,usbAdvance,usbDevices,usbCables}=Function('S','discount','spend',source+
-'\nreturn {usbRestore,usbAction,usbMeter,usbAdvance,usbDevices,usbCables}')(S,n=>n,spend);
+const usbMeter=()=>charging.usbMeter(S);
+const usbAction=(arg,fn)=>charging.usbAction(S,arg,fn,{discount:n=>n,spend});
+const usbAdvance=seconds=>charging.usbAdvance(S,seconds);
 const act=s=>usbAction(s,check);
 const reject=s=>{const before=structuredClone(S);assert.throws(()=>act(s));assert.deepEqual(S,before)};
 const reset=()=>{S.usb=usbRestore();S.bag={energy:82,cash:70}};

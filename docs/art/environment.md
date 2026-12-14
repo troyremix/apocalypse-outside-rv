@@ -6,7 +6,7 @@
 
 这些素材均由内置 ImageGen 生成，以下保留实际英文提示词。松岭有两幅同一视点的远景。北港、枞林各一幅，分别把雪景和雨景存放在上下两层。灰烬全景按城区、码头、峡谷从上至下排列。素材进入实时渲染器后，近处的车体、道路、人物、船与坝体使用有深度的三维模型。天空、远处建筑和山体使用全景纹理。雨、雪、涌浪、烟、飞灰、闪电、火光和窗面效果由程序驱动。
 
-### pass.png
+### pass.jpg
 
 松岭雪景。
 
@@ -14,15 +14,15 @@
 Use case: photoreal environment asset. Make ONE full-bleed ultrawide 2.75:1 panoramic production still photograph as a distant landscape texture. A catastrophic freeze on a vast coastal mountain metropolis. Cinematic disaster realism, beautifully photographed on modern high-resolution large format cinema sensor; tactile and plausible, restrained desaturated blue-gray winter daylight, a little faded dirty concrete and oxidised steel. Absolutely merciless weather, ominously low dark graphite layered clouds almost touching broken towers, a glowing silver band of daylight below them, fine airborne snow squalls rolling through deep canyons of buildings, horizontal whiteout at street level. Distinct depth & scale, grave silence. Aim slightly across a ravine FROM THE LEVEL OF THE 8TH FLOOR, horizon about 55 percent down. Fill nearly the whole middle strip with dense tower blocks. PLACE a massive residential tower whose entire upper corner collapsed exposing layers of rooms, rebar, snow and tangled cables at 29 percent across, visible from 14 percent height from top blending down into the white gusts. Farther to its right in the centre: a half-submerged, collapsed elevated ring highway sweeping into the vanishing point, tiny stranded abandoned cars and a beautiful canyon of offices fading in the blowing snow. One very distinctive slender battered broadcast mast with a circular observation pod at 64 percent across, its tip 17 percent down from top. Nearest structures 100m away, a bridge hanging from the right, torn steel trusses, snowdrifts, very tiny car wrecks. Faint serrated mountains lost in weather behind the skyline. A few scattered pin-prick orange lights of survivors amid the unlit windows. Atmospheric depth with convincing tonal range from deep charcoals to milky white, no pure black shadows. A harrowing moment of stillness, thoughtfully composed believable architecture, dense fine sharply observed detail. Edges fade into storm. Level camera, straight verticals, rectilinear. No foreground objects, no ledge, no room, no glass or frame, no raindrops on lens. No people, no signage, no text, no graphics, no game UI, no watermarks. No collage. No bright colors, no fantasy, no painterly illustration.
 ```
 
-### deluge.png
+### deluge.jpg
 
-基于 pass.png 编辑的暴雨版本。
+基于 pass.jpg 编辑的暴雨版本。
 
 ```text
 Use case: lighting/weather. Edit the supplied panorama. This is a SECOND WEATHER PLATE of the precise same camera view for a cinematic game. Rephotograph the same catastrophic abandoned city FROM THIS EXACT CAMERA under an apocalyptic RAINSTORM AND DEEP FLOOD. Preserve all architecture and geometry, the observation tower, highway, ruins, and framing. Keep exact aspect ratio and perspective and horizon. Turn ALL white snow and ice into a tide of churning leaden water with driftwood floating, small debris, fog, and whitecaps where waves strike the base of the ruined towers. The flood has engulfed the city up to the low end of the broken bridge. Exposed concrete streaked and darkened by rain. FAR more ominous, wet and oppressive, slate gray / steel green charcoal low saturation. Very dark, spectacularly massive rolling shelf cloud formations in the top half with a narrow silver slash of eerie diffused white daylight along the horizon. A heavy rain wall sweeps through the valley. Small intermittent amber fires in a few of the exposed apartments. No vivid colors, no lightning bolt, no tornado or hurricane eye added, no window or glass, no raindrops on lens, no foreground framing, no text or people. No remaining ice or snow. Finest disaster cinema photorealism.
 ```
 
-### breakwater.png
+### breakwater.jpg
 
 北港雪雨贴图。
 
@@ -30,7 +30,7 @@ Use case: lighting/weather. Edit the supplied panorama. This is a SECOND WEATHER
 Use case: landscape texture for realistic survival game. A large high resolution widescreen 1.52:1 ENVIRONMENT TEXTURE ATLAS, composed of EXACTLY TWO 3.04:1 horizontal super-wide PANORAMIC PHOTOGRAPHS stacked vertically. Edge-to-edge; equal heights meet on center horizontal line with absolutely no lines, borders or gaps. SAME exact static camera, SAME terrain and architecture, horizon near vertical center OF EACH STRIP. The upper photograph is a bleak snowy day in a crushing blizzard, snow on every exposed surface, horizontal snow squalls, frozen surroundings, charcoal low clouds. The lower photograph is that exact same place during catastrophic torrential rain, a dark teal-gray flood, wet textures, turbulent storm masses, dark layered shelf clouds like the end of the world. No snow at all in lower scene. Surreal scale, harrowing, dense photorealistic detail. Cold dirty low saturation color, silver light breaking below ominous weather, charcoal shadows, very rare pinprick warm dots of light. Depth in receding bands of mountain ridges and creeping fog. Like the finest live-action disaster movie on a large format cinema camera. No RPG illustration aesthetic. No text no human figures no border no mobile home no frame no foreground objects or ledge, no glass. Nearest land is 200 meters away. Horizon straight, verticals straight, viewpoint 14m above water. Both scenes depict: an enormous ruined industrial ice-free port at the mouth of a fjord. Dozens of iconic dockside cranes in silhouette, abandoned shipbuilding gantries, towering warehouses and damaged smokestacks, at centre the haunting rusty wreck of an immense ocean liner keeled over on its side in the middle distance at an angle, dark windows, its submerged deck at the waterline. Forest of cranes vanishing into sheets of fog. A ruined suspension bridge to the right disappearing into mist. Strong depth, dystopian, wide, mountains recede completely into storm at both edges.
 ```
 
-### ravine.png
+### ravine.jpg
 
 枞林峡谷雪雨贴图。
 
@@ -38,7 +38,7 @@ Use case: landscape texture for realistic survival game. A large high resolution
 Use case: landscape texture for realistic survival game. A large high resolution widescreen 1.52:1 ENVIRONMENT TEXTURE ATLAS, composed of EXACTLY TWO 3.04:1 horizontal super-wide PANORAMIC PHOTOGRAPHS stacked vertically. Edge-to-edge; equal heights meet on center horizontal line with absolutely no lines, borders or gaps. SAME exact static camera, SAME terrain and architecture, horizon near vertical center OF EACH STRIP. The upper photograph is a bleak snowy day in a crushing blizzard, snow on every exposed surface, horizontal snow squalls, frozen surroundings, charcoal low clouds. The lower photograph is that exact same place during catastrophic torrential rain, a dark teal-gray flood, wet textures, turbulent storm masses, dark layered shelf clouds like the end of the world. No snow at all in lower scene. Surreal scale, harrowing, dense photorealistic detail. Cold dirty low saturation color, silver light breaking below ominous weather, charcoal shadows, very rare pinprick warm dots of light. Depth in receding bands of mountain ridges and creeping fog. Like the finest live-action disaster movie on a large format cinema camera. No RPG illustration aesthetic. No text no human figures no border no mobile home no frame no foreground objects or ledge, no glass. Nearest land is 200 meters away. Horizon straight, verticals straight, viewpoint 14m above water. Both scenes depict: a terrifyingly deep Alpine canyon with jagged glacier-torn mountain walls towering out of frame at the sides. Serrated pitch-dark fir trees across sheer cliffs. Immense waterfall plumes suspended in the air. A BROKEN disused railway viaduct arches over the distant chasm on thin tall stone legs with a train stranded on its very edge in the right third. Giant pylons on the left mountainside, hanging cables broken. Isolated distant old power plant swallowed in mist in centre left, tiny amber pinpoints of light high in the forest. Deep valley narrowing into the silver storm light in distance at centre. No dam across the foreground, keep bottom clear for a 3d model. Wilderness, haunting vastness.
 ```
 
-### inferno.png
+### inferno.jpg
 
 三处驻地的灰烬天气贴图。
 
@@ -51,7 +51,7 @@ LOWEST THIRD is the alpine canyon from the bottom of THIRD reference in exactly 
 
 ## 初代素材
 
-初代图集中的 atlas.png 和 forest.png 仍随游戏加载。winter.png 和 rain.png 保留在源码包内供参考。
+初代图集中的 atlas.png 和 forest.jpg 仍随游戏加载。winter.png 和 rain.png 保留在源码包内供参考。
 
 ### 暴雪里的城市 · winter.png
 
@@ -87,7 +87,7 @@ Bottom RIGHT quarter: soft beautiful charcoal, grey, tobacco and natural cream m
 Absolute photorealism. Strict 2x2 grid, straight edges meet with no spacing, FOUR different squares each exactly one quarter of image. No overlap, no text, no shadows.
 ```
 
-### 山林在两种天气下的全景 · forest.png
+### 山林在两种天气下的全景 · forest.jpg
 
 生成方式为文生图。
 

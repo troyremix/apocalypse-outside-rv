@@ -297,6 +297,23 @@ function notesView(){
  txt+=subhead('驻车记录 · 最近 48 条')+'<div class="journalLog">'+S.log.map(s=>'<p>'+escHTML(s)+'</p>').join('')+'</div>';
  return txt
 }
+function endingEpilogue(){
+ const echoes=[];
+ const litCount=S.places.filter(p=>p.restored).length;
+ if(litCount===3)echoes.push('松岭旧楼、北港灯船与枞林水电站的灯都还在亮着。');
+ else if(litCount>0)echoes.push('沿途已有 '+litCount+' 处驻地因为你重新亮起了窗灯。');
+ if(S.wayReply===3)echoes.push('松岭夜班缆车还在索道上往返，玻璃上留着那晚的回信。');
+ if(S.catHome)echoes.push('小满蜷在车厢里打呼噜，偶尔把尾巴搭在暖气片边。');
+ if(S.deck)echoes.push('侧舱外的观景温室盖着一层雨声，新叶在暖灯下发亮。');
+ const stops=dispatches.filter((_,i)=>hasNote(i)).length;
+ if(stops>0)echoes.push('夹在手记里的 '+stops+' 份末班车停运单，记着灰烬那天最后离开的人。');
+ const keepsakes=Array.from({length:8},(_,i)=>(S.finds>>i)&1).reduce((a,b)=>a+b,0);
+ if(keepsakes>0)echoes.push('沿途 8 处停靠点里，你替这条旧路收好了 '+keepsakes+' 件纪念。');
+ if(S.photos.length)echoes.push('桌上的相框与相册留着 '+S.photos.length+' 张窗景，记下了雨雪停过的瞬间。');
+ const stats='第 '+S.day+' 天　·　迁营 '+S.legs+' 次　·　守过 '+S.rescues+' 场险情　·　互助 '+S.jobs+' 次';
+ const lines=echoes.length?echoes.map(s=>'<p>'+s+'</p>').join(''):'<p>三座中继站已经在雪线与海湾之间连成了一条安静的电波。</p>';
+ return '<div class="sheet done"><div class="inline">'+glyph('flag')+'<div class="intro"><h3>一路留下的灯与记号</h3><small>'+stats+'</small></div></div>'+lines+'</div>'
+}
 function otherView(){
  if(bookTab==='busNote')return dispatchView();
  if(bookTab==='reading'){
@@ -318,7 +335,11 @@ function otherView(){
   return pane('确认更换存档',reset?'从松岭隘口重新出发？':'载入第 '+imported.day+' 天的旅程？','这会覆盖本机当前的旅程。需要保留进度时，请先导出存档。',btn('导出当前存档','export')+prime(reset?'确认开始新旅程':'确认载入','replace',reset?'new':'read')+navTo('取消','notes'),'diary',true)
  }
  const ending=bookTab==='ending';
- return pane('长夜广播　 /　07',ending?'三盏灯':'来自'+regions[S.site][6]+'的回信','<span class="journalText">'+(ending?'我先听见山上的风。接着是码头的汽笛、林子里机组的低鸣，最后，有人在频率里问了一句，七号车，今天睡得好吗？<br><br>车窗上还结着霜。山腰，湾口，对岸，三盏微小的灯依次亮起。<br><br>我撕开一包新茶，把第二只杯子放到了桌上。':regions[S.site][7])+'</span>',prime('回到窗边','watch')+navTo('继续旅程','story'),'radio')
+ if(ending){
+  const body='<span class="journalText">我先听见山上的风。接着是码头的汽笛、林子里机组的低鸣，最后，有人在频率里问了一句，七号车，今天睡得好吗？<br><br>车窗上还结着霜。山腰，湾口，对岸，三盏微小的灯依次亮起。<br><br>我撕开一包新茶，把第二只杯子放到了桌上。</span>';
+  return pane('长夜广播　 /　07','三盏灯',body,prime('静景看窗外','quietWindow')+btn('回到窗边','watch')+navTo('继续旅程','story'),'radio')+endingEpilogue()
+ }
+ return pane('长夜广播　 /　07','来自'+regions[S.site][6]+'的回信','<span class="journalText">'+regions[S.site][7]+'</span>',prime('回到窗边','watch')+navTo('继续旅程','story'),'radio')
 }
 function renderBook(line='',error=false,preserve=false){
  const keep=preserve?book.querySelector('.jScroll')?.scrollTop||0:0;
@@ -485,6 +506,7 @@ book.addEventListener('click',async e=>{
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
  case 'watch':lookWindow();break;
+ case 'quietWindow':lookWindow();silent(true);break;
  case 'busStop':if(hasNote(+x)){noteStation=+x;showBook('busNote')}break;
  case 'poleWatch':poleSequence.again();break;
  case 'floatView':floatLine.view();break;

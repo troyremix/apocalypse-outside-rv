@@ -108,8 +108,8 @@ const rvRig=(()=>{
     const bm=basic(0xffdca0);bulbMats.push(bm);
     mesh(fairyGroup,new T.SphereGeometry(.012,8,8),bm,bx,by,z);
     const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xffcf88,transparent:true,opacity:.65,blending:T.AdditiveBlending,depthWrite:false}));
-    sp.position.set(bx,by,z+.006);sp.scale.set(.12,.12,1);
-    fairyGroup.add(sp);bulbSprites.push({sp,ph:bx*4.3+a*1.7})
+    sp.position.set(bx,by,z+.006);sp.scale.set(.12,.12,1);sp.renderOrder=4;
+    vfx.add(sp);bulbSprites.push({sp,ph:bx*4.3+a*1.7})
    }
   }
   tube(fairyGroup,pts,.0028,cordMat,pts.length*2)
@@ -218,12 +218,16 @@ const rvRig=(()=>{
    for(let i=0;i<bulbMats.length;i++){
     const shimmer=.88+.12*Math.sin(t*3.2+bulbSprites[i].ph);
     bulbMats[i].color.copy(tmpCol).multiplyScalar(glow*shimmer*1.1);
+    bulbSprites[i].sp.visible=true;
     bulbSprites[i].sp.material.color.copy(tmpCol);
     bulbSprites[i].sp.material.opacity=glow*shimmer*.58
    }
    fairyLight.color.copy(tmpCol);
    fairyLight.intensity=glow*.55
-  }else fairyLight.intensity=0;
+  }else{
+   for(let i=0;i<bulbSprites.length;i++)bulbSprites[i].sp.visible=false;
+   fairyLight.intensity=0
+  }
 
   // Cockpit & sill LED accent trim
   if(dashGroup.visible){

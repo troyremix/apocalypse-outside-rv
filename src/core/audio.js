@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -508,6 +508,35 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    case 'drive':
     air(157,.42,.66);tone(29,.054,1.7,.06,'motor',0,room,.22,74);
     air(724,.19,.76,.14,-.31);break;
+   case 'stoke':{
+    // Cast-iron wood stove log thud + crisp pine resin crackles
+    air(195,.46,.28,0,.18,room,.95,.006);
+    tone(128,.055,.32,0,'wood',.18,room,.008,68);
+    for(let i=0;i<7;i++){
+     const d=.06+i*.11+random(0,.07),p=clamp(.18+random(-.22,.22),-.85,.85);
+     air(random(1950,4600),random(.07,.16),random(.025,.065),d,p,room,2.4,.002);
+     if(i%2===0)tone(random(680,1240),.012,.045,d,'wood',p,room,.002,340)
+    }
+    wash(260,620,.14,.85,.04,.18,room,1.3,.18,.52);
+    break
+   }
+   case 'onsenScoop':{
+    // Warm cedar hot-spring water scoop & gentle splash
+    wash(460,1180,.17,1.05,0,-.15,room,1.45,.16,.58);
+    wash(880,340,.13,1.25,.28,.12,room,1.2,.22,.62);
+    for(let i=0;i<8;i++){
+     const d=.12+i*.11+random(0,.05),hz=random(290,710);
+     tone(hz,.014,.11,d,'sine',random(-.38,.38),room,.008,hz*1.58)
+    }
+    break
+   }
+   case 'vinylOn':{
+    // Turntable needle drop + soft surface warmth pop
+    tone(112,.038,.18,0,.22,room,.005,62);
+    air(180,.26,.11,0,.22,room,1.2,.004);
+    for(let i=0;i<4;i++)air(random(2400,5200),.055,.018,.08+i*.09,.22,room,2.8,.001);
+    break
+   }
    case 'shutter':
     air(247,.39,.29);tone(119,.041,1.33,.025,'motor',0,room,.12,147);
     for(let j=0;j<9;j++)air(random(572,818),.097,.132,.08+j*.083,.34-j*.085);
@@ -1867,6 +1896,99 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  })();
  function coveSound(kind,i=0){return coveAudio.send(kind,i)}
  let doorAt=0,dustPass=0,flurry=0,railReady=0;
+ // Spatial cozy space beds (cast-iron fireplace crackle, cedar onsen trickle, veranda vinyl warmth)
+ let hearthBed=null,onsenBed=null,vinylBed=null,nextCrackle=0,nextSplash=0,nextVinylPop=0,nextVinylChord=0,vinylStep=0;
+ const vinylChords=[[50,57,61,64],[47,54,57,61],[45,52,57,61],[43,50,54,57]];
+ function ensureCozyBeds(){
+  if(!hearthBed&&ctx){
+   const n1=ctx.createBufferSource(),f1=eq('lowpass',185),g1=g(0),p1=panner(0);
+   n1.buffer=white;n1.loop=true;n1.connect(f1).connect(g1).connect(p1).connect(room);n1.start(0,random(0,7));
+   hearthBed={gain:g1.gain,pan:p1.pan};
+   const n2=ctx.createBufferSource(),f2=eq('bandpass',540,1.2),g2=g(0),p2=panner(0);
+   n2.buffer=white;n2.loop=true;n2.connect(f2).connect(g2).connect(p2).connect(room);n2.start(0,random(0,7));
+   onsenBed={gain:g2.gain,pan:p2.pan};
+   const n3=ctx.createBufferSource(),f3=eq('bandpass',2650,1.1),g3=g(0),p3=panner(0);
+   n3.buffer=white;n3.loop=true;n3.connect(f3).connect(g3).connect(p3).connect(songs);n3.start(0,random(0,7));
+   vinylBed={gain:g3.gain,pan:p3.pan};
+  }
+ }
+ function cozySpaceTick(t,plane){
+  ensureCozyBeds();
+  if(!hearthBed)return;
+  const active=playing()&&!plane&&!S.travel;
+  const inLoft=active&&typeof skyLoft!=='undefined'&&skyLoft.active;
+  const theme=typeof activeRig==='function'?(activeRig()?.terraceTheme||0):0;
+  const inTerrace=active&&typeof terrace!=='undefined'&&terrace.inside;
+  const hearthOn=inLoft||(inTerrace&&theme===1);
+  const onsenOn=inTerrace&&theme===2;
+  const vinylOn=active&&typeof rearVeranda!=='undefined'&&rearVeranda.vinyl&&earPoint().x>3.2;
+
+  const hPan=inLoft?steer(1.82,-.94):steer(-3.64,3.28);
+  fade(hearthBed.gain,hearthOn?.20:0,.24);
+  fade(hearthBed.pan,hPan,.16);
+  if(hearthOn&&t>=nextCrackle){
+   nextCrackle=t+random(.24,1.05);
+   const burst=Math.random()<.32?2:1;
+   for(let k=0;k<burst;k++){
+    const d=k*random(.03,.08);
+    air(random(1900,4700),random(.045,.12),random(.016,.042),d,hPan+random(-.14,.14),room,2.3,.001);
+    if(Math.random()<.4)tone(random(540,1180),.007,.035,d,'wood',hPan,room,.002,310)
+   }
+  }
+
+  const oPan=steer(-3.56,3.30);
+  const inTub=player==='onsen';
+  fade(onsenBed.gain,onsenOn?(inTub?.115:.075):0,.28);
+  fade(onsenBed.pan,oPan,.16);
+  if(onsenOn&&t>=nextSplash){
+   nextSplash=t+random(.75,2.25);
+   const hz=random(310,690);
+   tone(hz,inTub?.013:.009,random(.09,.17),0,'sine',oPan+random(-.2,.2),room,.008,hz*random(1.38,1.72));
+   if(Math.random()<.45)wash(random(520,820),random(280,440),inTub?.055:.035,random(.55,1.15),.04,oPan,room,1.6,.24,.56)
+  }
+
+  const vPan=steer(7.44,1.22);
+  const vDist=Math.max(0,1-Math.abs(earPoint().x-6.9)/4.2);
+  fade(vinylBed.gain,vinylOn?(.028+.032*vDist):0,.24);
+  fade(vinylBed.pan,vPan,.16);
+  if(vinylOn&&t>=nextVinylPop){
+   nextVinylPop=t+random(.35,1.65);
+   air(random(2800,5800),random(.018,.045)*(.5+.5*vDist),.012,0,vPan+random(-.1,.1),songs,2.6,.001)
+  }
+  if(vinylOn&&!S.music&&t>=nextVinylChord){
+   nextVinylChord=t+3.2;
+   const ch=vinylChords[vinylStep++%vinylChords.length];
+   ch.forEach((k,i)=>tone(freq(k),(.019-.002*i)*(.45+.55*vDist),3.1,i*.09,'felt',vPan*.6+(i-1.5)*.14,songs,.12))
+  }
+ }
+ function ambientSound(kind){
+  if(!playing()||ctx.state!=='running'||S.blinds||S.travel||aircraft())return;
+  const p=random(-.62,.62);
+  if(kind==='flare'){
+   // Ascending distress rocket hiss + muffled high-altitude pop
+   wash(360,1520,.14,1.75,0,p,farField,2.1,.18,.68);
+   tone(480,.014,1.45,.05,'sine',p,farField,.15,1180);
+   air(290,.28,.34,1.82,p,farField,.9,.01);
+   wash(1850,920,.065,2.4,1.95,p,farField,2.4,.12,.62);
+  }else if(kind==='searchlight'){
+   phrase('motor',[[0,62,0],[.25,74,.7],[.72,70,.85],[1,56,0]],.016,4.2,0,-p,farField,p);
+   wash(220,340,.055,3.8,.15,-p,farField,2.8,.35,.65);
+  }else if(kind==='convoy'){
+   const dir=Math.random()<.5?1:-1;
+   phrase('motor',[[0,48,0],[.3,58,.9],[.7,54,.8],[1,44,0]],.022,5.6,0,-dir*.72,farField,dir*.72);
+   wash(145,215,.085,5.2,.1,-dir*.68,farField,1.4,.35,.68);
+  }else if(kind==='crows'){
+   for(let i=0;i<5;i++){
+    const d=.12+i*random(.38,.78),pan=clamp(-.75+i*.36+random(-.1,.1),-.85,.85),hz=random(680,880);
+    phrase('reed',[[0,hz*.88,0],[.14,hz,1],[.55,hz*.84,.88],[1,hz*.62,0]],.022,random(.26,.42),d,pan,farField,pan+.12);
+    air(520,.055,.18,d+.05,pan,farField,1.5,.02)
+   }
+  }else if(kind==='aurora'){
+   [293.66,440,587.33,880,1174.66].forEach((hz,i)=>{
+    tone(hz,.009-.001*i,5.4,i*.42,'sine',(i-2)*.26,farField,1.4,hz*1.006)
+   })
+  }
+ }
  function advance(_frame,dt){
   const alert=cordonLight.value;
   if(alert.z===1&&doorAt<1)refugeSound('gate',-.39,-6.197);
@@ -1902,6 +2024,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    lastShutter=S.blinds;flightState=!!plane;nextMix=0;nextDrone=t+.62
   }
   storyTick(t,Number.isFinite(dt)?Math.min(.065,Math.max(0,dt)):1/60,plane);
+  cozySpaceTick(t,plane);
   coveAudio.update(t);
   const night=plane?dusk():skyNight();
   if(t>=nextMix){nextMix=t+.096;mix(t,night,kind,plane)}
@@ -1979,6 +2102,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   fade(master.gain,audible?.74:0,audible?.114:.031);
   if(!audible){
    returningThunder.length=0;lastBolt=skyBolt.serial;
+   if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
    endStories();coveAudio.mute();snowSound.close();paneSound.close();
    sleepId=setTimeout(()=>{
     if(!playing()&&ctx.state==='running')ctx.suspend().catch(()=>{})
@@ -1999,5 +2123,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound}
 })();

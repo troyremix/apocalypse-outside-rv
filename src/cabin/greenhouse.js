@@ -22,7 +22,7 @@ const terrace=(()=>{
  hearthLight.position.set(X-.92,.62,Z+1.48);scene.add(hearthLight);
  const hearthFlames=[],onsenWisps=[];
  const hearthEmberMat=basic(0xff6b22);
- let onsenWaterMat=null,lastTheme=-1;
+ let onsenWaterMat=null,lastTheme=-1,onsenBoost=0,lastHearthTurn=-1,lastOnsenTurn=-1;
  deck.visible=plants.visible=fruit.visible=doorframe.visible=false;
  let installed=false,lastSave=null,previous=-1,amount=0,passed=0,active=false,ready=false,displayMap,temperature=-1,lastNight=-1;
  function finishBatch(g,x=0,y=0,z=0){batch(g);g.position.set(x,y,z)}
@@ -448,13 +448,14 @@ const terrace=(()=>{
    for(const f of hearthFlames)f.sp.visible=false
   }
   const showSteam=theme===2&&active;
+  onsenBoost=Math.max(0,onsenBoost-(dt||.016)*.12);
   for(const w of onsenWisps){
    w.sp.visible=showSteam;
    if(!showSteam)continue;
    const u=(w.ph+awakeTime*.22)%1;
-   w.sp.position.set(X+w.ox+.06*Math.sin(awakeTime*1.3+w.ph*9)*u,.52+u*.92,Z+w.oz+.05*Math.cos(awakeTime*1.1+w.ph*7)*u);
-   w.sp.scale.set(.26+u*.42,.26+u*.46,1);
-   w.sp.material.opacity=.18*(1-u)*smooth(0,.22,u)
+   w.sp.position.set(X+w.ox+.06*Math.sin(awakeTime*1.3+w.ph*9)*u,.52+u*(.92+.28*onsenBoost),Z+w.oz+.05*Math.cos(awakeTime*1.1+w.ph*7)*u);
+   w.sp.scale.set(.26+u*(.42+.18*onsenBoost),.26+u*(.46+.18*onsenBoost),1);
+   w.sp.material.opacity=(.18+.11*onsenBoost)*(1-u)*smooth(0,.22,u)
   }
   if(previous!==S.crop||lastTheme!==theme){lastTheme=theme;renderer.shadowMap.needsUpdate=true}
   status()
@@ -525,7 +526,15 @@ const terrace=(()=>{
  ];
  const cross=V();
  function hit(r){
-  if(!S.deck||S.travel||player!=='walk')return null;
+  if(!S.deck||S.travel||(player!=='walk'&&player!=='onsen'))return null;
+  if(player==='onsen'){
+   if((activeRig()?.terraceTheme||0)!==2||!active)return null;
+   if(r.intersectBox(points[2][1],cross)){
+    const t=cross.distanceTo(r.origin);
+    if(t>=.01&&t<=2.2)return {kind:'terrace:scoop',t,name:'舀一勺热汤浇肩 · 解乏'}
+   }
+   return null
+  }
   let best=null;
   for(const [id,box,label] of points){
    if(id==='gate'&&S.expanded||id==='panel'&&!S.expanded)continue;
@@ -546,10 +555,29 @@ const terrace=(()=>{
   if(!S.deck||S.travel||inMotion||terminal)return;
   if(key==='panel'||key==='gate'){msg(toggle());return}
   if(!active||!S.expanded)return;
+  if(key==='scoop'){
+   onsenBoost=1;cue('onsenScoop');
+   if(lastOnsenTurn!==S.turn){
+    lastOnsenTurn=S.turn;S.spirit=Math.min(100,(S.spirit||0)+8);saveRoad();ui();
+    msg('舀一勺温热雪松汤水浇在肩头，寒意散尽，精力 +8。',3800)
+   }else{
+    msg('热雾扑面，三面落地玻璃外风雪正紧，汤池里格外暖和。',3400)
+   }
+   return
+  }
   if(key==='pick'){
    const theme=activeRig()?.terraceTheme||0;
-   if(theme===1){cue('latch');msg('拨旺壁炉里的松木炭火，落地玻璃外大雪纷飞，屋里暖意融融。',3800);return}
-   if(theme===2){recordSeat('onsen');teleport('onsen',()=>msg('泡进热气氤氲的观雪汤池 · 拖动环视三面落地玻璃，按 C 起身',4200));return}
+   if(theme===1){
+    cue('stoke');
+    if(lastHearthTurn!==S.turn){
+     lastHearthTurn=S.turn;S.spirit=Math.min(100,(S.spirit||0)+5);saveRoad();ui();
+     msg('拨旺壁炉里的松木炭火，屋里暖意融融，精力 +5。',3800)
+    }else{
+     msg('拨旺壁炉里的松木炭火，落地玻璃外大雪纷飞，屋里暖意融融。',3800)
+    }
+    return
+   }
+   if(theme===2){recordSeat('onsen');cue('onsenScoop');teleport('onsen',()=>msg('泡进热气氤氲的观雪汤池 · 对准汤池按 E 舀汤解乏，按 C 起身',4200));return}
    if(S.crop>=4)roadAction('gardenPick');
    else msg('水培架 · 已生长 '+(S.crop||0)*25+'%　成熟后再来采收。')
   }else if(key==='sit'){recordSeat('terrace');teleport('terrace')}

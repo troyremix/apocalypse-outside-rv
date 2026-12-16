@@ -111,6 +111,7 @@ const ambientWorld=(()=>{
   flareX=(Math.random()-.5)*11;convoyDir=Math.random()<.5?1:-1;
   smokeTimer=0;
   for(const s of flareSmoke){s.age=99;s.sp.material.opacity=0}
+  if(typeof ambientSound==='function'&&!S.blinds)ambientSound(pick);
   return true
  }
  function hideAll(){

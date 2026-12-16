@@ -376,25 +376,28 @@ function rigView(){
   let ops='';
   if(own){
    if(m.id==='skyloft'&&eq)ops+=prime('登上车顶玻璃舱 · 5','skyloftGo');
+   if(m.id==='rearveranda'&&eq)ops+=prime('步入车尾玻璃阳台 · 6','verandaGo');
+   if(m.id==='bedskylight'&&eq)ops+=prime('躺下仰望星空天窗','bedSkyGo');
    ops+=btn(eq?'临时卸下':'装上车身','rig','toggle:'+m.id,eq?'chosen':'main');
    if(m.id==='searchlight'&&eq){
     ops+=['关灯','扫射废墟','定焦照亮'].map((lbl,i)=>btn(lbl,'rig','beam:'+i,r.beam===i?'main':'')).join('')
    }
   }else{
-   ops+=btn(m.id==='skyloft'?'免费登舱试看':'试装预览','rigPreview',m.id)+
+   const preLbl=m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
+   ops+=btn(preLbl,'rigPreview',m.id)+
     btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
     btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
   }
   return tileBox(own?'tick':m.group==='space'?'peak':m.group==='exterior'?'danger':'lamp',m.name,m.tip,ops,foot,eq)
  };
- const skyMod=rigById('skyloft');
+ const spaceMods=rigCatalog.filter(m=>m.group==='space');
  const curTheme=terraceThemes[r.terraceTheme||0];
  const sideRoomCard=tileBox(S.deck?'tick':'leaf','侧舱落地玻璃房 · '+curTheme[0],
   S.deck?curTheme[1]+'。三面落地玻璃与双幅玻璃天顶，可随时免费切换空间主题。':'在「起居」建造观景温室侧舱后，即可解锁三面落地玻璃延伸房，并支持改造成壁炉茶室或暖雾汤屋。',
   S.deck?(prime('走进侧舱玻璃房','terraceVisit')+terraceThemes.map(([n],i)=>btn(n,'rig','terrace:'+i,(r.terraceTheme||0)===i?'chosen':'')).join('')):navTo('去起居安装侧舱','home'),
   S.deck?'已安装 · 3 套空间主题':'需先安装观景温室侧舱',!!S.deck);
- txt+=subhead('全景落地玻璃空间改造 · 房车扩建');
- txt+=gridBox([renderCard(skyMod),sideRoomCard]);
+ txt+=subhead('全景落地玻璃空间改造 · 房车扩建（4 处独立玻璃空间）');
+ txt+=gridBox([...spaceMods.map(renderCard),sideRoomCard]);
  txt+=subhead('车厢氛围 · 灯光色温与亮度（随时免费切换）');
  txt+=gridBox([
   tileBox('lamp','灯光色温 · '+rigMoods[r.mood][0],rigMoods[r.mood][1]+'。同步影响顶灯、灯带、串灯、驾驶舱与车顶玻璃舱。',
@@ -626,6 +629,8 @@ book.addEventListener('click',async e=>{
   lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
  }
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
+ case 'verandaGo':closeModal();rearVeranda.goIn();break;
+ case 'bedSkyGo':closeModal();teleport('bed',()=>{pitch=.78;msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
  case 'rigPreview':{
   const m=rigById(x);if(!m)break;
@@ -634,6 +639,8 @@ book.addEventListener('click',async e=>{
   if(m.id==='searchlight')cur.beam=1;
   rigPreview=cur;lights();
   if(m.id==='skyloft'){skyLoft.goUp();break}
+  if(m.id==='rearveranda'){rearVeranda.goIn();break}
+  if(m.id==='bedskylight'){closeModal();teleport('bed',()=>{pitch=.78;msg('正在 3D 试装预览「卧室全景玻璃天窗穹顶」（未扣费）· 按 2 返回改装工坊确认安装或退出',5200)});break}
   closeModal();if(m.id==='bullbar'||m.id==='dashglow')teleport('driver');else teleport('desk');
   msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
  }
@@ -735,7 +742,7 @@ function viewGuest(preview=0){
   S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }

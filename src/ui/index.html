@@ -12,8 +12,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-l
 #load{background:#181a18;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:21px;z-index:5;transition:opacity .56s}
 #load.done{opacity:0;pointer-events:none}#load p{color:#c7bfb0;letter-spacing:.15em;font-size:13px;text-align:center;margin:0}#load .dash{width:170px;height:1px;background:#ffffff1f;position:relative;overflow:hidden}#load .dash:after{content:"";position:absolute;inset:0 0 0 63%;background:#d8bf95;animation:moving 1.6s infinite ease-in-out alternate}@keyframes moving{from{transform:translateX(-170%)}to{transform:translateX(0)}}
 #hud{pointer-events:none;transition:opacity .4s;background:linear-gradient(180deg,#12151491,transparent 17%,transparent 82%,#0e0d0ca6);text-shadow:0 1px 5px #060904b0}
-header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;gap:12px;left:clamp(15px,2.5vw,50px);right:clamp(15px,2.5vw,50px)}
-header{top:clamp(18px,3.45vh,49px)}footer{bottom:clamp(16px,3.9vh,49px)}
+header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;gap:12px;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));right:max(clamp(15px,2.5vw,50px),env(safe-area-inset-right))}
+header{top:max(clamp(18px,3.45vh,49px),env(safe-area-inset-top))}footer{bottom:max(clamp(16px,3.9vh,49px),env(safe-area-inset-bottom))}
 header button,footer button,#use,#toast{pointer-events:auto}
 .brand,.actions,nav,.flags,.helpbar{display:flex;align-items:center;gap:10px}
 .brand{gap:15px}.brand>svg,#load svg{width:42px;height:46px;stroke:var(--copper);stroke-width:1.37;filter:drop-shadow(0 2px 4px #0004)}
@@ -59,13 +59,16 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 #tiles svg{width:24px;height:24px}
 #tiles button.open{background:#d9c59e;color:#1c2821}
 #tiles button.match{background:#677654;color:#fff4c7}
-#stick{position:absolute;bottom:22px;left:25px;border-radius:50%;width:98px;height:98px;background:#1318126b;border:1px solid #f2efdb66;pointer-events:auto;display:none;touch-action:none}
-#stick i{width:40px;height:40px;border-radius:50%;background:#fffcec55;border:1px solid #fdfbe6aa;position:absolute;left:28px;top:28px}
-#stick:after{content:"移动";position:absolute;bottom:-19px;left:35px;font-size:11px}
+#stick{position:absolute;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));left:max(22px,env(safe-area-inset-left));border-radius:50%;width:104px;height:104px;background:#1318127a;border:1px solid #f2efdb66;backdrop-filter:blur(6px);pointer-events:auto;display:none;touch-action:none}
+#stick i{width:42px;height:42px;border-radius:50%;background:#fffcec66;border:1px solid #fdfbe6b8;position:absolute;left:30px;top:30px}
+#stick:after{content:"移动";position:absolute;bottom:-19px;left:38px;font-size:11px;opacity:.85}
+#fpsBadge{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:4;padding:2px 8px;border-radius:5px;background:#121716bf;border:1px solid #ead8b32e;font:11px/1.5 Consolas,monospace;color:#d6cba8;pointer-events:none;font-variant-numeric:tabular-nums}
+.btn.spacePill{border-color:#edce9b66;color:#f5e2bd;background:#1b2320d4}
+.btn.spacePill[aria-pressed=true]{background:#d9c199;color:#24241e;border-color:#fae5be;font-weight:600}
 @media(max-width:1030px){.helpbar span:nth-child(n+3){display:none}.actions .btn kbd{display:none}}
-@media(pointer:coarse){#stick{display:block}.helpbar,#use kbd,nav small,.actions .btn kbd{display:none}footer{justify-content:end}.helpOnly{display:block}}
-@media(max-width:750px),(max-height:510px){.brand>svg{display:none}header{top:11px;align-items:flex-start}header,footer{left:12px;right:12px}.brand p{font-size:10px;letter-spacing:.08em}.brand h1{font-size:17px;letter-spacing:.1em}nav{gap:4px}.round{width:34px;height:34px}.round svg{width:17px}.btn{padding:0 11px;height:34px;font-size:12px}.actions .btn{height:36px}.actions .btn svg{width:16px}nav small{display:none}#pc{margin:auto 0 auto 3vw}#pc .blockTitle{margin-bottom:8px}#tiles button{height:37px}#pc h3{margin-top:6px}#pc{padding:11px 16px}#tiles{margin-top:7px}#flags{padding:6px 0}#toast{bottom:19%}#pc .actions{margin-top:7px}#pc p{font-size:12px}}
-@media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:23%}}
+@media(pointer:coarse){#stick{display:block}.helpbar,#use kbd,nav small,.actions .btn kbd{display:none}footer{justify-content:end}.helpOnly{display:block}#use{min-height:44px;padding:0 18px;font-size:14px;top:calc(50% + 30px)}nav .round{min-width:40px;min-height:40px}.actions{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 142px)}.actions .btn{min-height:40px}}
+@media(max-width:750px),(max-height:510px){.brand>svg{display:none}header{top:max(11px,env(safe-area-inset-top));align-items:flex-start}header,footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}.brand p{font-size:10px;letter-spacing:.08em}.brand h1{font-size:17px;letter-spacing:.1em}nav{gap:4px}.round{width:36px;height:36px}.round svg{width:17px}.btn{padding:0 11px;height:36px;font-size:12px}.actions .btn{height:38px}.actions .btn svg{width:16px}nav small{display:none}#pc{margin:auto 0 auto 3vw}#pc .blockTitle{margin-bottom:8px}#tiles button{height:37px}#pc h3{margin-top:6px}#pc{padding:11px 16px}#tiles{margin-top:7px}#flags{padding:6px 0}#toast{bottom:max(20%,138px)}#pc .actions{margin-top:7px}#pc p{font-size:12px}}
+@media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:max(24%,144px)}#soundInvite{bottom:max(134px,16vh)}}
 /*BOOK*/
 #tour{color:#efdab7}#help{margin:auto;width:min(466px,93vw)}
 #mixPanel{border-block:1px solid #ebe3cb23;margin:0 0 14px;padding:10px 0}
@@ -95,10 +98,11 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div id="soundInvite" hidden><button id="soundEnter" class="btn">推门上车 · 开启窗外风雨声</button><button id="soundLater" class="round" aria-label="静音继续" title="静音继续">×</button></div>
 <div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button></div>
 <footer>
-<div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><span><kbd>Z</kbd>布置</span></div>
-<div class="actions"><button class="btn" id="seat"></button><button class="btn" id="hide" title="隐藏界面 (H)"></button><button class="btn" id="bookOpen">今日行程 <kbd>B</kbd></button></div>
+<div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><span><kbd>2</kbd>改装</span></div>
+<div class="actions"><button class="btn spacePill" id="loftBtn" hidden title="车顶 360° 玻璃星空舱 (5)">星空舱<kbd>5</kbd></button><button class="btn spacePill" id="verandaBtn" hidden title="车尾悬挑落地玻璃阳台 (6)">尾阳台<kbd>6</kbd></button><button class="btn" id="rigOpen" title="房车改装工坊 (2)">改装<kbd>2</kbd></button><button class="btn" id="seat"></button><button class="btn" id="hide" title="隐藏界面 (H)"></button><button class="btn" id="bookOpen">今日行程 <kbd>B</kbd></button></div>
 </footer><div id="stick"><i></i></div>
 </div>
+<div id="fpsBadge" hidden aria-hidden="true"></div>
 <button id="return" class="btn">显示界面</button>
 <div id="tourbar" hidden><div id="tourname"></div>
 <div><button id="tourPrev" aria-label="上一幕">‹</button><button id="tourHold">停在这里</button><button id="tourNext" aria-label="下一幕">›</button><button id="tourAudio" aria-label="开关声音"></button><button id="tourEnd">退出巡游</button></div></div>
@@ -108,7 +112,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <label>车外风雨<input type="range" min="0" max="100" step="1" id="vol0"><output id="num0"></output></label>
 <label>车内活动<input type="range" min="0" max="100" step="1" id="vol1"><output id="num1"></output></label>
 <label>电台音乐<input type="range" min="0" max="100" step="1" id="vol2"><output id="num2"></output></label>
-<div class="toggles"><label><input type="checkbox" id="lowFlash"> 减弱闪电</label><label><input type="checkbox" id="steady"> 关闭车身震动</label></div>
+<div class="toggles"><label><input type="checkbox" id="lowFlash"> 减弱闪电</label><label><input type="checkbox" id="steady"> 关闭车身震动</label><label><input type="checkbox" id="showFps"> 显示帧率</label></div>
 </div>
 <p>按 I 开启有声「风暴巡游」。六幕窗景循环播放，可随时停留或退出，不改变旅程。音量设置保存在本机。</p>
 <div class="actions"><button class="btn" id="quality">画质</button><button class="btn" id="reset">回到过道</button><button class="btn" id="testMenu">本机试玩</button><button class="btn" id="profileGo">本机性能</button></div>
@@ -116,6 +120,8 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <dl><div><dt>走动 / 环视</dt><dd>WASD 或方向键 / 拖动鼠标</dd></div>
 <div><dt>自由视角 / 释放</dt><dd>点空白处 / Esc</dd></div>
 <div><dt>使用物品</dt><dd>点击或对准后按 E</dd></div>
+<div><dt>改装工坊 / 探照灯</dt><dd>2　/　3 或 F2</dd></div>
+<div><dt>星空舱 / 尾阳台</dt><dd>5　/　6</dd></div>
 <div><dt>数码充电 / 选购线材</dt><dd>4 或 B → 快充</dd></div>
 <div><dt>窗景与地标 / 布置</dt><dd>Q　/　Z</dd></div>
 <div><dt>窗前入座 / 起身</dt><dd>C 或空格</dd></div>

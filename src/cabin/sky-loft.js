@@ -24,7 +24,7 @@ const skyLoft=(()=>{
  stoveLight.position.set(CX+1.22,Y0+.48,CZ-.62);scene.add(stoveLight);
  const flameSprites=[];
  const emberMat=basic(0xff6b24);
- let stoveGlowMesh=null,stokeBoost=0;
+ let stoveGlowMesh=null,stokeBoost=0,lastStokeTurn=-1;
 
  const flameTex=canvasMap(96,96,(c)=>{
   const g=c.createRadialGradient(48,60,4,48,50,42);
@@ -247,8 +247,14 @@ const skyLoft=(()=>{
   if(id==='up')return goUp();
   if(id==='down')return goDown();
   if(id==='stove'){
-   stokeBoost=1;cue('latch');
-   msg('往铸铁炉里添了块松木柴，炉火噼啪旺了起来。',3400);return
+   stokeBoost=1;cue('stoke');
+   if(lastStokeTurn!==S.turn){
+    lastStokeTurn=S.turn;S.spirit=Math.min(100,(S.spirit||0)+5);saveRoad();ui();
+    msg('往铸铁炉里添了块松木柴，炉火噼啪旺了起来，精力 +5。',3600)
+   }else{
+    msg('往铸铁炉里添了块松木柴，炉火噼啪旺了起来。',3400)
+   }
+   return
   }
   if(id==='bed'){
    destinations.loftSeat=seatView;exits.loftSeat=[CX+.08,CZ+.48,-.24];names.loftSeat='观星软榻';

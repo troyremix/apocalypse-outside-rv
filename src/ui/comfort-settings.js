@@ -2,22 +2,35 @@
  const tour=(()=>{
   const store='weather.rover07.atmos.v1';
   const gentle=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let prefs={levels:[86,80,62],lowFlash:gentle,steady:gentle};
+  let prefs={levels:[86,80,62],lowFlash:gentle,steady:gentle,showFps:false};
   try{
    const obj=JSON.parse(localStorage.getItem(store));
    if(obj&&Array.isArray(obj.levels)&&obj.levels.length===3&&obj.levels.every(Number.isFinite)){
-    prefs.levels=obj.levels.map(v=>clamp(v,0,100));prefs.lowFlash=!!obj.lowFlash;prefs.steady=!!obj.steady;
+    prefs.levels=obj.levels.map(v=>clamp(v,0,100));prefs.lowFlash=!!obj.lowFlash;prefs.steady=!!obj.steady;prefs.showFps=!!obj.showFps;
    }
   }catch{}
+  const fpsEl=$('fpsBadge');
+  let fpsFrames=0,fpsLast=performance.now();
   function apply(){
    mixVolumes(...prefs.levels.map(n=>n*.01));
    for(let i=0;i<3;i++){$('vol'+i).value=prefs.levels[i];$('num'+i).textContent=prefs.levels[i]+'%'}
-   for(const k of ['lowFlash','steady'])$(k).checked=prefs[k];
+   for(const k of ['lowFlash','steady','showFps'])if($(k))$(k).checked=prefs[k];
+   if(fpsEl)fpsEl.hidden=!prefs.showFps;
   }
   function update(){apply();try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
   apply();
   for(let i=0;i<3;i++)$('vol'+i).oninput=e=>{prefs.levels[i]=Number(e.target.value);update();if(muted)soundToggle()};
-  for(const k of ['lowFlash','steady'])$(k).onchange=e=>{prefs[k]=e.target.checked;update()};
+  for(const k of ['lowFlash','steady','showFps'])if($(k))$(k).onchange=e=>{prefs[k]=e.target.checked;update()};
+  animators.push(()=>{
+   if(!prefs.showFps||!fpsEl)return;
+   fpsFrames++;
+   const now=performance.now();
+   if(now-fpsLast>=550){
+    const fps=Math.round(fpsFrames*1000/(now-fpsLast));
+    fpsEl.textContent=fps+' FPS · '+(high?'精细':'流畅');
+    fpsFrames=0;fpsLast=now
+   }
+  });
   $('mixMute').onclick=soundToggle;
   // All motion is applied after the player's camera matrix is reset by frameMove.
   animators.push((t,dt)=>{

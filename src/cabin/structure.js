@@ -49,7 +49,10 @@
  wall(right,.09,1.998,0,2.39);wall(right,1.998,2.932,2.213,2.39);wall(right,2.932,3.26,0,2.39);
  win(right,3.26,5.43,.89,2.16);wall(right,5.43,5.7,0,2.39);
  wall(front,-1.84,-1.69,0,2.39);win(front,-1.69,1.69,.826,2.19,.173);wall(front,1.69,1.84,0,2.39);
- wall(rear,-1.83,1.83,0,2.39);
+ // Keep the rear-right corridor (z = 0.92..1.72) as a convertible opening for the cantilevered glass veranda.
+ wall(rear,-1.83,.92,0,2.39);wall(rear,.92,1.72,2.18,2.39);wall(rear,1.72,1.83,0,2.39);
+ const rearDoorCover=group(scene),rearDoorLocal=group(rearDoorCover,5.6,0,0,-Q);
+ wall(rearDoorLocal,.92,1.72,0,2.18);
  for(let x of [-5.51,-3.144,-1.672,2.82,3.116,5.48]){
   for(let s of [-1,1]){
    grainBox(A,x,1.179,s*1.757,.099,2.372,.109,dark,.011,1);
@@ -61,13 +64,16 @@
   for(let dx of [-.034,.034])box(A,x+dx,2.305,0,.004,.002,3.184,bronze);
   for(let s of [-1,1])box(A,x,2.26,s*1.65,.085,.105,.34,bronze,.016).rotation.x=-s*.74
  }
+ const bedCeilingLamp=group(scene);
  for(let x of [-4.27,-1.96,.12,2.22,4.1]){
   for(let z of [-.845,.845]){
-   cyl(A,x,2.374,z,.08,.034,iron);ring(A,x,2.356,z,.071,.006,brass,Q);
-   cyl(A,x,2.353,z,.059,.008,sheen);
-   goldBand(A,x,2.354,z,.061,.0021,inlay);goldBand(A,x,2.35,z,.048,.0014,bronze)
+   const host=(x===4.1&&z===-.845)?bedCeilingLamp:A;
+   cyl(host,x,2.374,z,.08,.034,iron);ring(host,x,2.356,z,.071,.006,brass,Q);
+   cyl(host,x,2.353,z,.059,.008,sheen);
+   goldBand(host,x,2.354,z,.061,.0021,inlay);goldBand(host,x,2.35,z,.048,.0014,bronze)
   }
  }
+ batch(bedCeilingLamp);
  for(let x of [-3.028,2.966])for(let s of [-1,1]){
   grainBox(A,x,1.186,s*1.422,.115,2.373,.742,wood,.014,1);
   box(A,x,1.21,s*1.046,.124,2.34,.023,bronze,.004);

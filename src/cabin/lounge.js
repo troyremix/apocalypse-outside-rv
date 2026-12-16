@@ -75,7 +75,15 @@
   grainBox(bed,j*.215,.977,.113,.21,.962,.164,leather,.051,1,.51,3);
   roundSeam(bed,j*.215,.977,.194,.128,.861,.029,bronze,.0012)
  }
- for(let j=0;j<50;j++)grainBox(bed,(j-24.5)*.068-bedShiftZ,1.911,.04,.043,.94,.06,dark,.009,1);
+ for(let j=0;j<50;j++){
+  const wz=(j-24.5)*.068;
+  if(wz>.90&&wz<1.73){
+   grainBox(rearDoorLocal,wz,1.911,.046,.043,.94,.06,dark,.009,1);
+  }else{
+   grainBox(bed,wz-bedShiftZ,1.911,.04,.043,.94,.06,dark,.009,1);
+  }
+ }
+ batch(rearDoorCover);
  // Single generous nightstand on the open aisle side (s = +1).
  bank(bed,1.34,.16,.352,.62,.513,.632,1);
  grainBox(bed,1.34,.699,.362,.67,.058,.651,oak,.012);

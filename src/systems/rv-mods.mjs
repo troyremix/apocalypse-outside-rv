@@ -40,6 +40,16 @@ export const rigCatalog=[
   id:'skyloft',bit:128,group:'space',name:'车顶 360° 落地玻璃星空舱',
   tip:'在车顶加建四面全落地玻璃 + 玻璃穹顶的二层观景阁楼，含暖火小壁炉、观星软榻与黄铜望远镜。按 5 登舱。',
   cash:88,parts:{steel:5,wire:3,cloth:2},armor:1,cozy:4
+ },
+ {
+  id:'rearveranda',bit:256,group:'space',name:'车尾悬挑落地玻璃书房阳台',
+  tip:'从卧室后舱走道向外悬挑 270° 全落地玻璃 + 玻璃天顶书房，配手冲咖啡台、黑胶唱机与临崖阅读扶手椅。按 6 直达。',
+  cash:78,parts:{steel:4,wire:2,cloth:2},armor:1,cozy:4
+ },
+ {
+  id:'bedskylight',bit:512,group:'space',name:'卧室全景玻璃天窗穹顶',
+  tip:'在卧室床铺正上方加装内嵌暖光槽的全景夹胶玻璃天窗与电动星空遮光帘，躺下抬头即可仰望风雪与极光。',
+  cash:54,parts:{steel:3,wire:2,cloth:1},armor:0,cozy:3
  }
 ];
 

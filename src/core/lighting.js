@@ -153,24 +153,27 @@ batch(A);
  }));
  function size(){
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
-  const ratio=Math.min(devicePixelRatio,high?1.65:1.05,Math.sqrt((high?2350000:1080000)/(innerWidth*innerHeight)));
+  const maxDpr=touch?(high?1.35:1.0):(high?1.65:1.05);
+  const maxPx=touch?(high?1650000:820000):(high?2350000:1080000);
+  const ratio=Math.min(devicePixelRatio,maxDpr,Math.sqrt(maxPx/(innerWidth*innerHeight)));
   const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
   renderer.setSize(w,h,false);target.setSize(w,h);surfacePx.value.set(w,h);realGlass.value=high?1:0;
   scatterX.setSize(Math.max(1,w>>2),Math.max(1,h>>2));scatterY.setSize(scatterX.width,scatterX.height);
-  worldRT.setSize(w,h);worldRT.samples=high?Math.min(renderer.capabilities.maxSamples,2):0;worldRT.dispose();
-  target.samples=high?Math.min(renderer.capabilities.maxSamples,4):0;
+  worldRT.setSize(w,h);worldRT.samples=high&&!touch?Math.min(renderer.capabilities.maxSamples,2):0;worldRT.dispose();
+  target.samples=high?Math.min(renderer.capabilities.maxSamples,touch?2:4):0;
   target.dispose();
-  ao.setSize(Math.max(2,w*.81|0),Math.max(2,h*.81|0));
+  ao.setSize(Math.max(2,w*.68|0),Math.max(2,h*.68|0));
   post.material.uniforms.res.value.set(w,h);post.material.uniforms.aoOn.value=high?1:0
  }
  addEventListener('resize',size);size();
  function draw(){
   if(flight.active){flight.draw();return}
+  const modalCover=typeof book!=='undefined'&&book?.open&&!benchmark.active;
   const redrawShadow=renderer.shadowMap.needsUpdate;
   renderer.shadowMap.needsUpdate=false;
   renderer.setRenderTarget(worldRT);renderer.render(skyScene,cam);renderer.setRenderTarget(null);
   renderer.shadowMap.needsUpdate=redrawShadow;
-  if(high){
+  if(high&&!modalCover){
    for(const a of panels)a.visible=false;
    vfx.visible=far.visible=false;
    const flag=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;
@@ -178,6 +181,6 @@ batch(A);
    vfx.visible=far.visible=true;for(const a of panels)a.visible=true;
   }
   renderer.setRenderTarget(target);renderer.render(scene,cam);
-  if(high)soften();
+  if(high&&!modalCover)soften();
   renderer.setRenderTarget(null);post.render(renderer)
  }

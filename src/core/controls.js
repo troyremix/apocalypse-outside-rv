@@ -18,7 +18,7 @@ const paths={
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
  $('load').insertAdjacentHTML('afterbegin',svg('peak'));document.querySelector('.brand').insertAdjacentHTML('afterbegin',svg('peak'));
  for(let id of ['guide','fs','lamp'])$(id).innerHTML=svg(id);
- const names={desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室'};
+ const names={desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室',terrace:'温室暖座',onsen:'观雪暖雾汤池',loftSeat:'360° 星空软榻',loftScope:'黄铜望远镜',verandaSeat:'车尾悬挑书房椅'};
  const keys={},stick={x:0,y:0,p:null};
  let fridgeStep=null;
  let timer,lastUse='',moveTime=0,inMotion=false,tip=null,tx=0,tz=0,dx=0,dz=0,lockX=0,drink=S.drink,sleepTimer,drag=null,hot=false;
@@ -38,8 +38,19 @@ const paths={
   const walk=player==='walk';
   $('seat').innerHTML=svg(walk?'seat':'up')+(walk?'窗边坐下':'起身')+'<kbd>C</kbd>';
   $('hide').innerHTML=svg('eye')+'观景';
+  const lb=$('loftBtn'),vb=$('verandaBtn');
+  if(lb&&typeof skyLoft!=='undefined'){
+   lb.hidden=!skyLoft.enabled;
+   lb.setAttribute('aria-pressed',String(skyLoft.active));
+   lb.innerHTML=(skyLoft.active?'回一楼':'星空舱')+'<kbd>5</kbd>';
+  }
+  if(vb&&typeof rearVeranda!=='undefined'){
+   vb.hidden=!rearVeranda.enabled;
+   vb.setAttribute('aria-pressed',String(rearVeranda.active));
+   vb.innerHTML=(rearVeranda.active?'回主舱':'尾阳台')+'<kbd>6</kbd>';
+  }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
-  $('hints').innerHTML=walk?helpHTML:('<span>'+names[player]+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
+  $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
@@ -86,6 +97,7 @@ const paths={
  }
  function seatToggle(){
   if(typeof skyLoft!=='undefined'&&(player==='loftSeat'||player==='loftScope'))return skyLoft.leaveSeat();
+  if(typeof rearVeranda!=='undefined'&&player==='verandaSeat')return rearVeranda.leaveSeat();
   if(player==='walk'&&!inMotion)recordSeat('desk');
   teleport(player==='walk'?'desk':'walk')
  }
@@ -97,6 +109,7 @@ const paths={
   if(!k||inMotion||terminal)return;
   if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
+  if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
   if(k==='snowSwitch')return roadAction('snowSwitch');
   if(k==='shiftframe'||k==='misttoggle')return roadAction(k);
   if(k==='bell')return harborShelf.ring();
@@ -145,6 +158,10 @@ const paths={
    if(skyLoft.active)return loft;
    if(loft)return loft
   }
+  if(typeof rearVeranda!=='undefined'){
+   const ver=rearVeranda.hit(ray.ray);
+   if(ver)return ver
+  }
   const knob=warmBase.hit(ray.ray);if(knob)return knob;
   for(let obj of items){
    if(terrace.open&&obj.kind==='entry')continue;
@@ -186,6 +203,9 @@ const paths={
  $('weather').onclick=weather;$('lamp').onclick=toggleL;$('sound').onclick=soundToggle;
  $('pLight').onclick=toggleL;$('pWeather').onclick=weather;$('seat').onclick=seatToggle;
  $('guide').onclick=()=>modal('help');$('hide').onclick=()=>silent(true);$('return').onclick=()=>silent(false);
+ if($('rigOpen'))$('rigOpen').onclick=()=>showBook('rig');
+ if($('loftBtn'))$('loftBtn').onclick=()=>{if(typeof skyLoft!=='undefined')skyLoft.toggleFloor()};
+ if($('verandaBtn'))$('verandaBtn').onclick=()=>{if(typeof rearVeranda!=='undefined')rearVeranda.toggleVisit()};
  $('quality').onclick=()=>{high=!high;S.fast=!high;saveRoad();size();ui()};
  $('reset').onclick=()=>{closeModal();fridge=false;player='walk';teleport('walk')};
  if(!document.fullscreenEnabled)$('fs').hidden=true;

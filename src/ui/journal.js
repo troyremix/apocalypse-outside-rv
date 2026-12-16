@@ -77,7 +77,7 @@ const tickets=(()=>{
 function roadHUD(){
  tickets.refresh();
  const inCyber=typeof cyberCity!=='undefined'&&cyberCity.active;
- const placeName=inCyber?'新陆家嘴 · 浦江废都':spotName(),e=S.event;
+ const placeName=inCyber?'浦江巨构废都 · 2049':spotName(),e=S.event;
  $('location').textContent=(storedTrip?'参观　/　':fieldTrial?'试玩 F8　/　':'')+placeName+'　/　'+clockLabel();
  $('station').textContent=placeName+' · 驻车中';$('stock').textContent='储能 '+S.bag.energy+' / '+powerMax()+'　·　食材 '+S.bag.food+' 份　·　车况 '+S.hull+'%';
  $('warning').hidden=!e;$('warning').innerHTML=e?svg('danger')+distress[e.kind][0]+'　查看应对　X':'';

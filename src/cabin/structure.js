@@ -96,5 +96,6 @@
  for(let x of [-2.845,2.325])for(let j=0;j<78;j++)box(A,x,.013,.18+j*.0097,.17+rng()*.04,.007,.004,taupe);
  curtains(left,5.36,1.44,.101,.24,1.38);curtains(right,4.95,1.56,.101,.27,1.22);
  for(let g of [left,right])curtains(g,-5.02,1.56,.101,.28,1.22);
- // Photo prints and blackout drape tracks.
- print(left,-1.787,1.646,.096,.19,.221,ice,.039);print(left,-1.79,1.374,.095,.194,.183,flood,-.046);
+ // Photo prints mounted cleanly flush on the unobstructed right outer walnut face of the bookcase (x = -1.808).
+ const leftPrints=group(A,-1.808,0,-1.59,Q);
+ print(leftPrints,-.03,1.65,0,.18,.21,ice,.035);print(leftPrints,.02,1.37,0,.184,.175,flood,-.042);

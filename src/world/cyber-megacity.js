@@ -1,31 +1,30 @@
-// Neo-Lujiazui × Huangpu River × Manhattan Apocalyptic Cyberpunk Megacity (CP2077 / BR2049 aesthetic).
-// Mounted directly inside skyScene so all real RV window glass, raindrops, frost, Sky-Loft & Rear Veranda
-// refract the 360-degree neon megacity seamlessly while keeping all saves & model tests 100% untouched.
+// Blade Runner 2049 Apocalyptic Megacity — Neo-Lujiazui × Huangpu River × Manhattan Monoliths.
+// Desaturated, brutalist, megalophobic scale with multi-stratum volumetric haze, analytic micro-normal
+// weathered concrete & curtain-wall shaders, colossal sea-wall, and oil-dark stormy Huangpu River.
 var cyberCity=(()=>{
  const root=group(skyScene);
  root.visible=false;
  const modes=[
-  ['cyber','赛博雨夜 2077','陆家嘴霓虹穿透酸雨雾幕，漆黑黄浦江面流淌着青蓝与洋红倒影。'],
-  ['br2049','银翼橙雾 2049','厚重琥珀沙尘笼罩滨江巨构，孤寂的橙金天光压在废都楼顶。'],
-  ['frost','极夜霓虹雪','寒潮冰封浦江夜空，暴雪穿过高楼全息广告与蓝金霓虹光柱。']
+  ['amber2049','2049 尘雾荒都','厚重琥珀沙尘笼罩滨江巨构，荒废陆家嘴巨塔与金字塔总部隐没在孤寂的橙灰雾墙中。'],
+  ['slate2049','2049 铅灰雨幕','铅灰色低云与冷雨压迫江面，粗野主义混凝土与湿润玻璃巨楼刺入雨雾天穹。'],
+  ['seawall2049','2049 寒夜海堤','极夜暴雪与远方冷白探照光柱穿透黑雾，巨型海堤与废都轮廓在暗夜中沉默矗立。']
  ];
  let active=false,built=false,modeIdx=0;
  let savedWeather=null;
- const uMode={value:0}; // 0 = cyber rain, 1 = br2049 amber smog, 2 = frost neon snow
+ const uMode={value:0}; // 0 = amber dust 2049, 1 = slate rain 2049, 2 = dark seawall snow 2049
  const wash=new T.Vector4(0,0,0,0);
 
- // Dynamic animation handles
- const spinners=[],searchBeams=[],holoMats=[],strobes=[],beaconLightRefs=[];
- let barge=null,rainPts=null,riverMat=null,skyMat=null,facadeMat=null,roadMat=null;
+ const spinners=[],searchBeams=[],strobes=[],beaconLightRefs=[];
+ let barge=null,rainPts=null,riverMat=null,skyMat=null,facadeMat=null,concreteMat=null,roadMat=null;
 
  function build(){
   if(built)return;built=true;
-  let seed=20772049;
+  let seed=20491006;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const dummy=new T.Object3D(),col=new T.Color();
 
   // ---------------------------------------------------------------------------
-  // 1. BLADE RUNNER 2049 / CYBERPUNK 2077 VOLUMETRIC SKY DOME
+  // 1. ROGER DEAKINS / BLADE RUNNER 2049 VOLUMETRIC ATMOSPHERE SKY DOME
   // ---------------------------------------------------------------------------
   skyMat=new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,
@@ -36,58 +35,56 @@ var cyberCity=(()=>{
     varying vec3 wp;
     float ch(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1.,0.)),f.x),mix(ch(i+vec2(0.,1.)),ch(i+1.),f.x),f.y);}
-    float fbm(vec2 p){return cn(p)*.52+cn(p*2.04+7.3)*.27+cn(p*4.13+19.1)*.14+cn(p*8.31+41.7)*.07;}
+    float fbm(vec2 p){return cn(p)*.50+cn(p*2.03+7.1)*.27+cn(p*4.11+19.4)*.15+cn(p*8.27+41.2)*.08;}
     void main(){
      vec3 d=normalize(wp-vec3(0.,1.5,0.));
      float az=atan(d.x,-d.z),alt=asin(clamp(d.y,-1.,1.));
-     float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-     float mFrost=smoothstep(1.3,2.,uMode);
-     float mCyber=1.-max(mAmber,mFrost);
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
 
-     // Layered volumetric rain/smog cloud ceiling
-     vec2 cuv=vec2(az*2.6+time*.016,alt*5.8-time*.010);
+     // Heavy, slow-moving industrial cloud ceiling & particulate dust strata
+     vec2 cuv=vec2(az*2.1+time*.011,alt*4.8-time*.007);
      float cl1=fbm(cuv);
-     float cl2=fbm(cuv*1.9+vec2(cl1*1.45,-time*.022));
-     float clouds=smoothstep(.22,.85,cl1*.54+cl2*.46);
+     float cl2=fbm(cuv*1.95+vec2(cl1*1.35,-time*.015));
+     float clouds=smoothstep(.20,.88,cl1*.55+cl2*.45);
 
-     // Deep moody cinema palettes (rich dark indigo zenith -> neon-polluted low mist)
-     vec3 zenith=mCyber*vec3(.010,.018,.038)+mAmber*vec3(.125,.058,.024)+mFrost*vec3(.009,.018,.040);
-     vec3 midSky=mCyber*vec3(.028,.056,.098)+mAmber*vec3(.38,.165,.058)+mFrost*vec3(.028,.062,.108);
-     vec3 horiz=mCyber*vec3(.055,.145,.205)+mAmber*vec3(.78,.34,.11)+mFrost*vec3(.055,.145,.225);
+     // Strictly restrained, filmic, desaturated Blade Runner 2049 palettes
+     vec3 zenith=mAmber*vec3(.145,.076,.036)+mSlate*vec3(.048,.062,.072)+mNight*vec3(.012,.018,.026);
+     vec3 midSky=mAmber*vec3(.385,.202,.092)+mSlate*vec3(.135,.168,.186)+mNight*vec3(.032,.048,.064);
+     vec3 horiz=mAmber*vec3(.685,.382,.182)+mSlate*vec3(.245,.292,.312)+mNight*vec3(.078,.108,.134);
 
-     float hBand=exp(-abs(alt-.02)*5.8);
-     float lowBand=smoothstep(.48,-.06,alt);
+     float lowBand=smoothstep(.52,-.04,alt);
+     float hBand=exp(-abs(alt-.035)*4.2);
      vec3 c=mix(zenith,midSky,lowBand*(.62+.38*clouds));
-     c=mix(c,horiz*(.62+.58*clouds),hBand*.90);
+     c=mix(c,horiz*(.72+.42*clouds),hBand*.92);
 
-     // Urban neon light-pollution domes bouncing off low clouds (Lujiazui cyan/magenta + Bund amber)
-     float puGlow=exp(-pow(az*.92,2.))*exp(-abs(alt-.14)*5.0)*(.48+.68*clouds);
-     float leftGlow=exp(-pow((az+.68)*1.35,2.))*exp(-abs(alt-.11)*5.8)*(.45+.55*cl2);
-     float rightGlow=exp(-pow((az-.74)*1.35,2.))*exp(-abs(alt-.11)*5.8)*(.45+.55*cl1);
-     c+=mCyber*(vec3(.04,.42,.64)*puGlow*.62+vec3(.74,.10,.38)*leftGlow*.52+vec3(.88,.38,.10)*rightGlow*.36);
-     c+=mAmber*(vec3(1.,.50,.15)*puGlow*.68+vec3(.88,.28,.08)*(leftGlow+rightGlow)*.42);
-     c+=mFrost*(vec3(.08,.52,.78)*puGlow*.62+vec3(.44,.18,.78)*leftGlow*.44+vec3(.88,.62,.24)*rightGlow*.34);
+     // Veiled diffused sun/smog scatter glow behind the towering central Lujiazui ruins
+     float coreBloom=exp(-pow((az+.06)*.88,2.))*exp(-abs(alt-.13)*4.4)*(.55+.45*clouds);
+     c+=mAmber*vec3(.42,.22,.08)*coreBloom;
+     c+=mSlate*vec3(.14,.17,.18)*coreBloom;
+     c+=mNight*vec3(.08,.13,.17)*coreBloom;
 
-     // Distant volumetric sky-searchlight shafts cutting through cloud base
-     float shaft1=exp(-abs(az+.24-alt*.62)*26.)*smoothstep(-.02,.34,alt)*(1.-smoothstep(.34,.78,alt));
-     float shaft2=exp(-abs(az-.32+alt*.54)*30.)*smoothstep(-.02,.32,alt)*(1.-smoothstep(.32,.74,alt));
-     vec3 shaftCol=mAmber>.5?vec3(1.,.68,.32):vec3(.32,.86,1.);
-     c+=shaftCol*(shaft1*.18+shaft2*.15)*(.6+.4*sin(time*.34+az*4.));
+     // Subtle pale volumetric atmospheric shafts cutting downward through dense smog
+     float s1=exp(-abs(az+.28-alt*.58)*22.)*smoothstep(-.02,.42,alt)*(1.-smoothstep(.40,.85,alt));
+     float s2=exp(-abs(az-.26+alt*.48)*26.)*smoothstep(-.02,.38,alt)*(1.-smoothstep(.36,.80,alt));
+     vec3 shaftCol=mAmber*vec3(.88,.56,.30)+mSlate*vec3(.42,.50,.54)+mNight*vec3(.30,.42,.52);
+     c+=shaftCol*(s1*.14+s2*.11)*(.75+.25*sin(time*.22+az*3.));
 
-     // Subtle distant cyber-storm cloud lightning
-     float flash=pow(max(0.,sin(time*.29)*sin(time*1.67+2.1)),20.)*.48+arc*.55;
-     c+=vec3(.30,.54,.94)*flash*clouds*smoothstep(-.04,.42,alt);
+     // Faint distant high-altitude electrical discharge in cloud deck
+     float flash=pow(max(0.,sin(time*.23)*sin(time*1.39+1.7)),24.)*.32+arc*.42;
+     c+=mix(vec3(.78,.54,.32),vec3(.45,.58,.72),mSlate+mNight)*flash*clouds*smoothstep(0.,.45,alt);
 
-     c=mix(c,horiz*.16,smoothstep(-.01,-.15,alt));
+     c=mix(c,horiz*.22,smoothstep(-.01,-.14,alt));
      gl_FragColor=vec4(c,1.);
     }`
   });
-  const skyDome=new T.Mesh(new T.SphereGeometry(175,64,40),skyMat);
+  const skyDome=new T.Mesh(new T.SphereGeometry(265,64,40),skyMat);
   skyDome.frustumCulled=false;
   root.add(skyDome);
 
   // ---------------------------------------------------------------------------
-  // 2. DEEP OBSIDIAN HUANGPU RIVER REAL-TIME NEON REFLECTION SHADER
+  // 2. HEAVY STORM-DARK HUANGPU RIVER WATER SHADER (FILMIC SILHOUETTE MIRROR)
   // ---------------------------------------------------------------------------
   riverMat=new T.ShaderMaterial({
    uniforms:{time:tm,uMode,gale},
@@ -97,82 +94,267 @@ var cyberCity=(()=>{
     varying vec3 wp;
     float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1.,0.)),f.x),mix(rh(i+vec2(0.,1.)),rh(i+1.),f.x),f.y);}
-    float waterRipple(vec2 p,float t){
+    float ripple(vec2 p,float t){
      vec2 id=floor(p),f=fract(p)-.5;
-     float h=rh(id),age=fract(t*.82+h);
+     float h=rh(id),age=fract(t*.78+h);
      float d=length(f-(vec2(rh(id+9.2),rh(id+17.4))-.5)*.45);
      return sin((d-age*.55)*34.)*exp(-d*7.5)*(1.-age)*smoothstep(0.,.08,age);
     }
     void main(){
      vec2 p=wp.xz;
-     float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-     float mFrost=smoothstep(1.3,2.,uMode);
-     float mCyber=1.-max(mAmber,mFrost);
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
 
-     // High-frequency multi-octave river swell + falling raindrop ripples
-     float w1=sin(p.x*.34+p.y*.22+time*1.25)*cos(p.y*.48-time*.88);
-     float w2=rn(p*vec2(.32,.92)+vec2(time*.34,-time*.16))*2.-1.;
-     float w3=rn(p*vec2(1.45,3.2)+vec2(-time*.52,time*.28))*2.-1.;
-     float w4=rn(p*vec2(3.6,7.4)+vec2(time*.68,time*.41))*2.-1.;
-     float rip=(1.-mFrost*.85)*(waterRipple(p*.48,time)+.55*waterRipple(p*.88+4.1,time*1.28));
-     float slopeX=(w1*.22+w2*.36+w3*.28+w4*.18+rip*.45)*(1.-mFrost*.58);
-     float slopeZ=(w2*.34-w3*.26+w4*.16+rip*.35)*(1.-mFrost*.58);
-     vec3 N=normalize(vec3(slopeX*.20,1.,slopeZ*.24));
+     // Heavy, viscous dark river swell + fine wind-driven capillary chop + rain rings
+     float w1=sin(p.x*.22+p.y*.18+time*1.05)*cos(p.y*.36-time*.72);
+     float w2=rn(p*vec2(.28,.85)+vec2(time*.26,-time*.14))*2.-1.;
+     float w3=rn(p*vec2(1.35,3.1)+vec2(-time*.42,time*.24))*2.-1.;
+     float w4=rn(p*vec2(3.8,8.2)+vec2(time*.55,time*.36))*2.-1.;
+     float rip=(1.-mNight*.75)*(ripple(p*.46,time)+.55*ripple(p*.84+3.7,time*1.2));
+     float sx=(w1*.24+w2*.38+w3*.28+w4*.16+rip*.36);
+     float sz=(w2*.34-w3*.28+w4*.16+rip*.32);
+     vec3 N=normalize(vec3(sx*.22,1.,sz*.26));
      vec3 V=normalize(cameraPosition-wp);
-     float fres=pow(1.-clamp(dot(N,V),.03,1.),4.2);
+     float fres=pow(1.-clamp(dot(N,V),.03,1.),3.8);
 
-     // Deep dark midnight obsidian Huangpu water so neon reflections pop with cinema contrast!
-     vec3 deep=mCyber*vec3(.006,.013,.024)+mAmber*vec3(.026,.013,.007)+mFrost*vec3(.010,.022,.038);
-     vec3 skyRef=mCyber*vec3(.026,.072,.118)+mAmber*vec3(.34,.145,.048)+mFrost*vec3(.036,.088,.145);
-     vec3 c=mix(deep,skyRef,fres*.72);
+     // Deep oil-dark water reflecting muted Blade Runner sky haze (zero garish neon!)
+     vec3 deep=mAmber*vec3(.028,.018,.012)+mSlate*vec3(.014,.020,.024)+mNight*vec3(.006,.010,.015);
+     vec3 skyRef=mAmber*vec3(.44,.25,.12)+mSlate*vec3(.16,.20,.22)+mNight*vec3(.048,.072,.092);
+     vec3 c=mix(deep,skyRef,fres*.82);
 
-     // Crisp shimmering horizontal wave-facet bands catching vertical skyscraper neon reflections
-     float distort=slopeX*4.2+w3*1.65;
-     float distFade=smoothstep(-10.,-16.,p.y)*(1.-smoothstep(-105.,-162.,p.y));
-     float waveSpark=pow(.5+.5*sin(p.y*1.35+time*3.2+w3*5.5+w4*2.5),2.2);
-     float shimmer=.32+.95*waveSpark;
+     // Subtle dark monolithic building shadow reflections broken by water ripples
+     float distort=sx*4.8+w3*1.8;
+     float darkShadow=0.;
+     darkShadow+=exp(-pow((p.x+28.+distort)*.09,2.))*.48; // Pearl Tower mass
+     darkShadow+=exp(-pow((p.x-20.+distort)*.06,2.))*.55; // Spiral Megatower
+     darkShadow+=exp(-pow((p.x-54.+distort)*.07,2.))*.52; // Bottle-Opener Monolith
+     darkShadow+=exp(-pow((p.x+74.+distort)*.04,2.))*.62; // Wallace Ziggurat
+     c*=1.-darkShadow*smoothstep(-16.,-34.,p.y)*(1.-smoothstep(-110.,-160.,p.y))*.62;
 
-     vec3 refl=vec3(0.);
-     // Neo-Pearl Tower (x = -24, hot magenta + electric cyan)
-     refl+=vec3(1.,.14,.56)*exp(-pow((p.x+24.+distort)*.15,2.))*1.45;
-     refl+=vec3(.08,.86,1.)*exp(-pow((p.x+19.+distort)*.18,2.))*1.05;
-     // Shanghai Spiral Megatower (x = +14, electric cyan + ice white)
-     refl+=vec3(.12,.88,1.)*exp(-pow((p.x-14.+distort)*.13,2.))*1.55;
-     // Bottle-Opener Financial Tower (x = +38, amber gold + teal)
-     refl+=vec3(1.,.58,.14)*exp(-pow((p.x-38.+distort)*.14,2.))*1.35;
-     // Tyrell Ziggurat Arcology (x = -62, deep fiery amber/crimson)
-     refl+=vec3(1.,.38,.10)*exp(-pow((p.x+62.+distort)*.09,2.))*1.25;
-     // Mid-skyline holographic & Manhattan spire reflections (x = -42, -3, +60)
-     refl+=vec3(.96,.20,.64)*exp(-pow((p.x+42.+distort)*.16,2.))*1.05;
-     refl+=vec3(.14,.84,1.)*exp(-pow((p.x+3.+distort)*.18,2.))*1.15;
-     refl+=vec3(1.,.52,.18)*exp(-pow((p.x-60.+distort)*.14,2.))*0.95;
-     // Bund promenade warm amber & cyan streetlamp shimmer near seawall
-     float edgeBand=exp(-pow((p.y+15.5)*.16,2.));
-     refl+=mix(vec3(.18,.84,1.),vec3(1.,.58,.20),step(0.,sin(p.x*.25)))*pow(max(0.,sin(p.x*.34+distort*.25)),8.)*edgeBand*1.25;
+     // Faint, restrained sodium-amber & pale tungsten distant reflections shivering on ripples
+     float shimmer=pow(.5+.5*sin(p.y*1.45+time*2.6+w3*5.2+w4*2.2),2.6);
+     vec3 warmGlint=mAmber*vec3(.88,.48,.20)+mSlate*vec3(.58,.52,.44)+mNight*vec3(.42,.52,.60);
+     float glints=0.;
+     glints+=exp(-pow((p.x+28.+distort)*.14,2.))*.52;
+     glints+=exp(-pow((p.x-20.+distort)*.11,2.))*.62;
+     glints+=exp(-pow((p.x-54.+distort)*.12,2.))*.55;
+     glints+=exp(-pow((p.x-3.+distort)*.15,2.))*.42;
+     // Bund embankment muted sodium streetlamp reflection
+     float nearEdge=exp(-pow((p.y+15.)*.15,2.))*pow(max(0.,sin(p.x*.28+distort*.2)),9.);
+     c+=warmGlint*(glints*.42*shimmer+nearEdge*.68)*(.32+.68*fres)*smoothstep(-11.,-16.,p.y);
 
-     refl=mix(refl,vec3(dot(refl,vec3(.3,.5,.2)))*vec3(1.32,.56,.16)+refl*.22,mAmber*.80);
-     refl=mix(refl,refl*vec3(.78,.96,1.20),mFrost*.55);
-     c+=refl*distFade*shimmer*(.30+.78*fres);
-
-     // Dark jagged drifting ice floes in Frost mode
-     if(mFrost>.02){
-      float floe=smoothstep(.56,.70,rn(p*.10)+.30*rn(p*.36));
-      c=mix(c,vec3(.11,.22,.32)+refl*.14,floe*mFrost*.58);
-     }
-
-     // Seamless distance mist blending river horizon into neon smog
+     // Seamless dense distance haze matching sky horizon
      float d=length(wp-cameraPosition);
-     float fog=clamp(1.-exp(-.000062*d*d),0.,.95);
-     vec3 fogCol=mCyber*vec3(.045,.115,.165)+mAmber*vec3(.52,.22,.08)+mFrost*vec3(.045,.115,.185);
+     float fog=clamp(1.-exp(-.000042*d*d),0.,.96);
+     vec3 fogCol=mAmber*vec3(.58,.32,.15)+mSlate*vec3(.21,.25,.27)+mNight*vec3(.062,.088,.110);
      gl_FragColor=vec4(mix(c,fogCol,fog),1.);
     }`
   });
-  const river=new T.Mesh(new T.PlaneGeometry(420,210),riverMat);
-  river.rotation.x=-Q;river.position.set(0,-2.45,-114);
+  const river=new T.Mesh(new T.PlaneGeometry(520,245),riverMat);
+  river.rotation.x=-Q;river.position.set(0,-2.65,-132);
   root.add(river);
 
   // ---------------------------------------------------------------------------
-  // 3. FOREGROUND RUINED BUND WATERFRONT PROMENADE & WET NEON ASPHALT
+  // 3. HIGH-CRAFT ARCHITECTURAL MATERIALS: BRUTALIST CONCRETE & CURTAIN-WALL PBR
+  //    Uses screen-space micro-normal relief (dFdx/dFdy), formwork seams, vertical water stains,
+  //    deep recessed mullions, wet grazing Fresnel specular, and ultra-sparse realistic fenestration.
+  // ---------------------------------------------------------------------------
+  facadeMat=new T.ShaderMaterial({
+   uniforms:{time:tm,uMode},
+   vertexShader:`
+    varying vec3 wp,wNorm,vCol;varying float vSeed;
+    void main(){
+     #ifdef USE_INSTANCING_COLOR
+      vCol=instanceColor;
+     #else
+      vCol=vec3(.18,.19,.20);
+     #endif
+     mat4 im=mat4(1.);
+     #ifdef USE_INSTANCING
+      im=instanceMatrix;
+     #endif
+     vec4 w=modelMatrix*im*vec4(position,1.);
+     wp=w.xyz;
+     wNorm=normalize(mat3(modelMatrix)*mat3(im)*normal);
+     vSeed=fract(sin(dot(im[3].xz+vec2(2.3,5.1),vec2(12.9898,78.233)))*43758.5453);
+     gl_Position=projectionMatrix*viewMatrix*w;
+    }`,
+   fragmentShader:`
+    uniform float time,uMode;
+    varying vec3 wp,wNorm,vCol;varying float vSeed;
+    float fh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1.,0.)),f.x),mix(fh(i+vec2(0.,1.)),fh(i+1.),f.x),f.y);}
+    float fbmF(vec2 p){return fn(p)*.55+fn(p*2.15+5.3)*.30+fn(p*4.6+13.7)*.15;}
+    void main(){
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
+     float up=smoothstep(.45,.88,wNorm.y);
+
+     // Triplanar horizontal/vertical architectural coordinates so side & front faces both look razor-sharp
+     float hCoord=abs(wNorm.x)>abs(wNorm.z)?wp.z:wp.x;
+     vec2 archUV=vec2(hCoord,wp.y);
+
+     // Concrete panel formwork grid, heavy weathered rain-runoff stains & exposed structural megacolumns
+     float macroGrime=fbmF(vec2(hCoord*.07+vSeed*7.,wp.y*.035));
+     float streaks=fbmF(vec2(hCoord*.55+vSeed*11.,wp.y*.055));
+     float megaRib=smoothstep(.08,.18,abs(fract(hCoord*.125)-.5));      // heavy 8m structural steel/concrete piers
+     float floorLedge=smoothstep(.09,.22,fract(wp.y*.29));              // 3.45m story concrete slab edges
+     float mechFloor=step(.92,fract(wp.y*.045));                        // dark recessed mechanical refuge floors every ~22m
+
+     // Fine human-scale skyscraper curtain-wall glazing grid (makes 180m towers feel TRULY COLOSSAL!)
+     vec2 bay=vec2(hCoord*.95,wp.y*.58);
+     vec2 bf=fract(bay),bid=floor(bay);
+     float inPane=smoothstep(.10,.17,bf.x)*(1.-smoothstep(.83,.90,bf.x))*smoothstep(.16,.24,bf.y)*(1.-smoothstep(.76,.84,bf.y));
+     float mullion=1.-.48*smoothstep(.43,.50,1.-abs(bf.x-.5)*2.);
+     float paneMask=(1.-up)*(1.-mechFloor)*megaRib*step(4.0,wp.y);
+
+     // Screen-space analytic micro-normal bump for crisp brutalist relief & wet glass specular
+     float relief=floorLedge*.45+megaRib*.35-inPane*paneMask*.55+macroGrime*.22;
+     vec3 dPx=dFdx(wp),dPy=dFdy(wp);
+     float dRx=dFdx(relief),dRy=dFdy(relief);
+     vec3 N=normalize(wNorm-(dPx*dRx+dPy*dRy)*.35);
+
+     // Base brutalist basalt-concrete & dark architectural glass color
+     vec3 conc=vCol*(.46+.44*macroGrime)*mix(.66,1.06,floorLedge)*(.76+.24*megaRib);
+     conc*=1.-smoothstep(.48,.86,streaks)*(1.-up)*.34;
+     conc*=1.-.42*mechFloor;
+     // Dark tinted reflective curtain-wall glass recessed inside the concrete frame
+     vec3 glassCol=vec3(.042,.050,.056)*(.75+.5*macroGrime);
+     vec3 albedo=mix(conc,glassCol,inPane*paneMask*.86);
+
+     // Directional overcast/smog skylight + deep crevice ambient occlusion
+     vec3 lightDir=normalize(vec3(-.28,.62,-.72));
+     float ndl=dot(N,lightDir)*.45+.55;
+     float ao=mix(.56,1.,floorLedge)*mix(.72,1.,megaRib)*(1.-.35*mechFloor);
+     vec3 lit=albedo*mix(.42,1.24,ndl)*ao;
+
+     // Physically-weighted grazing Fresnel sky reflection (wet concrete & glossy glass bays)
+     vec3 V=normalize(cameraPosition-wp);
+     float ndv=max(0.,dot(N,V));
+     float fres=pow(1.-ndv,3.6);
+     vec3 envSky=mAmber*vec3(.64,.36,.17)+mSlate*vec3(.26,.31,.34)+mNight*vec3(.09,.13,.17);
+     float roughGlass=mix(.22,.82,inPane*paneMask);
+     lit+=envSky*fres*roughGlass*(.52+.32*mSlate);
+
+     // Ultra-sparse, understated Blade Runner 2049 interior life (only ~3.5% of windows dimly lit!)
+     vec3 winGlow=vec3(0.);
+     if(paneMask>.1){
+      float cellR=fh(bid+vec2(vSeed*43.,9.7));
+      float rowR=fh(vec2(bid.y,vSeed*23.));
+      float wingR=fh(vec2(floor(bid.x*.2),floor(bid.y*.15)+vSeed*5.));
+      float alive=step(.915,cellR)*step(.35,rowR)*step(.42,wingR);
+      float officeBand=step(.972,rowR)*smoothstep(.35,.48,bf.y)*(1.-smoothstep(.56,.68,bf.y));
+      float subtleFlick=.92+.08*sin(time*(.8+fh(bid)*1.6)+vSeed*11.);
+      float ceilingGrad=.48+.52*bf.y;
+      // Muted filmic tungsten & pale sodium-white (NO tacky pink/cyan neon!)
+      vec3 warmTung=vec3(.92,.64,.34);
+      vec3 paleFlu=vec3(.76,.80,.78);
+      vec3 wCol=mix(warmTung,paleFlu,step(.968,cellR));
+      wCol=mix(wCol,vec3(.96,.62,.28),mAmber*.55);
+      winGlow=wCol*(inPane*mullion*ceilingGrad*alive*subtleFlick*.88+officeBand*mullion*.36);
+     }
+
+     // Subtle snow/ash accumulation on horizontal ledges in Seawall 2049 mode
+     lit=mix(lit,vec3(.24,.29,.34)*(.7+.4*macroGrime),up*mNight*.52);
+
+     // Layered Blade Runner 2049 volumetric depth haze + heavy low-river mist + upper cloud-deck swallow!
+     float d=length(wp-cameraPosition);
+     float distFog=1.-exp(-.000046*d*d);
+     float riverMist=exp(-max(0.,wp.y+3.)*.048)*.55*smoothstep(24.,85.,d);
+     float cloudSwallow=smoothstep(68.,158.,wp.y)*.82; // colossal tower tops dissolve into the cloud ceiling!
+     float fog=clamp(max(distFog+riverMist*.38,cloudSwallow),0.,.97);
+     vec3 fogCol=mAmber*vec3(.58,.32,.15)+mSlate*vec3(.21,.25,.27)+mNight*vec3(.062,.088,.110);
+     vec3 upperFog=mAmber*vec3(.44,.23,.10)+mSlate*vec3(.15,.19,.21)+mNight*vec3(.036,.054,.070);
+     vec3 targetFog=mix(fogCol,upperFog,cloudSwallow);
+
+     vec3 finalCol=mix(lit+winGlow*(1.-fog*.55),targetFog,fog);
+     gl_FragColor=vec4(finalCol,1.);
+    }`
+  });
+
+  // Heavy weathered brutalist cast-concrete & rusted gunmetal shader for hero landmarks, sea-wall & bridge
+  concreteMat=new T.ShaderMaterial({
+   uniforms:{time:tm,uMode},
+   vertexShader:`
+    varying vec3 wp,wNorm,vCol;
+    void main(){
+     #ifdef USE_INSTANCING_COLOR
+      vCol=instanceColor;
+     #else
+      vCol=vec3(.22,.23,.24);
+     #endif
+     mat4 im=mat4(1.);
+     #ifdef USE_INSTANCING
+      im=instanceMatrix;
+     #endif
+     vec4 w=modelMatrix*im*vec4(position,1.);
+     wp=w.xyz;
+     wNorm=normalize(mat3(modelMatrix)*mat3(im)*normal);
+     gl_Position=projectionMatrix*viewMatrix*w;
+    }`,
+   fragmentShader:`
+    uniform float time,uMode;varying vec3 wp,wNorm,vCol;
+    float ch(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1.,0.)),f.x),mix(ch(i+vec2(0.,1.)),ch(i+1.),f.x),f.y);}
+    void main(){
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
+     float up=smoothstep(.45,.88,wNorm.y);
+     float hc=abs(wNorm.x)>abs(wNorm.z)?wp.z:wp.x;
+     float n1=cn(vec2(hc*.18,wp.y*.12));
+     float n2=cn(vec2(hc*.95,wp.y*.18));
+     float seam=smoothstep(.04,.09,abs(fract(wp.y*.38)-.5))*smoothstep(.03,.08,abs(fract(hc*.22)-.5));
+     vec3 base=vCol*(.56+.44*n1)*(.82+.18*seam)*(1.-smoothstep(.52,.9,n2)*(1.-up)*.28);
+     float ndl=dot(wNorm,normalize(vec3(-.30,.66,-.68)))*.48+.52;
+     vec3 V=normalize(cameraPosition-wp);
+     float fres=pow(1.-max(0.,dot(wNorm,V)),3.4);
+     vec3 envSky=mAmber*vec3(.62,.35,.16)+mSlate*vec3(.26,.31,.34)+mNight*vec3(.09,.13,.17);
+     vec3 lit=base*ndl+envSky*fres*.28;
+     float d=length(wp-cameraPosition);
+     float fog=clamp(1.-exp(-.000046*d*d)+smoothstep(72.,160.,wp.y)*.75,0.,.96);
+     vec3 fogCol=mAmber*vec3(.58,.32,.15)+mSlate*vec3(.21,.25,.27)+mNight*vec3(.062,.088,.110);
+     gl_FragColor=vec4(mix(lit,fogCol,fog),1.);
+    }`
+  });
+
+  // Subtle dim architectural sodium/tungsten beacon trim (NO garish neon!)
+  const trimMat=new T.ShaderMaterial({
+   uniforms:{time:tm,uMode},
+   vertexShader:`
+    varying vec3 wp,vCol;
+    void main(){
+     #ifdef USE_INSTANCING_COLOR
+      vCol=instanceColor;
+     #else
+      vCol=vec3(.92,.62,.32);
+     #endif
+     mat4 im=mat4(1.);
+     #ifdef USE_INSTANCING
+      im=instanceMatrix;
+     #endif
+     vec4 w=modelMatrix*im*vec4(position,1.);
+     wp=w.xyz;
+     gl_Position=projectionMatrix*viewMatrix*w;
+    }`,
+   fragmentShader:`
+    uniform float time,uMode;varying vec3 wp,vCol;
+    void main(){
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
+     vec3 c=vCol*(.88+.12*sin(time*1.4+wp.x*.1));
+     float d=length(wp-cameraPosition);
+     float fog=clamp(1.-exp(-.000038*d*d),0.,.84);
+     vec3 fogCol=mAmber*vec3(.58,.32,.15)+mSlate*vec3(.21,.25,.27)+mNight*vec3(.062,.088,.110);
+     gl_FragColor=vec4(mix(c,fogCol,fog),1.);
+    }`
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. FOREGROUND RUINED BUND WATERFRONT DECK & WET CRACKED ASPHALT
   // ---------------------------------------------------------------------------
   roadMat=new T.ShaderMaterial({
    uniforms:{time:tm,uMode},
@@ -183,183 +365,30 @@ var cyberCity=(()=>{
     float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1.,0.)),f.x),mix(ph(i+vec2(0.,1.)),ph(i+1.),f.x),f.y);}
     void main(){
      vec2 p=wp.xz;
-     float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-     float mFrost=smoothstep(1.3,2.,uMode);
-     float grain=pn(p*2.1)*.5+pn(p*11.)*.3+pn(p*32.)*.2;
-     float puddle=smoothstep(.40,.66,pn(p*.26+2.1)*.65+pn(p*.82)*.35);
+     float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+     float mNight=smoothstep(1.3,2.,uMode);
+     float mAmber=1.-max(mSlate,mNight);
+     float grain=pn(p*2.1)*.5+pn(p*11.)*.3+pn(p*34.)*.2;
+     float puddle=smoothstep(.42,.68,pn(p*.24+2.1)*.65+pn(p*.78)*.35);
      float lane=smoothstep(.08,.03,abs(p.y+5.2))*step(.46,fract(p.x*.22));
-     vec3 base=vec3(.024,.028,.034)*(.65+.7*grain)+vec3(.24,.18,.08)*lane*.45;
-     base=mix(base,vec3(.22,.30,.38)*(.75+.4*grain),mFrost*(1.-puddle*.65)*.55);
+     vec3 base=vec3(.032,.034,.036)*(.65+.7*grain)+vec3(.18,.15,.09)*lane*.40;
+     // Dust drift in Amber 2049, frost snow in Night 2049
+     base=mix(base,vec3(.22,.13,.07)*(.65+.5*grain),mAmber*(1.-puddle*.7)*.38);
+     base=mix(base,vec3(.18,.23,.28)*(.70+.4*grain),mNight*(1.-puddle*.65)*.48);
      vec3 V=normalize(cameraPosition-wp);
      float fres=pow(1.-clamp(V.y,.05,1.),3.4);
-     vec3 n1=mix(vec3(.10,.84,1.),vec3(1.,.52,.16),mAmber);
-     vec3 n2=mix(vec3(1.,.20,.56),vec3(.92,.34,.10),mAmber);
-     float s1=exp(-pow(sin(p.x*.16)*2.4,2.))*smoothstep(-12.,-3.,p.y);
-     float s2=exp(-pow(cos(p.x*.13+.7)*2.4,2.))*smoothstep(12.,-8.,p.y);
-     vec3 spill=(n1*s1*.44+n2*s2*.36)*(.25+.88*puddle)*(.35+.65*fres);
+     vec3 skyRef=mAmber*vec3(.52,.28,.13)+mSlate*vec3(.18,.22,.24)+mNight*vec3(.05,.08,.11);
+     float lampPool=exp(-pow(sin(p.x*.14)*2.5,2.))*smoothstep(-12.,-3.,p.y);
+     vec3 spill=(skyRef*.55+vec3(.78,.48,.22)*lampPool*.32)*(.22+.78*puddle)*(.35+.65*fres);
      float d=length(wp-cameraPosition);
-     float fog=clamp(1.-exp(-.00038*d*d),0.,.94);
-     vec3 fogCol=(1.-mAmber-mFrost)*vec3(.045,.115,.165)+mAmber*vec3(.50,.21,.08)+mFrost*vec3(.045,.115,.185);
+     float fog=clamp(1.-exp(-.00032*d*d),0.,.94);
+     vec3 fogCol=mAmber*vec3(.58,.32,.15)+mSlate*vec3(.21,.25,.27)+mNight*vec3(.062,.088,.110);
      gl_FragColor=vec4(mix(base+spill,fogCol,fog),1.);
     }`
   });
-  const deckRoad=new T.Mesh(new T.PlaneGeometry(165,28),roadMat);
+  const deckRoad=new T.Mesh(new T.PlaneGeometry(180,28),roadMat);
   deckRoad.rotation.x=-Q;deckRoad.position.set(0,-1.06,2.2);
   root.add(deckRoad);
-
-  const fg=group(root);
-  const darkConc=mat(0x23282e,{roughness:.85,metalness:.1});
-  const rustSteel=mat(0x353330,{roughness:.60,metalness:.58});
-  const cyanLamp=basic(0x52ebff),amberLamp=basic(0xff9c3e),magLamp=basic(0xff3886);
-  // Bund riverside seawall & broken steel railing along z = -11.4
-  box(fg,0,-1.22,-11.4,150,1.35,.72,darkConc);
-  for(let x=-60;x<=60;x+=3.2){
-   if((Math.abs(x+7)<2.5)||(Math.abs(x-19)<2.5))continue;
-   box(fg,x,-.18,-11.4,.12,.76,.12,rustSteel);
-   box(fg,x+1.6,.14,-11.4,3.2,.08,.09,rustSteel);
-   box(fg,x+1.6,-.18,-11.4,3.2,.05,.06,rustSteel)
-  }
-  // Cyberpunk cantilevered Bund streetlamps (spaced cleanly to leave wide clear sightlines)
-  for(let i=-4;i<=4;i++){
-   const lx=i*14.5-6.5,lz=-10.6;
-   if(Math.abs(lx+2)<6)continue; // keep center desk sightline wide open!
-   const pole=group(fg,lx,-1.05,lz);
-   pole.rotation.z=(i%3===0?.06:-.02);
-   cyl(pole,0,3.05,0,.10,6.1,rustSteel,.07,10);
-   box(pole,0,5.95,.65,.13,.15,1.6,rustSteel);
-   box(pole,0,5.84,1.12,.22,.05,.65,i%2===0?cyanLamp:amberLamp);
-   box(pole,0,3.2,.14,.14,1.05,.04,i%3===0?magLamp:cyanLamp)
-  }
-  // Grounded ruined elevated expressway approaches on far-left & far-rear
-  for(const [sx,sz,ry] of [[-34,-18,.30],[36,18,-.26]]){
-   const ramp=group(fg,sx,-1.1,sz,ry);
-   box(ramp,0,2.3,0,28,.75,5.8,darkConc);
-   box(ramp,-9,-1.2,0,1.5,6.8,1.5,darkConc);
-   box(ramp,5,-1.2,0,1.5,6.8,1.5,darkConc);
-   box(ramp,12.5,-1.2,0,1.4,6.4,1.4,darkConc);
-   for(let k=-2;k<=2;k++)box(ramp,14.5,2.2,k*1.1,1.6,.08,.08,rustSteel)
-  }
-  batch(fg);
-
-  // ---------------------------------------------------------------------------
-  // 4. ULTRA-FINE PROCEDURAL CYBERPUNK CURTAIN-WALL SKYSCRAPER SHADER
-  // ---------------------------------------------------------------------------
-  facadeMat=new T.ShaderMaterial({
-   uniforms:{time:tm,uMode},
-   vertexShader:`
-    varying vec3 wp,wNorm,vCol;varying float vSeed;
-    void main(){
-     #ifdef USE_INSTANCING_COLOR
-      vCol=instanceColor;
-     #else
-      vCol=vec3(.14,.18,.22);
-     #endif
-     mat4 im=mat4(1.);
-     #ifdef USE_INSTANCING
-      im=instanceMatrix;
-     #endif
-     vec4 w=modelMatrix*im*vec4(position,1.);
-     wp=w.xyz;
-     wNorm=normalize(mat3(modelMatrix)*mat3(im)*normal);
-     vSeed=fract(sin(dot(im[3].xz+vec2(1.7,3.1),vec2(12.9898,78.233)))*43758.5453);
-     gl_Position=projectionMatrix*viewMatrix*w;
-    }`,
-   fragmentShader:`
-    uniform float time,uMode;
-    varying vec3 wp,wNorm,vCol;varying float vSeed;
-    float fh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1.,0.)),f.x),mix(fh(i+vec2(0.,1.)),fh(i+1.),f.x),f.y);}
-    void main(){
-     float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-     float mFrost=smoothstep(1.3,2.,uMode);
-     float up=smoothstep(.45,.88,wNorm.y);
-
-     // Heavy monolithic concrete/dark-glass megastructure ribs & weathered rain streaks
-     float grime=fn(vec2((wp.x+wp.z)*.24,wp.y*.08+vSeed*9.));
-     float rainRun=fn(vec2((wp.x-wp.z)*1.6,wp.y*.06+vSeed*5.));
-     float floorSlab=smoothstep(.08,.18,fract(wp.y*.82));
-     float vertRib=smoothstep(.06,.14,abs(fract((wp.x+wp.z)*.52)-.5));
-     vec3 base=vCol*(.48+.52*grime)*mix(.58,1.06,floorSlab)*(.76+.24*vertRib);
-     base*=1.-smoothstep(.55,.92,rainRun)*(1.-up)*.28;
-     float ndl=dot(wNorm,normalize(vec3(-.35,.72,-.55)))*.45+.55;
-     base*=mix(.52,1.22,ndl);
-
-     // High-resolution skyscraper curtain-wall window grid (2.2x finer architectural scale!)
-     vec3 winGlow=vec3(0.);
-     if(up<.32){
-      vec2 cell=vec2((wp.x+wp.z)*1.55,wp.y*.82);
-      vec2 f=fract(cell),id=floor(cell);
-      float inWin=smoothstep(.12,.20,f.x)*(1.-smoothstep(.80,.88,f.x))*smoothstep(.16,.24,f.y)*(1.-smoothstep(.76,.84,f.y));
-      // Fine architectural mullion sub-divider inside each window bay
-      float mullion=1.-.42*smoothstep(.42,.50,1.-abs(f.x-.5)*2.);
-      float roomGrad=.55+.45*f.y; // brighter near office ceiling lights
-      float hVal=fh(id+vec2(vSeed*37.,11.3));
-      float floorRow=fh(vec2(id.y,vSeed*19.));
-      float sector=fh(vec2(floor(id.x*.25),floor(id.y*.2)+vSeed*7.));
-      // Realistic abandoned dark floors + active glowing corporate/apartment clusters
-      float alive=step(.72,hVal)*step(.28,floorRow)*step(.26,sector)*step(2.0,wp.y);
-      // Slim continuous glowing sky-lobby / corporate mechanical floor bands (very thin & crisp!)
-      float bandLit=step(.955,floorRow)*smoothstep(.34,.44,f.y)*(1.-smoothstep(.58,.68,f.y))*step(6.0,wp.y);
-      float flick=.86+.14*sin(time*(1.3+fh(id)*3.2)+vSeed*15.);
-
-      vec3 palWarm=vec3(1.,.66,.26);
-      vec3 palCyan=vec3(.16,.88,1.);
-      vec3 palMag=vec3(1.,.20,.58);
-      vec3 palCool=vec3(.78,.88,1.);
-      vec3 wCol=hVal>.95?palMag:hVal>.88?palCyan:hVal>.82?palCool:palWarm;
-      wCol=mix(wCol,vec3(1.,.60,.22),mAmber*.70);
-      base=mix(base,base*.28+vec3(.012,.020,.030),inWin*.82);
-      winGlow=wCol*(inWin*mullion*roomGrad*alive*flick*1.05+bandLit*mullion*.65);
-     }
-
-     // Wet glass rain Fresnel reflection catching neon sky
-     vec3 V=normalize(cameraPosition-wp);
-     float fres=pow(1.-max(0.,dot(wNorm,V)),3.4);
-     vec3 rimSky=mix(vec3(.10,.36,.52),vec3(.78,.34,.12),mAmber);
-     base+=rimSky*fres*(.26+.18*mFrost);
-     base=mix(base,vec3(.38,.48,.60),up*mFrost*.65);
-
-     // Blade Runner atmospheric depth haze + lower-river luminous mist layer
-     float d=length(wp-cameraPosition);
-     float lowMist=exp(-max(0.,wp.y+2.5)*.055)*.58;
-     float fog=clamp(1.-exp(-.000062*d*d)+lowMist*.36,0.,.95);
-     vec3 fogCol=(1.-mAmber-mFrost)*vec3(.045,.115,.165)+mAmber*vec3(.52,.22,.08)+mFrost*vec3(.045,.115,.185);
-     vec3 finalCol=mix(base+winGlow*(1.-fog*.38),fogCol,fog);
-     gl_FragColor=vec4(finalCol,1.);
-    }`
-  });
-
-  const neonTrimMat=new T.ShaderMaterial({
-   uniforms:{time:tm,uMode},
-   vertexShader:`
-    varying vec3 wp,vCol;varying float vSeed;
-    void main(){
-     #ifdef USE_INSTANCING_COLOR
-      vCol=instanceColor;
-     #else
-      vCol=vec3(.2,.9,1.);
-     #endif
-     mat4 im=mat4(1.);
-     #ifdef USE_INSTANCING
-      im=instanceMatrix;
-     #endif
-     vec4 w=modelMatrix*im*vec4(position,1.);
-     wp=w.xyz;
-     vSeed=fract(sin(dot(im[3].xz,vec2(19.1,91.7)))*43758.5453);
-     gl_Position=projectionMatrix*viewMatrix*w;
-    }`,
-   fragmentShader:`
-    uniform float time,uMode;varying vec3 wp,vCol;varying float vSeed;
-    void main(){
-     float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-     float pulse=.84+.16*sin(time*(1.6+vSeed*3.)+vSeed*12.);
-     vec3 c=mix(vCol,vec3(1.,.54,.16),mAmber*.62)*1.48*pulse;
-     float d=length(wp-cameraPosition);
-     float fog=clamp(1.-exp(-.000042*d*d),0.,.78);
-     vec3 fogCol=mix(vec3(.045,.115,.165),vec3(.52,.22,.08),mAmber);
-     gl_FragColor=vec4(mix(c,fogCol,fog),1.);
-    }`
-  });
 
   function makeInst(geo,material,list){
    if(!list.length)return null;
@@ -377,351 +406,314 @@ var cyberCity=(()=>{
 
   const boxGeo=new T.BoxGeometry(1,1,1);
   const cylGeo=new T.CylinderGeometry(.5,.5,1,16);
-  const blocks=[],cyls=[],neons=[];
+  const blocks=[],cyls=[],concreteBlocks=[],trims=[];
+
+  // Foreground Bund concrete seawall parapet, rusted steel railings & weathered sodium streetlamps
+  const fg=group(root);
+  const rustSteel=mat(0x2d2b29,{roughness:.64,metalness:.55});
+  const sodiumLamp=basic(0xd99b56);
+  concreteBlocks.push([0,-1.22,-11.4,160,1.45,.82,0,0x333436]);
+  for(let x=-60;x<=60;x+=3.2){
+   if((Math.abs(x+7)<2.5)||(Math.abs(x-19)<2.5))continue;
+   box(fg,x,-.18,-11.4,.12,.76,.12,rustSteel);
+   box(fg,x+1.6,.14,-11.4,3.2,.08,.09,rustSteel);
+   box(fg,x+1.6,-.18,-11.4,3.2,.05,.06,rustSteel)
+  }
+  for(let i=-4;i<=4;i++){
+   const lx=i*16.5-8.5,lz=-10.6;
+   if(Math.abs(lx+1)<7)continue;
+   const pole=group(fg,lx,-1.05,lz);
+   pole.rotation.z=(i%3===0?.05:-.015);
+   cyl(pole,0,3.1,0,.10,6.2,rustSteel,.065,10);
+   box(pole,0,6.05,.65,.13,.14,1.65,rustSteel);
+   box(pole,0,5.94,1.15,.22,.04,.62,sodiumLamp)
+  }
+  batch(fg);
 
   // ---------------------------------------------------------------------------
-  // 5. HERO ICONIC LANDMARKS (FRAMED CLEANLY ACROSS WIDE HUANGPU RIVER z = -88..-122)
-  //    Full silhouettes (all 3 Pearl spheres + spire, twisted Spiral crown, Bottle-Opener cutout,
-  //    Tyrell Ziggurat summit) read cleanly from BOTH Desk Window & 360° Sky-Loft!
+  // 5. COLOSSAL SEPULVEDA-STYLE HUANGPU FLOOD SEA-WALL & MONUMENTAL LANDMARKS
+  //    True Blade Runner 2049 megalophobia: giant brutalist structures towering into the fog!
   // ---------------------------------------------------------------------------
+  // Massive sloped concrete flood barrier lining the far Lujiazui riverbank (z = -84)
+  for(let i=-9;i<=9;i++){
+   const sx=i*18,sz=-84;
+   concreteBlocks.push([sx,1.2,sz,17.2,8.5,6.5,0,0x2b2d2f]);
+   // Giant sloped concrete buttress fins along the sea wall
+   concreteBlocks.push([sx-8.5,1.8,sz+3.8,2.6,9.8,3.6,0,0x242628]);
+   if(i%3===0)trims.push([sx,5.6,sz+3.4,10.5,.16,.24,0,0xb8763a])
+  }
+
   const heroG=group(root);
-  const heroSteel=mat(0x28333d,{metalness:.68,roughness:.38});
-  const heroPearl=mat(0x3a2a3e,{metalness:.58,roughness:.28});
-  const neonCyan=basic(0x36eeff),neonMag=basic(0xff2c7d),neonGold=basic(0xffa93a);
+  const heroIron=concreteMat;
 
-  // ① NEO-ORIENTAL PEARL BROADCAST SPIRE (x = -24, z = -92, total height ~54m -> ALL 3 spheres + spire visible!)
+  // ① WEATHERED RUINED ORIENTAL PEARL BROADCAST MONOLITH (x = -28, z = -102, height 88m!)
+  //    Zero garish pink/cyan neon rings! Pure brutalist dark steel, structural ribs & dim warm observatory slits.
   {
-   const pearl=group(heroG,-24,-2.4,-92);
-   cyl(pearl,0,1.2,0,6.2,2.4,heroSteel,5.2,18);
+   const pearl=group(heroG,-28,-2.6,-102);
+   // Monumental brutalist concrete bunker base
+   cyl(pearl,0,2.5,0,9.5,5.2,heroIron,7.8,16);
    for(let k=0;k<3;k++){
-    const a=k*tau/3+.35;
-    rod(pearl,[Math.cos(a)*6.8,0,Math.sin(a)*6.8],[Math.cos(a)*1.8,13.5,Math.sin(a)*1.8],.58,heroSteel,8);
-    cyl(pearl,Math.cos(a)*1.35,19,Math.sin(a)*1.35,.40,36,heroSteel,.40,8)
+    const a=k*tau/3+.32;
+    rod(pearl,[Math.cos(a)*10.4,0,Math.sin(a)*10.4],[Math.cos(a)*2.5,21.5,Math.sin(a)*2.5],.88,heroIron,10);
+    // 3 heavy core elevator shafts rising 62m
+    cyl(pearl,Math.cos(a)*1.95,31,Math.sin(a)*1.95,.62,62,heroIron,.62,10)
    }
-   // Lower observation sphere (y = 14.5, r = 3.8)
-   ball(pearl,0,14.5,0,3.8,3.65,3.8,heroPearl,24);
-   ring(pearl,0,14.5,0,3.96,.15,neonMag,Q,0,tau,36);
-   ring(pearl,0,15.8,0,3.52,.09,neonCyan,Q,0,tau,32);
-   ring(pearl,0,13.2,0,3.52,.09,neonCyan,Q,0,tau,32);
-   // Upper observation sphere (y = 32, r = 2.75) + fractured glowing ring
-   ball(pearl,0,32,0,2.75,2.65,2.75,heroPearl,22);
-   ring(pearl,0,32,0,2.90,.14,neonMag,Q,0,tau*.84,32);
-   ring(pearl,0,33.0,0,2.52,.08,neonCyan,Q,0,tau,28);
-   // Top space capsule (y = 40, r = 1.35) + tilted battle-scarred antenna spire (to y = 55)
-   cyl(pearl,0,36.8,0,.78,5.6,heroSteel,.68,12);
-   ball(pearl,0,40.2,0,1.35,1.3,1.35,heroPearl,16);
-   const mast=group(pearl,0,41.2,0);mast.rotation.z=.07;
-   cyl(mast,0,7.2,0,.38,14.4,heroSteel,.11,10);
-   ring(mast,0,5.2,0,.68,.08,neonCyan,Q,0,tau,20);
-   strobes.push({x:-24+1.0,y:53.2,z:-92,ph:0,col:0xff2e24})
+   // Lower megasphere (y = 22.5, r = 5.6) + dark structural steel equator trusses + subtle dim amber slit
+   ball(pearl,0,22.5,0,5.6,5.3,5.6,heroIron,26);
+   ring(pearl,0,22.5,0,5.75,.22,heroIron,Q,0,tau,36);
+   ring(pearl,0,24.4,0,5.15,.16,heroIron,Q,0,tau,32);
+   ring(pearl,0,20.6,0,5.15,.16,heroIron,Q,0,tau,32);
+   ring(pearl,0,22.5,0,5.84,.08,basic(0xc98442),Q,0,tau*.68,36);
+   // Upper sphere (y = 50, r = 4.0) + damaged steel collar
+   ball(pearl,0,50,0,4.0,3.85,4.0,heroIron,24);
+   ring(pearl,0,50,0,4.15,.18,heroIron,Q,0,tau,32);
+   ring(pearl,0,50,0,4.22,.07,basic(0xb8763a),Q,0,tau*.48,28);
+   // Space capsule (y = 63, r = 1.9) + colossal tilted fractured broadcast spire reaching into cloud deck (y = 89)
+   cyl(pearl,0,58,0,1.1,9.0,heroIron,.95,12);
+   ball(pearl,0,63.2,0,1.9,1.8,1.9,heroIron,18);
+   const mast=group(pearl,0,64.8,0);mast.rotation.z=.055;
+   cyl(mast,0,12.5,0,.55,25,heroIron,.14,10);
+   strobes.push({x:-28+1.35,y:86.8,z:-102,ph:0,col:0xd93a24})
   }
 
-  // ② SHANGHAI SPIRAL MEGATOWER (x = +14, z = -104, height ~68m, full twisted crown visible in frame!)
+  // ② COLOSSAL SHANGHAI SPIRAL MEGATOOWER (x = +18, z = -118, height 146m — vanishes into the cloud deck!)
   {
-   const baseX=14,baseZ=-104,tiers=18;
+   const baseX=18,baseZ=-118,tiers=24;
    for(let i=0;i<tiers;i++){
-    const f=i/tiers,h=3.75,y=i*3.70+.2;
-    const w=11.6*(1-f*.44),d=10.4*(1-f*.44),ang=f*2.1;
-    blocks.push([baseX,y,baseZ,w,h,d,ang,i%3===0?0x1f2b36:0x17212b]);
-    const rEdge=w*.54;
-    neons.push([baseX+Math.cos(ang)*rEdge,y,baseZ+Math.sin(ang)*rEdge,.24,h*.96,.24,ang,0x2cecff]);
-    neons.push([baseX-Math.cos(ang)*rEdge,y,baseZ-Math.sin(ang)*rEdge,.24,h*.96,.24,ang,0x2cecff]);
-    if(i%4===3)neons.push([baseX,y+h*.48,baseZ,w*1.02,.18,d*1.02,ang,0x48d8ff])
+    const f=i/tiers,h=6.15,y=i*6.05+.5;
+    const w=19.5*(1-f*.42),d=17.5*(1-f*.42),ang=f*2.25;
+    blocks.push([baseX,y,baseZ,w,h,d,ang,i%4===0?0x25282b:0x1d2023]);
+    // Structural steel diagonal corner exoskeleton fins (NOT neon!)
+    const rEdge=w*.53;
+    concreteBlocks.push([baseX+Math.cos(ang)*rEdge,y,baseZ+Math.sin(ang)*rEdge,.95,h*1.02,.95,ang,0x191b1d]);
+    concreteBlocks.push([baseX-Math.cos(ang)*rEdge,y,baseZ-Math.sin(ang)*rEdge,.95,h*1.02,.95,ang,0x191b1d]);
+    // Subtle dark-amber mechanical refuge floor rim every 6th tier
+    if(i%6===5)trims.push([baseX,y+h*.48,baseZ,w*1.01,.22,d*1.01,ang,0xa86f3b])
    }
-   neons.push([baseX,67.6,baseZ,6.0,.32,5.4,2.1,0x3cf0ff]);
-   strobes.push({x:baseX,y:69.5,z:baseZ,ph:1.4,col:0xff3022})
+   strobes.push({x:baseX,y:146,z:baseZ,ph:1.4,col:0xd93a24})
   }
 
-  // ③ BOTTLE-OPENER FINANCIAL MEGATOWER (SWFC-inspired, x = +38, z = -98, height ~60m -> full cutout visible!)
+  // ③ MONUMENTAL BOTTLE-OPENER FINANCIAL MONOLITH (SWFC-inspired, x = +52, z = -112, height 132m!)
   {
-   const bx=38,bz=-98;
-   for(let i=0;i<9;i++){
-    const f=i/9,w=11.4-f*1.4,d=10.2-f*4.2;
-    blocks.push([bx,i*5.0+.5,bz,w,5.1,d,-.18,0x1d2731]);
+   const bx=52,bz=-112;
+   for(let i=0;i<14;i++){
+    const f=i/14,w=19.2-f*1.8,d=17.0-f*7.2;
+    blocks.push([bx,i*6.8+1.5,bz,w,6.9,d,-.16,0x222528]);
    }
-   // Iconic upper trapezoidal sky-aperture cutout (y = 44..56)
-   blocks.push([bx-3.8,50.5,bz,2.4,11.5,5.0,-.18,0x1b242d]);
-   blocks.push([bx+3.8,50.5,bz,2.4,11.5,5.0,-.18,0x1b242d]);
-   blocks.push([bx,57.5,bz,10.0,2.8,5.2,-.18,0x222c36]);
-   neons.push([bx,44.8,bz,5.6,.26,5.2,-.18,0xffa634]);
-   neons.push([bx,56.0,bz,6.2,.30,5.4,-.18,0x36eeff]);
-   neons.push([bx-2.5,50.5,bz,.22,11.2,5.2,-.18,0xffa634]);
-   neons.push([bx+2.5,50.5,bz,.22,11.2,5.2,-.18,0xffa634]);
-   strobes.push({x:bx-4.0,y:59.6,z:bz,ph:2.6,col:0xff3022});
-   strobes.push({x:bx+4.0,y:59.6,z:bz,ph:2.6,col:0xff3022})
+   // Giant dramatic sky-aperture portal cutout framing the glowing amber/slate fog behind it (y = 95..120)!
+   blocks.push([bx-6.4,108,bz,4.4,26,8.2,-.16,0x1e2124]);
+   blocks.push([bx+6.4,108,bz,4.4,26,8.2,-.16,0x1e2124]);
+   blocks.push([bx,124,bz,17.2,6.4,8.6,-.16,0x25282c]);
+   trims.push([bx,95.4,bz,8.6,.26,8.4,-.16,0xb5763a]);
+   strobes.push({x:bx-7.0,y:128.5,z:bz,ph:2.6,col:0xd93a24});
+   strobes.push({x:bx+7.0,y:128.5,z:bz,ph:2.6,col:0xd93a24})
   }
 
-  // ④ BLADE RUNNER 2049 TYRELL / ARASAKA ZIGGURAT ARCOLOGY (x = -62, z = -114, stepped monumental pyramid)
+  // ④ TITANIC WALLACE / TYRELL ZIGGURAT ARCOLOGY (x = -76, z = -168, 128m wide × 168m tall mountain-monolith!)
+  //    Looms in the deep smog like an artificial mountain range — pure Blade Runner 2049 megalophobia!
   {
-   const zx=-62,zz=-114;
-   for(let k=0;k<7;k++){
-    const f=k/6,w=38-f*23,d=34-f*20,y=k*7.2+1.2;
-    blocks.push([zx,y,zz,w,7.4,d,.22,k%2?0x221f22:0x1b191d]);
-    neons.push([zx,y+3.5,zz,w*.98,.24,d*.98,.22,k===6?0xff4028:0xff9830])
+   const zx=-76,zz=-168;
+   for(let k=0;k<9;k++){
+    const f=k/8,w=122-f*72,d=108-f*64,y=k*18.2+6.0;
+    blocks.push([zx,y,zz,w,18.6,d,.20,k%2?0x222021:0x1b1a1c]);
+    // Monumental sloped corner buttresses
+    concreteBlocks.push([zx-w*.46,y,zz+d*.46,5.2,19.0,5.2,.20,0x181719]);
+    concreteBlocks.push([zx+w*.46,y,zz+d*.46,5.2,19.0,5.2,.20,0x181719]);
+    if(k%2===1)trims.push([zx,y+8.6,zz+d*.49,w*.78,.32,.4,.20,0xb37032])
    }
-   strobes.push({x:zx,y:51.5,z:zz,ph:3.8,col:0xff4424})
+   strobes.push({x:zx,y:172,z:zz,ph:3.8,col:0xd93a24})
   }
 
-  // ⑤ MANHATTAN ART-DECO SPIRE RUINS + GROUNDED CABLE-STAYED SUSPENSION BRIDGE
+  // ⑤ SECOND TITANIC BACKGROUND ARCOLOGY MONOLITH (x = +88, z = -196, 110m wide × 185m tall)
   {
-   // Left-mid Manhattan Empire/Chrysler tiered spire (x = -42, z = -90)
-   const mx=-42,mz=-90;
-   blocks.push([mx,12,mz,11.5,28,10.5,.08,0x25282e]);
-   blocks.push([mx,31,mz,8.0,14,7.6,.08,0x2a2d34]);
-   blocks.push([mx,41,mz,5.0,8,4.8,.08,0x2e3239]);
-   neons.push([mx,26,mz,11.7,.22,10.7,.08,0xff3482]);
-   neons.push([mx,38,mz,8.2,.22,7.8,.08,0xff9e38]);
-   cyls.push([mx,51,mz,.75,14,.75,0,0x49535c]);
-   strobes.push({x:mx,y:58.5,z:mz,ph:4.9,col:0xff3022});
+   const ax=88,az=-196;
+   for(let k=0;k<6;k++){
+    const f=k/5,w=92-f*44,d=82-f*38,y=k*28+11;
+    blocks.push([ax,y,az,w,28.5,d,-.14,0x1e2022]);
+   }
+  }
 
-   // Half-collapsed Cable-Stayed Bridge across far right river (x = 76, z = -66, piers grounded into river)
-   const bridge=group(heroG,78,-2.5,-66,.44);
-   for(const px of [-20,20]){
-    box(bridge,px,17,-3.6,1.8,36,1.8,heroSteel);
-    box(bridge,px,17,3.6,1.8,36,1.8,heroSteel);
-    box(bridge,px,24,0,1.6,1.8,8.2,heroSteel);
-    box(bridge,px,32,0,1.6,1.6,8.2,heroSteel);
-    box(bridge,px,34.5,0,2.0,.28,8.6,neonCyan);
-    for(let k=1;k<=5;k++){
-     for(const sz of [-3.4,3.4]){
-      rod(bridge,[px,33-k*1.6,sz],[px-k*3.2,8.5,sz],.07,heroSteel,5);
-      rod(bridge,[px,33-k*1.6,sz],[px+k*3.2,8.5,sz],.07,heroSteel,5)
+  // ⑥ MANHATTAN ART-DECO BRUTALIST SPIRE + SEVERED CABLE-STAYED SUSPENSION BRIDGE
+  {
+   const mx=-52,mz=-104;
+   blocks.push([mx,24,mz,18.5,52,17.0,.08,0x26282a]);
+   blocks.push([mx,62,mz,13.2,26,12.4,.08,0x2a2c2f]);
+   blocks.push([mx,84,mz,8.4,18,8.0,.08,0x2e3033]);
+   cyls.push([mx,106,mz,1.1,26,1.1,0,0x34373a]);
+   strobes.push({x:mx,y:120,z:mz,ph:4.9,col:0xd93a24});
+
+   // Half-collapsed Cable-Stayed Bridge across right-front Huangpu River (solid piers into water)
+   const bridge=group(heroG,82,-2.6,-68,.44);
+   for(const px of [-22,22]){
+    box(bridge,px,20,-4.0,2.2,44,2.2,heroIron);
+    box(bridge,px,20,4.0,2.2,44,2.2,heroIron);
+    box(bridge,px,28,0,2.0,2.2,9.2,heroIron);
+    box(bridge,px,38,0,2.0,2.0,9.2,heroIron);
+    for(let k=1;k<=6;k++){
+     for(const sz of [-3.8,3.8]){
+      rod(bridge,[px,39-k*1.8,sz],[px-k*3.3,9.2,sz],.08,heroIron,5);
+      rod(bridge,[px,39-k*1.8,sz],[px+k*3.3,9.2,sz],.08,heroIron,5)
      }
     }
    }
-   box(bridge,-20,8.4,0,34,1.1,7.8,darkConc);
-   box(bridge,22,7.8,0,28,1.1,7.8,darkConc).rotation.z=-.07;
-   // Grounded outer abutment piers
-   box(bridge,-35,3.5,0,2.2,10,7.2,darkConc);
-   box(bridge,34,3.5,0,2.2,10,7.2,darkConc)
+   box(bridge,-22,9.0,0,38,1.4,8.6,heroIron);
+   box(bridge,24,8.2,0,30,1.4,8.6,heroIron).rotation.z=-.07;
+   box(bridge,-38,3.2,0,2.8,12,8.0,heroIron);
+   box(bridge,37,3.2,0,2.8,12,8.0,heroIron)
   }
   batch(heroG);
 
   // ---------------------------------------------------------------------------
-  // 6. 360° GPU-INSTANCED CYBERPUNK MEGACITY CANYON (LUJIAZUI + REAR MANHATTAN)
+  // 6. 360° COMPOSITE BRUTALIST MEGACITY CANYON (MULTI-TIER + SKY-BRIDGES)
   // ---------------------------------------------------------------------------
-  const cityTones=[0x182028,0x1e252e,0x1a1e26,0x23242b,0x151d24,0x272329];
-  const neonPalette=[0x26ecff,0xff2b7a,0xff9c34,0x48a8ff,0x9d4eff];
-  const addTower=(x,z,w,h,d,ry,neonChance=.45)=>{
-   const by=-2.5+h*.5,tone=cityTones[Math.floor(rand()*cityTones.length)];
+  const cityTones=[0x222528,0x282b2e,0x1e2124,0x2d2c2b,0x1b1e21,0x252424];
+  const addBrutalistTower=(x,z,w,h,d,ry)=>{
+   const by=-2.6+h*.5,tone=cityTones[Math.floor(rand()*cityTones.length)];
    blocks.push([x,by,z,w,h,d,ry,tone]);
-   if(rand()<.68){
-    const ph=2.5+rand()*6,pw=w*(.45+rand()*.32),pd=d*(.45+rand()*.32);
-    blocks.push([x,by+h*.5+ph*.5,z,pw,ph,pd,ry,0x141a20]);
-    if(rand()<neonChance){
-     const ncol=neonPalette[Math.floor(rand()*neonPalette.length)];
-     neons.push([x,by+h*.5+ph*.15,z,pw*1.03,.24,pd*1.03,ry,ncol])
-    }
+   // Heavy brutalist side wing / vertical elevator core shaft for rich silhouette (no plain boxes!)
+   if(rand()<.72){
+    const sDir=rand()<.5?1:-1;
+    const cw=w*(.32+rand()*.24),ch=h*(.58+rand()*.36),cd=d*(.42+rand()*.28);
+    blocks.push([x+Math.cos(ry)*sDir*w*.46,(-2.6+ch*.5),z+Math.sin(ry)*sDir*w*.46,cw,ch,cd,ry,0x1c1e21])
    }
-   if(rand()<neonChance){
-    const ncol=neonPalette[Math.floor(rand()*neonPalette.length)];
-    neons.push([x+Math.cos(ry)*w*.51,by+h*.12,z+Math.sin(ry)*w*.51,.20,h*.60,.20,ry,ncol])
+   // Stepped mechanical crown & sloped concrete parapet
+   if(rand()<.76){
+    const ph=4+rand()*12,pw=w*(.44+rand()*.34),pd=d*(.44+rand()*.34);
+    blocks.push([x,by+h*.5+ph*.5,z,pw,ph,pd,ry,0x181a1d]);
+    if(rand()<.28)trims.push([x,by+h*.5+ph*.2,z,pw*1.01,.20,pd*1.01,ry,0xb0743a])
    }
-   if(rand()<.44){
-    const sh=4+rand()*10;
-    cyls.push([x,by+h*.5+sh*.5,z,.30,sh,.30,0,0x3a434c]);
-    if(h>28)strobes.push({x,y:by+h*.5+sh+.4,z,ph:rand()*6.28,col:0xff3024})
+   // Tall brutalist roof mast / cooling stack
+   if(rand()<.48){
+    const sh=6+rand()*18;
+    cyls.push([x,by+h*.5+sh*.5,z,.42,sh,.42,0,0x303336]);
+    if(h>46)strobes.push({x,y:by+h*.5+sh+.5,z,ph:rand()*6.28,col:0xd93a24})
    }
   };
 
-  // A. Pudong / Lujiazui panoramic skyline arc across the widened Huangpu River (z = -84 .. -145)
-  for(let i=0;i<64;i++){
-   const ang=-1.32+i*(2.64/63)+(rand()-.5)*.035;
-   const dist=88+rand()*54;
+  // A. Mid-far Lujiazui colossal tower ridge (z = -96 .. -175, heights 42m..135m!)
+  for(let i=0;i<68;i++){
+   const ang=-1.34+i*(2.68/67)+(rand()-.5)*.035;
+   const dist=98+rand()*76;
    const x=Math.sin(ang)*dist,z=-Math.cos(ang)*dist;
-   // Preserve crisp hero landmark sightlines!
-   if(Math.hypot(x+24,z+92)<14||Math.hypot(x-14,z+104)<15||Math.hypot(x-38,z+98)<14||Math.hypot(x+62,z+114)<24)continue;
-   const w=6.5+rand()*9.5,d=6.2+rand()*9.0,h=18+rand()*38;
-   addTower(x,z,w,h,d,ang*.3+(rand()-.5)*.3,.52)
+   if(Math.hypot(x+28,z+102)<16||Math.hypot(x-18,z+118)<22||Math.hypot(x-52,z+112)<22||Math.hypot(x+76,z+168)<52)continue;
+   const w=10+rand()*15,d=9.5+rand()*14,h=38+rand()*94;
+   addBrutalistTower(x,z,w,h,d,ang*.25+(rand()-.5)*.28);
+   // Occasional colossal high-altitude steel sky-bridge spanning between adjacent monoliths
+   if(i%7===0&&h>55){
+    concreteBlocks.push([x+11,34+rand()*28,z,16,3.2,3.4,ang*.2,0x202225])
+   }
   }
-  // B. Lower waterfront Pudong promenade piers & ruined commercial blocks (z = -76 .. -86, keeping upper skyline open)
-  for(let i=0;i<24;i++){
-   const x=-88+i*7.6+(rand()-.5)*2.2,z=-78-rand()*8;
-   if(Math.abs(x+24)<9||Math.abs(x-14)<10)continue;
-   addTower(x,z,5.4+rand()*4.5,9+rand()*12,5.4+rand()*4.5,(rand()-.5)*.22,.46)
+  // B. Mid-foreground lower brutalist waterfront ruins behind the sea-wall (z = -88..-96)
+  for(let i=0;i<18;i++){
+   const x=-96+i*11.2+(rand()-.5)*2.4,z=-90-rand()*6;
+   if(Math.abs(x+28)<12||Math.abs(x-18)<14)continue;
+   addBrutalistTower(x,z,8.5+rand()*6,14+rand()*18,8+rand()*6,(rand()-.5)*.2)
   }
-  // C. Rear Puxi / Manhattan dense canyon (behind & flanking RV for 360° Sky-Loft & Rear Veranda!)
+  // C. Rear Manhattan / Old Bund dense brutalist canyon (behind & flanking RV for Rear Veranda & Sky-Loft!)
   for(let i=0;i<48;i++){
    const ang=.72+rand()*(tau-1.44);
-   const dist=28+rand()*54;
+   const dist=30+rand()*68;
    const x=Math.sin(ang)*dist,z=-Math.cos(ang)*dist;
    if(z<-14)continue;
-   if(Math.abs(x)<16&&z<24)continue;
-   const w=6.4+rand()*8.5,d=6.2+rand()*8.2,h=20+rand()*44;
-   addTower(x,z,w,h,d,(rand()-.5)*.32,.55)
+   if(Math.abs(x)<17&&z<24)continue;
+   const w=9.5+rand()*13,d=9+rand()*12,h=34+rand()*86;
+   addBrutalistTower(x,z,w,h,d,(rand()-.5)*.28)
   }
 
   makeInst(boxGeo,facadeMat,blocks);
-  makeInst(cylGeo,facadeMat,cyls);
-  makeInst(boxGeo,neonTrimMat,neons);
+  makeInst(boxGeo,concreteMat,concreteBlocks);
+  makeInst(cylGeo,concreteMat,cyls);
+  makeInst(boxGeo,trimMat,trims);
 
   // ---------------------------------------------------------------------------
-  // 7. ANIMATED HOLOGRAPHIC MEGABILLBOARDS (SCANLINES + GLITCH + CHROMATIC BLOOM)
-  // ---------------------------------------------------------------------------
-  function makeHoloSign(w,h,x,y,z,ry,drawFn){
-   const tex=canvasMap(512,512,(c,cw,ch)=>{
-    c.clearRect(0,0,cw,ch);
-    drawFn(c,cw,ch)
-   });
-   const m=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-    uniforms:{map:{value:tex},time:tm,uMode,seed:{value:rand()*10}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`
-     uniform sampler2D map;uniform float time,uMode,seed;varying vec2 vUv;
-     void main(){
-      float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-      float glitch=step(.968,fract(sin(floor(time*6.+seed)*43.17)*917.3));
-      vec2 uv=vUv;
-      uv.x+=glitch*(fract(sin(floor(uv.y*14.)+time*20.)*311.7)-.5)*.045;
-      vec4 r=texture2D(map,uv+vec2(.006,0.));
-      vec4 g=texture2D(map,uv);
-      vec4 b=texture2D(map,uv-vec2(.006,0.));
-      vec3 col=vec3(r.r,g.g,b.b);
-      float a=max(g.a,max(r.a,b.a)*.65);
-      float scan=.78+.22*sin(vUv.y*170.+time*9.);
-      float flick=.88+.12*sin(time*4.7+seed*5.)*(1.-.45*glitch);
-      col=mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(1.2,.56,.2)+col*.35,mAmber*.62);
-      gl_FragColor=vec4(col*1.32*scan*flick,a*.86*flick);
-     }`
-   });
-   holoMats.push(m);
-   const meshObj=new T.Mesh(new T.PlaneGeometry(w,h),m);
-   meshObj.position.set(x,y,z);meshObj.rotation.y=ry;
-   root.add(meshObj)
-  }
-
-  // 1) Giant holographic cyan/magenta Neo-Lujiazui lotus hovering between Pearl & Spiral towers
-  makeHoloSign(17,17,-4,23,-82,.05,(c,w,h)=>{
-   c.strokeStyle='#35f2ff';c.lineWidth=7;
-   for(let k=0;k<3;k++){c.beginPath();c.arc(256,210,70+k*36,0,tau);c.stroke()}
-   c.strokeStyle='#ff2e84';c.lineWidth=6;
-   c.beginPath();c.moveTo(256,66);c.lineTo(356,210);c.lineTo(256,354);c.lineTo(156,210);c.closePath();c.stroke();
-   c.fillStyle='#4ff4ff';c.textAlign='center';c.font='bold 72px "Microsoft YaHei",sans-serif';c.fillText('新 浦 东',256,425);
-   c.fillStyle='#ff4896';c.font='bold 34px monospace';c.fillText('NEO  LUJIAZUI  //  2077',256,474)
-  });
-  // 2) Vertical crimson/gold cyber megaboard on left waterfront tower
-  makeHoloSign(8.5,24,-37,22,-80,.22,(c,w,h)=>{
-   c.strokeStyle='#ff3478';c.lineWidth=10;c.strokeRect(42,20,w-84,h-40);
-   c.fillStyle='#ff3d84';c.textAlign='center';c.font='bold 92px "Microsoft YaHei",sans-serif';
-   ['天','幕','重','工'].forEach((ch,i)=>c.fillText(ch,256,118+i*98));
-   c.fillStyle='#ffb448';c.font='bold 32px monospace';c.fillText('ARCOLOGY  07',256,476)
-  });
-  // 3) Electric cyan/amber corporate billboard on right waterfront tower
-  makeHoloSign(16,9.5,27,20,-80,-.20,(c,w,h)=>{
-   c.strokeStyle='#ffb038';c.lineWidth=8;c.strokeRect(20,56,w-40,h-112);
-   c.fillStyle='#36f0ff';c.textAlign='center';c.font='bold 84px "Microsoft YaHei",sans-serif';c.fillText('白 鸟 港',256,225);
-   c.fillStyle='#ffc152';c.font='bold 42px monospace';c.fillText('SECTOR  09  ·  OFFLINE',256,310);
-   c.fillStyle='#ff3d7a';c.fillRect(68,348,376,12)
-  });
-  // 4) Towering holographic corporate ad above Tyrell Ziggurat
-  makeHoloSign(21,11,-58,34,-94,.36,(c,w,h)=>{
-   c.strokeStyle='#ff9a32';c.lineWidth=8;c.strokeRect(28,80,w-56,h-160);
-   c.fillStyle='#ffb84d';c.textAlign='center';c.font='bold 74px Georgia,serif';c.fillText('NEXUS  2049',256,258);
-   c.fillStyle='#ff582c';c.font='bold 34px monospace';c.fillText('OFF-WORLD  COLONY  LINK',256,334)
-  });
-  // 5) Rear Manhattan canyon vertical neon signs (visible from Rear Cantilevered Glass Veranda!)
-  makeHoloSign(6.5,18,34,15,-4,-Q+.12,(c,w,h)=>{
-   c.strokeStyle='#35f0ff';c.lineWidth=10;c.strokeRect(48,24,w-96,h-48);
-   c.fillStyle='#3ef2ff';c.textAlign='center';c.font='bold 88px "Microsoft YaHei",sans-serif';
-   ['九','龙','高','架'].forEach((ch,i)=>c.fillText(ch,256,122+i*96))
-  });
-  makeHoloSign(11,7,31,11,11,-Q-.25,(c,w,h)=>{
-   c.strokeStyle='#ff3682';c.lineWidth=8;c.strokeRect(24,72,w-48,h-144);
-   c.fillStyle='#ff4894';c.textAlign='center';c.font='bold 70px monospace';c.fillText('MIDTOWN',256,245);
-   c.fillStyle='#ffd26a';c.font='bold 42px "Microsoft YaHei",sans-serif';c.fillText('旧 城 避 风 港',256,330)
-  });
-
-  // ---------------------------------------------------------------------------
-  // 8. FLYING AV / SPINNER TRAFFIC, VOLUMETRIC SEARCHLIGHTS & DRIFTING BARGE
+  // 7. MICRO-SCALE DISTANT SPINNERS, VOLUMETRIC FOG SEARCHLIGHTS & DERELICT BARGE
+  //    Tiny distant spinner specks dramatically amplify the monumental scale of the towers!
   // ---------------------------------------------------------------------------
   const glowTex=canvasMap(64,64,(c)=>{
    const g=c.createRadialGradient(32,32,1,32,32,30);
-   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.32,'rgba(255,240,220,.72)');g.addColorStop(1,'rgba(255,200,160,0)');
+   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.32,'rgba(255,232,204,.68)');g.addColorStop(1,'rgba(255,190,140,0)');
    c.fillStyle=g;c.fillRect(0,0,64,64)
   });
-  for(let i=0;i<38;i++){
+  for(let i=0;i<26;i++){
    const lane=i%3,dir=lane===1?-1:1;
    const g=group(root);
-   const head=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:lane===2?0x66f2ff:0xffe8c2,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-   head.scale.set(1.35,.65,1);head.position.set(.5*dir,0,0);g.add(head);
-   const tail=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff2842,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-   tail.scale.set(2.15,.55,1);tail.position.set(-.95*dir,0,0);g.add(tail);
+   const head=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xffe4be,transparent:true,opacity:.72,blending:T.AdditiveBlending,depthWrite:false}));
+   head.scale.set(.68,.38,1);head.position.set(.35*dir,0,0);g.add(head);
+   const tail=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xd8462c,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}));
+   tail.scale.set(1.15,.32,1);tail.position.set(-.55*dir,0,0);g.add(tail);
    spinners.push({
     g,dir,
-    x:(rand()-.5)*185,
-    y:10+lane*9.5+(rand()-.5)*4.5,
-    z:lane===2?(-38-rand()*18):(-58-lane*16+(rand()-.5)*10),
-    spd:6.8+rand()*6.8,ph:rand()*6.28
+    x:(rand()-.5)*210,
+    y:16+lane*16+(rand()-.5)*7,
+    z:-56-lane*22+(rand()-.5)*12,
+    spd:5.8+rand()*5.4,ph:rand()*6.28
    })
   }
 
-  // 4 giant volumetric skyscraper searchlights sweeping the storm clouds
-  const beamGeo=new T.ConeGeometry(5.2,68,18,1,true);
-  beamGeo.translate(0,34,0);
-  const beamCoords=[[-40,12,-84,0x38ecff],[14,18,-98,0xff3482],[44,14,-90,0xffa63a],[-22,16,-90,0x58e4ff]];
+  // 3 monumental slow-sweeping pale volumetric searchlight shafts piercing the smog
+  const beamGeo=new T.ConeGeometry(8.5,110,20,1,true);
+  beamGeo.translate(0,55,0);
+  const beamCoords=[[-58,10,-116],[18,14,-118],[56,12,-112]];
   for(let i=0;i<beamCoords.length;i++){
-   const [bx,by,bz,hex]=beamCoords[i];
+   const [bx,by,bz]=beamCoords[i];
    const bm=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-    uniforms:{tint:{value:new T.Color(hex)},uMode},
+    uniforms:{uMode},
     vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-    fragmentShader:'uniform vec3 tint;uniform float uMode;varying vec2 vUv;varying vec3 vN,vV;void main(){float mA=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));vec3 c=mix(tint,vec3(1.,.64,.26),mA*.72);float edge=pow(max(0.,abs(dot(vN,vV))),1.45);float fade=smoothstep(0.,.14,vUv.y)*(1.-smoothstep(.32,1.,vUv.y));gl_FragColor=vec4(c,edge*fade*.22);}'
+    fragmentShader:'uniform float uMode;varying vec2 vUv;varying vec3 vN,vV;void main(){float mS=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));float mN=smoothstep(1.3,2.,uMode);float mA=1.-max(mS,mN);vec3 c=mA*vec3(1.,.70,.38)+mS*vec3(.68,.76,.80)+mN*vec3(.56,.68,.78);float edge=pow(max(0.,abs(dot(vN,vV))),1.65);float fade=smoothstep(0.,.16,vUv.y)*(1.-smoothstep(.30,1.,vUv.y));gl_FragColor=vec4(c,edge*fade*.16);}'
    });
    const m=new T.Mesh(beamGeo,bm);
    m.position.set(bx,by,bz);root.add(m);
-   searchBeams.push({m,ph:i*1.7+.4,spd:.24+i*.06})
+   searchBeams.push({m,ph:i*2.1+.3,spd:.16+i*.04})
   }
 
   for(const s of strobes){
    const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:s.col,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-   sp.position.set(s.x,s.y,s.z);sp.scale.set(2.8,2.8,1);
+   sp.position.set(s.x,s.y,s.z);sp.scale.set(3.2,3.2,1);
    root.add(sp);beaconLightRefs.push({sp,ph:s.ph})
   }
 
-  // Drifting derelict cyber-cargo barge out in the mid-Huangpu River (z = -44)
-  barge=group(root,-8.5,-2.2,-44,.16);
-  box(barge,0,.55,0,16.5,1.6,4.0,rustSteel,.12);
-  box(barge,5.4,2.1,0,3.4,2.4,3.2,darkConc,.08);
-  box(barge,-2.6,1.8,0,5.6,1.5,2.8,mat(0x4b2a28,{roughness:.7}));
-  box(barge,5.4,3.6,0,.18,1.8,.18,rustSteel);
-  const bargeSp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff7426,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-  bargeSp.position.set(5.4,4.6,0);bargeSp.scale.set(2.4,2.4,1);barge.add(bargeSp);
+  // Massive rusted derelict bulk-carrier wreck grounded in the misty mid-Huangpu River (z = -50)
+  barge=group(root,-11,-2.35,-50,.15);
+  box(barge,0,.8,0,22,2.2,4.8,heroIron,.14);
+  box(barge,7.2,2.9,0,4.2,3.2,3.8,heroIron,.08);
+  box(barge,-3.4,2.2,0,7.5,1.8,3.4,heroIron,.06);
+  box(barge,7.2,5.0,0,.22,2.4,.22,heroIron);
+  const bargeSp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xd96828,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+  bargeSp.position.set(7.2,6.4,0);bargeSp.scale.set(2.2,2.2,1);barge.add(bargeSp);
   beaconLightRefs.push({sp:bargeSp,ph:2.1});
 
   // ---------------------------------------------------------------------------
-  // 9. NEON-LIT RAIN & ACID-SNOW STREAKS (EXCLUDING CABIN & VERANDA INTERIOR)
+  // 8. ATMOSPHERIC DUST / RAIN / ASH-SNOW PARTICLES (EXCLUDING CABIN & VERANDA)
   // ---------------------------------------------------------------------------
   {
-   const n=4200,geo=new T.BufferGeometry(),pts=new Float32Array(n*3),rnd=new Float32Array(n);
+   const n=3800,geo=new T.BufferGeometry(),pts=new Float32Array(n*3),rnd=new Float32Array(n);
    for(let i=0;i<n;i++){
-    let x=(rand()-.5)*44,y=rand()*18-2,z=(rand()-.5)*32;
+    let x=(rand()-.5)*46,y=rand()*18-2,z=(rand()-.5)*34;
     if(Math.abs(z)<2.3&&x>-6.2&&x<8.4)z=Math.sign(z||-1)*2.6;
     pts.set([x,y,z],i*3);rnd[i]=rand()
    }
    geo.setAttribute('position',new T.BufferAttribute(pts,3));
    geo.setAttribute('aSeed',new T.BufferAttribute(rnd,1));
    const pMat=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    transparent:true,depthWrite:false,
     uniforms:{time:tm,uMode,gale},
     vertexShader:`
      attribute float aSeed;uniform float time,uMode,gale;varying float vA;varying vec3 vC;
      void main(){
-      float mAmber=smoothstep(.4,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
-      float mFrost=smoothstep(1.3,2.,uMode);
-      float spd=mix(9.5,2.4,mFrost)*(0.75+0.55*aSeed);
+      float mSlate=smoothstep(.35,1.,uMode)*(1.-smoothstep(1.2,1.9,uMode));
+      float mNight=smoothstep(1.3,2.,uMode);
+      float mAmber=1.-max(mSlate,mNight);
+      float spd=(mAmber*1.9+mSlate*9.2+mNight*2.3)*(0.7+0.6*aSeed);
       vec3 p=position;
       p.y=mod(p.y-time*spd,18.)-2.;
-      p.x=mod(p.x+22.-time*(1.8+2.6*gale)*(0.6+0.6*aSeed),44.)-22.;
+      p.x=mod(p.x+23.-time*(1.5+2.8*gale)*(0.6+0.6*aSeed),46.)-23.;
       float inHull=step(-6.1,p.x)*step(p.x,8.4)*step(-2.15,p.z)*step(p.z,4.9);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=inHull>.5?vec4(5.,5.,5.,1.):projectionMatrix*mv;
-      gl_PointSize=clamp((mix(11.,16.,mFrost)+8.*aSeed)/max(1.,-mv.z),1.5,7.5);
-      vA=(1.-inHull)*(.30+.40*aSeed)*(1.-smoothstep(2.,24.,length(p-cameraPosition)));
-      vec3 cCyber=mix(vec3(.34,.88,1.),vec3(1.,.38,.72),step(.72,aSeed));
-      vec3 cAmber=vec3(1.,.66,.34);
-      vec3 cFrost=mix(vec3(.78,.94,1.),vec3(.42,.86,1.),step(.65,aSeed));
-      vC=(1.-mAmber-mFrost)*cCyber+mAmber*cAmber+mFrost*cFrost;
+      gl_PointSize=clamp((mix(11.,15.,mAmber+mNight)+7.*aSeed)/max(1.,-mv.z),1.4,6.8);
+      vA=(1.-inHull)*(.24+.34*aSeed)*(1.-smoothstep(2.,24.,length(p-cameraPosition)));
+      vC=mAmber*vec3(.88,.62,.36)+mSlate*vec3(.68,.76,.80)+mNight*vec3(.74,.82,.88);
      }`,
     fragmentShader:'varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC,vA*(1.-smoothstep(.15,.5,d)));}'
    });
@@ -735,9 +727,11 @@ var cyberCity=(()=>{
   if(!active)return;
   if(modeIdx===2){
    rain=false;S.wet=false;S.hour=23;
+  }else if(modeIdx===1){
+   rain=true;S.wet=true;S.hour=17;
+   if(typeof resetRain==='function')resetRain(480)
   }else{
-   rain=true;S.wet=true;S.hour=modeIdx===1?19:23;
-   if(typeof resetRain==='function')resetRain(modeIdx===1?180:520)
+   rain=false;S.wet=false;S.hour=18;
   }
   S.blinds=false;
   if(typeof redraw==='function')redraw();
@@ -756,7 +750,7 @@ var cyberCity=(()=>{
   if(terminal)closeModal();
   if(hiddenUI())silent(false);
   applyAtmosphere();
-  msg('已切至「'+modes[modeIdx][1]+'」· 陆家嘴 × 黄浦江 × 曼哈顿 360° 废都（按 7 退出，Q 切换 3 套电影滤镜）',4800)
+  msg('已切至「'+modes[modeIdx][1]+'」· 2049 末日巨构废都（按 7 退出，Q 切换尘雾 / 雨幕 / 海堤）',4800)
  }
 
  function exit(quiet=false){
@@ -771,7 +765,7 @@ var cyberCity=(()=>{
   if(typeof redraw==='function')redraw();
   if(typeof audiomix==='function')audiomix();
   if(typeof ui==='function')ui();
-  if(!quiet)msg('已离开霓虹废都，回到'+spotName()+'。',2800)
+  if(!quiet)msg('已离开末日废都，回到'+spotName()+'。',2800)
  }
 
  function toggle(){
@@ -784,7 +778,7 @@ var cyberCity=(()=>{
   if(!active)enter(idx);
   else{
    applyAtmosphere();
-   msg('废都氛围已切换为「'+modes[modeIdx][1]+'」· '+modes[modeIdx][2],4000)
+   msg('废都天光已切换为「'+modes[modeIdx][1]+'」· '+modes[modeIdx][2],4000)
   }
  }
 
@@ -797,28 +791,26 @@ var cyberCity=(()=>{
 
   for(const s of spinners){
    s.x+=s.dir*s.spd*dt;
-   if(s.x>95)s.x=-95;else if(s.x<-95)s.x=95;
-   s.g.position.set(s.x,s.y+Math.sin(t*1.2+s.ph)*.35,s.z)
+   if(s.x>108)s.x=-108;else if(s.x<-108)s.x=108;
+   s.g.position.set(s.x,s.y+Math.sin(t*.9+s.ph)*.3,s.z)
   }
   for(const b of searchBeams){
-   b.m.rotation.z=Math.sin(t*b.spd+b.ph)*.48;
-   b.m.rotation.x=Math.cos(t*b.spd*.7+b.ph)*.22
+   b.m.rotation.z=Math.sin(t*b.spd+b.ph)*.36;
+   b.m.rotation.x=Math.cos(t*b.spd*.65+b.ph)*.16
   }
   for(const b of beaconLightRefs){
-   const k=Math.pow(Math.max(0,Math.sin(t*2.4+b.ph)),5);
-   b.sp.material.opacity=.22+.78*k
+   const k=Math.pow(Math.max(0,Math.sin(t*1.85+b.ph)),6);
+   b.sp.material.opacity=.14+.72*k
   }
   if(barge){
-   barge.position.y=-2.2+.12*Math.sin(t*.85);
-   barge.rotation.z=.025*Math.sin(t*.72+1.1)
+   barge.position.y=-2.35+.10*Math.sin(t*.78);
+   barge.rotation.z=.02*Math.sin(t*.66+1.1)
   }
-  const pulse=.78+.22*Math.sin(t*.65);
-  if(modeIdx===1)wash.set(1.,.52,.18,.68*pulse);
-  else if(modeIdx===2)wash.set(.26,.76,1.,.58*pulse);
-  else{
-   const shift=.5+.5*Math.sin(t*.38);
-   wash.set(lerp(.14,.92,shift),lerp(.84,.24,shift),lerp(1.,.64,shift),.62*pulse)
-  }
+  // Restrained, filmic Blade Runner 2049 window bounce into Rover 07's cabin
+  const pulse=.84+.16*Math.sin(t*.42);
+  if(modeIdx===0)wash.set(.92,.50,.22,.64*pulse);
+  else if(modeIdx===1)wash.set(.48,.58,.64,.44*pulse);
+  else wash.set(.28,.38,.48,.36*pulse)
  });
 
  return {

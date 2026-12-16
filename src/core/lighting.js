@@ -88,10 +88,10 @@ batch(A);
   const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;
   if(cyberCity&&cyberCity.active){
    const cm=cyberCity.mode;
-   skyGlow.intensity=cm===1?1.18:.92;
-   skyKey.intensity=cm===1?1.35:.85;
-   skyGlow.color.setHex(cm===1?0xff8c42:cm===2?0x68c6ff:0x4ce2ff);
-   skyKey.color.setHex(cm===1?0xffb268:0xff5ea8);
+   skyGlow.intensity=cm===0?1.15:cm===1?.82:.54;
+   skyKey.intensity=cm===0?1.22:cm===1?.76:.48;
+   skyGlow.color.setHex(cm===0?0xc97b42:cm===1?0x687b86:0x3f5466);
+   skyKey.color.setHex(cm===0?0xdfa164:cm===1?0x8a9aa2:0x637a8c);
   }else{
    skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);
    skyGlow.color.setRGB(.763,.848,.934).lerp(warmAsh,horizon.cinder.value);

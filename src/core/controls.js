@@ -52,7 +52,7 @@ const paths={
   const cb=$('cyberBtn');
   if(cb&&typeof cyberCity!=='undefined'){
    cb.setAttribute('aria-pressed',String(cyberCity.active));
-   cb.innerHTML=(cyberCity.active?'退出废都':'霓虹废都')+' <small>7</small>';
+   cb.innerHTML=(cyberCity.active?'退出废都':'2049 废都')+' <small>7</small>';
   }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));

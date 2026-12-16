@@ -274,6 +274,7 @@ const skyLoft=(()=>{
   root.visible=on;
   ladderRoot.visible=on;
   if(!on&&upstairs){upstairs=false;scopeActive=false;if(player==='loftSeat'||player==='loftScope')player='walk';place(downWalk)}
+  if(typeof wiperBase!=='undefined')wiperBase.visible=!upstairs;
   if(!on||!ready){loftLamp.intensity=stoveLight.intensity=0;return}
   stokeBoost=Math.max(0,stokeBoost-(dt||.016)*.14);
   const r=activeRig()||rigRestore();

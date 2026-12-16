@@ -169,12 +169,13 @@ const rvRig=(()=>{
   const dimMul=[1,.68,.38][r.dim||0]||1;
   tmpCol.setHex(moodHex[moodIdx]||moodHex[0]);
 
-  // Visibility from live rig (or preview rig!)
+  // Visibility from live rig (or preview rig!) — hide 1st-floor lower-hull skyScene parts when upstairs in Sky-Loft
+  const inLoft=typeof skyLoft!=='undefined'&&skyLoft.active;
   const hasSearch=!!(eq&1);
   searchGroup.visible=hasSearch;
-  visorGroup.visible=!!(eq&2);
+  visorGroup.visible=!!(eq&2)&&!inLoft;
   rackGroup.visible=!!(eq&4);
-  bullGroup.visible=!!(eq&8);
+  bullGroup.visible=!!(eq&8)&&!inLoft;
   fairyGroup.visible=!!(eq&16);
   ivyGroup.visible=!!(eq&32);
   dashGroup.visible=!!(eq&64);

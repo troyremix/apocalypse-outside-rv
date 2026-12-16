@@ -186,7 +186,10 @@ batch(A);
   const modalCover=typeof book!=='undefined'&&book?.open&&!benchmark.active;
   const redrawShadow=renderer.shadowMap.needsUpdate;
   renderer.shadowMap.needsUpdate=false;
+  const farExt=typeof cyberCity!=='undefined'&&cyberCity&&cyberCity.active;
+  if(farExt){cam.far=480;cam.updateProjectionMatrix()}
   renderer.setRenderTarget(worldRT);renderer.render(skyScene,cam);renderer.setRenderTarget(null);
+  if(farExt){cam.far=180;cam.updateProjectionMatrix()}
   renderer.shadowMap.needsUpdate=redrawShadow;
   if(high&&!modalCover){
    for(const a of panels)a.visible=false;

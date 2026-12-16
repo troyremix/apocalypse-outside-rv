@@ -8,10 +8,11 @@ const skyLoft=(()=>{
 
  // Downstairs brass access ladder rail mounted neatly beside the skylight & rear-right divider pillar
  const railMat=metal(0x9a825a,.66,.34),glowRim=litColor(0xffd896,2.1,.08);
- // Overhead skylight climb grip & glowing hatch trim inside the main cabin (y = 2.31)
- rim(ladderRoot,CX,2.305,CZ,1.18,.62,.06,.024,.018,railMat).rotation.x=Q;
- box(ladderRoot,CX,2.295,CZ+.29,1.08,.01,.012,glowRim);
- box(ladderRoot,CX,2.295,CZ-.29,1.08,.01,.012,glowRim);
+ // Overhead Sky-Loft ceiling hatch trim aligned directly below the upstairs floor hatch (world x = -0.62, z = +0.62)
+ box(ladderRoot,-.62,2.356,.62,.76,.024,.76,dark,.008);
+ rim(ladderRoot,-.62,2.345,.62,.82,.82,.05,.028,.022,railMat).rotation.x=Q;
+ box(ladderRoot,-.62,2.332,.62+.37,.72,.01,.012,glowRim);
+ box(ladderRoot,-.62,2.332,.62-.37,.72,.01,.012,glowRim);
  // Compact brass wall rungs mounted flat against the right-side partition pillar (x = 2.89, z = 1.04)
  for(const dz of [-.14,.14])rod(ladderRoot,[2.875,.22,1.04+dz],[2.875,2.22,1.04+dz],.011,railMat);
  for(let y=.38;y<=2.10;y+=.285)rod(ladderRoot,[2.868,y,.90],[2.868,y,1.18],.009,brass);
@@ -154,8 +155,8 @@ const skyLoft=(()=>{
   cyl(tubeG,0,0,.35,.022,.14,castIron,.026,14,Q);
   cyl(tubeG,0,.07,-.05,.014,.32,bronze,.014,12,Q);
 
-  // 5. Floor Access Hatch (back-left corner, returns downstairs)
-  const hatch=group(furn,-1.12,.015,.88);
+  // 5. Floor Access Hatch (back-left corner, vertically aligned with the 1F ceiling hatch at world x=-0.62, z=+0.62!)
+  const hatch=group(furn,-1.12,.015,.62);
   box(hatch,0,0,0,.78,.025,.78,dark,.008);
   rim(hatch,0,.016,0,.74,.74,.03,.024,.018,railMat).rotation.x=Q;
   box(hatch,0,.02,-.35,.64,.008,.01,glowRim);
@@ -166,7 +167,7 @@ const skyLoft=(()=>{
   root.position.set(CX,Y0,CZ);
  }
 
- const downWalk=[.50,1.52,.36,0,-.12,65];
+ const downWalk=[-.52,1.52,.52,0,-.12,65];
  const upWalk=[CX-.62,Y0+1.48,CZ+.46,-.28,-.08,68];
  const seatView=[CX+1.02,Y0+1.06,CZ+.52,.36,.08,68];
  const scopeView=[CX-1.02,Y0+1.36,CZ-.42,.22,-.04,24];
@@ -213,9 +214,9 @@ const skyLoft=(()=>{
   teleport('walk',null,[CX+.08,Y0+1.48,CZ+.48,-.24,-.06,68])
  }
 
- const downHatchBox=new T.Box3().setFromCenterAndSize(V(CX,2.28,CZ),V(1.24,.18,.68));
+ const downHatchBox=new T.Box3().setFromCenterAndSize(V(-.62,2.32,.62),V(.92,.22,.92));
  const downLadderBox=new T.Box3().setFromCenterAndSize(V(2.87,1.22,1.04),V(.22,2.05,.38));
- const upHatchBox=new T.Box3().setFromCenterAndSize(V(CX-1.12,Y0+.06,CZ+.88),V(.86,.26,.86));
+ const upHatchBox=new T.Box3().setFromCenterAndSize(V(CX-1.12,Y0+.06,CZ+.62),V(.86,.26,.86));
  const upBedBox=new T.Box3().setFromCenterAndSize(V(CX+1.06,Y0+.42,CZ+.58),V(1.28,.76,1.42));
  const upScopeBox=new T.Box3().setFromCenterAndSize(V(CX-1.04,Y0+.95,CZ-.86),V(.68,1.55,.88));
  const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));

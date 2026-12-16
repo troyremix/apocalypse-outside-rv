@@ -62,6 +62,12 @@ batch(A);
    nightWindow.color.lerp(ambientTint,Math.min(.75,aw.w*through));
    nightWindow.intensity+=aw.w*through*.72
   }
+  const cw=cyberCity&&cyberCity.active?cyberCity.wash:null;
+  if(cw&&cw.w*through>.002){
+   ambientTint.setRGB(cw.x,cw.y,cw.z);
+   nightWindow.color.lerp(ambientTint,Math.min(.82,cw.w*through));
+   nightWindow.intensity+=cw.w*through*.92
+  }
   nightWindow.intensity*=1-.63*gathered;
   if(ash.x>.001||ash.y>.001){
    nightWindow.position.x+=ash.z*ash.y*.43;
@@ -80,8 +86,17 @@ batch(A);
   for(let e of emit)e.a.color.copy(e.c).lerp(lampTint,moodIdx?0.45:0).multiplyScalar(lerp(e.off,e.brightness*dimMul,level));
   cold.intensity=open*.295;
   const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;
-  skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);
-  skyGlow.color.setRGB(.763,.848,.934).lerp(warmAsh,horizon.cinder.value);
+  if(cyberCity&&cyberCity.active){
+   const cm=cyberCity.mode;
+   skyGlow.intensity=cm===1?1.18:.92;
+   skyKey.intensity=cm===1?1.35:.85;
+   skyGlow.color.setHex(cm===1?0xff8c42:cm===2?0x68c6ff:0x4ce2ff);
+   skyKey.color.setHex(cm===1?0xffb268:0xff5ea8);
+  }else{
+   skyGlow.intensity=available*(1.04+.19*squall.value.y);skyKey.intensity=available*(1.63-.91*wet-.88*squall.value.y);
+   skyGlow.color.setRGB(.763,.848,.934).lerp(warmAsh,horizon.cinder.value);
+   skyKey.color.setHex(0xf7eeeb);
+  }
  
  }
  lights();

@@ -76,7 +76,8 @@ const tickets=(()=>{
 })();
 function roadHUD(){
  tickets.refresh();
- const placeName=spotName(),e=S.event;
+ const inCyber=typeof cyberCity!=='undefined'&&cyberCity.active;
+ const placeName=inCyber?'新陆家嘴 · 浦江废都':spotName(),e=S.event;
  $('location').textContent=(storedTrip?'参观　/　':fieldTrial?'试玩 F8　/　':'')+placeName+'　/　'+clockLabel();
  $('station').textContent=placeName+' · 驻车中';$('stock').textContent='储能 '+S.bag.energy+' / '+powerMax()+'　·　食材 '+S.bag.food+' 份　·　车况 '+S.hull+'%';
  $('warning').hidden=!e;$('warning').innerHTML=e?svg('danger')+distress[e.kind][0]+'　查看应对　X':'';
@@ -630,6 +631,8 @@ book.addEventListener('click',async e=>{
  }
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
  case 'verandaGo':closeModal();rearVeranda.goIn();break;
+ case 'cyberMode':if(typeof cyberCity!=='undefined')cyberCity.setMode(+x);break;
+ case 'cyberExit':if(typeof cyberCity!=='undefined')cyberCity.exit();if(book.open)renderBook('',false,true);break;
  case 'bedSkyGo':closeModal();teleport('bed',()=>{pitch=.78;msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
  case 'rigPreview':{

@@ -1897,8 +1897,9 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function coveSound(kind,i=0){return coveAudio.send(kind,i)}
  let doorAt=0,dustPass=0,flurry=0,railReady=0;
  // Spatial cozy space beds (cast-iron fireplace crackle, cedar onsen trickle, veranda vinyl warmth)
- let hearthBed=null,onsenBed=null,vinylBed=null,nextCrackle=0,nextSplash=0,nextVinylPop=0,nextVinylChord=0,vinylStep=0;
+ let hearthBed=null,onsenBed=null,vinylBed=null,cyberBed=null,nextCrackle=0,nextSplash=0,nextVinylPop=0,nextVinylChord=0,vinylStep=0,nextSpinner=0,nextCyberPad=0,cyberStep=0;
  const vinylChords=[[50,57,61,64],[47,54,57,61],[45,52,57,61],[43,50,54,57]];
+ const cyberPads=[[38,45,53,57],[36,43,52,55],[33,40,48,52],[34,41,50,53]];
  function ensureCozyBeds(){
   if(!hearthBed&&ctx){
    const n1=ctx.createBufferSource(),f1=eq('lowpass',185),g1=g(0),p1=panner(0);
@@ -1910,6 +1911,11 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    const n3=ctx.createBufferSource(),f3=eq('bandpass',2650,1.1),g3=g(0),p3=panner(0);
    n3.buffer=white;n3.loop=true;n3.connect(f3).connect(g3).connect(p3).connect(songs);n3.start(0,random(0,7));
    vinylBed={gain:g3.gain,pan:p3.pan};
+   // Deep Blade Runner 2049 sub-drone & urban rain-hum bed
+   const oC=oscillator(55,'reed'),fC=eq('lowpass',145,1.8),gC=g(0);
+   oC.connect(fC).connect(gC).connect(songs);oC.start();
+   const lfoC=oscillator(.07,'sine');lfoC.connect(g(42)).connect(fC.frequency);lfoC.start();
+   cyberBed={gain:gC.gain};
   }
  }
  function cozySpaceTick(t,plane){
@@ -1959,6 +1965,21 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    nextVinylChord=t+3.2;
    const ch=vinylChords[vinylStep++%vinylChords.length];
    ch.forEach((k,i)=>tone(freq(k),(.019-.002*i)*(.45+.55*vDist),3.1,i*.09,'felt',vPan*.6+(i-1.5)*.14,songs,.12))
+  }
+
+  // Blade Runner 2049 / Cyberpunk 2077 distant aerial AV traffic & slow analog synth swells
+  const inCyber=active&&typeof cyberCity!=='undefined'&&cyberCity.active;
+  if(cyberBed)fade(cyberBed.gain,inCyber?.048:0,.55);
+  if(inCyber&&!S.blinds&&t>=nextSpinner){
+   nextSpinner=t+random(8.5,17.5);
+   const dir=Math.random()<.5?1:-1;
+   phrase('motor',[[0,76,0],[.35,96,.85],[.65,88,.72],[1,58,0]],.016,random(3.4,5.2),0,-dir*.78,farField,dir*.78);
+   wash(420,180,.06,random(3.1,4.6),.1,-dir*.74,farField,2.1,.28,.62)
+  }
+  if(inCyber&&!S.music&&t>=nextCyberPad){
+   nextCyberPad=t+7.8;
+   const ch=cyberPads[cyberStep++%cyberPads.length];
+   ch.forEach((k,i)=>tone(freq(k),i===0?.024:.012,7.2,i*.24,i===0?'wood':'sine',(i-1.5)*.32,songs,1.6))
   }
  }
  function ambientSound(kind){
@@ -2103,6 +2124,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   if(!audible){
    returningThunder.length=0;lastBolt=skyBolt.serial;
    if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
+   if(cyberBed)fade(cyberBed.gain,0,.02);
    endStories();coveAudio.mute();snowSound.close();paneSound.close();
    sleepId=setTimeout(()=>{
     if(!playing()&&ctx.state==='running')ctx.suspend().catch(()=>{})

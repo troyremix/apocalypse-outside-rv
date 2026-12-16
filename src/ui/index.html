@@ -70,7 +70,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 @media(max-width:750px),(max-height:510px){.brand>svg{display:none}header{top:max(11px,env(safe-area-inset-top));align-items:flex-start}header,footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}.brand p{font-size:10px;letter-spacing:.08em}.brand h1{font-size:17px;letter-spacing:.1em}nav{gap:4px}.round{width:36px;height:36px}.round svg{width:17px}.btn{padding:0 11px;height:36px;font-size:12px}.actions .btn{height:38px}.actions .btn svg{width:16px}nav small{display:none}#pc{margin:auto 0 auto 3vw}#pc .blockTitle{margin-bottom:8px}#tiles button{height:37px}#pc h3{margin-top:6px}#pc{padding:11px 16px}#tiles{margin-top:7px}#flags{padding:6px 0}#toast{bottom:max(20%,138px)}#pc .actions{margin-top:7px}#pc p{font-size:12px}}
 @media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:max(24%,144px)}#soundInvite{bottom:max(134px,16vh)}}
 /*BOOK*/
-#tour{color:#efdab7}#help{margin:auto;width:min(466px,93vw)}
+#tour{color:#efdab7}#cyberBtn{color:#8cf2ff;border-color:#44d9ff55;background:#101c22cc}#cyberBtn:hover{background:#18303be6;border-color:#68e8ffaa}#cyberBtn[aria-pressed=true]{background:linear-gradient(125deg,#1d5669,#5d2148);color:#fff2fb;border-color:#ff72b6a8;box-shadow:0 0 16px #2ce0ff33}#help{margin:auto;width:min(466px,93vw)}
 #mixPanel{border-block:1px solid #ebe3cb23;margin:0 0 14px;padding:10px 0}
 #mixPanel .blockTitle{margin:2px 0 8px}#mixMute{height:30px;font-size:12px}
 #mixPanel>label{display:grid;grid-template-columns:auto 1fr 37px;gap:14px;align-items:center;font-size:13px;height:32px}
@@ -82,7 +82,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 #tourbar>div+div{display:flex;align-items:center;padding:3px 7px;background:#171a19c9;backdrop-filter:blur(12px);border:1px solid #eee1cb38;border-radius:10px}
 #tourbar button{height:37px;padding:0 11px;font-size:13px}#tourbar button:hover{color:#e8ceaa}#tourbar button:is(#tourPrev,#tourNext){font-size:22px;width:38px}
 #tourbar button svg{width:16px}
-@media(max-width:455px){#tour{padding:0 7px}nav .btn{padding:0 6px}#weather svg{display:none}#tourbar button{padding:0 6px}.brand{display:none}}
+@media(max-width:455px){#tour,#cyberBtn{padding:0 7px;font-size:11px}nav .btn{padding:0 6px}#weather svg{display:none}#tourbar button{padding:0 6px}.brand{display:none}}
 </style></head><body>
 <canvas id="stage" tabindex="0" aria-label="07号房车，按问号查看操作"></canvas>
 <div id="matte"></div>
@@ -91,6 +91,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div class="brand"><div><h1>窗外是末日</h1><p id="location">07 号房车　/　松岭隘口</p></div></div>
 <nav>
 <button id="tour" class="btn" title="风暴巡游 · 开启声音并体验 6 幕天气，不改动存档 (I)">风暴巡游 <small>I</small></button>
+<button id="cyberBtn" class="btn" title="陆家嘴 × 黄浦江 × 曼哈顿 赛博废都 2077/2049 (7)">霓虹废都 <small>7</small></button>
 <button class="btn" id="weather" title="切换天气 (R)"></button><button class="round" id="lamp" title="开关灯光 (L)" aria-label="开关灯光"></button><button class="round" id="sound" title="开启环境音 (M)" aria-label="环境音"></button>
 <button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
 </nav></header>
@@ -122,6 +123,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div><dt>使用物品</dt><dd>点击或对准后按 E</dd></div>
 <div><dt>改装工坊 / 探照灯</dt><dd>2　/　3 或 F2</dd></div>
 <div><dt>星空舱 / 尾阳台</dt><dd>5　/　6</dd></div>
+<div><dt>霓虹废都 · 浦江 2077</dt><dd>7 或 顶部按钮</dd></div>
 <div><dt>数码充电 / 选购线材</dt><dd>4 或 B → 快充</dd></div>
 <div><dt>窗景与地标 / 布置</dt><dd>Q　/　Z</dd></div>
 <div><dt>窗前入座 / 起身</dt><dd>C 或空格</dd></div>

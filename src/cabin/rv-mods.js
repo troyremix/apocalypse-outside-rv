@@ -23,7 +23,7 @@ const rvRig=(()=>{
   transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
   uniforms:{alpha:{value:0},color:{value:new T.Color(0xfff0d2)}},
   vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'uniform float alpha;uniform vec3 color;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(abs(dot(vN,vV)),2.15);float along=smoothstep(0.,.14,1.-vUv.y)*pow(vUv.y,1.45);gl_FragColor=vec4(color,alpha*edge*along*.27);}'
+  fragmentShader:'uniform float alpha;uniform vec3 color;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(max(0.,abs(dot(vN,vV))),2.15);float along=smoothstep(0.,.14,1.-vUv.y)*pow(max(0.,vUv.y),1.45);gl_FragColor=vec4(color,alpha*edge*along*.27);}'
  });
  const searchCone=new T.Mesh(coneGeo,coneMat);lampHead.add(searchCone);
  const searchSpot=new T.SpotLight(0xfff1d4,0,38,.44,.62,1.25);

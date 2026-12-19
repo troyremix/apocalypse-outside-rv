@@ -30,6 +30,7 @@
 
 ```sh
 cd tests
+node cabin/veranda.cjs
 node cabin/window-actions.cjs
 node cabin/touch-reach.cjs
 node weather/audio.cjs
@@ -47,6 +48,7 @@ node travel/driving.cjs
 
 | 脚本 | 主要检查 |
 |---|---|
+| [cabin/veranda](cabin/veranda.cjs) | 满配参观车尾书房，检查站立与落座时的手冲、旧热点及唱机。查看 `tests/artifacts/veranda/` 下的 `books.jpg` 和 `filter.jpg` 确认层板支撑、书脊朝向及蒸汽起点 |
 | [cabin/window-actions](cabin/window-actions.cjs)、[cabin/touch-reach](cabin/touch-reach.cjs) | 从正式新档桌前标记、无人机取件、装配及支付到逐层通电、刷新。另用触摸模拟测试多种视口、百叶、擦窗、取消和确认支付 |
 | [weather/audio](weather/audio.cjs) | 读取隔离 Chrome 的 Web Audio 声像和闪电图形数据，验证转头、昼夜、主雷、四声回响和近窗浪击。使用 fixtures/legacy-save.json 初始化测试档 |
 | [model/frame-pacing](model/frame-pacing.cjs) | 在虚拟时钟下核对不同屏幕刷新率的调度、低功耗和跑分采样。真实设备用 performance/frame-rate |

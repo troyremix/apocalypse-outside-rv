@@ -18,7 +18,8 @@ const rearVeranda=(()=>{
  const accentMat=basic(0xffd292);
  const skyTrimMat=basic(0xffd496);
  let vinylDisc=null,tonearm=null,shadePanel=null;
- const coffeeWisps=[];
+ const coffeeBoxes=[],vinylBox=new T.Box3();
+ let coffeeSteam=null;
 
  function buildVeranda(){
   if(built)return;built=true;
@@ -51,12 +52,24 @@ const rearVeranda=(()=>{
   const solidW=.92-ZMIN;
   grainBox(shell,.04,1.18,ZMIN+solidW*.5,.09,2.36,solidW,wood,.006,1);
   // Warm walnut wainscoting shelves on the bulkhead behind the armchair
-  for(const sy of [1.28,1.68]){
-   grainBox(shell,.16,sy,-.42,.22,.034,1.34,oak,.008);
+  const shelfY=1.28,board=.034;
+  for(const sy of [shelfY,1.68]){
+   grainBox(shell,.16,sy,-.42,.22,board,1.34,oak,.008);
    box(shell,.26,sy-.02,-.42,.01,.01,1.26,accentMat);
-   rod(shell,[.25,sy+.045,-1.04],[.25,sy+.045,.20],.005,brass)
+   rod(shell,[.25,sy+.045,-1.04],[.25,sy+.045,.20],.005,brass);
+   for(const z of [-1.04,.20])cyl(shell,.25,sy+.031,z,.006,.03,brass)
   }
-  books(furn,.16,1.30,-1.00,9,.82);
+  // The row runs along -Z. Keep the spines facing into the study (+X)
+  // and fit the depth between the panelling and the brass rail.
+  const row=group(furn,.153,shelfY+board/2,-.33,Q);
+  row.scale.z=.76;
+  books(row,0,0,0,9,.82);
+  const volumes=new T.Box3().setFromObject(row,true);
+  for(const side of [-1,1]){
+   const edge=(side<0?volumes.min.z:volumes.max.z)+side*.004;
+   box(furn,.167,volumes.min.y+.067,edge,.106,.134,.007,bronze,.003);
+   box(furn,.167,volumes.min.y+.003,edge+side*.016,.106,.006,.038,bronze,.002)
+  }
   pot(furn,.18,1.70,-.08,.62);
   for(let k=0;k<3;k++)tin(furn,.17,1.70,-.84+k*.18,.15+.03*k,.054,[0x6e5942,0x495b50,0x856a46][k]);
 
@@ -130,18 +143,14 @@ const rearVeranda=(()=>{
   // 2. Pour-Over Coffee Carafe & Goose-Neck Kettle (right side of desk, interactive!)
   const brewG=group(desk,.52,.768,-.04);
   // Glass carafe + dark coffee base + V60 copper dripper
-  lathe(brewG,0,0,0,[[0,.001],[.058,.001],[.064,.025],[.052,.095],[.038,.125],[.042,.135]],mat(0x3a2419,{roughness:.16,metalness:.12}),24);
-  lathe(brewG,0,.128,0,[[.022,0],[.056,.078],[.052,.082],[.018,.004]],brass,22);
+  const carafe=group(brewG),kettle=group(brewG);
+  lathe(carafe,0,0,0,[[0,.001],[.058,.001],[.064,.025],[.052,.095],[.038,.125],[.042,.135]],mat(0x3a2419,{roughness:.16,metalness:.12}),24);
+  const dripper=lathe(carafe,0,.128,0,[[.022,0],[.056,.078],[.052,.082],[.018,.004]],brass,22);
   // Ceramic cup beside carafe
-  mug(brewG,-.16,0,.09,.95,ivory);
+  const cup=mug(brewG,-.16,0,.09,.95,ivory);
   // Black goose-neck pour-over kettle
-  lathe(brewG,.18,0,-.06,[[0,.001],[.062,.001],[.058,.085],[.044,.13],[0,.132]],castIron,22);
-  tube(brewG,[[.13,.025,-.06],[.08,.045,-.05],[.065,.115,-.04],[.05,.14,-.04]],.006,castIron,10);
-  for(let i=0;i<6;i++){
-   const sp=new T.Sprite(new T.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false}));
-   sp.renderOrder=4;vfx.add(sp);
-   coffeeWisps.push({sp,ph:i/6})
-  }
+  lathe(kettle,.18,0,-.06,[[0,.001],[.062,.001],[.058,.085],[.044,.13],[0,.132]],castIron,22);
+  tube(kettle,[[.13,.025,-.06],[.08,.045,-.05],[.065,.115,-.04],[.05,.14,-.04]],.006,castIron,10);
 
   // 3. Vintage Walnut Vinyl Record Player (left-rear low console at z = +1.08, x = D - 0.50)
   const credenza=group(furn,D-.62,0,1.22,pi);
@@ -150,8 +159,9 @@ const rearVeranda=(()=>{
   // Record sleeves tucked in lower cubby
   for(let k=0;k<7;k++)box(credenza,-.28+k*.032,.32,.01,.014,.30,.32,[0x6b4434,0x495b55,0x9e8259,0x3c4347,0x7c6148][k%5],.002);
   // Turntable plinth on top
-  grainBox(credenza,0,.645,0,.44,.055,.36,oak,.008);
-  cyl(credenza,-.04,.678,0,.142,.012,nickel,.142,32);
+  const turntable=group(credenza);
+  grainBox(turntable,0,.645,0,.44,.055,.36,oak,.008);
+  cyl(turntable,-.04,.678,0,.142,.012,nickel,.142,32);
 
   // 4. Cantilevered Window Reading Armchair (rear-left panoramic corner, facing out over ruins!)
   const chair=group(furn,D-.92,0,-.98,.52);
@@ -167,6 +177,21 @@ const rearVeranda=(()=>{
   grainBox(foot,0,.18,0,.52,.14,.42,dark,.02);
   grainBox(foot,0,.29,0,.50,.12,.40,taupe,.05,2,.45,3);
 
+  // Capture the rotated desk props while they still have their meshes.
+  // batch() bakes them in veranda space before the room moves behind the bed.
+  furn.updateWorldMatrix(true,true);
+  for(const part of [cup,carafe,kettle]){
+   coffeeBoxes.push(new T.Box3().setFromObject(part,true).expandByScalar(.018))
+  }
+  vinylBox.setFromObject(turntable,true).expandByVector(V(.035,.06,.025));
+  const filterBounds=new T.Box3().setFromObject(dripper,true);
+  coffeeSteam=plume.clone();
+  coffeeSteam.material=vapourMat.clone();
+  coffeeSteam.material.uniforms={...vapourMat.uniforms,heat:{value:0}};
+  filterBounds.getCenter(coffeeSteam.position);
+  coffeeSteam.position.y=filterBounds.max.y;
+  vfx.add(coffeeSteam);
+
   batch(shell);batch(furn);
 
   // Dynamic rotating 12" Vinyl LP & pivoting brass tonearm (outside batch so it spins smoothly!)
@@ -180,6 +205,8 @@ const rearVeranda=(()=>{
   rod(tonearm,[0,.012,0],[.14,.012,.14],.0035,brass);
 
   root.position.set(X0,0,0);
+  root.localToWorld(coffeeSteam.position);
+  for(const bounds of [...coffeeBoxes,vinylBox])bounds.applyMatrix4(root.matrixWorld);
  }
 
  function buildSkylight(){
@@ -281,8 +308,6 @@ const rearVeranda=(()=>{
  }
 
  const chairBox=new T.Box3().setFromCenterAndSize(V(X0+D-.92,.55,-.98),V(.95,.95,.95));
- const coffeeBox=new T.Box3().setFromCenterAndSize(V(X0+D-.42,.88,-.30),V(.58,.46,.62));
- const vinylBox=new T.Box3().setFromCenterAndSize(V(X0+D-.62,.74,1.22),V(.68,.46,.58));
  const skyBox=new T.Box3().setFromCenterAndSize(V(4.35,2.30,-.77),V(1.92,.22,1.68));
  const cross=V();
  function hit(r){
@@ -298,11 +323,11 @@ const rearVeranda=(()=>{
   }
   if(enabled()&&player==='walk'&&pos.x>5.15){
    test('chair',chairBox,'坐进悬挑窗景扶手椅');
-   test('coffee',coffeeBox,'手冲一杯热黑咖啡');
+   for(const bounds of coffeeBoxes)test('coffee',bounds,'手冲一杯热黑咖啡');
    test('vinyl',vinylBox,vinylPlaying?'暂停黑胶唱机':'落针播放黑胶唱片')
   }
   if(enabled()&&player==='verandaSeat'){
-   test('coffee',coffeeBox,'轻啜窗边手冲咖啡',2.4)
+   for(const bounds of coffeeBoxes)test('coffee',bounds,'轻啜窗边手冲咖啡',2.4)
   }
   return best
  }
@@ -315,7 +340,7 @@ const rearVeranda=(()=>{
    teleport('verandaSeat',()=>msg('坐在车尾 270° 悬挑玻璃书房 · 按 K 留影，按 H 观景，按 C 起身',4200),seatView);return
   }
   if(id==='coffee'){
-   coffeeBoost=1;cue('cupPour');
+   coffeeBoost=1;cue('cupPour',coffeeSteam.position);
    if(lastCoffeeTurn!==S.turn){
     lastCoffeeTurn=S.turn;
     S.spirit=Math.min(100,(S.spirit||0)+6);saveRoad();ui();
@@ -361,18 +386,11 @@ const rearVeranda=(()=>{
    if(vinylDisc&&vinylPlaying)vinylDisc.rotation.y-=dt*2.4;
    if(tonearm)tonearm.rotation.y=lerp(tonearm.rotation.y,vinylPlaying?-.26:.08,1-Math.exp(-dt*6));
    coffeeBoost=Math.max(0,coffeeBoost-dt*.08);
-   const showSteam=inside()||pos.x>4.2;
-   for(const w of coffeeWisps){
-    w.sp.visible=on&&showSteam;
-    if(!w.sp.visible)continue;
-    const u=(w.ph+t*.32)%1;
-    w.sp.position.set(X0+D-.42+.02*Math.sin(t*1.6+w.ph*8)*u,.92+u*.28,-.26+.018*Math.cos(t*1.3+w.ph*6)*u);
-    w.sp.scale.set(.05+.09*u,.06+.11*u,1);
-    w.sp.material.opacity=(.12+.14*coffeeBoost)*(1-u)*Math.min(1,u*5)
-   }
+   coffeeSteam.visible=inside()||pos.x>4.2;
+   coffeeSteam.material.uniforms.heat.value=.94+.85*coffeeBoost;
   }else{
    verandaLamp.intensity=deskLampLight.intensity=0;
-   for(const w of coffeeWisps)w.sp.visible=false
+   if(coffeeSteam)coffeeSteam.visible=false
   }
 
   if(skyOn&&skyBuilt){

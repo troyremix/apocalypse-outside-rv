@@ -404,7 +404,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    for(let j=0;j<9;j++)tone(random(530,853),.017,.14,.31+j*.093,'sine',.13,room,.009,random(1020,1530))
   }
  }
- function cue(id){
+ function cue(id,source){
   if(!playing())return;
   switch(id){
    case 'usbIn':case 'usbOut':{
@@ -544,7 +544,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     break
    }
    case 'cupPour':{
-    const p=steer(cupX,cupZ);
+    const p=source?steer(source.x,source.z):steer(cupX,cupZ);
     wash(427,1250,.118,.924,0,p,room,1.64,.17,.81);
     for(let i=0;i<13;i++){
      const t=.055+.064*i+random(-.016,.016),hz=226+i*14+random(10,186);

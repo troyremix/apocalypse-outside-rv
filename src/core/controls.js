@@ -56,6 +56,7 @@ const paths={
   }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
+  if(player==='desk')$('hints').innerHTML+='<button id="drinkOpen"><kbd>8</kbd>饮品</button>';
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
@@ -114,6 +115,7 @@ const paths={
  function sip(){if(!living.sip()){ui();return}ui();lastUse='@';if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}tea=2;msg(drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')}
  function act(k){
   if(!k||inMotion||terminal)return;
+  if(k.startsWith('bottle:'))return drinkTray.take(+k.slice(7));
   if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
@@ -170,6 +172,8 @@ const paths={
    if(ver)return ver
   }
   const knob=warmBase.hit(ray.ray);if(knob)return knob;
+  const bottle=drinkTray.hit(ray.ray);
+  if(bottle){d=bottle.t;result=bottle}
   for(let obj of items){
    if(terrace.open&&obj.kind==='entry')continue;
    if((obj.kind==='pc'&&has('computer'))||(obj.kind==='sound'&&has('radio')))continue;

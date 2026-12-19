@@ -15,6 +15,7 @@ const esmImports = [
   "import * as memoryGameMod from './src/systems/memory-game.mjs';",
   "import * as settlementsMod from './src/systems/settlements.mjs';",
   "import * as chargingMod from './src/systems/charging.mjs';",
+  "import * as drinkMod from './src/systems/drinks.mjs';",
   "import * as dayPlanMod from './src/systems/day-plan.mjs';",
   "import * as workshopMod from './src/systems/workshop.mjs';"
 ].join('\n');
@@ -44,7 +45,7 @@ const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment', ...camps].m
   const card = i<4 ? ',#book .tripCard:nth-child(' + (i + 1) + ')::before' : '';
   return '#book .dayCover.' + name + card + '{background-image:url(' + image('menu/' + name + '.jpg', 'jpeg') + ')}';
 }).join('');
-const styles = ['journal', 'side-stories', 'window-desk', 'charging', 'day-plan']
+const styles = ['journal', 'side-stories', 'window-desk', 'charging', 'day-plan', 'drinks']
   .map(name => read('src/ui/styles/' + name + '.css')).join('\n');
 const license = read(path.resolve(path.dirname(require.resolve('three')), '../LICENSE'));
 const html = read('src/ui/index.html')

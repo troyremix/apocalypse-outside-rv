@@ -1,0 +1,41 @@
+#drinkOpen{font-size:inherit;text-shadow:inherit}
+#drinkOpen:hover{color:var(--copper)}
+body.holdingDrink #hud{visibility:hidden}
+#bottles{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;background:transparent;box-shadow:none;border:none;border-radius:0;backdrop-filter:none;touch-action:none;user-select:none;overflow:hidden;cursor:grab}
+#bottles:active{cursor:grabbing}
+#bottles::backdrop{background:transparent;backdrop-filter:none}
+#bottles section,#bottles .bottleShelf{position:absolute;left:50%;transform:translateX(-50%);border:1px solid #efd4a644;box-shadow:0 7px 22px #100e0c3b;background:#171b19ed;backdrop-filter:blur(16px);cursor:default;transition:opacity .18s}
+#bottles.sipping section{opacity:0;pointer-events:none}
+#bottles.lowering>*{opacity:0;pointer-events:none}
+#bottles .bottleShelf{display:flex;align-items:center;top:max(18px,4vh,env(safe-area-inset-top));border-radius:24px;padding:4px}
+#bottles button{font-size:14px;line-height:1.4;border-radius:8px;height:38px;padding:0 13px}
+#bottles button:hover:enabled{background:#fff2d721}
+#bottles button:disabled{opacity:.6;cursor:default}
+#bottles .bottleShelf button{height:33px;border-radius:19px;color:#dedacd}
+#bottles .bottleShelf button[aria-pressed=true]{background:#eee3cd;color:#201e18}
+#bottles section{width:min(414px,95vw);bottom:max(16px,4vh,env(safe-area-inset-bottom));border-radius:14px;padding:16px 21px 17px;font-variant-numeric:tabular-nums}
+#bottles .bottleInfo{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#bottles h2{margin:0;font:600 21px/1.4 var(--serif);letter-spacing:.07em}
+#bottleLevel{color:var(--copper);letter-spacing:.03em}
+#bottles .bottleLine{margin:9px 0 7px;height:3px;border-radius:2px;background:#efe8d82e;overflow:hidden}
+#bottles .bottleLine i{display:block;height:100%;background:#d9b789;transition:width .42s}
+#bottleNotes{font-size:13px;color:#dfdbcf}
+#bottles .bottleActions,#bottles .bottleSpots{margin-top:14px;display:flex;gap:6px}
+#bottles section button{background:#f1ebd912;flex:auto;padding:0 8px}
+#bottles #bottleUse{background:#ebd1a9;color:#261e15;font-weight:600}
+#bottles #bottleUse:hover:enabled{background:#f8deba}
+#bottles kbd{color:inherit;background:none;border:1px solid #34240e47}
+@media(max-width:440px),(max-height:540px){
+ #bottles .bottleShelf{top:10px;width:min(95vw,365px)}
+ #bottles .bottleShelf button{flex:auto;font-size:13px;padding:0 4px}
+ #bottles section{padding:11px 13px 12px;bottom:max(9px,env(safe-area-inset-bottom))}
+ #bottles h2{font-size:17px}
+ #bottles section button{font-size:13px;padding:0 5px}
+ #bottles kbd{display:none}
+ #bottleNotes{font-size:12px}
+ #bottles .bottleLine{margin:6px 0}
+ #bottles .bottleActions,#bottles .bottleSpots{margin-top:8px}
+}
+@media(max-height:540px) and (min-aspect-ratio: 3/2){
+ #bottles section{width:324px;bottom:15px;right:15px;left:auto;transform:none}
+}

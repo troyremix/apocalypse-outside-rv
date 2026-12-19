@@ -114,7 +114,7 @@ const decoratePick=(()=>{
  surface(mount,0,.006,.011,.16,.142,negative);
  rod(photo,[0,.12,-.017],[0,.002,-.072],.006,bronze);
  hit('photo',-.245,.851,-1.555,.202,.198,.067);
- const shelf=group(item('books'),.457,top,-1.181,-.116);
+ const shelf=group(item('books'),.457,top,-1.33,0);
  for(let j=0;j<7;j++){
   const x=j*.043,h=.202+.031*Math.sin(j*8.41),c=[sage,taupe,leather][j%3];
   grainBox(shelf,x,h/2,0,.041,h,.16,c,.003,0,.226);
@@ -125,7 +125,7 @@ const decoratePick=(()=>{
   box(shelf,x,.069,0,.008,.138,.116,brass,.003);
   box(shelf,x+(x>0?.025:-.025),.004,0,.055,.008,.116,bronze,.003)
  }
- hit('books',.586,.873,-1.164,.337,.249,.189);
+ hit('books',.586,.873,-1.33,.337,.249,.17);
  const herb=group(item('plant'),.142,top,-1.514);
  lathe(herb,0,0,0,[[0,0],[.067,0],[.069,.01],[.079,.095],[.077,.118],[.063,.123],[.06,.11]],clay);
  for(let i=0;i<4;i++)ring(herb,0,.083+i*.007,0,.078,.0013,bronze,Q);

@@ -1,0 +1,55 @@
+// One persistent package of each type. Only an explicit exchange spends tickets.
+// The clock is in game hours. Leaving the tab, opening a menu or retrying a save
+// cannot warm, refill or consume a drink.
+export const drinks=[
+ {name:'雾岭山泉水',label:'小瓶水',ml:550,sip:75,cold:11,cost:2},
+ {name:'雾岭山泉水',label:'大瓶水',ml:1500,sip:100,cold:12,cost:4},
+ {name:'夜航可乐',label:'可乐',ml:330,sip:55,cold:5,cost:4,can:true},
+ {name:'春涧无糖绿茶',label:'绿茶',ml:500,sip:65,cold:8,cost:4},
+ {name:'牧野纯牛奶',label:'牛奶',ml:250,sip:50,cold:6,cost:3},
+ {name:'迟岸冷萃咖啡',label:'冷萃',ml:300,sip:50,cold:7,cost:5}
+];
+export const spots=['托盘','电脑旁','茶杯旁'];
+export const clock=s=>(s.day-1)*24+s.hour;
+const fresh=(d,at,spot=0)=>({ml:d.ml,cap:'sealed',at,spot});
+export function restore(items,at){
+ const occupied=new Set();
+ return drinks.map((d,i)=>{
+  const a=Array.isArray(items)&&items[i];
+  if(!a||!Number.isInteger(a.ml)||a.ml<0||a.ml>d.ml)return fresh(d,at);
+  const spot=Number.isInteger(a.spot)&&spots[a.spot]&&!occupied.has(a.spot)?a.spot:0;
+  if(spot)occupied.add(spot);
+  const cap=a.cap==='sealed'&&a.ml===d.ml?'sealed':a.cap==='closed'&&!d.can?'closed':'open';
+  return {ml:a.ml,cap,at:Number.isSafeInteger(a.at)&&a.at>=0&&a.at<=at?a.at:at,spot}
+ })
+}
+export function degrees(s,i){
+ const d=drinks[i],a=s.drinks[i];
+ return Math.round(23-(23-d.cold)*Math.exp(-Math.max(0,clock(s)-a.at)/(d.ml===1500?4:2)))
+}
+export const available=(s,i,spot)=>Number.isInteger(spot)&&!!spots[spot]&&
+ (!spot||!s.drinks.some((a,k)=>k!==i&&a.spot===spot));
+export function change(s,i,action,spot){
+ const d=drinks[i],a=s.drinks[i];
+ if(!a||!d)return false;
+ switch(action){
+  case 'open':
+   if(!a.ml||a.cap==='open')return false;
+   a.cap='open';break;
+  case 'close':
+   if(!a.ml||d.can||a.cap!=='open')return false;
+   a.cap='closed';break;
+  case 'sip':
+   if(!a.ml||a.cap!=='open')return false;
+   if(a.ml===d.ml)s.spirit=Math.min(100,s.spirit+2);
+   a.ml=Math.max(0,a.ml-d.sip);break;
+  case 'place':
+   if(!available(s,i,spot))return false;
+   a.spot=spot;break;
+  case 'exchange':
+   if(a.ml||s.bag.cash<d.cost)return false;
+   s.bag.cash-=d.cost;s.drinks[i]=fresh(d,clock(s),a.spot);break;
+  default:return false
+ }
+ return true
+}

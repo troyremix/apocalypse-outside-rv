@@ -122,6 +122,7 @@ const obstacles=[
    case 'KeyZ':living.open();break;
    case 'KeyY':viewGuest();break;
    case 'KeyN':showBook('phone');break;
+   case 'Digit8':drinkTray.take();break;
    case 'Digit4':showBook('usb');break;
    case 'KeyK':takePhoto();break;
    case 'KeyV':roadAction('blinds');break;

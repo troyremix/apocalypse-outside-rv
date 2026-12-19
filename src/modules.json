@@ -76,5 +76,7 @@
   "ui/observation.js",
   "ui/window-desk.js",
   "world/cable-car.js",
+  "cabin/drink-models.js",
+  "cabin/drinks.js",
   "core/game-loop.js"
 ]

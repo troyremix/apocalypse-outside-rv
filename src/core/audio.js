@@ -460,6 +460,43 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(768,392,.062,.41,.02,.031,room,1.05,.32,.63);
     tone(272,.007,.19,.094,'sine',.037,room,.029,361);
     wash(318,703,.032,.61,.41,-.09,room,1.18,.26,.54);break;
+   case 'drinkCap':
+    // The bridges on the tamper ring give way unevenly on the first turn.
+    wash(920,2070,.038,.19,0,.09,room,2.7,.14,.55);
+    for(const t of [.071,.108,.129]){
+     air(random(2210,3440),.078,.039,t,.08,room,1.8,.001);
+     tone(random(620,880),.011,.057,t,'wood',.08,room,.002,420)
+    }
+    wash(1610,710,.033,.204,.158,.06,room,2.1,.18,.61);
+    tone(473,.012,.08,.298,'wood',.07,room,.003,284);
+    break;
+   case 'drinkSeal':
+    wash(620,1370,.037,.176,0,.07,room,2.1,.19,.6);
+    wash(1170,2250,.031,.148,.14,.09,room,3.1,.38,.7);
+    air(1580,.079,.054,.238,.08,room,1.6,.002);
+    tone(418,.018,.099,.239,'wood',.08,room,.003,236);
+    break;
+   case 'drinkTab':
+    // Tab lift, pressure release and a softer second click against the lid.
+    air(3280,.091,.045,0,.07,room,2.1,.001);
+    tone(2360,.009,.098,0,'sine',.07,room,.001);
+    air(1890,.156,.103,.064,.04,room,1.1,.002);
+    tone(438,.032,.132,.065,'wood',.04,room,.002,162);
+    wash(5840,3460,.047,.39,.07,.03,room,1.24,.024,.28);
+    wash(3610,5330,.022,1.07,.084,.03,room,1.48,.088,.65);
+    air(2710,.066,.052,.182,.06,room,1.86,.001);
+    tone(1327,.011,.16,.183,'sine',.06,room,.001);
+    break;
+   case 'drinkGulp':{
+    const hz=random(242,283);
+    wash(915,365,.058,.29,0,.026,room,1.34,.28,.65);
+    tone(hz,.017,.13,.075,'sine',.032,room,.009,hz*1.72);
+    tone(hz*1.34,.009,.086,.137,'sine',.024,room,.005,hz*1.94);
+    wash(478,201,.089,.229,.189,0,room,1.06,.27,.52);
+    phrase('wood',[[0,168,0],[.22,127,.72],[.39,155,1],[.62,99,.48],[1,86,0]],.017,.149,.218,0,room);
+    wash(482,888,.025,.202,.348,-.018,room,1.26,.22,.45);
+    break
+   }
    case 'cupPour':{
     const p=steer(cupX,cupZ);
     wash(427,1250,.118,.924,0,p,room,1.64,.17,.81);

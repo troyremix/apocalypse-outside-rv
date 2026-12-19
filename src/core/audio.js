@@ -526,6 +526,23 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(482,888,.025,.202,.348,-.018,room,1.26,.22,.45);
     break
    }
+   case 'cafeStart':case 'cafeFlow':case 'cafeSteam':{
+    const p=steer(-.182,1.29);
+    if(id==='cafeStart'){
+     air(1934,.043,.069,0,p);tone(143,.028,.47,.03,'wood',p,room,.018,101);
+     wash(130,238,.074,.58,.012,p,room,2.9,.16,.51)
+    }else if(id==='cafeSteam'){
+     wash(3722,1570,.046,.85,0,p,room,1.36,.17,.7);
+     wash(1030,630,.061,.77,.09,p,room,1.02,.12,.56)
+    }else{
+     wash(516,1194,.068,.96,0,p,room,1.37,.19,.73);
+     for(let i=0;i<10;i++){
+      const f=297+29*i+random(-39,39);
+      tone(f,.007,.084,.052+.078*i,'sine',p,room,.005,f*1.42)
+     }
+    }
+    break
+   }
    case 'cupPour':{
     const p=steer(cupX,cupZ);
     wash(427,1250,.118,.924,0,p,room,1.64,.17,.81);

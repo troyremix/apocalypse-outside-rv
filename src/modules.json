@@ -14,6 +14,7 @@
   "weather/exterior.js",
   "weather/blizzard.js",
   "cabin/structure.js",
+  "cabin/milk-foam.js",
   "cabin/desk.js",
   "cabin/mug-warmer.js",
   "cabin/lounge.js",
@@ -81,5 +82,7 @@
   "cabin/reserve.js",
   "cabin/chiller.js",
   "cabin/drinks.js",
+  "cabin/cafe-counter.js",
+  "cabin/cafe.js",
   "core/game-loop.js"
 ]

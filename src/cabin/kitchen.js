@@ -174,8 +174,14 @@
  cyl(brewer,0,.603,-.054,.12,.016,enamel,.118);
  goldBand(brewer,0,.596,-.054,.12,.002,bronze);
  box(brewer,0,.021,.03,.394,.044,.435,iron,.014);
- box(brewer,0,.044,.117,.351,.003,.212,ebony,.001);
- for(let i=0;i<25;i++)box(brewer,(i-12)*.0136,.046,.117,.005,.003,.211,nickel,.001);
+ // The ribbed plate and cup move on the same short slide.
+ const coffeeSlide=new T.Group();
+ box(coffeeSlide,0,.044,.117,.351,.003,.212,ebony,.001);
+ for(let i=0;i<25;i++)box(coffeeSlide,(i-12)*.0136,.046,.117,.005,.003,.211,nickel,.001);
+ box(coffeeSlide,0,.037,.218,.35,.019,.014,bronze,.004);
+ for(const x of [-.132,.132])box(coffeeSlide,x,.035,.12,.018,.02,.183,iron,.004);
+ batch(coffeeSlide);decor.add(coffeeSlide);coffeeSlide.rotation.y=pi;
+ coffeeSlide.position.set(-.182,.939,1.42);
  cyl(brewer,0,.291,.127,.061,.037,nickel);
  cyl(brewer,0,.262,.127,.052,.027,iron);
  goldBand(brewer,0,.266,.127,.053,.0026);
@@ -184,7 +190,11 @@
  rod(brewer,[.096,.273,.208],[.19,.267,.327],.019,ebony);
  tube(brewer,[[-.149,.304,.124],[-.147,.216,.178],[-.118,.175,.212],[-.098,.106,.207]],.006,nickel,19);
  cyl(brewer,-.098,.105,.207,.008,.026,bronze);
- mug(brewer,0,.046,.139,.975,clay);action('refill','冲一杯咖啡',-.184,1.23,1.321,.303,2.45);
+ // A smaller milk nozzle sits just beside the central outlet.
+ cyl(brewer,.026,.238,.127,.006,.038,nickel);
+ cyl(brewer,.026,.22,.127,.0064,.005,brass);
+ cyl(brewer,.026,.217,.127,.004,.001,rubber);
+ action('refill','使用咖啡机',-.184,1.23,1.321,.303,2.45);
  // Large galley refrigerator with real swinging door and shelves
  const fx=1.295;
  box(kitch,fx,1.145,.287,1.258,2.242,.535,ebony,.027);

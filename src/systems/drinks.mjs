@@ -59,6 +59,67 @@ export function expandReserve(s){
  s.reserve.rows++;
  return true
 }
+// The machine holds a second cup. Parking it never refills either cup or
+// resets first-sip benefits. Regular tea and coffee keep their old fields.
+const recipe=(base,milk)=>(base===5||base===3)&&[50,100,150].includes(milk);
+const blendBonus=milk=>({spirit:(200-milk)/50*2,hunger:milk/50*2});
+export function restoreBlend(raw){
+ if(!raw||!recipe(raw.base,raw.milk)||typeof raw.served!=='boolean'||
+    !Number.isInteger(raw.sips)||raw.sips<0||raw.sips>4)return null;
+ const {base,milk,sips,served}=raw;
+ return {base,milk,sips,served}
+}
+export const cupName=s=>s.blend?.served?(s.blend.base===5?'热拿铁':'春涧奶绿'):s.drink;
+export const cupSips=s=>s.blend?.served?s.blend.sips:s.sips;
+export function blendPlan(s,base,milk){
+ if(!recipe(base,milk))return {ok:false,reason:'请选择配方和奶量。',missing:-1,parts:[],spirit:0,hunger:0};
+ const parts=[{i:base,ml:200-milk},{i:4,ml:milk}];
+ let missing=-1;
+ for(const p of parts){
+  const short=s.drinks[p.i].ml<p.ml;
+  p.stock=short&&s.reserve?.counts[p.i]>0;
+  if(short&&!p.stock&&missing<0)missing=p.i
+ }
+ const reason=s.blend?.sips<4?'请先喝完上一杯特调。':
+  missing>=0?drinks[missing].label+'不足，请先补货。':
+  !Number.isSafeInteger(s.bag.energy)||s.bag.energy<1?'需要 1 点车电。':'';
+ return {ok:!reason,reason,missing,parts,...blendBonus(milk)}
+}
+export function prepareBlend(s,base,milk){
+ // Recheck both ingredients at the moment of brewing. Never use a paid
+ // exchange to cover a shortage or discard the remains of a partial bottle.
+ const plan=blendPlan(s,base,milk);
+ if(!plan.ok)return false;
+ for(const {i,ml,stock} of plan.parts){
+  const a=s.drinks[i];
+  if(stock){
+   s.reserve.counts[i]--;
+   a.ml+=drinks[i].ml;a.temp=23;a.at=clock(s)
+  }
+  a.ml-=ml;a.cap=a.ml?'closed':'open';
+  if(!a.ml)change(s,i,'place',0)
+ }
+ s.bag.energy--;
+ s.blend={base,milk,sips:0,served:true};
+ return true
+}
+export function sipCup(s){
+ if(cupSips(s)>=4)return false;
+ if(!s.blend?.served){s.sips++;return true}
+ if(!s.blend.sips){
+  const bonus=blendBonus(s.blend.milk);
+  s.spirit=Math.min(100,s.spirit+bonus.spirit);
+  s.hunger=Math.min(100,s.hunger+bonus.hunger)
+ }
+ s.blend.sips++;
+ return true
+}
+export function swapCup(s){
+ if(!s.blend)return false;
+ if(s.blend.sips===4)s.blend=null;
+ else s.blend.served=!s.blend.served;
+ return true
+}
 const shared=spot=>spot===0||spot===COLD;
 export const clock=s=>(s.day-1)*24+s.hour;
 const fresh=(d,at,spot=0)=>({ml:d.ml,cap:'sealed',at,spot});

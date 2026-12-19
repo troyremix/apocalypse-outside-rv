@@ -110,7 +110,7 @@ const obstacles=[
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
-  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
+  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}else if(e.code==='KeyT'&&player==='desk')sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
   if(inMotion)return;
   keys[e.code]=true;
   switch(e.code){
@@ -141,7 +141,7 @@ const obstacles=[
    case 'KeyL':toggleL();break;
    case 'KeyC':case 'Space':seatToggle();break;
    case 'KeyP':game();break;
-   case 'KeyT':if(player==='desk')sip();else msg('热饮在书桌上。按 C 坐到窗前。');break;
+   case 'KeyT':if(player==='desk'&&!e.shiftKey)sip();else cafe.show();break;
    case 'KeyM':soundToggle();break;
    case 'KeyH':silent(true);break;
    case 'KeyF':$('fs').click();break;

@@ -10,7 +10,8 @@ function section(name,start,end){
 const V=(...a)=>new T.Vector3(...a),obj=()=>new T.Group(),noop=()=>{},pi=Math.PI;
 const hand=obj(),arm=obj(),sleeve=obj(),drinkCup=obj(),cam=new T.PerspectiveCamera(65,16/9,.027,180);
 hand.add(arm);drinkCup.position.set(.21,.762,-1.246);
-const ctx={T,V,pi,cam,drinkCup,arm,hand,sleeve,thumb:obj(),fingers:Array.from({length:4},obj),
+const ctx={T,V,pi,cam,drinkCup,arm,hand,sleeve,drinkMod:require('../../src/systems/drinks.mjs'),
+ thumb:obj(),fingers:Array.from({length:4},obj),
  clamp:T.MathUtils.clamp,lerp:T.MathUtils.lerp,player:'walk',top:.751,brew:obj(),
  body:{classList:{add:noop,remove:noop}},renderer:{shadowMap:{}},S:{sips:0},inMotion:false,
  dialog:{open:false},saveRoad:noop,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,

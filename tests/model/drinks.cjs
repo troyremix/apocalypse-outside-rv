@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {drinks,spots,COLD,clock,restore,degrees,advance,available,change,canCool,coolShelf,
+ restoreBlend,blendPlan,prepareBlend,cupName,cupSips,sipCup,swapCup,
  RESERVE_WIDTH,restoreReserve,reserveTotal,reservePrice,stock,reserveCost,expandReserve}=require('../../src/systems/drinks.mjs');
 
 function fresh(){
@@ -340,6 +341,101 @@ test('empty packages draw a single matching room-temperature spare, even with no
  s.bag.cash=4;assert.ok(change(s,2,'exchange'));
  assert.equal(s.bag.cash,0);assert.equal(degrees(s,2),drinks[2].cold);
  assert.deepEqual(s.reserve.counts,[0,0,0,1,0,0])
+});
+
+function cafe(){
+ return {...fresh(),drink:'咖啡',sips:2,hunger:83,reserve:restoreReserve(),blend:null}
+}
+
+test('legacy and malformed blends leave the regular drink and its fill level untouched',()=>{
+ const s=cafe(),raw={base:5,milk:50,sips:2,served:false};
+ for(const bad of [undefined,null,false,{},[],{...raw,base:4},{...raw,milk:'50'},
+  {...raw,sips:-1},{...raw,sips:1.5},{...raw,sips:5},{...raw,served:1}]){
+  assert.equal(restoreBlend(bad),null)
+ }
+ assert.deepEqual(restoreBlend({...raw,extra:true}),raw);
+ assert.deepEqual([cupName(s),cupSips(s)],['咖啡',2]);
+ refuse(s,swapCup);
+ assert.ok(sipCup(s));assert.ok(sipCup(s));refuse(s,sipCup);
+ assert.deepEqual(s,{...cafe(),sips:4})
+});
+
+test('each 200 ml recipe leaves sealed leftovers and awards only the first sip',()=>{
+ for(const base of [3,5])for(const milk of [50,100,150]){
+  const s=cafe(),before=structuredClone(s),spirit=(200-milk)/25,hunger=milk/25;
+  assert.deepEqual(blendPlan(s,base,milk),{ok:true,reason:'',missing:-1,parts:[
+   {i:base,ml:200-milk,stock:false},{i:4,ml:milk,stock:false}
+  ],spirit,hunger});
+  assert.deepEqual(s,before);
+  assert.ok(prepareBlend(s,base,milk));
+  assert.deepEqual(s.bag,{...before.bag,energy:81});
+  assert.equal(clock(s),23);
+  assert.deepEqual(s.blend,{base,milk,sips:0,served:true});
+  assert.equal(cupName(s),base===3?'春涧奶绿':'热拿铁');
+  for(const i of drinks.keys()){
+   const used=i===base?200-milk:i===4?milk:0;
+   assert.deepEqual(s.drinks[i],{...before.drinks[i],ml:drinks[i].ml-used,cap:used?'closed':'sealed'})
+  }
+  assert.deepEqual([s.spirit,s.hunger],[89,83]);
+  for(let j=1;j<=4;j++){
+   refuse(s,prepareBlend,base,milk);
+   assert.ok(sipCup(s));assert.equal(cupSips(s),j);
+   assert.deepEqual([s.spirit,s.hunger],[89+spirit,83+hunger]);
+   s.blend=restoreBlend(JSON.parse(JSON.stringify(s.blend)))
+  }
+  refuse(s,sipCup);
+  assert.ok(swapCup(s));assert.equal(s.blend,null);
+  assert.deepEqual([cupName(s),cupSips(s)],['咖啡',2])
+ }
+});
+
+test('a parked blend survives reload independently and can be remade only when empty',()=>{
+ const s=cafe();
+ s.spirit=s.hunger=99;
+ assert.ok(prepareBlend(s,5,100));assert.ok(sipCup(s));
+ assert.deepEqual([s.spirit,s.hunger],[100,100]);
+ assert.ok(swapCup(s));assert.ok(sipCup(s));
+ assert.deepEqual([cupName(s),cupSips(s)],['咖啡',3]);
+ refuse(s,prepareBlend,3,50);
+ s.blend=restoreBlend(JSON.parse(JSON.stringify(s.blend)));
+ assert.ok(swapCup(s));assert.deepEqual([cupName(s),cupSips(s)],['热拿铁',1]);
+ s.spirit=s.hunger=75;
+ for(let i=0;i<3;i++)assert.ok(sipCup(s));
+ assert.deepEqual([s.spirit,s.hunger],[75,75]);
+ assert.ok(prepareBlend(s,3,100));
+ assert.deepEqual([cupName(s),cupSips(s),s.sips],['春涧奶绿',0,3])
+});
+
+test('insufficient power, invalid ratios and ingredient shortages never consume stock or cash',()=>{
+ const s=cafe();
+ for(const args of [[5,0],[5,200],[3,'50'],['3',50],[4,50],[5,NaN]])refuse(s,prepareBlend,...args);
+ s.bag.energy=0;refuse(s,prepareBlend,3,50);
+ s.bag.energy=1;
+ s.drinks[3].ml=45;s.drinks[4].ml=0;
+ assert.equal(blendPlan(s,3,100).missing,3);
+ assert.ok(stock(s,3,1));assert.equal(blendPlan(s,3,100).missing,4);
+ refuse(s,prepareBlend,3,100);
+ assert.ok(stock(s,4,1));s.bag.cash=0;
+ assert.ok(blendPlan(s,3,100).parts.every(p=>p.stock));
+ assert.ok(prepareBlend(s,3,100));
+ assert.deepEqual([s.drinks[3].ml,s.drinks[4].ml],[445,150]);
+ assert.deepEqual([reserveTotal(s),s.bag.energy,s.bag.cash],[0,0,0])
+});
+
+test('pouring keeps the active temperature and position, replaces only the shortfall and clears empties',()=>{
+ const s=cafe();
+ assert.ok(change(s,5,'place',COLD));assert.ok(change(s,4,'place',1));
+ assert.ok(coolShelf(s));assert.ok(stock(s,4,1));assert.ok(stock(s,5,1));
+ s.drinks[4].ml=100;s.drinks[5].ml=125;
+ assert.ok(prepareBlend(s,5,100));reload(s);
+ assert.deepEqual([s.drinks[4].ml,s.drinks[4].cap,s.drinks[4].spot],[0,'open',0]);
+ assert.deepEqual([s.drinks[5].ml,degrees(s,5),s.drinks[5].spot],[25,4,COLD]);
+ assert.equal(reserveTotal(s),2);
+ for(let j=0;j<4;j++)assert.ok(sipCup(s));
+ elapse(s,2);assert.ok(prepareBlend(s,5,100));reload(s);
+ assert.deepEqual(s.drinks[5],{ml:225,cap:'closed',spot:COLD,temp:23,at:25});
+ assert.equal(reserveTotal(s),0);elapse(s,2);
+ assert.ok(degrees(s,5)<23);assert.equal(degrees(s,4),23)
 });
 
 for(const [i,d] of drinks.entries())test(d.label+' opens, drains once and needs an explicit paid exchange',()=>{

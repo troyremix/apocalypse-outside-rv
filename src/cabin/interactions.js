@@ -170,7 +170,7 @@ const living=(()=>{
  positionObjects();
  const home=drinkCup.position.clone(),destination=V();
  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
- const leftInCup=()=>clamp(1-(S.sips||0)/4,0,1);
+ const leftInCup=()=>clamp(1-drinkMod.cupSips(S)/4,0,1);
  let sipTimer=null,fillTimer=null;
  function refill(){
    sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
@@ -178,12 +178,16 @@ const living=(()=>{
  }
  function sip(){
    if(sipTimer||fillTimer)return false;
-   if(S.sips>=4){
+   if(drinkMod.cupSips(S)>=4){
+    if(S.blend?.served){
+     drinkMod.swapCup(S);saveRoad();ui();
+     msg('换回了原来的'+S.drink+'。'+(S.sips>=4?'再按 T 续杯。':'还剩 '+(4-S.sips)+' 口。'));return false
+    }
     refill();msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
    }
    sipTimer={save:S,time:0,start:leftInCup(),seat:player,heading:0};cue('cuff');
    body.classList.add('drinking');
-   S.sips=(S.sips||0)+1;saveRoad();ui();
+   drinkMod.sipCup(S);saveRoad();ui();
    return true
  }
  function animateCup(dt){
@@ -224,7 +228,7 @@ const living=(()=>{
     if(!sipTimer.landed&&t>=2.122){sipTimer.landed=true;cue('cupDown');renderer.shadowMap.needsUpdate=true}
     if(t>=2.413){
      sipTimer=null;body.classList.remove('drinking');cupGrip.rest();
-     if(S.sips>=4)msg('空杯了。点杯子续满，或到咖啡机换个口味。',2920)
+     if(drinkMod.cupSips(S)>=4)msg(S.blend?.served?'特调喝完了。按 T 换回原杯，或按 Shift + T 再做一杯。':'空杯了。点杯子续满，或到咖啡机换个口味。',2920)
     }
    }else{
     drinkCup.position.copy(home);drinkCup.rotation.set(0,0,0)

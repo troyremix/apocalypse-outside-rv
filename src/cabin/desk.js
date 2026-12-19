@@ -467,7 +467,7 @@ const top=.751;
  })();
  setTeaSurface(.124,0,-1);
  animators.push(()=>{
-  liquid.map=brewMaps[S.drink==='咖啡'?1:0];
+  liquid.map=S.blend?.served?milkFoam.map(S.blend.base,S.blend.milk):brewMaps[S.drink==='咖啡'?1:0];
   const sky=skyGlow.intensity*(1-.39*wet)+skyFlash()*.61;
   const level=windowBlinds()?0:1-T.MathUtils.smoothstep(Math.abs(drinkCup.rotation.x),.018,.18);
   glassInTea.value.set(sky*level,.141-brew.position.y)

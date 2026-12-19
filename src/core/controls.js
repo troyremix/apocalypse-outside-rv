@@ -55,7 +55,7 @@ const paths={
    cb.innerHTML=(cyberCity.active?'退出废都':'2049 废都')+' <small>7</small>';
   }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
-  $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(S.sips>=4?'续':'喝')+drink+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
+  $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(drinkMod.cupSips(S)>=4?(S.blend?.served?'换回'+S.drink:'续'+S.drink):'喝'+drinkMod.cupName(S))+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
   if(player==='desk')$('hints').innerHTML+='<button id="drinkOpen"><kbd>8</kbd>饮品</button>';
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
@@ -112,7 +112,21 @@ const paths={
  function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
  function closeModal(){if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
- function sip(){if(!living.sip()){ui();return}ui();lastUse='@';if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}tea=2;msg(drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')}
+ function sip(){
+  const before=[S.spirit,S.hunger];
+  if(!living.sip()){ui();return}
+  tea=2;lastUse='@';
+  if(S.blend?.served){
+   const gain=[];
+   if(S.spirit>before[0])gain.push('精力 +'+(S.spirit-before[0]));
+   if(S.hunger>before[1])gain.push('饱腹 +'+(S.hunger-before[1]));
+   msg([drinkMod.cupName(S),...gain,'还剩 '+(4-S.blend.sips)+' 口'].join(' · '))
+  }else{
+   if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}
+   msg(S.drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')
+  }
+  ui()
+ }
  function act(k){
   if(!k||inMotion||terminal)return;
   if(k.startsWith('bottle:'))return drinkTray.take(+k.slice(7));
@@ -143,7 +157,7 @@ const paths={
   switch(k){
    case 'pc':game();break;
    case 'tea':sip();break;
-   case 'refill':drink=drink==='热茶'?'咖啡':'热茶';S.drink=drink;living.refill();saveRoad();tea=2;msg(drink+'已经送到窗边。按 C 入座。');ui();break;
+   case 'refill':cafe.show();break;
    case 'fridge':
     fridge=!fridge;roadHUD();clear();fridgeStep=fridge?{at:pos.clone(),t:0,yaw,pitch}:null;
     cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　按 J 做饭':'关好冰箱了。',2230);break;
@@ -207,8 +221,7 @@ const paths={
   let title=tip?.name||'';
   if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
   if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);
-  if(tip?.kind==='tea')title=(S.sips>=4?'续一杯':'喝一口')+drink;
-  if(tip?.kind==='refill'&&drink==='咖啡')title='泡一杯红茶';
+  if(tip?.kind==='tea')title=drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink;
   if(title===lastUse)return;lastUse=title;
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;

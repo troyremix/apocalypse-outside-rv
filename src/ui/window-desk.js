@@ -198,10 +198,11 @@ const windowDesk=(()=>{
  window.addEventListener('blur',()=>stopInk());
 
  function updateButtons(force=false){
-  if(force||cupCount!==S.sips){
-   cupCount=S.sips;
-   cup.textContent=(S.sips>=4?'续满':S.drink==='咖啡'?'喝咖啡':'喝茶')+' · '+(4-S.sips)+'/4';
-   cup.title='T　'+S.drink;
+  const sips=drinkMod.cupSips(S),name=drinkMod.cupName(S);
+  if(force||cupCount!==sips||cup.title!=='T　'+name){
+   cupCount=sips;
+   cup.textContent=(sips>=4?(S.blend?.served?'换回原杯':'续满'):'喝'+(name==='热茶'?'茶':name))+' · '+(4-sips)+'/4';
+   cup.title='T　'+name;
   }
   const sound=muted?'开声音':'静音';
   if(audio.textContent!==sound)audio.textContent=sound;
@@ -254,14 +255,14 @@ const windowDesk=(()=>{
  }
  function drinkNow(){
   if(living.busy)return;
-  const drank=S.sips<4;
+  const drank=drinkMod.cupSips(S)<4,wasBlend=S.blend?.served;
   if(closeUp&&drank){
    if(replying&&!atSignal&&!cleaning){startTween();drinkingAtGlass=true}
    else{approach(false);angle=0;tilt=-.045}
   }
   if(drank&&!wide){watch();delayUntil=awakeTime+2.95}
   sip();updateButtons(true);
-  badge(drank?S.sips===4?'刚好喝完。再按一次 T 可以续杯。':S.drink==='咖啡'?'咖啡还热着。':'杯沿还是暖的。':'又倒满了一杯'+S.drink+'。',1.8)
+  badge(wasBlend?(!drank?'换回了'+S.drink:drinkMod.cupSips(S)===4?'再按 T 换回原杯。':drinkMod.cupName(S)+'还热着。'):drank?S.sips===4?'刚好喝完。再按一次 T 可以续杯。':S.drink==='咖啡'?'咖啡还热着。':'杯沿还是暖的。':'又倒满了一杯'+S.drink+'。',1.8)
  }
  function sound(){soundToggle().then(()=>updateButtons(true))}
  look.onclick=()=>watch('button');cup.onclick=drinkNow;audio.onclick=sound;
@@ -438,7 +439,8 @@ const windowDesk=(()=>{
   if(!['Space','KeyT','KeyM','KeyL','KeyR','KeyP','KeyZ','KeyH','KeyK','KeyQ','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(k))return;
   if(k.startsWith('Arrow')&&(!hasBoard()||wide))return;
   e.stopImmediatePropagation();e.preventDefault();if(e.repeat&&!k.startsWith('Arrow'))return;
-  if(k==='KeyT')drinkNow();
+  if(k==='KeyT'&&e.shiftKey){if(!living.busy){closeModal();cafe.show()}}
+  else if(k==='KeyT')drinkNow();
   else if(k==='KeyH'&&dialog.classList.contains('deskScene'))cleanView();
   else if(k==='KeyM')sound();
   else if(k==='KeyK'){

@@ -182,7 +182,7 @@ const rvRig=(()=>{
 
   // Roof searchlight beam & swivel animation
   const beamMode=hasSearch?(r.beam||0):0;
-  const beamOn=beamMode>0&&!S.blinds;
+  const beamOn=beamMode>0&&!windowBlinds();
   searchCone.visible=beamOn;
   if(beamOn){
    const yawAng=beamMode===1?Math.sin(t*.46)*.48:0;

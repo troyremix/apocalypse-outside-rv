@@ -207,7 +207,7 @@ const cupGrip=(()=>{
   down=false;if(offAt<0)dab.visible=false
  }
  animators.push((time,dt)=>{
-  if((!down&&time-offAt>.184)||hand.visible||S.blinds||inMotion||S.travel||flight.active||tour.active||document.hidden){releasePad();return}
+  if((!down&&time-offAt>.184)||hand.visible||windowBlinds()||inMotion||S.travel||flight.active||tour.active||document.hidden){releasePad();return}
   dab.visible=true;
   turn*=Math.exp(-4*dt);
   const dx=contact.x-cam.position.x,dy=contact.y-cam.position.y;

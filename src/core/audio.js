@@ -1082,7 +1082,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   fade(rush,airBed*(.81+.17*Math.sin(t*.917))*space);
   fade(shore,waterBed*(.73+.25*Math.cos(t*1.23)+.12*Math.cos(t*2.46))*space);
   fade(rumble,bass*strength,.21);
-  const closed=!plane&&S.blinds,lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
+  const closed=!plane&&windowBlinds(),lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
   const pan=plane?0:steer(1.72,-4.19);
   fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);
   const cloth=plane||travel?0:windowDrape.mix.value*(.41+.41*near+.18*facing);
@@ -1970,7 +1970,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   // Blade Runner 2049 / Cyberpunk 2077 distant aerial AV traffic & slow analog synth swells
   const inCyber=active&&typeof cyberCity!=='undefined'&&cyberCity.active;
   if(cyberBed)fade(cyberBed.gain,inCyber?.048:0,.55);
-  if(inCyber&&!S.blinds&&t>=nextSpinner){
+  if(inCyber&&!windowBlinds()&&t>=nextSpinner){
    nextSpinner=t+random(8.5,17.5);
    const dir=Math.random()<.5?1:-1;
    phrase('motor',[[0,76,0],[.35,96,.85],[.65,88,.72],[1,58,0]],.016,random(3.4,5.2),0,-dir*.78,farField,dir*.78);
@@ -1983,7 +1983,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   }
  }
  function ambientSound(kind){
-  if(!playing()||ctx.state!=='running'||S.blinds||S.travel||aircraft())return;
+  if(!playing()||ctx.state!=='running'||windowBlinds()||S.travel||aircraft())return;
   const p=random(-.62,.62);
   if(kind==='flare'){
    // Ascending distress rocket hiss + muffled high-altitude pop
@@ -2041,8 +2041,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    if(!kind){calmUntil=t+5;nextSite=Math.max(nextSite,t+2.26)}
    lastEvent=kind;nextEvent=t;nextDrip=t;nextMix=0;passage=-20
   }
-  if(!!plane!==flightState||S.blinds!==lastShutter){
-   lastShutter=S.blinds;flightState=!!plane;nextMix=0;nextDrone=t+.62
+  if(!!plane!==flightState||windowBlinds()!==lastShutter){
+   lastShutter=windowBlinds();flightState=!!plane;nextMix=0;nextDrone=t+.62
   }
   storyTick(t,Number.isFinite(dt)?Math.min(.065,Math.max(0,dt)):1/60,plane);
   cozySpaceTick(t,plane);

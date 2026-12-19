@@ -44,7 +44,11 @@ const paneCloth=(()=>{
  function start(){
   if(tour.active||inMotion||flight.active||S.travel)return;
   closeModal();release();
-  if(S.blinds){S.blinds=false;updateRoad();cue('shutter')}
+  if(windowBlinds()){
+   if(citySky)citySky.blinds=false;
+   else{S.blinds=false;updateRoad()}
+   cue('shutter')
+  }
   function begin(){
    if(terminal||S.travel||flight.active||tour.active)return;
    clear();active=true;canvas.classList.add('wiping');done.hidden=false;body.classList.add('usingCloth');
@@ -56,7 +60,7 @@ const paneCloth=(()=>{
  done.onclick=finish;
  canvas.addEventListener('pointerdown',e=>{
   if(!active&&!(e.shiftKey&&!locked()&&!hiddenUI()&&point(e)))return;
-  if(terminal||inMotion||S.travel||flight.active||tour.active||S.blinds)return;
+  if(terminal||inMotion||S.travel||flight.active||tour.active||windowBlinds())return;
   e.preventDefault();e.stopImmediatePropagation();if(pointer!==-1)return;
   canvas.focus();canvas.setPointerCapture(e.pointerId);pointer=e.pointerId;previous=null;paint(e)
  },true);
@@ -74,7 +78,7 @@ const paneCloth=(()=>{
  },true);
  window.addEventListener('blur',finish);
  animators.push(t=>{
-  if((active||pointer>=0)&&(inMotion||terminal||S.travel||flight.active||tour.active||hiddenUI()||S.blinds))finish();
+  if((active||pointer>=0)&&(inMotion||terminal||S.travel||flight.active||tour.active||hiddenUI()||windowBlinds()))finish();
   if(home!==S||where!==S.site||branch!==S.detour){
    home=S;where=S.site;branch=S.detour;clearCloth();finish();
   }

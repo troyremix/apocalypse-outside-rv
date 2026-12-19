@@ -154,7 +154,7 @@ const obstacles=[
   const delta=Math.max(1,ms-mark);
   if(!framePace.ready(ms,delta,benchmark.active||count<2)){requestAnimationFrame(loop);return}
   const dt=Math.min(.065,delta/1000);mark=ms;awakeTime+=dt;tm.value=awakeTime;
-  wet=lerp(wet,rain?1:0,1-Math.exp(-dt*2.55));level=lerp(level,lit?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
+  wet=lerp(wet,windowRain()?1:0,1-Math.exp(-dt*2.55));level=lerp(level,lit?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
   open=lerp(open,fridge&&fridgeStep?.t>.81?1:0,1-Math.exp(-dt*(fridge?5.57:11.28)));
   door.rotation.y=pi+open*1.64;
   frameMove(dt);if($('pc').open)windowDesk.frame(dt);roadTick(dt);lights(dt);

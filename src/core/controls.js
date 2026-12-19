@@ -32,7 +32,7 @@ const paths={
   if(!muted)dismissSoundInvite();
   const climateName=currentWeather();
   roadHUD();
-  $('weather').innerHTML=svg(rain?'rain':'snow')+'<span>'+climateName+'</span><small>R</small>';
+  $('weather').innerHTML=svg(citySky?.icon??(rain?'rain':'snow'))+'<span>'+climateName+'</span><small>R</small>';
   $('lamp').setAttribute('aria-pressed',String(lit));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
   $('mixMute').textContent=muted?'开启声音':'静音';$('tourAudio').innerHTML=svg(muted?'mute':'sound');
   const walk=player==='walk';
@@ -60,11 +60,13 @@ const paths={
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(lit?'照明开启':'照明关闭');
-  $('forecast').textContent=S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
+  $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
   $('quality').textContent='画质　'+(high?'精细':'流畅')+' ⇄';
   lastUse='@'
  }
- function weather(){if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
+ function weather(){
+  if(citySky)return cyberCity.setMode((cyberCity.mode+1)%cyberCity.modes.length);
+  if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
  function toggleL(){lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
  function clear(){
   for(const k in keys)keys[k]=false;dx=dz=stick.x=stick.y=0;stick.p=null;$('stick').firstElementChild.style.transform='';drag=null;

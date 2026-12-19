@@ -72,14 +72,14 @@ const windowDesk=(()=>{
   if(!snowStation())return;
   startTween();lift();delayUntil=0;closeUp=wide=true;atSignal=false;
   glanceBack=null;toolsOpen=false;panorama();showMode();
-  badge(storedTrip&&S.snowTime?(touch?'独立参观　·　短灯　长灯　短灯　·　点上方开声音':'独立参观　·　短　长　短　·　M 听风　·　Esc 后按 Y 返回'):S.blinds?'先升起百叶，再看松岭的信号。':S.wayReply===3?'点「重温夜班车」，缆车会再走一趟。':'邮局在等一组回灯　·　短　长　短　·　没有时限',6)
+  badge(storedTrip&&S.snowTime?(touch?'独立参观　·　短灯　长灯　短灯　·　点上方开声音':'独立参观　·　短　长　短　·　M 听风　·　Esc 后按 Y 返回'):windowBlinds()?'先升起百叶，再看松岭的信号。':S.wayReply===3?'点「重温夜班车」，缆车会再走一趟。':'邮局在等一组回灯　·　短　长　短　·　没有时限',6)
  }
  function shelf(){
   tools.hidden=!wide||!closeUp;
   dialog.classList.toggle('byGlass',closeUp);dialog.classList.toggle('pcWipe',cleaning);
-  dialog.classList.toggle('nightDesk',replying&&closeUp&&!S.blinds);
+  dialog.classList.toggle('nightDesk',replying&&closeUp&&!windowBlinds());
   if(tools.hidden){dialog.classList.remove('lightsOnly');return}
-  const b=S.blinds,local=!lay(),p=here(),x=landmarks[S.site],kit=S.places[0].found;
+  const b=windowBlinds(),local=!lay(),p=here(),x=landmarks[S.site],kit=S.places[0].found;
   const send=!b&&snowStation()&&(replying||S.snowTime||S.wayLamp);
   const compact=send&&replying;
   more.setAttribute('aria-expanded',String(toolsOpen));
@@ -109,7 +109,7 @@ const windowDesk=(()=>{
   dialog.classList.remove('byGlass','pcWipe','lightsOnly','nightDesk');tools.hidden=true
  }
  function aimAt(){
-  if(S.blinds)return;
+  if(windowBlinds())return;
   const t=lay()?sight.set(...lay().aim):sight.copy(fieldAim[S.site]);
   t.sub(eye);angle=Math.atan2(-t.x,-t.z);tilt=clamp(Math.atan2(t.y,Math.hypot(t.x,t.z))-.036,-.29,.22);
   tracking=returnToSpan=false;atSignal=true
@@ -126,7 +126,7 @@ const windowDesk=(()=>{
   }else{
    closeUp=true;atSignal=false;angle=clamp(angle,-1.02,1.02);tilt=clamp(tilt,-.36,.44);
    if(target)aimAt();
-   badge(S.blinds?'百叶已降下。升起后可以看向窗外。':target&&!lay()?(here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue):(touch?'点「擦窗」后用手指擦去水汽':'按住 Shift 拖动擦窗　·　Q 望向地标'),4.5)
+   badge(windowBlinds()?'百叶已降下。升起后可以看向窗外。':target&&!lay()?(here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue):(touch?'点「擦窗」后用手指擦去水汽':'按住 Shift 拖动擦窗　·　Q 望向地标'),4.5)
   }
   showMode()
  }
@@ -143,7 +143,7 @@ const windowDesk=(()=>{
   }catch(e){pendingPower=false;shelf();badge(e.message,4)}
  }
  function signalNote(){
-  if(S.blinds)return;
+  if(windowBlinds())return;
   if(lay()){badge(lay().object+'　·　到窗景手记查看物资。',3.5);return}
   const p=here(),x=landmarks[S.site];
   if(p.found)badge(p.restored?x.reply:x.find,4.6);
@@ -152,7 +152,7 @@ const windowDesk=(()=>{
  }
  aim.onclick=()=>{
   lift();delayUntil=0;if(replying)toolsOpen=true;
-  if(S.blinds){doWork('blinds');return}
+  if(windowBlinds()){if(citySky)roadAction('blinds');else doWork('blinds');return}
   startTween();
   if(atSignal){if(replying)panorama();else{angle=0;tilt=-.045;atSignal=false}notice.classList.remove('deskShown')}
   else{aimAt();badge(lay()?lay().object:here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue,4.5)}
@@ -160,7 +160,7 @@ const windowDesk=(()=>{
  };
  rag.onclick=()=>{
   const before=cleaning;lift();cleaning=!before;shelf();
-  if(cleaning)badge(rain?'按住玻璃拖动　·　外面的雨滴依然会落下':'按住玻璃拖动　·　擦开内侧的水汽和霜',2.6);else notice.classList.remove('deskShown')
+  if(cleaning)badge(windowRain()?'按住玻璃拖动　·　外面的雨滴依然会落下':'按住玻璃拖动　·　擦开内侧的水汽和霜',2.6);else notice.classList.remove('deskShown')
  };
  sign.onclick=()=>{if(!atSignal)aim.onclick();signalNote()};
  $('pcWarm').onclick=()=>{lift();if(!tracking)panorama();doWork('snowLamp')};
@@ -186,7 +186,7 @@ const windowDesk=(()=>{
   doWork('restore')
  };
  function startInk(e){
-  if(living.busy||S.blinds||modeTime<.96||!paneCloth.onPane(e))return false;
+  if(living.busy||windowBlinds()||modeTime<.96||!paneCloth.onPane(e))return false;
   paneCloth.lift();paneCloth.dab(e);dragging={id:e.pointerId,ink:true};
   delayUntil=0;dialog.setPointerCapture(e.pointerId);e.preventDefault();return true
  }
@@ -383,7 +383,7 @@ const windowDesk=(()=>{
  function deskItem(e){
   if(modeTime<.99||magnify&&!wide||e.target.closest('button'))return '';
   cast.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
-  if(closeUp&&!S.blinds){
+  if(closeUp&&!windowBlinds()){
    const g=objectByGlass(cast.ray);if(g&&(!has('computer')||!cast.ray.intersectBox(lampReach,hoverPoint)))return g.kind;
    if(fieldPick(cast.ray))return 'landmark'
   }

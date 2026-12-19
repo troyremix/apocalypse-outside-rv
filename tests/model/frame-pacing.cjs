@@ -25,7 +25,7 @@ function simulate(){
   terminal:false,inMotion:false,fieldTrial:false,flight:{active:false},
   storedTrip:null,protectedRoad:null,msg:noop,
   tour:{prepare(){context.quiet=true},exit(){context.quiet=false},jump:i=>jumps.push(i)},
-  awakeTime:0,tm:{},wet:0,rain:true,level:1,lit:true,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
+  awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
   frameMove:noop,windowDesk:{frame:noop},roadTick:noop,lights:noop,animators:[],prompts:noop,draw:()=>actual++,
   snapshotWanted:false,lerp
  };

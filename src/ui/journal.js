@@ -88,8 +88,8 @@ function roadHUD(){
  else if(!e){label=dayHint();dest='start'}
  $('objective').innerHTML=label?svg(dest==='visit'?'base':pages[dest][1])+label+'　›':'';$('objective').dataset.dest=dest;
  $('bookOpen').innerHTML='今日行程 <kbd>B</kbd>';
- $('pWeather').textContent=e?'查看险情':'换天气';
- $('weather').title=e?'预警详情':'切换天气 (R)';
+ $('pWeather').textContent=inCyber?'换废都天光':e?'查看险情':'换天气';
+ $('weather').title=inCyber?'切换废都天光 (R)':e?'预警详情':'切换天气 (R)';
 }
 
 function campView(){
@@ -204,7 +204,7 @@ function beaconRow(k){
 }
 function dangerView(){
  const e=S.event,alert=e?distress[e.kind]:null;
- const switches=(has('shutter')?btn(S.blinds?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固');
+ const switches=(has('shutter')?btn(windowBlinds()?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固');
  let txt=alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　室内 23°C',alert[0],alert[1]+'\n没有倒计时，准备出发时再结束。',prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复随机险情':'暂停随机险情','quiet'),'danger',true):
   scenarioPicker()+'<div class="flex">'+switches+'</div>';
  if(!S.detour&&(e?e.kind==='storm':here().settled.includes('storm'))){
@@ -464,9 +464,15 @@ function startTrip(from){
 function settleMatch(){let r=transact('match');updateRoad();return r.line}
 function roadAction(act,arg=''){
  if(S.travel||flight.active||inMotion)return;
+ if(citySky&&act==='blinds'&&has('shutter')){
+  citySky.blinds=!citySky.blinds;
+  if(book.open)closeModal();
+  cue('shutter');audiomix();msg('废都观景 · 百叶已'+(citySky.blinds?'降下':'升起')+'，驻地设置保留。');return
+ }
  const from=S.site,was=!!S.event;
  try{
   const result=transact(act,arg);
+  if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape'].includes(act))fieldTrial.built(act,arg);
   updateRoad();
   if(bookTab==='start'&&book.open&&daySelection>=0&&dailyOutline().tasks[daySelection]?.done)daySelection=-1;
@@ -610,6 +616,7 @@ function roadTick(dt){
 book.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
  const a=el.dataset.do,x=el.dataset.ref;
+ if(citySky&&['firstRain','snowback','sighting'].includes(a))cyberCity.exit(true);
  switch(a){
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
@@ -631,7 +638,7 @@ book.addEventListener('click',async e=>{
  }
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
  case 'verandaGo':closeModal();rearVeranda.goIn();break;
- case 'cyberMode':if(typeof cyberCity!=='undefined')cyberCity.setMode(+x);break;
+ case 'cyberMode':cyberCity.setMode(+x);if(book.open)renderBook('',false,true);break;
  case 'cyberExit':if(typeof cyberCity!=='undefined')cyberCity.exit();if(book.open)renderBook('',false,true);break;
  case 'bedSkyGo':closeModal();teleport('bed',()=>{pitch=.78;msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;

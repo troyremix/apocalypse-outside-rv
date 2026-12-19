@@ -387,7 +387,7 @@ const rearVeranda=(()=>{
    const glow=Math.max(.25,level)*dimMul;
    skyTrimMat.color.copy(tmp).multiplyScalar(glow*1.15);
    const skyOpen=1-shadeAmt;
-   bedSkyGlow.intensity=(.22+.65*(1-horizon.night.value))*skyOpen*(S.blinds?.2:1)
+   bedSkyGlow.intensity=(.22+.65*(1-horizon.night.value))*skyOpen*(windowBlinds()?.2:1)
   }else{
    bedSkyGlow.intensity=0
   }

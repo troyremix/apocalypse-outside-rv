@@ -7,6 +7,7 @@
     "test": "node --test \"tests/model/*.cjs\"",
     "test:menu": "node tests/progression/departure-menu.cjs",
     "test:day": "node tests/progression/day-plan.cjs",
+    "test:city-save": "node tests/progression/city-save.cjs",
     "test:tickets": "node tests/progression/tickets.cjs",
     "test:charging": "node tests/progression/charging.cjs",
     "test:playtest": "node tests/diagnostics/playtest-reports.cjs"

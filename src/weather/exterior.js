@@ -528,7 +528,7 @@ animators.push((t,dt)=>{
   if(vapourLive.value>0)for(const p of vapourMarks)p.z=0;
   vapourLive.value=0;vapourSite=region;vapourOwner=S;nextExhale=t+.55;return
  }
- const near=$('pc').open&&$('pc').classList.contains('byGlass')&&!S.blinds;
+ const near=$('pc').open&&$('pc').classList.contains('byGlass')&&!windowBlinds();
  if(near&&t>nextExhale&&cam.position.z<-.967&&!living.busy){
   cam.getWorldDirection(glassDirection);
   if(glassDirection.z<-.58){

@@ -78,7 +78,7 @@ function newRoad(){
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v2';
-const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy,dusk=()=>S.hour>=21||S.hour<5?1:S.hour===20||S.hour===5?.72:S.hour===19||S.hour===6?.43:S.hour===18||S.hour===7?.18:0;
+const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy,dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
  if(!obj||obj.v!==2)throw Error('请选择 07 号房车的存档。');

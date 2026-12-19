@@ -99,9 +99,9 @@ function windowPage(){
   const beamOn=rigHas(S.rig,'searchlight');
   if(typeof cyberCity!=='undefined'){
    const cOn=cyberCity.active,cMode=cyberCity.mode;
-   html+='<section class="skyConsole" style="border-color:#c98a4b48;background:linear-gradient(125deg,#2a1e16,#191c1e)"><div class="between"><h3>2049 末日废都　·　陆家嘴 × 黄浦江 × 曼哈顿巨构</h3><small>'+(cOn?'实时 360° 实景中':'不改动旅程存档')+'</small></div>'+
-    '<div class="rainstrip" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+cyberCity.modes.map(([,n],i)=>btn(n,'cyberMode',String(i),cOn&&cMode===i?'main':'')).join('')+'</div>'+
-    '<p>'+(cOn?cyberCity.modes[cMode][2]:'把 07 号房车停在外滩破损高架上：隔江远眺没入浓雾云底的东方明珠残塔、陆家嘴螺旋巨塔、环金风洞巨构、华莱士式巨型金字塔与防洪海堤。')+'</p>'+
+   html+='<section class="skyConsole" style="border-color:#c98a4b48;background:linear-gradient(125deg,#2a1e16,#191c1e)"><div class="between"><h3>2049 末日废都　·　陆家嘴 × 黄浦江 × 曼哈顿巨构</h3><small>'+(cOn?'只切换窗景，行动照常保存':'观景不改变旅程时间和天气')+'</small></div>'+
+    '<div class="rainstrip" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+cyberCity.modes.map((m,i)=>btn('2049 '+m.name,'cyberMode',String(i),cOn&&cMode===i?'main':'')).join('')+'</div>'+
+    '<p>'+(cOn?cyberCity.modes[cMode].description:'把 07 号房车停在外滩破损高架上：隔江远眺没入浓雾云底的东方明珠残塔、陆家嘴螺旋巨塔、环金风洞巨构、华莱士式巨型金字塔与防洪海堤。')+'</p>'+
     '<div class="flex">'+(cOn?btn('回到窗边观景','watch')+btn('退出废都 · 7','cyberExit'):prime('驶入 2049 废都 · 7','cyberMode','0'))+'</div></section>';
   }
   html+='<section class="skyConsole"><div class="between"><h3>窗外末日动向　·　'+(curSight?curSight[1]:'自然偶发中')+'</h3><small>平时每隔片刻自动出现</small></div>'+

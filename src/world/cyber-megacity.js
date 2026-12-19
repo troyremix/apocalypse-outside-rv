@@ -8,12 +8,11 @@ var cyberCity=(()=>{
  const root=group(skyScene);
  root.visible=false;
  const modes=[
-  ['amber2049','2049 尘雾荒都','厚重琥珀沙尘笼罩滨江巨构，荒废陆家嘴巨塔与金字塔总部隐没在孤寂的橙灰雾墙中。'],
-  ['slate2049','2049 铅灰雨幕','铅灰色低云与冷雨压迫江面，粗野主义混凝土与湿润玻璃巨楼刺入雨雾天穹。'],
-  ['seawall2049','2049 寒夜海堤','极夜暴雪与远方冷白探照光柱穿透黑雾，巨型海堤与废都轮廓在暗夜中沉默矗立。']
+  {name:'尘雾荒都',hour:18,rain:false,icon:'peak',description:'厚重琥珀沙尘笼罩滨江巨构，荒废陆家嘴巨塔与金字塔总部隐没在孤寂的橙灰雾墙中。'},
+  {name:'铅灰雨幕',hour:17,rain:true,icon:'rain',description:'铅灰色低云与冷雨压迫江面，粗野主义混凝土与湿润玻璃巨楼刺入雨雾天穹。'},
+  {name:'寒夜海堤',hour:23,rain:false,icon:'snow',description:'极夜暴雪与远方冷白探照光柱穿透黑雾，巨型海堤与废都轮廓在暗夜中沉默矗立。'}
  ];
- let active=false,built=false,modeIdx=0;
- let savedWeather=null;
+ let built=false,modeIdx=0;
  const uMode={value:0};
  const wash=new T.Vector4(0,0,0,0);
 
@@ -769,66 +768,46 @@ var cyberCity=(()=>{
  }
 
  function applyAtmosphere(){
-  if(!active)return;
-  if(modeIdx===2){
-   rain=false;S.wet=false;S.hour=23;
-  }else if(modeIdx===1){
-   rain=true;S.wet=true;S.hour=17;
-   if(typeof resetRain==='function')resetRain(480)
-  }else{
-   rain=false;S.wet=false;S.hour=18;
-  }
-  S.blinds=false;
-  if(typeof redraw==='function')redraw();
-  if(typeof audiomix==='function')audiomix();
-  if(typeof ui==='function')ui()
+  citySky={...modes[modeIdx],road:S,blinds:citySky?.blinds??false};
+  redraw();audiomix();ui()
  }
 
  function enter(idx){
   if(S.travel||flight.active||inMotion)return;
   if(Number.isInteger(idx)&&idx>=0&&idx<modes.length)modeIdx=idx;
   if(!built)build();
-  if(!active){
-   savedWeather={rain,wet:S.wet,hour:S.hour,blinds:S.blinds};
-   active=true;
-  }
   if(terminal)closeModal();
   if(hiddenUI())silent(false);
   applyAtmosphere();
-  msg('已切至「'+modes[modeIdx][1]+'」· 2049 末日巨构废都（按 7 退出，Q 切换尘雾 / 雨幕 / 海堤）',4800)
+  msg('废都观景 · '+citySky.name+'　旅程时间照常结算，R 换天光，7 返回驻地。',4800)
  }
 
  function exit(quiet=false){
-  if(!active)return;
-  active=false;
+  if(!citySky)return;
+  citySky=null;
   root.visible=false;far.visible=true;
   wash.set(0,0,0,0);
-  if(savedWeather){
-   rain=savedWeather.rain;S.wet=savedWeather.wet;S.hour=savedWeather.hour;S.blinds=savedWeather.blinds;
-   savedWeather=null;
-  }
-  if(typeof redraw==='function')redraw();
-  if(typeof audiomix==='function')audiomix();
-  if(typeof ui==='function')ui();
+  redraw();audiomix();ui();
   if(!quiet)msg('已离开末日废都，回到'+spotName()+'。',2800)
  }
 
  function toggle(){
-  if(active)exit();else enter()
+  if(citySky)exit();else enter()
  }
 
  function setMode(idx){
   if(!Number.isInteger(idx)||idx<0||idx>=modes.length)return;
   modeIdx=idx;
-  if(!active)enter(idx);
+  if(!citySky)enter(idx);
   else{
    applyAtmosphere();
-   msg('废都天光已切换为「'+modes[modeIdx][1]+'」· '+modes[modeIdx][2],4000)
+   msg('废都天光已切换为「'+citySky.name+'」· '+citySky.description,4000)
   }
  }
 
  animators.push((t,dt)=>{
-  if(active&&(S.travel||flight.active||tour.active))exit(true);
+  if(citySky&&(citySky.road!==S||S.travel||flight.active||tour.active))exit(true);
+  const active=!!citySky;
   root.visible=active;
   far.visible=!active;
   if(!active){wash.w*=Math.exp(-dt*4);return}
@@ -859,7 +838,7 @@ var cyberCity=(()=>{
 
  return {
   modes,wash,enter,exit,toggle,setMode,
-  get active(){return active},
+  get active(){return !!citySky},
   get mode(){return modeIdx}
  }
 })();

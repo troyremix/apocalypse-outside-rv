@@ -9,4 +9,4 @@ const snowStage=(n=S.snowTime)=>settlementsMod.snowStage(n);
 const snowStation=()=>settlementsMod.snowStation(S);
 const snowAct=(verb,arg,check)=>settlementsMod.snowAct(S,verb,arg,check,{spend});
 const isDayView=()=>settlementsMod.isDayView(S);
-const dayLook=()=>settlementsMod.dayLook(S,dusk);
+const dayLook=()=>citySky?dusk(citySky.hour):settlementsMod.dayLook(S,dusk);

@@ -24,7 +24,7 @@ batch(A);
   const {x:crest,y:sweep,z:force}=shelterFront.value;
   const alert=paneAlert.value.copy(cordonLight.value);
   const gathered=windowDrape.mix.value,ash=paneSoot.value.copy(ashFront.value);
-  const flash=skyFlash(),sun=(1-.41*squall.value.y-.12*squall.value.x)*(1-.195*wet*downpour.value+.22*dayTint.value.y)*(1.-.81*nightFade)*(S.blinds?.36:1)*(S.event?.kind==='ash'?.63:1)*(1-.29*crest)*(1.-.68*alert.y);
+  const flash=skyFlash(),sun=(1-.41*squall.value.y-.12*squall.value.x)*(1-.195*wet*downpour.value+.22*dayTint.value.y)*(1.-.81*nightFade)*(windowBlinds()?.36:1)*(S.event?.kind==='ash'?.63:1)*(1-.29*crest)*(1.-.68*alert.y);
   climate.value=wet;watt.value=level;
   hemi.intensity=((1.-.51*wet)*(.695+.228*level)*(.26+sun*.74)+flash*.16)*(1.-.164*gathered);
   day.color.setHex(0xfff4e8).lerp(coldFront,.61*force);
@@ -37,7 +37,7 @@ batch(A);
    l.intensity=(1.39-.72*wet)*sun*(1.-.58*shade)+flash*.83+heat*.66;
    l.color.setHex(0xdceafa).lerp(coldFront,.36*force+.48*shade).lerp(warmAsh,Math.max(heat,dayTint.value.x*.68))
   }
-  const through=S.blinds?0:1-.63*gathered,wetGlass=horizon.tide.value*through;
+  const through=windowBlinds()?0:1-.63*gathered,wetGlass=horizon.tide.value*through;
   const {x:hit,y:water}=floatLine.wash.value,search=rescueLight.value;
   const passing=search.y*through*Math.exp(-.73*search.x*search.x);
   const nightWindow=fills[1];

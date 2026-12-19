@@ -27,7 +27,7 @@ const top=.751;
  const deskReveal={value:new T.Vector2(-1.56,2.6)};
  animators.push(()=>{
   const front=shelterFront.value;
-  deskPane.value.set(S.blinds?0:(1.-.86*skyNight())*(1.-.68*paneAlert.value.y),wet,front.x,front.y);
+  deskPane.value.set(windowBlinds()?0:(1.-.86*skyNight())*(1.-.68*paneAlert.value.y),wet,front.x,front.y);
   const closed=windowDrape.mix.value;
   if(S.drape===undefined||tour.active||flight.active||S.travel||$('pc').open||benchmark.active)deskReveal.value.set(-1.56,2.6);
   else deskReveal.value.set(-1.395+1.017*closed,2.361-1.964*closed);
@@ -469,7 +469,7 @@ const top=.751;
  animators.push(()=>{
   liquid.map=brewMaps[S.drink==='咖啡'?1:0];
   const sky=skyGlow.intensity*(1-.39*wet)+skyFlash()*.61;
-  const level=S.blinds?0:1-T.MathUtils.smoothstep(Math.abs(drinkCup.rotation.x),.018,.18);
+  const level=windowBlinds()?0:1-T.MathUtils.smoothstep(Math.abs(drinkCup.rotation.x),.018,.18);
   glassInTea.value.set(sky*level,.141-brew.position.y)
  });
  action('tea','喝一口热茶',cupX,.843,cupZ,.139,2.5);

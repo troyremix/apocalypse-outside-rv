@@ -563,7 +563,7 @@ const decoratePick=(()=>{
    style=effStyle;
    for(let [m,v] of materials)tintCloth(m,v.base,style,v.amt)
   }
-  const want=has('shutter')&&S.blinds&&!S.travel?1:0;
+  const want=has('shutter')&&windowBlinds()&&!S.travel?1:0;
   if(extent!==want){
    const old=extent;
    extent=clamp01(extent+(want?dt:-dt)*.687);

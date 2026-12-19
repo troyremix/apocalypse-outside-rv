@@ -215,22 +215,81 @@
      rod(leaf,[0,-.011,0],[0,.068,.017],.0015,0xa6ac7a,6)
    }
  }
- for(let j=0;j<4;j++){
-  let y=.651+j*.307;box(kitch,fx,y,.671,1.155,.012,.169,nickel);
+ const fridgeLevels=[.651,.9,1.204,1.565];
+ // Keep the original 8 produce, 12 water and 12 food positions, with one
+ // narrower row each for the bottles and tins. This also preserves RNG use.
+ for(const j of [0,1,3]){
+  const y=fridgeLevels[j],count=j?12:8,kind=j===0?'green':j===1?'water':'food';
+  box(kitch,fx,y,.671,1.155,.012,.169,nickel);
   for(let s of [-1,1]){
    box(kitch,fx+s*.571,y+.032,.749,.011,.074,.012,enamel,.003)
   }
   rod(kitch,[fx-.576,y+.071,.754],[fx+.576,y+.071,.754],.004,bronze);
-  for(let n=0;n<8;n++){
-   let x=fx-.494+n*.14;
-   const unit=group(kitch),kind=!j?'green':j===1||n>5?'water':'food',a=rng();
+  for(let n=0;n<count;n++){
+   const x=fx+(n-(count-1)*.5)*1.12/count;
+   const unit=group(kitch),a=rng();
    if(kind==='green')freshVeg(unit,x,y+.007,.671,n);
-   else if(kind==='water')bottle(unit,x,y+.007,.674,.194+a*.087,.044,[0x272d20,0x633e22,0x795841,0x83806b][n%4]);
-   else tin(unit,x,y+.007,.676,.149+a*.07,.059,[0xb18057,0x756349,0x606b53][n%3],nickel);
+   else if(kind==='water')bottle(unit,x,y+.007,.674,.194+a*.087,.039,[0x272d20,0x633e22,0x795841,0x83806b][n%4]);
+   else tin(unit,x,y+.007,.676,.131+a*.072,.041,[0xb18057,0x756349,0x606b53][n%3],nickel);
    const parcel=group(decor);parcel.attach(unit);batch(parcel);parcel.visible=false;coldStore[kind].push(parcel)
   }
-  nameplate(kitch,fx,y,.758,.172,.022,inkMap(398,61,'#2e3934','#eddfbf',['蔬 果','净 水','冷 藏','食 材'][j]));
+  nameplate(kitch,fx,y,.758,.172,.022,inkMap(398,61,'#2e3934','#eddfbf',j===0?'蔬 果':j===1?'净 水':'食 材'));
  }
+ // The shelf is an independent batch so closing the refrigerator culls
+ // the entire insert. Only the six physical drinks can move between rooms.
+ const drinkShelf=(()=>{
+  const rack=new T.Group(),stride=.186,xs=drinkMod.drinks.map((d,i)=>(i-2.5)*stride);
+  const felt=new T.MeshStandardMaterial({color:0x37463d,roughness:.86,bumpMap:grain,bumpScale:.00027});
+  const frost=basic(0xc9dfdf);
+  box(rack,0,0,0,1.154,.012,.17,nickel,.003);
+  box(rack,0,.008,0,1.14,.005,.157,enamel,.002);
+  box(rack,0,.18,-.081,1.146,.355,.008,ivory,.004);
+  box(rack,0,.35,0,1.137,.01,.16,nickel,.003);
+  box(rack,0,.346,.069,1.093,.008,.018,frost,.003);
+  for(const x of xs){
+   for(let k=-3;k<=3;k++)box(rack,x+k*.015,.305,-.076,.005,.043,.003,bronze,.0014);
+   cyl(rack,x,.012,0,.063,.004,felt,.063,42);
+   goldBand(rack,x,.014,0,.06,.00094,brass);
+  }
+  for(let n=-3;n<=3;n++){
+   const x=n*stride;
+   box(rack,x,.015,0,.005,.011,.142,bronze,.002);
+   cyl(rack,x,.018,.075,.0035,.018,brass,.0035,14);
+   cyl(rack,x,.012,.075,.006,.006,bronze,.006,14)
+  }
+  rod(rack,[-.566,.026,.075],[.566,.026,.075],.0028,brass);
+  // A single glass strip and one texture upload for all six temperature tags.
+  const labels=canvasMap(1536,56,()=>{});
+  box(rack,0,-.012,.084,1.137,.048,.012,brass,.004);
+  face(rack,0,-.012,.0902,1.116,.041,.003,basic(0xffffff,{map:labels}));
+  batch(rack);
+  rack.position.set(-fx,fridgeLevels[2],1.128);rack.rotation.y=pi;
+  decor.add(rack);rack.visible=false;
+  const slots=xs.map(x=>rack.localToWorld(V(x,.014,0)).toArray());
+  const prior=xs.map(()=>null);
+  let lastPower;
+  function update(temperatures,powered){
+   rack.visible=open>.002;
+   if(!rack.visible||lastPower===powered&&prior.every((v,i)=>v===temperatures[i]))return;
+   lastPower=powered;
+   frost.color.setHex(powered?0xd4e8ec:0x85847e);
+   const c=labels.image.getContext('2d');
+   c.fillStyle='#26332e';c.fillRect(0,0,1536,56);
+   c.textBaseline='middle';
+   for(let i=0;i<6;i++){
+    const t=prior[i]=temperatures[i],x=i*256;
+    c.fillStyle='#897952';c.fillRect(x,6,2,44);
+    c.textAlign='left';c.font='600 30px SimSun, serif';
+    c.fillStyle=t===null?'#b8b8a6':'#eee5cf';
+    c.fillText(drinkMod.drinks[i].label,x+22,29);
+    c.textAlign='right';c.font='600 31px Georgia, SimSun, serif';
+    c.fillStyle=t===null?'#b8b8a6':powered?'#bfe1e0':'#e2b17f';
+    c.fillText(t===null?'空位':t+'°C',x+234,29)
+   }
+   labels.needsUpdate=true
+  }
+  return {slots,update}
+ })();
  animators.push(()=>{
   for(const k of ['food','water','green']){
     const shelf=coldStore[k];

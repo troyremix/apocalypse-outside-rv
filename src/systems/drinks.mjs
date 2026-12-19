@@ -1,4 +1,5 @@
-// One persistent package of each type. Only an explicit exchange spends tickets.
+// One package per type. Desk spots are exclusive, the tray and refrigerator
+// each have six dedicated wells. Only an explicit exchange spends tickets.
 // The clock is in game hours. Leaving the tab, opening a menu or retrying a save
 // cannot warm, refill or consume a drink.
 export const drinks=[
@@ -9,7 +10,9 @@ export const drinks=[
  {name:'牧野纯牛奶',label:'牛奶',ml:250,sip:50,cold:6,cost:3},
  {name:'迟岸冷萃咖啡',label:'冷萃',ml:300,sip:50,cold:7,cost:5}
 ];
-export const spots=['托盘','电脑旁','茶杯旁'];
+export const spots=['托盘','电脑旁','茶杯旁','冰箱'];
+export const COLD=3;
+const shared=spot=>spot===0||spot===COLD;
 export const clock=s=>(s.day-1)*24+s.hour;
 const fresh=(d,at,spot=0)=>({ml:d.ml,cap:'sealed',at,spot});
 export function restore(items,at){
@@ -17,18 +20,45 @@ export function restore(items,at){
  return drinks.map((d,i)=>{
   const a=Array.isArray(items)&&items[i];
   if(!a||!Number.isInteger(a.ml)||a.ml<0||a.ml>d.ml)return fresh(d,at);
-  const spot=Number.isInteger(a.spot)&&spots[a.spot]&&!occupied.has(a.spot)?a.spot:0;
-  if(spot)occupied.add(spot);
+  const spot=Number.isInteger(a.spot)&&spots[a.spot]&&!occupied.has(a.spot)&&
+   (a.spot!==COLD||a.ml>0)?a.spot:0;
+  if(!shared(spot))occupied.add(spot);
   const cap=a.cap==='sealed'&&a.ml===d.ml?'sealed':a.cap==='closed'&&!d.can?'closed':'open';
-  return {ml:a.ml,cap,at:Number.isSafeInteger(a.at)&&a.at>=0&&a.at<=at?a.at:at,spot}
+  const record={ml:a.ml,cap,at:Number.isSafeInteger(a.at)&&a.at>=0&&a.at<=at?a.at:at,spot};
+  // Before 07.14 the original temperature was implicit. Keep those saves exact.
+  if(Number.isFinite(a.temp)&&a.temp>=4&&a.temp<=23)record.temp=a.temp;
+  return record
  })
 }
-export function degrees(s,i){
- const d=drinks[i],a=s.drinks[i];
- return Math.round(23-(23-d.cold)*Math.exp(-Math.max(0,clock(s)-a.at)/(d.ml===1500?4:2)))
+// Store a temperature at the start of each warm/cold interval. Only round
+// for presentation so repeated transfers can't cool a bottle for free.
+function temperature(s,i,at){
+ const d=drinks[i],a=s.drinks[i],inFridge=a.spot===COLD;
+ const powered=inFridge&&s.bag.energy>0;
+ const target=powered?4:23;
+ const hours=(d.ml===1500?2:1)*(inFridge?(powered?1.1:6):2);
+ return target+((a.temp??d.cold)-target)*Math.exp(-Math.max(0,at-a.at)/hours)
 }
-export const available=(s,i,spot)=>Number.isInteger(spot)&&!!spots[spot]&&
- (!spot||!s.drinks.some((a,k)=>k!==i&&a.spot===spot));
+export const degrees=(s,i)=>Math.round(temperature(s,i,clock(s)));
+// Settle the powered or unpowered interval before the trip clock advances.
+// Power changes at arrival must not change the temperature of the past.
+export function advance(s,h){
+ const end=clock(s)+h;
+ s.drinks.forEach((a,i)=>{
+  if(a.spot!==COLD)return;
+  a.temp=temperature(s,i,end);a.at=end
+ })
+}
+export const canCool=s=>s.bag.energy>0&&s.drinks.some((a,i)=>a.spot===COLD&&a.ml&&degrees(s,i)>4);
+export function coolShelf(s){
+ if(!canCool(s))return false;
+ s.bag.energy--;
+ for(const a of s.drinks)if(a.spot===COLD){a.temp=4;a.at=clock(s)}
+ return true
+}
+export const available=(s,i,spot)=>!!s.drinks[i]&&Number.isInteger(spot)&&!!spots[spot]&&
+ (spot!==COLD||s.drinks[i].ml>0)&&
+ (shared(spot)||!s.drinks.some((a,k)=>k!==i&&a.spot===spot));
 export function change(s,i,action,spot){
  const d=drinks[i],a=s.drinks[i];
  if(!a||!d)return false;
@@ -42,9 +72,14 @@ export function change(s,i,action,spot){
   case 'sip':
    if(!a.ml||a.cap!=='open')return false;
    if(a.ml===d.ml)s.spirit=Math.min(100,s.spirit+2);
-   a.ml=Math.max(0,a.ml-d.sip);break;
+   a.ml=Math.max(0,a.ml-d.sip);
+   if(!a.ml&&a.spot===COLD)a.spot=0;
+   break;
   case 'place':
    if(!available(s,i,spot))return false;
+   if((a.spot===COLD)!==(spot===COLD)){
+    a.temp=temperature(s,i,clock(s));a.at=clock(s)
+   }
    a.spot=spot;break;
   case 'exchange':
    if(a.ml||s.bag.cash<d.cost)return false;

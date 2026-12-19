@@ -176,6 +176,7 @@ const paths={
   if(bottle){d=bottle.t;result=bottle}
   for(let obj of items){
    if(terrace.open&&obj.kind==='entry')continue;
+   if(obj.kind==='fridge'&&fridge&&bottle?.cold)continue;
    if((obj.kind==='pc'&&has('computer'))||(obj.kind==='sound'&&has('radio')))continue;
    if(player!=='walk'&&(!['light','pc','tea'].includes(obj.kind)||player!=='desk'))continue;
    if(!ray.ray.intersectBox(obj.bounds,intersection))continue;

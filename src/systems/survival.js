@@ -166,6 +166,7 @@ function scheduleEvent(kind){
  S.event={kind};if(incidentRepeat())return;S.seen[kind]=(S.seen[kind]||0)+1;logLine('收到预警 · '+distress[kind][0])
 }
 function passTime(h=2,work=7,allow=true,driving=false){
+ drinkMod.advance(S,h);
  S.turn++;S.hour+=h;S.day+=Math.floor(S.hour/24);S.hour%=24;
  S.hunger=Math.max(0,S.hunger-(work?Math.ceil(h*2.4):0));S.spirit=Math.max(0,S.spirit-work);
  if(has('filter'))gain({water:1});

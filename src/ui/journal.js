@@ -186,7 +186,7 @@ function dispatchView(){
 }
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0))+'</div>';
- txt+=rowBox('leaf','窗边饮品','六种饮品，拿在手里可以转动查看。第一口恢复 2 精力。',prime('拿一瓶 · 8','drinks'));
+ txt+=rowBox('leaf','窗边饮品','六种饮品，拿在手里可以转动查看。第一口恢复 2 精力。',prime('拿一瓶 · 8','drinks')+btn('冰箱 · 9','chill'));
  txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
@@ -694,6 +694,7 @@ book.addEventListener('click',async e=>{
  case 'snowback':if(!S.event){S.snowTime=0;S.wet=false;S.skyHold=false;S.weatherWatch=false;updateRoad();renderBook('窗外正在转雪。',false,true)}break;
  case 'audio':await soundToggle();if(book.open)renderBook(muted?'已静音。':'正在收听车内外环境音。',false,true);break;
  case 'drinks':closeModal();drinkTray.take();break;
+ case 'chill':closeModal();chiller.show();break;
  case 'play':closeModal();if(player==='desk'){modal('pc');$('startGame').click()}else teleport('desk',()=>{modal('pc');$('startGame').click()});break;
  case 'photo':takePhoto();break;
  case 'postcard':exportPostcard(+x);break;

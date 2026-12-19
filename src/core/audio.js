@@ -460,6 +460,15 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(768,392,.062,.41,.02,.031,room,1.05,.32,.63);
     tone(272,.007,.19,.094,'sine',.037,room,.029,361);
     wash(318,703,.032,.61,.41,-.09,room,1.18,.26,.54);break;
+   case 'quickCool':{
+    const p=steer(-1.295,1.13);
+    air(1270,.06,.057,0,p,room,1.6,.003);
+    wash(262,93,.056,1.13,.03,p,room,2.4,.19,.51);
+    wash(1790,560,.029,.94,.08,p,room,1.12,.17,.49);
+    tone(968,.008,.18,.77,'sine',p,room,.012);
+    tone(1290,.006,.17,.91,'sine',p,room,.01);
+    break
+   }
    case 'drinkCap':
     // The bridges on the tamper ring give way unevenly on the first turn.
     wash(920,2070,.038,.19,0,.09,room,2.7,.14,.55);
@@ -1135,8 +1144,9 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
   fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*(closed?1.12:1-.13*push),.41);
   fade(vent,(hasPart('air')?.057:.027)*(.72+.21*Math.sin(t*.78)));
-  fade(fridgeFan,(fridge?.188:.064)*at(-1.11,1.29));
-  fade(fanBody.gain,(fridge?.013:.006)*at(-1.11,1.29)*(.73+.18*Math.cos(t*.53)));
+  const fridgeVolume=S.bag.energy>0?at(-1.11,1.29):0;
+  fade(fridgeFan,(fridge?.188:.064)*fridgeVolume);
+  fade(fanBody.gain,(fridge?.013:.006)*fridgeVolume*(.73+.18*Math.cos(t*.53)));
   fade(fridgeSpatial.pan,steer(-1.15,1.33),.116);
   const driving=travel&&journey.active,pace=driving?clamp(journey.speed/12,0.,1.35):1;
   fade(road,travel?.252*(driving?.27+.67*pace+.38*journey.tunnel:1):0);

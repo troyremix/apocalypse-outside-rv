@@ -209,7 +209,7 @@ const drinkTray=(()=>{
   rot.premultiply(cam.quaternion);
   root.quaternion.copy(m.angle).slerp(rot,lift).multiply(rot.setFromAxisAngle(up,turn*lift));
   m.shade.visible=lift<.1;m.update(ml/d.ml,cap,degrees(S,held),(tilt+cam.rotation.x)*lift,twist,turn*lift);
-  cupGrip.holdBottle(lift>.28?root:null,m.radius,h,tilt)
+  cupGrip.holdBottle(lift>.09?m:null,turn*lift,held===4,lift)
  }
  sync();animators.push(frame);
  return {take,hit}

@@ -83,7 +83,16 @@ fs.mkdirSync(out,{recursive:true});
   await use();await use();await check(0,400,'open',2);
   console.log('Reloaded both landing spots, exported and reopened the 475 ml bottle.');
   for(const i of [1,3,5,4]){
-   await item(i).click();await p.waitForTimeout(640);await snap('pack-'+i);await use();
+   await item(i).click();await p.waitForTimeout(640);await snap('pack-'+i);
+   if(i===4){
+    // Inspect the square carton at a corner, then turn back to the flat face.
+    const before=(await read()).drinks;
+    await p.mouse.move(620,300);await p.mouse.down();
+    await p.mouse.move(669,340,{steps:5});await p.waitForTimeout(250);await snap('grip-corner');
+    await p.mouse.move(620,300,{steps:5});await p.mouse.up();await snap('grip-front');
+    assert.deepEqual((await read()).drinks,before)
+   }
+   await use();
    await use();await check(i,[0,1400,0,435,200,250][i],'open')
   }
   for(let n=0;n<4;n++)await use(true);

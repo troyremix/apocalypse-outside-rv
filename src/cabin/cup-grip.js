@@ -227,75 +227,164 @@ const cupGrip=(()=>{
   reach.scale.z=clamp((v.length()+.11)/.48,1,3);
   reach.quaternion.setFromUnitVectors(reachAxis,v.normalize())
  });
- // The bottle can turn inside the glove. Its label rotation must never twist
- // the wrist. Build just two finger curls, for ordinary and wide bottles.
- const curls=new Map(),tipAxis=V(1,0,0);
+ // The bottle can spin within the grip. Keep the wrist in camera space and
+ // fit the fingers to the outside of the actual package. Dimensions in mm.
+ const curls=new Map(),bottleAxis=V(0,1,0);
+ const nappa=hide(0x986d50,.56),gusset=hide(0x754e35,.76),binding=hide(0x593624,.7);
+ nappa.vertexColors=true;
+ const linen=mat(0xad8961),rib=wool.clone();
+ rib.bumpScale=.00014;rib.color.setHex(0x494943);
  let bottleHand,bottleArm,bottleCuff;
- function bottleGlove(r){
-  const g=new T.Group();
-  // Millimetres relative to the centre of the grip, knuckles on the far side.
-  const back=form(g,[
-   [r+53,-17,86,3,4],[r+48,-15,73,24,29],[r+42,-10,55,26,33],
-   [r+32,-5,36,26,39],[r+23,-1,18,23,43],[r+18,0,3,19,42],
-   [r+15,0,-9,15,38],[r+12,0,-16,5,32],[r+11,0,-17,1,3]
-  ],buck,[0,1,0],35,28,(t,a)=>1+.023*Math.sin(23*t+2*a)-.048*pleat(t,.29,.024));
-  back(0,tau,.266,.266,.00094,edge);
-  back(0,tau,.295,.295,.00035,cord,true,38);
-  for(const a of [2.58,3.04,3.5]){
-   back(a,a-.09,.37,.78,.00075,side);
-   back(a-.04,a-.13,.38,.77,.00031,cord,true,15)
-  }
-  for(let i=0;i<4;i++){
-   const y=[30,9.5,-11,-29.5][i],w=[10.3,10.6,9.9,8.9][i],d=r+w-.8;
-   const rows=[[r+22,y*.84,12,5,6],[r+15,y*.93,0,13,w+1]];
-   // Preserve the lengths of the fingers as the opening of the grip changes.
-   for(const t of [0,.22,.46,.7,.85,.93,.98,1]){
-    const a=.24+t*[99,106,98,79][i]/d;
-    const k=1-.13*t-.84*T.MathUtils.smoothstep(t,.88,1);
-    rows.push([d*Math.cos(a),y-3*t,-d*Math.sin(a),w*k,w*k])
-   }
-   const seam=form(g,rows,i===0?buck:side,[0,1,0],29,18,
-    (t,a)=>1-.054*pleat(t,.44,.025)-.042*pleat(t,.66,.019)+.014*Math.cos(31*t+a));
-   seam(2.42,2.63,.17,.95,.00055,edge)
-  }
-  // The thumb rests at the near right edge, leaving the print unobstructed.
-  const padLine=form(g,[
-   [r+43,-8,58,7,9],[r+32,-4,48,18,18],[r+21,2,41,18,16],
-   [r+11,11,r*.47+14,15,14],[r+1,16,r*.68+9,13,13],
-   [r-7,17,r*.88+6,12,12],[r-12,16,r+4,10,10],
-   [r-16,15,r+6,7,7],[r-19,14,r+7,.5,.5]
-  ],buck,[0,1,0],34,22,(t,a)=>1-.055*pleat(t+.017*Math.sin(a),.55,.02));
-  padLine(3.23,3.01,.17,.97,.00065,edge);
-  padLine(3.12,2.9,.22,.94,.00033,cord,true,20);
+ function sew(g){
   batch(g);
-  g.children.forEach(a=>a.castShadow=false);
-  curls.set(r,g);bottleHand.add(g);
+  for(const a of g.children)a.castShadow=false;
   return g
  }
- function holdBottle(root,radius,height,tilt=0){
-  if(!root){if(bottleHand)bottleHand.visible=false;return}
-  if(!bottleHand){
-   bottleHand=group(scene);bottleArm=arm.clone(true);
-   bottleArm.traverse(a=>a.castShadow=false);
-   bottleHand.add(bottleArm)
+ function coat(){
+  const g=new T.Group();
+  // Set the leather wrist inside a turned knit hem. The recessed sections
+  // keep the visible edge smooth when the elbow changes angle.
+  const cuff=form(g,[
+   [0,0,-17,13,16],[0,0,-12,22,25],[0,0,-8,25,29],[0,0,-4,26,30],
+   [0,0,1,26,30],[0,0,14,26,30],[0,0,27,28,31],[0,0,39,29,32]
+  ],rib,[0,1,0],32,88,(t,a)=>1+.012*Math.cos(36*a)+.012*Math.sin(t*10+a));
+  cuff(0,tau,.39,.39,.0007,binding);
+  const sleeveEdge=form(g,[
+   [0,0,20,24,28],[0,0,23,31,34],[0,0,26,35,37],[0,0,31,36,38],
+   [0,0,42,36,39],[0,0,51,34,37],[0,0,58,39,42],[0,0,76,44,46],
+   [0,0,94,42,44],[0,0,115,46,48],[0,0,147,51,52],[0,0,222,56,55],
+   [0,0,345,61,63],[0,0,660,67,64],[0,0,1750,72,72]
+  ],wax,[0,1,0],60,44,(t,a)=>1+.022*Math.sin(6*a+10*t)+.017*Math.sin(23*t+3*a)-
+    .046*pleat(t+.04*Math.sin(a),.55,.029));
+  sleeveEdge(0,tau,.21,.21,.00094,welt);
+  sleeveEdge(0,tau,.252,.252,.00033,linen,true,54);
+  sleeveEdge(1.14,1.1,.36,.87,.00088,welt);
+  return sew(g)
+ }
+ function bottleGlove(r){
+  const g=new T.Group();
+  // A thin palm curved around the right wall. The heel drops into the
+  // wrist, while the knuckles rise and turn away behind the drink.
+  const leather=form(g,[
+   [r+41,-36,53,8,10],[r+34,-31,46,18,20],[r+27,-24,37,20,24],
+   [r+20,-16,27,19,29],[r+16,-9,15,17,34],[r+14,-4,2,15,38],
+   [r+11,0,-10,13,40],[r+5,1,-22,12,39],[r-4,2,-30,10,37],
+   [r-12,3,-35,7,31],[r-14,3,-36,1,12]
+  ],nappa,[0,1,0],47,36,(t,a)=>1+.023*Math.sin(25*t+2*a)*pleat(t,.33,.17)-
+   .032*pleat(t+.01*Math.sin(a),.37,.013));
+  for(const a of [2.45,2.93,3.4]){
+   leather(a-.08,a,.42,.78,.00051,gusset);
+   leather(a-.12,a-.05,.43,.765,.00024,linen,true,13)
   }
-  const r=radius>.042?46:34;
+  // The index and middle lead. Shorter ring and little fingers fall away
+  // from the edge. An open grip on the large bottle has a smaller arc.
+  for(let i=0;i<4;i++){
+   const y=[29,8.6,-11,-28.5][i],w=[9.9,10,9.55,8.5][i];
+   const length=[101,109,99,81][i],distance=r+w-.85;
+   const rows=[[r+9,y*.96,-10,6,7],[r+5,y,-21,11,w+.5]];
+   for(const t of [0,.15,.32,.48,.59,.73,.81,.89,.94,.98,1]){
+    const a=1.13+t*length/distance;
+    const d=distance+.85*Math.cos(4*pi*t)-.36*t;
+    const pad=1-.1*t+.041*Math.cos(4*pi*t);
+    const cap=Math.sqrt(1-clamp((t-.89)/.11,0,.999)**2);
+    rows.push([d*Math.cos(a),y+[4.5,2.7,1.8,.4][i]*t+[3,4.1,3.4,2][i]*Math.sin(pi*t),
+     -d*Math.sin(a),w*pad*cap,w*(1-.1*t)*cap])
+   }
+   const seam=form(g,rows,nappa,[0,1,0],41,24,(t,a)=>
+    1-.05*pleat(t+.013*Math.sin(a),.49,.018)-.04*pleat(t,.662,.016)+.009*Math.sin(37*t+2*a));
+   seam(1.38,1.54,.15,.975,.00045,binding);
+   seam(1.27,1.43,.31,.92,.00023,linen,true,18);
+   seam(4.95,4.83,.17,.947,.00038,gusset)
+  }
+  // A broad thenar pad tapers at the thumb joint. Its distal pad lies
+  // across the near face of the bottle, opposed to the four fingertips.
+  const extra=r-33;
+  const thumbEdge=form(g,[
+   [r+34,-30,44,7,8],[r+25,-24,39,16,17],[r+19,-20,35,16,17],
+   [r+12,-16,34+extra*.3,14,15],[r+5,-11,34+extra*.42,13.5,14],
+   [r-1,-5,36+extra*.55,12.6,12.8],[r-8,-1,38+extra*.65,12.2,11.6],
+   [r-13,0,39+extra*.68,11.2,10.3],[r-21,1,41+extra*.78,10.2,10.9],
+   [r-26,2,42+extra*.84,9.4,10.4],[r-31,2.8,42+extra*.88,6.5,7.5],
+   [r-34,3.3,40+extra*.92,.55,.55]
+  ],nappa,[0,1,0],64,36,(t,a)=>1-.09*pleat(t+.022*Math.sin(a),.624,.014)-
+   .043*pleat(t+.02*Math.sin(a),.58,.011)-.068*pleat(t+.029*Math.sin(a),.36,.018)+.013*Math.cos(t*47+a));
+  thumbEdge(5.81,5.18,.075,.961,.00053,binding);
+  thumbEdge(5.92,5.31,.13,.94,.00028,linen,true,22);
+  thumbEdge(1.23,1.32,.23,.96,.00048,gusset);
+  // Darken the leather where the bottle occludes the light. Attenuate
+  // the inside of the bend at each thumb joint without a shadow pass.
+  for(const part of g.children){
+   if(part.material!==nappa)continue;
+   const {position,uv}=part.geometry.attributes,c=new Float32Array(3*position.count);
+   for(let j=0;j<position.count;j++){
+    const x=position.getX(j),z=position.getZ(j),t=uv.getY(j);
+    const distance=1000*Math.hypot(x,z)-r;
+    let shade=.54+.46*T.MathUtils.smoothstep(distance,-1,15);
+    if(z>0&&x>0)shade*=1-.22*pleat(t,.62,.026)-.18*pleat(t,.38,.04);
+    c.fill(shade,j*3,j*3+3)
+   }
+   part.geometry.setAttribute('color',new T.BufferAttribute(c,3))
+  }
+  sew(g);curls.set(r,g);bottleHand.add(g);
+  return g
+ }
+ // A milk carton's flat faces and corners need a different contact surface.
+ // Deform only the inner grip, from its original vertices, when the box turns.
+ function fitCarton(g,spin){
+  if(g.lastSpin===spin)return;
+  g.lastSpin=spin;
+  const c=Math.cos(spin),s=Math.sin(spin);
+  for(const part of g.children){
+   const p=part.geometry.attributes.position;
+   if(!part.contact){
+    part.contact=[];
+    for(let j=0;j<p.count;j++){
+     const x=p.getX(j),z=p.getZ(j),d=Math.hypot(x,z);
+     if(d<.058)part.contact.push(j,x,z,.03/d,1-T.MathUtils.smoothstep(d,.038,.058))
+    }
+    part.geometry.computeBoundingSphere();part.geometry.boundingSphere.radius+=.009
+   }
+   const a=part.contact;
+   for(let j=0;j<a.length;j+=5){
+    const x=a[j+1],z=a[j+2],u=Math.abs(x*c-z*s)/.0285,w=Math.abs(x*s+z*c)/.0245;
+    const scale=1+(2/(u+w+Math.sqrt((u-w)**2+.009))-a[j+3])*a[j+4];
+    p.setX(a[j],x*scale);p.setZ(a[j],z*scale)
+   }
+   p.needsUpdate=true
+  }
+ }
+ function holdBottle(model,spin=0,carton=false,lift=1){
+  if(!model){if(bottleHand)bottleHand.visible=false;return}
+  const {root,radius,height}=model;
+  if(!bottleHand){
+   bottleHand=group(scene);bottleArm=coat();bottleHand.add(bottleArm)
+  }
+  const r=carton?30:radius>.042?46:33;
   if(bottleCuff)bottleCuff.visible=false;
   bottleCuff=curls.get(r)||bottleGlove(r);
   bottleHand.visible=bottleCuff.visible=true;
-  const fit=clamp((radius*1000+10)/(r+10),.94,1.04);
+  if(carton)fitCarton(bottleCuff,spin);
+  const fit=carton?1:(radius*1000+10)/(r+10);
   bottleCuff.scale.set(fit,1,fit);
-  bottleHand.quaternion.copy(cam.quaternion).multiply(q.setFromAxisAngle(tipAxis,tilt));
-  bottleHand.position.set(0,clamp(height*.304,.047,.084),0)
+  // Follow the real bottle through the lift and return, removing only the
+  // label rotation. This keeps the fingers on the vessel while it pitches.
+  bottleHand.quaternion.copy(root.quaternion).multiply(q.setFromAxisAngle(bottleAxis,-spin));
+  bottleHand.position.set(0,clamp(height*.273,.043,.088),0)
    .applyQuaternion(bottleHand.quaternion).add(root.position);
-  bottleArm.position.set((r+42)*fit*.001,-.011,.058*fit);
+  bottleArm.position.set((r+36)*fit*.001,-.033,.047*fit);
   wrist.copy(bottleArm.position).applyQuaternion(bottleHand.quaternion).add(bottleHand.position);
-  goal.set(.32,-.31,-.02).applyQuaternion(cam.quaternion).add(cam.position);
+  goal.set(.325,-.39,-.036).applyQuaternion(cam.quaternion).add(cam.position);
+  // A shortcut can start across the cabin. Keep the arm out of sight
+  // until the vessel is within reach, then slide the glove up from below.
+  const loose=Math.max(1-T.MathUtils.smoothstep(lift,.09,.29),
+   T.MathUtils.smoothstep(wrist.distanceTo(goal),1.28,1.64));
+  if(loose>=1){bottleHand.visible=false;return}
+  if(loose>0){
+   v.set(.13*loose,-.9,.065).multiplyScalar(loose).applyQuaternion(cam.quaternion);
+   bottleHand.position.add(v);wrist.add(v)
+  }
   v.subVectors(goal,wrist).applyQuaternion(q.copy(bottleHand.quaternion).invert());
-  bottleArm.quaternion.setFromUnitVectors(axis,v.normalize());
-  const extension=bottleArm.children[arm.children.indexOf(sleeve)];
-  extension.visible=wrist.distanceTo(goal)>.44;
-  extension.scale.z=1
+  bottleArm.quaternion.setFromUnitVectors(axis,v.normalize())
  }
  return {frame,press,releasePad,holdBottle,rest(){hand.visible=false}}
 })();

@@ -157,7 +157,10 @@ const decoratePick=(()=>{
  // Built-in galley modules face into the aisle. Fronts overlap the drawer faces,
  // with their backplates deep enough to absorb the old handles.
  const galley=(id,x,y,z)=>group(item(id),x,y,z,pi);
- const battery=galley('power',.47,.445,1.055);
+ // Keep the power unit in the fixed bay under the brewer, clear of the
+ // two cabinet widths used by the sliding reserve.
+ const powerBay=-.178;
+ const battery=galley('power',powerBay,.445,1.055);
  box(battery,0,0,.013,.614,.571,.112,iron,.034,3);
  box(battery,0,0,.069,.568,.523,.019,enamel,.018);
  for(let i of [-1,1]){
@@ -183,7 +186,7 @@ const decoratePick=(()=>{
   }
   voltmeter.map.needsUpdate=true
  }
- hit('power',.47,.445,.985,.616,.573,.099);
+ hit('power',powerBay,.445,.985,.616,.573,.099);
  const oven=galley('oven',2.154,.488,1.053);
  box(oven,0,0,.017,.826,.552,.118,enamel,.029,3);
  box(oven,-.088,0,.08,.618,.502,.024,iron,.009);

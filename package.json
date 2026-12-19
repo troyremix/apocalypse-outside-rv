@@ -10,6 +10,7 @@
     "test:city-save": "node tests/progression/city-save.cjs",
     "test:drinks": "node tests/progression/drinks.cjs",
     "test:fridge": "node tests/progression/fridge.cjs",
+    "test:reserve": "node tests/progression/reserve.cjs",
     "test:tickets": "node tests/progression/tickets.cjs",
     "test:charging": "node tests/progression/charging.cjs",
     "test:playtest": "node tests/diagnostics/playtest-reports.cjs"

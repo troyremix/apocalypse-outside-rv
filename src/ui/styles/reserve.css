@@ -1,0 +1,70 @@
+/* The two narrow bars leave the centre of the drawer open for picking. */
+body.atReserve #hud{visibility:hidden}
+#reserve{outline:none;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;box-shadow:none;overflow:hidden;user-select:none;border-radius:0;background:transparent;backdrop-filter:none;font-variant-numeric:tabular-nums}
+#reserve::backdrop{background:transparent;backdrop-filter:none}
+#reserve .stockHead,#reserve section{position:absolute;left:50%;transform:translateX(-50%);width:min(760px,96vw);background:#151c19f2;box-shadow:0 6px 25px #0808054d;backdrop-filter:blur(16px);border:1px solid #edce9e45;border-radius:14px;padding:12px}
+#reserve .stockHead,#reserve .stockFoot,#reserve .stockHead>div{display:flex;align-items:center;gap:10px}
+#reserve .stockHead{top:max(3vh,env(safe-area-inset-top));padding:9px 12px 9px 21px}
+#reserve .stockHead>div{margin-right:auto;gap:20px}
+#reserve h2{font:600 21px/1.4 var(--serif);letter-spacing:.08em;margin:0}
+#stockCount{color:#e7d9bf;font-size:14px}
+#reserve section{bottom:max(3.5vh,env(safe-area-inset-bottom))}
+#reserve button{border-radius:8px;background:#f7eddb10;padding:7px 12px;font-size:14px;gap:2px;line-height:1.35;flex-direction:column;height:auto;min-width:0}
+#reserve button:hover:enabled{background:#f7eddb24}
+#reserve button:disabled{opacity:.63;cursor:default}
+#reserve button small{font-size:12px;color:#ccc3b3}
+#reserve button[aria-pressed=true]{background:#3e544b;color:#ffefd0;box-shadow:inset 0 0 0 1px #b5d5c573}
+#reserve button b{font-weight:500;color:#bfd5cd;margin-left:5px}
+#reserve #stockExit{flex-direction:row;gap:7px;height:38px}
+#reserve #stockExpand{background:#e9d3a514;padding:5px 16px;font-size:13px;color:#efd5ac}
+#reserve #stockExpand:disabled{opacity:.85}
+#stockExpand .short{color:#ffac91}
+#stockList{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#stockList button{padding-inline:3px}
+#reserve .stockFoot{margin-top:9px;gap:7px}
+#reserve .stockFoot button{min-width:110px;flex:none}
+#reserve #stockCase{background:#e6c89b;color:#241c12;font-weight:600}
+#reserve #stockCase small{color:#55401f}
+#reserve #stockCase:disabled{background:#f7eddb10;color:#e9e1d6}
+#reserve #stockCase:disabled small{color:#ccc3b3}
+#reserve #stockCase:enabled:hover{background:#ffdea8}
+#reserve #stockTake{background:#3e544b;margin-right:auto;color:#ffefd0}
+#stockNote{margin-right:auto;padding:0 6px;font-size:13px;color:#e6ddcb;line-height:1.45}
+@media(max-width:700px){
+ #reserve .stockHead{padding:8px;gap:6px}
+ #reserve .stockHead>div{display:block}
+ #reserve h2{font-size:18px}
+ #reserve kbd{display:none}
+ #stockCount{font-size:12px}
+ #reserve #stockExpand{padding:6px;font-size:12px}
+ #reserve #stockExpand small{font-size:11px}
+ #reserve section{padding:9px}
+ #reserve .stockFoot{flex-wrap:wrap}
+ #stockList{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #reserve #stockTake{width:100%;flex:auto;flex-direction:row;gap:10px}
+ #stockNote{width:100%;text-align:center;font-size:12px}
+ #reserve .stockFoot button{min-width:0;flex:1;padding-inline:2px}
+}
+@media(max-height:580px){
+ #reserve .stockHead{top:4px;padding:4px 10px}
+ #reserve .stockHead>div{display:flex;gap:9px}
+ #reserve h2{font-size:16px}
+ #reserve #stockExit{height:31px}
+ #reserve #stockExpand{flex-direction:row;gap:7px}
+ #reserve section{padding:5px;bottom:4px}
+ #reserve button{font-size:12px;padding:3px 5px;gap:0}
+ #reserve button small{font-size:10px}
+ #reserve .stockFoot{flex-wrap:nowrap;margin-top:5px;gap:5px}
+ #reserve .stockFoot button{min-width:87px;flex:none}
+ #stockList{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ #stockList small{display:none}
+ #reserve #stockTake{width:auto;flex-direction:column;gap:0}
+ #stockNote{width:auto;font-size:11px}
+}
+@media(max-width:365px){
+ #reserve .stockHead{padding:6px}
+ #reserve #stockExit{padding-inline:5px}
+ #reserve #stockExpand small{font-size:10px}
+ #stockCount{font-size:11px}
+ #reserve button{font-size:12px}
+}

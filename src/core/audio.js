@@ -460,6 +460,26 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(768,392,.062,.41,.02,.031,room,1.05,.32,.63);
     tone(272,.007,.19,.094,'sine',.037,room,.029,361);
     wash(318,703,.032,.61,.41,-.09,room,1.18,.26,.54);break;
+   case 'reserveOpen':case 'reserveClose':{
+    const opening=id==='reserveOpen',p=steer(.8225,1.04);
+    const d=opening?.49:.34;
+    wash(opening?186:384,opening?346:183,.057,d,0,p,room,.91,.18,.52);
+    wash(1734,807,.031,d,.04,p,room,1.73,.26,.6);
+    air(796,.061,.09,opening?0:d,p);
+    tone(151,.034,.18,d,'wood',p,room,.006,81);
+    tone(456,.008,.16,d+.024,'sine',p);break
+   }
+   case 'reserveCase':case 'reserveFit':{
+    const install=id==='reserveFit',p=steer(.8225,1.04);
+    wash(1250,436,.042,.37,0,p,room,1,.12,.4);
+    for(let n=0;n<(install?2:6);n++){
+     const t=install?.13+.182*n:.204+n*.047;
+     tone(install?204:278-14*n,.019,.145,t,'wood',p,room,.004,114);
+     air(install?2861:1650,.033,.072,t+.012,p);
+     if(install)tone(781,.01,.21,t+.008,'sine',p)
+    }
+    break
+   }
    case 'quickCool':{
     const p=steer(-1.295,1.13);
     air(1270,.06,.057,0,p,room,1.6,.003);

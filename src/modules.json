@@ -77,6 +77,8 @@
   "ui/window-desk.js",
   "world/cable-car.js",
   "cabin/drink-models.js",
+  "cabin/reserve-drawer.js",
+  "cabin/reserve.js",
   "cabin/chiller.js",
   "cabin/drinks.js",
   "core/game-loop.js"

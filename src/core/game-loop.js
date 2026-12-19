@@ -124,6 +124,7 @@ const obstacles=[
    case 'KeyN':showBook('phone');break;
    case 'Digit8':drinkTray.take();break;
    case 'Digit9':chiller.show();break;
+   case 'Digit0':stockDrawer.show();break;
    case 'Digit4':showBook('usb');break;
    case 'KeyK':takePhoto();break;
    case 'KeyV':roadAction('blinds');break;

@@ -5,7 +5,7 @@ const chiller=(()=>{
  const panel=document.createElement('dialog');
  panel.id='chiller';panel.setAttribute('aria-label','冰箱饮品层');
  panel.innerHTML='<div class="coolHead"><div><h2>饮品冷藏层</h2><span id="coolCount"></span></div>'+
-  '<button id="coolExit">返回 <kbd>Esc</kbd></button></div>'+
+  '<nav><button id="coolReserve">储备 <kbd>0</kbd></button><button id="coolExit">返回 <kbd>Esc</kbd></button></nav></div>'+
   '<section><div id="coolSlots">'+drinks.map((d,i)=>'<button data-cool="'+i+'"><strong>'+d.label+'</strong><small></small></button>').join('')+
   '</div><div class="coolFoot"><div id="coolStatus" role="status"></div>'+
   '<button id="coolAll">全部放入</button><button id="coolNow">整层速冷 · 1 电</button></div></section>';
@@ -74,6 +74,10 @@ const chiller=(()=>{
   saveRoad();ui();drinkTray.refresh();cue('quickCool');
   paint('已降至 4 °C · 消耗 1 电量'+(S.bag.energy?'':'，车电用尽'))
  };
+ function reserves(i){
+  exit();stockDrawer.show(show,i)
+ }
+ $('coolReserve').onclick=()=>reserves();
  $('coolExit').onclick=exit;shortcut.onclick=show;
  slots.forEach((b,i)=>b.onclick=()=>move(i));
  panel.addEventListener('cancel',e=>{e.preventDefault();exit()});
@@ -81,10 +85,11 @@ const chiller=(()=>{
  // Placing everything disables the focused button. Keep keyboard control
  // even when the browser moves focus to the document.
  window.addEventListener('keydown',e=>{
-  if(!panel.open||e.altKey||e.metaKey||e.ctrlKey||!['Escape','Digit9','KeyM','KeyE'].includes(e.code))return;
+  if(!panel.open||e.altKey||e.metaKey||e.ctrlKey||!['Escape','Digit9','Digit0','KeyM','KeyE'].includes(e.code))return;
   // The same E must not also open or drink from the bottle we just lifted.
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
-  if(e.code==='KeyM')soundToggle();
+  if(e.code==='Digit0')reserves();
+  else if(e.code==='KeyM')soundToggle();
   else if(e.code==='KeyE'){
    const i=S.drinks.findIndex(a=>a.spot===COLD);
    if(i>=0)inspect(i)
@@ -113,5 +118,5 @@ const chiller=(()=>{
   cam.fov=looking?Math.max(60,angle):angle;cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(panel.open&&(cache!==S.bag.energy||changedAt&&performance.now()-changedAt>2400))paint()
  });
- return {show,back,get active(){return !!visit}}
+ return {show,back,reserves,get active(){return !!visit}}
 })();

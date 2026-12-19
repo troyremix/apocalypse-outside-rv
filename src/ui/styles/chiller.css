@@ -42,6 +42,7 @@ body.atChiller #hud{visibility:hidden}
 #chiller #coolNow:enabled:hover{background:#f9dfb5}
 @media(max-width:660px){
  #chiller .coolHead{padding:10px 12px}
+ #chiller .coolHead button{padding:0 8px}
  #chiller .coolHead div{display:block}
  #chiller h2{font-size:18px}
  #chiller kbd{display:none}

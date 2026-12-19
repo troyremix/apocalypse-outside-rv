@@ -89,17 +89,17 @@ const drinkTray=(()=>{
   const state=a.ml===0?'空了':open?'已开封':a.cap==='closed'?'已拧紧':'未开封';
   buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===held));b.disabled=!!motion;b.classList.toggle('cooled',S.drinks[i].spot===COLD)});
   $('bottleMove').disabled=$('bottleChill').disabled=$('bottleCool').disabled=!!motion;
-  $('bottleChill').hidden=!a.ml;
-  $('bottleChill').textContent=a.spot===COLD?'取回托盘':'放进冰箱';
+  $('bottleChill').textContent=!a.ml?'补货 · 0':a.spot===COLD?'取回托盘':'放进冰箱';
   $('bottlePut').textContent=a.spot===COLD?'放回冰箱':'放下';
   $('bottleName').textContent=d.name;
   $('bottleLevel').textContent=a.ml+' / '+d.ml+' ml';
   dialog.querySelector('.bottleLine i').style.width=100*a.ml/d.ml+'%';
-  const hint=!a.ml?'剩余 '+S.bag.cash+' 路票':a.ml===d.ml?'第一口精力 +2':'拖动查看';
+  const stored=S.reserve.counts[held];
+  const hint=!a.ml?(stored?'储备 '+stored+' 件':'剩余 '+S.bag.cash+' 路票'):a.ml===d.ml?'第一口精力 +2':'拖动查看';
   $('bottleNotes').textContent=degrees(S,held)+' °C · '+state+' · '+spots[a.spot]+' · '+hint;
   $('bottleSeal').hidden=!open||d.can||!a.ml;
-  $('bottleUse').disabled=!!motion||!a.ml&&S.bag.cash<d.cost;
-  $('bottleUse').innerHTML=!a.ml?'换新 · '+d.cost+' 路票':(open?'喝一口':d.can?'拉开拉环':'拧开')+'<kbd>E</kbd>';
+  $('bottleUse').disabled=!!motion||!a.ml&&!stored&&S.bag.cash<d.cost;
+  $('bottleUse').innerHTML=!a.ml?(stored?'取用储备':'换新 · '+d.cost+' 路票'):(open?'喝一口':d.can?'拉开拉环':'拧开')+'<kbd>E</kbd>';
   $('bottleSeal').disabled=!!motion;
   for(const [k,b] of destinations.entries()){
    b.disabled=!available(S,held,k);
@@ -162,7 +162,13 @@ const drinkTray=(()=>{
  $('bottleUse').onclick=()=>use();$('bottleSeal').onclick=()=>use('close');
  $('bottleMove').onclick=()=>choose(true);$('bottleBack').onclick=()=>choose(false);
  $('bottlePut').onclick=()=>put();
- $('bottleChill').onclick=()=>put(S.drinks[held].spot===COLD?0:COLD);
+ $('bottleChill').onclick=()=>S.drinks[held].ml?put(S.drinks[held].spot===COLD?0:COLD):supply();
+ function supply(){
+  if(held<0||motion||leaving)return;
+  const i=held;finish();
+  if(chiller.active)chiller.reserves(i);
+  else stockDrawer.show(()=>take(i),i)
+ }
  function cooler(){
   if(held<0||motion||leaving)return;
   const returnToShelf=chiller.active;finish();
@@ -184,11 +190,12 @@ const drinkTray=(()=>{
  dialog.onlostpointercapture=()=>grip=null;
  window.addEventListener('keydown',e=>{
   if(!dialog.open||e.altKey||e.metaKey||e.ctrlKey)return;
-  if(!['KeyE','Digit8','Digit9','Escape','ArrowLeft','ArrowRight','KeyM'].includes(e.code))return;
+  if(!['KeyE','Digit8','Digit9','Digit0','Escape','ArrowLeft','ArrowRight','KeyM'].includes(e.code))return;
   e.stopPropagation();e.preventDefault();if(e.repeat)return;
   if(e.code==='KeyE'){if(S.drinks[held]?.ml)use()}
   else if(e.code==='KeyM')soundToggle();
   else if(e.code==='Digit9')cooler();
+  else if(e.code==='Digit0')supply();
   else if(e.code.startsWith('Arrow'))take((held+(e.code==='ArrowLeft'?-1:1)+drinks.length)%drinks.length);
   else if(!locations.hidden)choose(false);else put()
  },true);

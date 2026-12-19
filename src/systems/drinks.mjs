@@ -1,5 +1,5 @@
-// One package per type. Desk spots are exclusive, the tray and refrigerator
-// each have six dedicated wells. Only an explicit exchange spends tickets.
+// One active package per type. Desk spots are exclusive, the tray and
+// refrigerator each have six dedicated wells. Sealed reserves stay separate.
 // The clock is in game hours. Leaving the tab, opening a menu or retrying a save
 // cannot warm, refill or consume a drink.
 export const drinks=[
@@ -12,6 +12,53 @@ export const drinks=[
 ];
 export const spots=['托盘','电脑旁','茶杯旁','冰箱'];
 export const COLD=3;
+export const RESERVE_WIDTH=12;
+// Unopened spares share every slot in the drawer, regardless of drink type.
+export function restoreReserve(raw){
+ const rows=[1,2,3].includes(raw?.rows)?raw.rows:1;
+ const capacity=rows*RESERVE_WIDTH;
+ let room=capacity;
+ const counts=drinks.map((d,i)=>{
+  const n=Array.isArray(raw?.counts)&&raw.counts[i];
+  if(!Number.isInteger(n)||n<0||n>capacity)return 0;
+  const kept=Math.min(room,n);
+  room-=kept;return kept
+ });
+ return {rows,counts}
+}
+export const reserveTotal=s=>s.reserve?.counts.reduce((n,k)=>n+k,0)??0;
+export function reservePrice(i,n){
+ if(i===-1&&n===6)return 18;
+ if(!Number.isInteger(i)||!drinks[i]||(n!==1&&n!==6))return null;
+ return drinks[i].cost*(n===6?5:1)
+}
+export function stock(s,i,n){
+ const price=reservePrice(i,n);
+ if(price===null||!Number.isSafeInteger(s.bag.cash)||s.bag.cash<price)return false;
+ const drawer=s.reserve??restoreReserve();
+ if(reserveTotal(s)+n>drawer.rows*RESERVE_WIDTH)return false;
+ s.bag.cash-=price;
+ if(i===-1)for(const k of drinks.keys())drawer.counts[k]++;
+ else drawer.counts[i]+=n;
+ s.reserve=drawer;
+ return true
+}
+export function reserveCost(s){
+ switch(s.reserve?.rows??1){
+  case 1:return {steel:2,cloth:1};
+  case 2:return {steel:3,cloth:2,wire:1};
+  default:return null
+ }
+}
+export function expandReserve(s){
+ const cost=reserveCost(s);
+ if(!cost)return false;
+ for(const k in cost)if(!Number.isSafeInteger(s.bag[k])||s.bag[k]<cost[k])return false;
+ for(const k in cost)s.bag[k]-=cost[k];
+ s.reserve??=restoreReserve();
+ s.reserve.rows++;
+ return true
+}
 const shared=spot=>spot===0||spot===COLD;
 export const clock=s=>(s.day-1)*24+s.hour;
 const fresh=(d,at,spot=0)=>({ml:d.ml,cap:'sealed',at,spot});
@@ -60,6 +107,7 @@ export const available=(s,i,spot)=>!!s.drinks[i]&&Number.isInteger(spot)&&!!spot
  (spot!==COLD||s.drinks[i].ml>0)&&
  (shared(spot)||!s.drinks.some((a,k)=>k!==i&&a.spot===spot));
 export function change(s,i,action,spot){
+ if(!Number.isInteger(i))return false;
  const d=drinks[i],a=s.drinks[i];
  if(!a||!d)return false;
  switch(action){
@@ -82,8 +130,15 @@ export function change(s,i,action,spot){
    }
    a.spot=spot;break;
   case 'exchange':
-   if(a.ml||s.bag.cash<d.cost)return false;
-   s.bag.cash-=d.cost;s.drinks[i]=fresh(d,clock(s),a.spot);break;
+   if(a.ml)return false;
+   if(s.reserve?.counts[i]>0){
+    s.reserve.counts[i]--;
+    s.drinks[i]={...fresh(d,clock(s),a.spot),temp:23}
+   }else{
+    if(s.bag.cash<d.cost)return false;
+    s.bag.cash-=d.cost;s.drinks[i]=fresh(d,clock(s),a.spot)
+   }
+   break;
   default:return false
  }
  return true

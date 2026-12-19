@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {drinks,spots,COLD,clock,restore,degrees,advance,available,change,canCool,coolShelf}=require('../../src/systems/drinks.mjs');
+const {drinks,spots,COLD,clock,restore,degrees,advance,available,change,canCool,coolShelf,
+ RESERVE_WIDTH,restoreReserve,reserveTotal,reservePrice,stock,reserveCost,expandReserve}=require('../../src/systems/drinks.mjs');
 
 function fresh(){
  return {day:1,hour:23,bag:{cash:70,water:6,energy:82},spirit:89,drinks:restore(null,23)}
@@ -238,6 +239,107 @@ test('restore repairs an invalid shelf temperature or empty package in isolation
   assert.deepEqual(s.drinks[1],valid);
   reload(s)
  }
+});
+
+function refuse(s,fn,...args){
+ const before=structuredClone(s);
+ assert.equal(fn(s,...args),false);
+ assert.deepEqual(s,before)
+}
+
+test('legacy trips get one empty row and bad counts cannot overflow the drawer',()=>{
+ assert.equal(RESERVE_WIDTH,12);
+ const empty={rows:1,counts:[0,0,0,0,0,0]};
+ for(const raw of [undefined,null,false,{},[],{rows:9,counts:'abcdef'},{rows:'2',counts:[-1,13,'3',null,NaN,.25]}]){
+  assert.deepEqual(restoreReserve(raw),empty)
+ }
+ const old={rows:2,counts:[7,null,25,8,10,2,1]},before=structuredClone(old);
+ const repaired=restoreReserve(old);
+ assert.deepEqual(repaired,{rows:2,counts:[7,0,0,8,9,0]});
+ assert.deepEqual(restoreReserve(repaired),repaired);
+ assert.deepEqual(old,before);
+ assert.equal(reserveTotal(fresh()),0)
+});
+
+test('single packs, six-packs and mixed cases debit only their listed price and share capacity',()=>{
+ const s=fresh(),before=structuredClone(s);
+ for(const [i,d] of drinks.entries()){
+  assert.equal(reservePrice(i,1),d.cost);
+  assert.equal(reservePrice(i,6),5*d.cost)
+ }
+ assert.equal(reservePrice(-1,6),18);
+ assert.ok(stock(s,-1,6));
+ assert.deepEqual(s.reserve,{rows:1,counts:[1,1,1,1,1,1]});
+ assert.ok(stock(s,2,6));
+ assert.deepEqual(s.reserve.counts,[1,1,7,1,1,1]);
+ assert.equal(reserveTotal(s),12);
+ assert.deepEqual(s,{...before,bag:{...before.bag,cash:32},reserve:s.reserve});
+ refuse(s,stock,0,1);
+ refuse(s,stock,-1,6);
+ assert.deepEqual(restoreReserve(JSON.parse(JSON.stringify(s.reserve))),s.reserve)
+});
+
+test('invalid purchases, incomplete funds or a partial row never consume tickets',()=>{
+ const s=fresh();
+ for(const [i,n] of [[-2,6],[-1,1],[6,1],[2.5,1],['2',1],['length',6],[null,1],[2,'6'],[1,0],[1,-1],[3,undefined],[3,2],[4,NaN]]){
+  assert.equal(reservePrice(i,n),null);refuse(s,stock,i,n)
+ }
+ s.bag.cash=17;
+ refuse(s,stock,-1,6);
+ refuse(s,stock,5,6);
+ assert.ok(stock(s,0,6));assert.ok(stock(s,0,1));
+ assert.equal(s.bag.cash,5);assert.equal(reserveTotal(s),7);
+ s.bag.cash=70;refuse(s,stock,0,6);refuse(s,stock,-1,6);
+ s.bag.cash=1;refuse(s,stock,0,1)
+});
+
+test('two upgrades check every material, preserve stock and stop at 36 packages',()=>{
+ const s=fresh();
+ Object.assign(s.bag,{steel:5,cloth:0,wire:0,cash:60,energy:0});
+ assert.deepEqual(reserveCost(s),{steel:2,cloth:1});
+ refuse(s,expandReserve);
+ s.bag.cloth=3;
+ for(let rows=1;rows<=3;rows++){
+  assert.ok(stock(s,0,6));assert.ok(stock(s,0,6));
+  assert.equal(reserveTotal(s),12*rows);
+  refuse(s,stock,0,1);
+  if(rows===2){
+   assert.deepEqual(reserveCost(s),{steel:3,cloth:2,wire:1});
+   refuse(s,expandReserve);s.bag.wire=1
+  }
+  if(rows<3)assert.ok(expandReserve(s))
+ }
+ assert.equal(reserveCost(s),null);refuse(s,expandReserve);
+ assert.deepEqual(s.bag,{steel:0,cloth:0,wire:0,cash:0,energy:0,water:6});
+ assert.deepEqual(s.reserve,{rows:3,counts:[36,0,0,0,0,0]});
+ assert.equal(clock(s),23)
+});
+
+test('empty packages draw a single matching room-temperature spare, even with no tickets or power',()=>{
+ const s=fresh();
+ s.bag.cash=8;s.bag.energy=0;
+ assert.ok(stock(s,2,1));assert.ok(stock(s,3,1));
+ assert.ok(change(s,2,'place',1));assert.ok(change(s,2,'open'));
+ reject(s,2,'exchange');
+ for(let i=0;i<6;i++)assert.ok(change(s,2,'sip'));
+ assert.equal(reserveTotal(s),2);
+ elapse(s,4);reload(s);
+ s.reserve=restoreReserve(JSON.parse(JSON.stringify(s.reserve)));
+ reject(s,'2','exchange');
+ assert.ok(change(s,2,'exchange'));
+ assert.deepEqual(s.drinks[2],{ml:330,cap:'sealed',at:27,spot:1,temp:23});
+ assert.deepEqual(s.reserve.counts,[0,0,0,1,0,0]);
+ reject(s,2,'exchange');
+ assert.equal(s.bag.cash,0);assert.equal(s.bag.energy,0);
+ assert.ok(change(s,2,'place',COLD));
+ rejectCooling(s);elapse(s,2);assert.equal(degrees(s,2),23);
+ s.bag.energy=1;assert.ok(coolShelf(s));assert.equal(degrees(s,2),4);
+ assert.ok(change(s,2,'open'));
+ for(let i=0;i<6;i++)assert.ok(change(s,2,'sip'));
+ reject(s,2,'exchange');
+ s.bag.cash=4;assert.ok(change(s,2,'exchange'));
+ assert.equal(s.bag.cash,0);assert.equal(degrees(s,2),drinks[2].cold);
+ assert.deepEqual(s.reserve.counts,[0,0,0,1,0,0])
 });
 
 for(const [i,d] of drinks.entries())test(d.label+' opens, drains once and needs an explicit paid exchange',()=>{

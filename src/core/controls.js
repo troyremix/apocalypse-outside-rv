@@ -125,6 +125,7 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='drawing')return harborShelf.drawing();
   if(k==='parcel')return parcel.open();
+  if(k==='reserve')return stockDrawer.show();
   if(k==='watchKit')return showBook('danger');
   if(k==='coachRadio')return coachRadio.open();
   if(k==='curtainBody'||k==='curtainHem')return windowDrape.cycle();
@@ -152,7 +153,7 @@ const paths={
   }
  }
  const bounds={
-   fridge:[-1.91,.52,.92,-.683,1.924,1.163],driver:[-4.36,.309,.434,-3.49,1.734,1.164],passenger:[-4.36,.309,-1.164,-3.49,1.734,-.434],
+   reserve:[.16,.101,.99,1.485,.59,1.099],fridge:[-1.91,.52,.92,-.683,1.924,1.163],driver:[-4.36,.309,.434,-3.49,1.734,1.164],passenger:[-4.36,.309,-1.164,-3.49,1.734,-.434],
    desk:[-.482,.23,-.84,.106,.97,-.209],tea:[.129,.749,-1.327,.326,.945,-1.157],pc:[-1.016,.738,-1.632,-.453,1.065,-1.146],
    light:[-1.34,.748,-1.592,-.775,1.418,-1.195],sofa:[.986,.21,-1.67,2.841,1.016,-.846],bed:[3.223,.23,-1.05,5.442,1.48,1.05],
    entry:[-2.913,.106,1.534,-2.004,2.179,1.81],sound:[-2.852,.863,-1.672,-2.273,1.209,-1.38],refill:[-.418,.94,1.155,.034,1.594,1.669]
@@ -205,6 +206,7 @@ const paths={
   tip=pick();
   let title=tip?.name||'';
   if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
+  if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);
   if(tip?.kind==='tea')title=(S.sips>=4?'续一杯':'喝一口')+drink;
   if(tip?.kind==='refill'&&drink==='咖啡')title='泡一杯红茶';
   if(title===lastUse)return;lastUse=title;

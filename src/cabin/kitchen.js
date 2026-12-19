@@ -1,9 +1,17 @@
 // Passenger side. Local +Z faces into the room.
  const kitch=right;
- grainBox(kitch,-1.158,.369,.367,3.332,.71,.678,dark,.017);
+ // Leave a full-depth bay beneath the sink for the sliding bottle rack.
+ // Keep the original wood sample sequence for the rest of the cabin.
+ const caseSeed=seed;
+ for(const [x,w] of [[-2.15675,1.3345],[.17625,.6635]])grainBox(kitch,x,.369,.367,w,.71,.678,dark,.012);
+ grainBox(kitch,-.8225,.056,.367,1.334,.084,.678,dark,.006);
+ grainBox(kitch,-.8225,.662,.367,1.334,.124,.678,dark,.006);
+ box(kitch,-.8225,.348,.053,1.334,.504,.024,ebony);
+ seed=caseSeed;rng();rng();
  for(let j=0;j<5;j++){
   let x=-2.49+j*.667;
   for(let k=0;k<3;k++){
+   if((j===2||j===3)&&k<2){rng();rng();continue}
    grainBox(kitch,x,.223+k*.247,.718,.656,.238,.048,j===0?dark:wood,.005);
    box(kitch,x,.298+k*.247,.774,.187,.017,.015,brass,.006);
    for(let s of [-1,1])box(kitch,x+s*.073,.298+k*.247,.756,.014,.014,.032,bronze,.004)
@@ -135,7 +143,8 @@
  }
  surface(dryShelf,0,.262,.404,.163,.02,new T.MeshStandardMaterial({map:inkMap(516,70,'#806143','#f4dbac','R E S E R V E'),roughness:.62}));
  box(kitch,-1.186,1.803,.408,3.223,.015,.02,strip);
- for(let x of [-.44,-2.22])lamp(kitch,x,1.655,.456,.565,1.71);
+ const counterLamp=lamp(kitch,-.44,1.655,.456,.565,1.71);
+ lamp(kitch,-2.22,1.655,.456,.565,1.71);
  const brewer=group(kitch,.182,.939,.38);
  box(brewer,0,.253,-.089,.394,.488,.213,iron,.024);
  box(brewer,0,.39,0,.401,.181,.377,enamel,.027);
@@ -336,6 +345,7 @@
  cyl(notePin,.016,.136,.008,.018,.014,bronze,.017,32,Q);
  cyl(notePin,.016,.136,.017,.015,.004,enamel,.014,32,Q);
  const cold=new T.PointLight(0xffeccf,0,1.225,1.7);cold.position.set(-fx,1.346,.864);scene.add(cold);
+ action('reserve','饮品储备抽屉',.8225,.347,1.055,.58,2.43);
  action('fridge','打开冰箱',-1.239,1.283,.941,.565,2.43);
  // Entry & coach command center
  const hatch=group(kitch,2.465,.017,.038);

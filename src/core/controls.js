@@ -41,9 +41,9 @@ const paths={
   $('hide').innerHTML=svg('eye')+'观景';
   const lb=$('loftBtn'),vb=$('verandaBtn');
   if(lb&&typeof skyLoft!=='undefined'){
-   lb.hidden=!skyLoft.enabled;
+   lb.hidden=!skyLoft.enabled&&!winterRoom.enabled;
    lb.setAttribute('aria-pressed',String(skyLoft.active));
-   lb.innerHTML=(skyLoft.active?'回一楼':'星空舱')+'<kbd>5</kbd>';
+   lb.innerHTML=(skyLoft.active?'回一楼':skyLoft.enabled?'星空舱':'冬储舱')+'<kbd>5</kbd>';
   }
   if(vb&&typeof rearVeranda!=='undefined'){
    vb.hidden=!rearVeranda.enabled;
@@ -94,6 +94,7 @@ const paths={
  };
  let pos=V(),yaw=0,pitch=0,normalFov=65,down=0;
  function place(ar){
+  skyLoft.syncFloor(ar[1]);
   pos.set(ar[0],ar[1],ar[2]);yaw=lockX=ar[3];pitch=ar[4];normalFov=ar[5];down=0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=normalFov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }

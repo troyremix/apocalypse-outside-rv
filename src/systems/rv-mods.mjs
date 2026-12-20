@@ -50,6 +50,11 @@ export const rigCatalog=[
   id:'bedskylight',bit:512,group:'space',name:'卧室全景玻璃天窗穹顶',
   tip:'在卧室床铺正上方加装内嵌暖光槽的全景夹胶玻璃天窗与电动星空遮光帘，躺下抬头即可仰望风雪与极光。',
   cash:54,parts:{steel:3,wire:2,cloth:1},armor:0,cozy:3
+ },
+ {
+  id:'winterroom',bit:1024,group:'space',name:'二层冬储舱',
+  tip:'在驾驶室上方加建 9.6 ㎡。沿窗备餐，看架上还够炖几锅汤。可独立安装，与星空舱同时装车后走廊自动连通。',
+  cash:48,parts:{steel:3,wire:1,cloth:2},armor:0,cozy:2
  }
 ];
 

@@ -121,9 +121,16 @@ const repeatMsg=narrative.relayAct(narState,'whitebird','',narCheck,narDeps)[0];
 assert.match(repeatMsg,/再次开往白鸟湾/);
 
 // 8. rv-mods.mjs: modular exterior/interior RV mods, spatial expansions, lighting mood & fabric decoupling
-assert.equal(rvMods.rigCatalog.length,10);
-assert.equal(rvMods.RIG_ALL_MASK,1023);
+assert.equal(rvMods.rigCatalog.length,11);
+assert.equal(rvMods.RIG_ALL_MASK,2047);
 assert.equal(rvMods.terraceThemes.length,3);
+for(const old of [0,128,1023,1024,1152,2047]){
+ const rig=rvMods.rigRestore({owned:old,equipped:old});
+ assert.equal(rig.owned,old);
+ assert.equal(rvMods.rigHas(rig,'winterroom'),!!(old&1024));
+ assert.equal(rvMods.rigHas(rig,'skyloft'),!!(old&128))
+}
+assert.deepEqual(rvMods.rigStats({equipped:1024}),{armor:0,cozy:2});
 assert.deepEqual(rvMods.rigRestore(null),{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1,terraceTheme:0});
 assert.deepEqual(rvMods.rigRestore({owned:1,equipped:1023,beam:2,mood:99,dim:-1,fabric:2,terraceTheme:2}),{owned:1,equipped:1,beam:2,mood:0,dim:0,fabric:2,terraceTheme:2});
 const rigState={deck:false,bag:{cash:360,steel:20,wire:14,cloth:10,green:2},rig:rvMods.rigRestore()};

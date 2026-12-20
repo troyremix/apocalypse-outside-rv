@@ -60,6 +60,7 @@
   "ui/side-stories.js",
   "cabin/souvenirs.js",
   "cabin/rv-mods.js",
+  "cabin/winter-room.js",
   "cabin/sky-loft.js",
   "cabin/rear-veranda.js",
   "cabin/rv-exterior.js",

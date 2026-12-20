@@ -2,7 +2,7 @@
 // Shares the real windowPane rain/frost/skyScene renderer and stays within nearCar's hull envelope.
 const skyLoft=(()=>{
  const CX=.50,CZ=0,Y0=2.60,H=2.18,W=3.70,D=2.90;
- const root=group(scene),ladderRoot=group(decor);
+ const root=group(scene),ladderRoot=group(decor),frontWall=group(root);
  root.visible=ladderRoot.visible=false;
  let ready=false,upstairs=false,scopeActive=false;
 
@@ -52,7 +52,7 @@ const skyLoft=(()=>{
 
   // Helper for full floor-to-ceiling insulated glass wall or skylight
   function glassPane(x,y,z,w,h,angle,roof=false){
-   const g=group(shell,x,y,z,angle);if(roof)g.rotation.x=Q;
+   const g=group(x===-W*.5?frontWall:shell,x,y,z,angle);if(roof)g.rotation.x=Q;
    const r=roof?.095:.11;
    windowPane(g,0,0,0,w+.018,h+.018,r);
    rim(g,0,0,-.014,w+.068,h+.068,r+.024,.048,.044,castIron);
@@ -74,8 +74,9 @@ const skyLoft=(()=>{
    box(shell,0,H-.115,sz*(hd-.08),W-.28,.012,.012,glowRim)
   }
   for(const sx of [-1,1]){
-   grainBox(shell,sx*(hw-.03),.09,0,.11,.18,D,dark,.012);
-   grainBox(shell,sx*(hw-.05),.185,0,.14,.032,D-.14,oak,.008);
+   const side=sx<0?frontWall:shell;
+   grainBox(side,sx*(hw-.03),.09,0,.11,.18,D,dark,.012);
+   grainBox(side,sx*(hw-.05),.185,0,.14,.032,D-.14,oak,.008);
    grainBox(shell,sx*(hw-.03),H-.05,0,.12,.12,D,dark,.014);
    box(shell,sx*(hw-.08),H-.115,0,.012,.012,D-.28,glowRim)
   }
@@ -163,7 +164,7 @@ const skyLoft=(()=>{
   box(hatch,0,.02,.35,.64,.008,.01,glowRim);
   cyl(hatch,.24,.028,0,.032,.012,brass,.032,14);
 
-  batch(shell);batch(furn);
+  batch(shell);batch(furn);batch(frontWall);
   root.position.set(CX,Y0,CZ);
  }
 
@@ -175,11 +176,17 @@ const skyLoft=(()=>{
  function enabled(){
   return rigHas(activeRig(),'skyloft')&&!S.travel
  }
+ function goWinter(){
+  if(!winterRoom.enabled||inMotion||flight.active||S.travel)return;
+  if(terminal)closeModal();if(hiddenUI())silent(false);
+  scopeActive=false;
+  teleport('walk',()=>msg('冬储舱　·　对准柜架按 E 查看库存　·　5 回一楼',3400),winterRoom.entry)
+ }
  function goUp(){
   if(!enabled()||inMotion||flight.active||S.travel)return;
   if(!ready)build();
   if(terminal)closeModal();if(hiddenUI())silent(false);
-  upstairs=true;scopeActive=false;
+  scopeActive=false;
   teleport('walk',()=>{msg('已登上车顶 360° 落地玻璃星空舱 · WASD 走动，按 5 回到一楼',4200)},upWalk)
  }
  function goDown(){
@@ -189,12 +196,16 @@ const skyLoft=(()=>{
   teleport('walk',()=>{msg('已回到一楼车厢。',2400)},downWalk)
  }
  function toggleFloor(){
-  if(!enabled())return msg('请先在改装工坊（按 2）安装「车顶 360° 落地玻璃星空舱」。',3400);
-  if(upstairs)goDown();else goUp()
+  if(upstairs)return goDown();
+  if(enabled())return goUp();
+  if(winterRoom.enabled)return goWinter();
+  msg('按 2 进入工坊，可单独安装二层冬储舱或星空舱。',3400)
  }
  function walk(x,z){
   if(!upstairs)return false;
-  if(!enabled()){upstairs=false;scopeActive=false;place(downWalk);return true}
+  const loft=enabled(),winter=winterRoom.enabled;
+  if((pos.x<-1.35?!winter:!loft)){upstairs=false;scopeActive=false;place(downWalk);ui();return true}
+  if(winter&&winterRoom.walk(x,z,loft))return true
   const lx=clamp(x-CX,-W*.5+.32,W*.5-.32),lz=clamp(z-CZ,-D*.5+.32,D*.5-.32);
   let wx=CX+lx,wz=CZ+lz;
   // Soft collision around the stargazing daybed & wood stove
@@ -222,7 +233,9 @@ const skyLoft=(()=>{
  const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));
  const cross=V();
  function hit(r){
-  if(!enabled()||(player!=='walk'&&player!=='loftSeat'))return null;
+  if(player!=='walk'&&player!=='loftSeat')return null;
+  const pantryHit=player==='walk'&&winterRoom.enabled?winterRoom.hit(r,upstairs):null;
+  if(!enabled())return pantryHit;
   const tests=player==='loftSeat'?[
    ['stove',upStoveBox,'往壁炉添一块柴']
   ]:upstairs?[
@@ -234,7 +247,7 @@ const skyLoft=(()=>{
    ['up',downHatchBox,'登上车顶 360° 玻璃舱'],
    ['up',downLadderBox,'登上车顶 360° 玻璃舱']
   ];
-  let best=null;
+  let best=pantryHit;
   for(const [id,box,name] of tests){
    if(!r.intersectBox(box,cross))continue;
    const t=cross.distanceTo(r.origin);
@@ -244,9 +257,12 @@ const skyLoft=(()=>{
   return best
  }
  function use(id){
-  if(!enabled()||inMotion||terminal)return;
-  if(id==='up')return goUp();
+  if(inMotion||terminal)return;
+  if(id==='winter')return goWinter();
   if(id==='down')return goDown();
+  if(id==='stock'&&winterRoom.enabled)return winterRoom.inspect();
+  if(!enabled())return;
+  if(id==='up')return goUp();
   if(id==='stove'){
    stokeBoost=1;cue('stoke');
    if(lastStokeTurn!==S.turn){
@@ -270,21 +286,29 @@ const skyLoft=(()=>{
 
  const moodHex=[0xffcf88,0xff8e4a,0x7cb4ee,0xb6de8c];
  animators.push((t,dt)=>{
-  const on=enabled();
+  const on=enabled(),winter=winterRoom.enabled;
   if(on&&!ready)build();
+  frontWall.visible=!winter;
+  winterRoom.step(winter,on,upstairs);
   root.visible=on;
   ladderRoot.visible=on;
-  if(!on&&upstairs){upstairs=false;scopeActive=false;if(player==='loftSeat'||player==='loftScope')player='walk';place(downWalk)}
+  if(upstairs&&!inMotion&&(pos.x<-1.35?!winter:!on)){
+   upstairs=false;scopeActive=false;player='walk';place(downWalk);ui()
+  }
   if(typeof wiperBase!=='undefined')wiperBase.visible=!upstairs;
-  if(!on||!ready){loftLamp.intensity=stoveLight.intensity=0;return}
+  if(!on&&!winter){loftLamp.intensity=stoveLight.intensity=0;return}
   stokeBoost=Math.max(0,stokeBoost-(dt||.016)*.14);
   const r=activeRig()||rigRestore();
   const dimMul=[1,.68,.38][r.dim||0]||1;
   loftLamp.color.setHex(moodHex[r.mood||0]||moodHex[0]);
-  loftLamp.intensity=upstairs?(1.35*Math.max(.35,level)*dimMul):0;
+  const inStores=upstairs&&winter&&pos.x<-1.35;
+  const slide=winter?(on?T.MathUtils.smoothstep(-pos.x,.77,1.945):1):0;
+  loftLamp.position.x=lerp(CX,-3.51,slide);
+  loftLamp.intensity=upstairs?lerp(1.35,2.7,slide)*Math.max(.35,level)*dimMul:0;
+  if(!on){stoveLight.intensity=0;return}
   const flick=.82+.18*Math.sin(t*14.3)+.11*Math.cos(t*23.7);
   const boost=1+stokeBoost*.55;
-  stoveLight.intensity=upstairs?2.2*flick*boost:0;
+  stoveLight.intensity=upstairs&&!inStores?2.2*flick*boost:0;
   emberMat.color.setHex(0xff6b24).multiplyScalar((.9+.35*flick)*boost);
   for(let i=0;i<flameSprites.length;i++){
    const f=flameSprites[i];
@@ -298,7 +322,8 @@ const skyLoft=(()=>{
  });
 
  return {
-  goUp,goDown,toggleFloor,walk,hit,use,leaveSeat,
+  goUp,goDown,goWinter,toggleFloor,walk,hit,use,leaveSeat,
+  syncFloor(y){upstairs=y>2.6&&(enabled()||winterRoom.enabled);if(!upstairs)scopeActive=false},
   resetDown(){upstairs=false;scopeActive=false},
   get active(){return upstairs},
   get enabled(){return enabled()}

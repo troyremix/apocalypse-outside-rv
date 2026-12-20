@@ -98,9 +98,16 @@ const rvExterior=(()=>{
  for(const mz of [-1.52,1.52])box(roofDeck,5.605,2.50,mz,.02,.035,.10,redMarker);
 
  // Front roof equipment: 3 monocrystalline solar panels + low-profile expedition AC pod + Pelican dry cases
+ const panels=group(root),winterProxy=group(root,-3,2.6,0);
+ box(winterProxy,0,1.087,0,3.31,2.19,2.82,steelMat,.039);
+ for(const s of [-1,1]){
+  const height=s<0?1.775:1.094;
+  outerGlass(winterProxy,.16,2.014-height*.5,s*1.415,2.64,height,loftGlassMat,s>0?0:pi);
+  box(winterProxy,0,2.061,s*1.418,3.27,.025,.03,bronzeTrim)
+ }
  for(const sx of [-4.65,-3.35,-2.15]){
-  box(roofDeck,sx,2.595,0,.98,.045,2.48,steelMat,.008);
-  outerGlass(roofDeck,sx,2.621,0,.92,2.40,solarMat,0,-Q)
+  box(panels,sx,2.595,0,.98,.045,2.48,steelMat,.008);
+  outerGlass(panels,sx,2.621,0,.92,2.40,solarMat,0,-Q)
  }
  // Low-profile rooftop HVAC unit on front-right roof (x = -4.2, z = 0) -> moved beside panels cleanly at x = -2.75?
  // Place HVAC & gear cases on the rear roof (x = 2.95) and front-left edge so solar array stays super crisp!
@@ -277,6 +284,10 @@ const rvExterior=(()=>{
 
   // 1. Main RV Roof Deck & Exterior Flanks (visible from outside-facing rooms, NEVER blocks 1F cabin's own windows!)
   roofDeck.visible=inLoft||inTerrace||inVeranda;
+  winterProxy.visible=winterRoom.enabled&&!inLoft;
+  panels.visible=roofDeck.visible;panels.position.y=winterRoom.enabled?2.27:0;
+  panels.position.x=winterRoom.enabled?-.052:0;
+  panels.scale.x=winterRoom.enabled?.88:1;
   bedSkyProxy.visible=roofDeck.visible&&typeof rearVeranda!=='undefined'&&rearVeranda.skyEnabled;
   sideRightFront.visible=inTerrace||inLoft||inVeranda;
   sideRightRear.visible=inTerrace||inLoft||inVeranda;

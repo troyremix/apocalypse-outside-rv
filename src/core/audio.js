@@ -2046,7 +2046,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   ensureCozyBeds();
   if(!hearthBed)return;
   const active=playing()&&!plane&&!S.travel;
-  const inLoft=active&&typeof skyLoft!=='undefined'&&skyLoft.active;
+  const inLoft=active&&typeof skyLoft!=='undefined'&&skyLoft.active&&skyLoft.enabled&&pos.x>=-1.35;
   const theme=typeof activeRig==='function'?(activeRig()?.terraceTheme||0):0;
   const inTerrace=active&&typeof terrace!=='undefined'&&terrace.inside;
   const hearthOn=inLoft||(inTerrace&&theme===1);

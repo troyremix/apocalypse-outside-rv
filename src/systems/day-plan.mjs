@@ -107,11 +107,11 @@ export function dailyOutline(S,ctx){
  const {here,landmarks,regions,tripCost,pantry}=ctx;
  const a=S.agenda,p=here(),x=landmarks[S.site],r=regions[S.site],trip=tripCost();
  const first=plansForDay(S,a,p,x,r,trip,ctx);
- const menu=S.dish||'stew',dish=pantry[menu];
- const meal={key:'meal',name:a.ate?'今天已用餐':S.dish?'享用'+dish[0]:'做一顿热饭',done:a.ate,
-  why:S.dish?'已经摆到窗边，吃完才会恢复体力。':'留出一份晚餐。吃饱、休息好，快速回收能多带回 5 路票。',
-  cost:S.dish?{}:dish[1],reward:'用餐后饱腹 +'+dish[2]+'、精力 +'+dish[3]+'，最高 100。',hours:S.dish?0:1,
-  action:S.dish?['享用'+dish[0],'eat']:['煮山野炖汤','cook','stew']};
+ const ready=S.dish||S.boxedDish,dish=pantry[ready||'stew'];
+ const meal={key:'meal',name:a.ate?'今天已用餐':S.dish?'享用'+dish[0]:S.boxedDish?'取出'+dish[0]:'做一顿热饭',done:a.ate,
+  why:S.dish?'已经摆到窗边，吃完才会恢复体力。':S.boxedDish?'冰箱里还有一份现成的。端上桌不耗时，也可以继续留着。':'留出一份晚餐。吃饱、休息好，快速回收能多带回 5 路票。',
+  cost:ready?{}:dish[1],reward:'用餐后饱腹 +'+dish[2]+'、精力 +'+dish[3]+'，最高 100。',hours:ready?0:1,
+  action:S.dish?['享用'+dish[0],'eat']:S.boxedDish?['取出'+dish[0],'unpackMeal']:['煮山野炖汤','cook','stew']};
  const tonight=S.hour<8?'今天':'明天';
  const rest={key:'rest',name:'在窗边过夜',why:'可以留在车里看雪，也能继续外出。等到天亮会保留物资和工程进度。',
   reward:tonight+' 08:00，精力 +20，最高 100。不会扣食材。',cost:{},

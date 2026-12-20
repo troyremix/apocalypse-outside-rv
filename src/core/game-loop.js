@@ -138,7 +138,13 @@ const obstacles=[
    case 'Digit6':if(typeof rearVeranda!=='undefined')rearVeranda.toggleVisit();break;
    case 'Digit7':if(typeof cyberCity!=='undefined')cyberCity.toggle();break;
    case 'KeyG':roadAction('drone');break;
-   case 'KeyJ':if(player==='winterSeat')winterSeat.meal();else if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
+   case 'KeyJ':
+    if(e.shiftKey&&(player==='desk'||player==='winterSeat')){
+     if(S.dish||S.boxedDish)roadAction(S.dish?'packMeal':'unpackMeal');
+     else msg('还没有做好的一餐。按 J 选一道菜。');
+     break
+    }
+    if(player==='winterSeat')winterSeat.meal();else if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
    case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;
    case 'KeyR':weather();break;
    case 'KeyL':e.shiftKey?turnReading():toggleL();break;

@@ -12,6 +12,8 @@
 | `npm run test:day` | [今日行程](progression/day-plan.cjs)的时段预览、无人机取箱、恢复供电、用餐、建造、短信、缺料、风暴应对及跨夜行动。截图写入 `tests/artifacts/day-plan/` |
 | `npm run test:city-save` | [废都观景与存档](progression/city-save.cjs)检查三种天光下的旅程时间、开关灯存档、导出导入、刷新读档、跨日行动、百叶及雪势。截图写入 `tests/artifacts/city-save/` |
 | `npm run test:drinks` | [窗边饮品](progression/drinks.cjs)的拿取、开封、饮用、放回和存读档。截图写入 `tests/artifacts/drinks/` |
+| `node tests/cabin/lunch-box.cjs` | 四种餐盒封签、实体点取、断电、今日行程、触控与楼上就餐 |
+| `node tests/progression/packed-meal.cjs` | 餐盒和餐桌分别留餐、跨夜、存读、扣料、写入失败与单次食用 |
 | `npm run test:fridge` | [冰箱饮品](progression/fridge.cjs)的存取、冷藏、断电与读档。截图写入 `tests/artifacts/fridge/` |
 | `npm run test:reserve` | [饮品储备抽屉](progression/reserve.cjs)的补货、扩容、取用与读档。截图写入 `tests/artifacts/reserve/` |
 | `node tests/progression/winter-menu.cjs` | 两餐补货、试住、设备、电量、折扣、少钱、取消、连点、配额与重开 |

@@ -195,14 +195,18 @@ function homeView(){
  txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
- if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
+ let ready='';
+ if(S.dish)ready+=rowBox('food',pantry[S.dish][0]+' · 已上桌',S.boxedDish?'餐盒里还有一份。':'可以先收进冰箱，把桌面留给下一餐。',
+  prime('享用','eat')+btn('收入餐盒','packMeal','','',!!S.boxedDish)+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
+ if(S.boxedDish)ready+=rowBox('box','冰箱餐盒 · '+pantry[S.boxedDish][0],S.dish?'先享用桌上的餐点，再把这份取出来。':'随时可以取出。无需再花材料，也不会过期。',
+  btn('取出上桌','unpackMeal','','main',!!S.dish)+btn('查看冰箱 · 9','chill'));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
  txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':''):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
  tileBox('bed','织物配色','添置软枕或冬被后，可更换卧室织物颜色。',has('quilt')||has('pillow')?['栗棕','雾蓝','冷杉绿'].map((c,i)=>btn(c,'style',i,S.style===i?'chosen':'')).join(''):btn('挑选寝具','cat','卧室'))]);
  txt+=rowBox('moon','窗外的时间','安静等到下一次日出或入夜，恢复 20 精力，不消耗食材。',btn('等到入夜','linger','night')+btn('等到天亮','linger','day'));
  const recipes=subhead('厨房　·　每份 1 小时')+gridBox(Object.entries(pantry).map(([k,[name,c,a,b,pre]])=>tileBox('food',name,funds(c),pre&&!has(pre)?btn('需要'+blueprints[pre].title,'cat',blueprints[pre].cat):btn(k==='ration'?'制作寄出':'做好端上桌','cook',k),a?'饱腹 +'+a+' · 精力 +'+b:'寄出后获得 26 路票')));
- return winterSeat.dining&&!S.dish?recipes+txt:txt+recipes
+ return ready+(winterSeat.dining&&!S.dish?recipes+txt:txt+recipes)
 }
 function beaconRow(k){
  const item=beacons[k],title=item[1]+(has(k)?' · 已安装':'');
@@ -486,8 +490,18 @@ function roadAction(act,arg=''){
   cue('shutter');audiomix();msg('废都观景 · 百叶已'+(citySky.blinds?'降下':'升起')+'，驻地设置保留。');return
  }
  const from=S.site,was=!!S.event;
+ const movingMeal=act==='packMeal'||act==='unpackMeal';
+ const warn=line=>{if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
+  if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
+  const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
+   {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
   const result=transact(act,arg);
+  if(meal&&!saveRoad()){
+   const {ate,...before}=meal;
+   Object.assign(S,before);S.agenda.ate=ate;
+   warn('未能保存，餐点仍在原处。请先到旅记备份。');return
+  }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   updateRoad();
@@ -501,6 +515,17 @@ function roadAction(act,arg=''){
    msg(result.line,3400);return
   }
   if(burst)cue('alert');else if(!landmarkSound(act,arg))cue(fx||result.tone);
+  if(result.effect==='boxed'){
+   if(chiller.active)chiller.showBox(true,result.line);else sayRoad(result.line);
+   return
+  }
+  if(result.effect==='unboxed'){
+   if(chiller.active)chiller.exit();
+   if(book.open)closeModal();
+   if(winterSeat.dining||player==='desk')msg(result.line,3000);
+   else teleport('desk',()=>{yaw=.15;pitch=-.405;msg(result.line,3000)});
+   return
+  }
   if(result.effect==='busNote'){noteStation=S.site;showBook('busNote');return}
   if(result.effect==='curtain'){
    if(act==='hangDrape')windowDrape.install();
@@ -554,7 +579,7 @@ function roadAction(act,arg=''){
   if(['letter','ending'].includes(result.effect)){showBook(result.effect);return}
   if(act==='blinds'&&book.open){closeModal();msg(result.line);return}
   sayRoad(result.line)
- }catch(e){sayRoad(e.message,true)}
+ }catch(e){warn(e.message)}
 }
 function finishFlight(goods,expedition=false,salvage=false){
  $('hud').hidden=false;clear();canvas.focus();

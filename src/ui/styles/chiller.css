@@ -90,3 +90,27 @@ body.atChiller #hud{visibility:hidden}
  #bottles .bottleSpots button{font-size:12px;padding:0 2px}
  #bottles #bottleChill{font-size:12px;padding:0 6px}
 }
+
+/* Keep the labelled meal container independent of the six bottle wells. */
+#coolMeals:not(:empty){display:flex;align-items:center;gap:8px;border-top:1px solid #d8bc8438;margin-top:10px;padding:9px 0 0}
+#coolMeals>div{min-width:0;flex:1;padding-left:6px}
+#coolMeals strong{font-size:15px;color:#f4d9ad;letter-spacing:.04em}
+#coolMeals small{font-size:12px;line-height:1.6;color:#d2d4cb;display:block}
+#coolMeals button{flex:none}
+#chiller #mealStore,#chiller #mealTake{background:#d8bb8a;color:#211d17;font-weight:600}
+#chiller.boxView #coolSlots,#chiller.boxView .coolFoot{display:none}
+#chiller.boxView #coolMeals{margin:0;padding:0;border:0}
+#chiller.boxView section{width:min(600px,96vw)}
+@media(max-width:580px){
+ #chiller #coolMeals:not(:empty){flex-wrap:wrap;gap:6px}
+ #chiller #coolMeals>div{padding-left:0}
+ #chiller #coolMeals button{font-size:12px;padding-inline:7px}
+ #chiller #coolMeals strong{font-size:13px}
+ #coolMeals small{font-size:11px}
+}
+@media(max-height:580px){
+ #chiller #coolMeals:not(:empty){margin-top:5px;padding-top:4px}
+ #chiller #coolMeals strong{font-size:13px;margin-right:9px}
+ #coolMeals small{display:inline;font-size:11px}
+ #chiller.boxView #coolMeals:not(:empty){padding:0;margin:0}
+}

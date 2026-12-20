@@ -86,6 +86,7 @@
   "cabin/drink-models.js",
   "cabin/reserve-drawer.js",
   "cabin/reserve.js",
+  "cabin/lunch-box.js",
   "cabin/chiller.js",
   "cabin/drinks.js",
   "cabin/cafe-counter.js",

@@ -249,7 +249,8 @@
    const unit=group(kitch),a=rng();
    if(kind==='green')freshVeg(unit,x,y+.007,.671,n);
    else if(kind==='water')bottle(unit,x,y+.007,.674,.194+a*.087,.039,[0x272d20,0x633e22,0x795841,0x83806b][n%4],6);
-   else tin(unit,x,y+.007,.676,.131+a*.072,.041,[0xb18057,0x756349,0x606b53][n%3],nickel,n%2);
+   // Low tins under the meal shelf can clear the rail on the way to the stew board.
+   else tin(unit,x,y+.007,.676,n>=8?.114+a*.011:.131+a*.072,.041,[0xb18057,0x756349,0x606b53][n%3],nickel,n%2);
    const parcel=group(decor);parcel.attach(unit);batch(parcel);parcel.visible=false;coldStore[kind].push(parcel);
    if(kind!=='green'){
     const origin=kitch.localToWorld(V(x,y+.007,kind==='food'?.676:.674));

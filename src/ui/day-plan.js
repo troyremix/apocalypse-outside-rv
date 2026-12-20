@@ -63,7 +63,8 @@ function dayActions(plan,t){
  actions+=buy;
  if(t.key==='collect'&&S.bag.energy>=6)actions+=btn('手动飞行 · 6 电量','drone');
  if(t.key==='rest')actions+=btn('继续自由活动','close');
- else if(t.key==='meal'&&S.dish)actions+=btn('去窗边','watch');
+ else if(t.key==='meal'&&S.dish)actions+=btn('去窗边','watch')+(S.boxedDish?'':btn('收入餐盒','packMeal'));
+ else if(t.key==='meal'&&S.boxedDish)actions+=navTo('另做一餐','home');
  else if(t.key==='mark')actions+=btn('望向'+landmarks[S.site].tag,'observe');
  return '<div class="flex">'+actions+'</div>'
 }

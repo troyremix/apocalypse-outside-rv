@@ -64,6 +64,9 @@ const paths={
   }
   if(player==='desk')$('hints').innerHTML+='<button id="drinkOpen"><kbd>8</kbd>饮品</button>';
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
+  if((player==='desk'||winterSeat.dining)&&(!!S.dish!==!!S.boxedDish)){
+   $('hints').innerHTML+='<span><kbd>Shift + J</kbd>'+(S.dish?'收入餐盒':'取出'+pantry[S.boxedDish][0])+'</span>'
+  }
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(lit?'照明开启':'照明关闭');
@@ -154,6 +157,7 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='drawing')return harborShelf.drawing();
   if(k==='parcel')return parcel.open();
+  if(k==='lunchBox')return roadAction('unpackMeal');
   if(k==='stewPrep')return chiller.prepare();
   if(k==='reserve')return stockDrawer.show();
   if(k==='seatHeat'||k==='seatStyle')return frontSeat.use(k);
@@ -208,7 +212,10 @@ const paths={
    if(ver)return ver
   }
   const knob=warmBase.hit(ray.ray);if(knob)return knob;
-  if(fridge&&open>.82&&player==='walk'&&chiller.findTin(ray.ray))return {kind:'stewPrep',name:'取食材 · 山野炖汤'};
+  if(fridge&&open>.82&&player==='walk'){
+   const box=lunchBox.hit(ray.ray);if(box)return box;
+   if(chiller.findTin(ray.ray))return {kind:'stewPrep',name:'取食材 · 山野炖汤'}
+  }
   const bottle=drinkTray.hit(ray.ray);
   if(bottle){d=bottle.t;result=bottle}
   for(let obj of items){

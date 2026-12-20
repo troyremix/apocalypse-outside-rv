@@ -75,7 +75,7 @@ const messages=[
 ];
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
- s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';
+ s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.boxedDish='';
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
@@ -124,7 +124,10 @@ function validateRoad(obj){
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
- if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);
+ const meals=['','stew','bun','pie','salad'];
+ if(Object.hasOwn(obj,'boxedDish')&&!meals.includes(obj.boxedDish))throw Error('无法识别冰箱餐盒中的餐点。');
+ if(!meals.includes(o.dish))o.dish='';
+ o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);
  for(const k of ['cove','table','works','usb','reserve'])known(obj[k],o[k]||shape[k]||{});
  for(const k of ['cables','battery','progress'])known(obj.usb?.[k],shape.usb[k]);
  if(Array.isArray(obj.usb?.links))for(const link of obj.usb.links)known(link,{device:0,cable:0,limit:0});
@@ -457,9 +460,19 @@ function transact(verb,arg){
   case 'go':{
    check(!S.event,'请先安顿当前险情');check(+arg!==S.site,'已在该营地');spend(tripCost());
    S.detour=0;S.site=+arg;S.snowTime=0;S.weatherWatch=false;S.aftermath=here().trace;S.skyHold=false;S.shower=405;S.visit|=1<<S.site;S.legs++;if(has('engine'))gain({energy:16});passTime(4,9,false,true);S.wet=S.site===1;line='驶抵'+regions[S.site][0]+'。'+regions[S.site][1];effect='travel';tone='drive';break}
+  case 'packMeal':case 'unpackMeal':{
+   // Move the finished dish. No recipe debit, cooking credit or meal bonus.
+   const pack=verb==='packMeal',src=pack?'dish':'boxedDish',dst=pack?'boxedDish':'dish';
+   check(S[src],pack?'桌上还没有做好的餐点。':'餐盒已经空了。');
+   check(!S[dst],pack?'餐盒里已有一餐，先取出再收。':'桌上还有一餐，先享用再取出。');
+   const name=pantry[S[src]][0];
+   S[dst]=S[src];S[src]='';
+   return pack?{tone:'latch',effect:'boxed',line:name+'已收入冰箱。明天再吃也可以。'}:
+    {tone:'cupDown',effect:'unboxed',line:name+'已上桌，按 J 享用。'}
+  }
   case 'cook':{
    let [name,cost,a,b,req,desc]=pantry[arg];check(!req||has(req),'需要'+blueprints[req]?.title);
-   check(arg==='ration'||!S.dish,'窗边还有一份餐点，先吃完吧。');
+   check(arg==='ration'||!S.dish,S.boxedDish?'桌上和餐盒里各有一份，先吃完桌上的吧。':'窗边还有一份餐点，先吃完或收入餐盒吧。');
    spend(cost);S.cooked++;passTime(1,1);
    if(arg==='ration'){gain({cash:26});line=name+' · '+desc}
    else {S.dish=arg;effect='serve';line=name+'已摆到窗边。按 J 享用。'}

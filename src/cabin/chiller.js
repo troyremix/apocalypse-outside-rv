@@ -8,7 +8,7 @@ const chiller=(()=>{
   '<nav><button id="coolReserve">储备 <kbd>0</kbd></button><button id="coolExit">返回 <kbd>Esc</kbd></button></nav></div>'+
   '<section><div id="coolSlots">'+drinks.map((d,i)=>'<button data-cool="'+i+'"><strong>'+d.label+'</strong><small></small></button>').join('')+
   '</div><div class="coolFoot"><div id="coolStatus" role="status"></div>'+
-  '<button id="stewPrep">取料炖汤</button><button id="coolAll">全部放入</button><button id="coolNow">整层速冷 · 1 电</button></div></section>'+
+  '<button id="stewPrep">取料炖汤</button><button id="coolAll">全部放入</button><button id="coolNow">整层速冷 · 1 电</button></div><div id="coolMeals"></div></section>'+
   '<section id="stewPanel"><div><strong>山野炖汤</strong><span id="stewStock"></span></div>'+
   '<div id="stewHint" role="status"></div><div class="stewActions"><button id="stewBack">放回冰箱</button>'+
   '<button id="stewCook">炖好端到窗边 · 1 小时</button></div></section>';
@@ -35,12 +35,37 @@ const chiller=(()=>{
   goldBand(board,x,.001,0,.049,.00075,brass)
  }
  batch(board);seed=oldSeed;board.visible=false;
- let preparing=false,pulled=0;
+ let preparing=false,pulled=0,boxView=false;
+ function showBox(on,note=''){
+  boxView=!!(on&&S.boxedDish);
+  lunchBox.setInspecting(boxView);panel.classList.toggle('boxView',boxView);
+  paint('',note)
+ }
+ function mealControls(note){
+  const meal=$('coolMeals'),boxed=S.boxedDish;
+  if(!S.dish&&!boxed){meal.replaceChildren();return}
+  const label=boxed?pantry[boxed][0]:pantry[S.dish][0];
+  const key=[S.dish,boxed,boxView].join('|');
+  if(meal.dataset.state!==key||!meal.childElementCount){
+   meal.dataset.state=key;
+   meal.innerHTML='<div><strong>'+(boxed?'餐盒':'桌上')+' · '+label+'</strong><small role="status"></small></div>'+
+    (boxed?'<button id="mealLook">'+(boxView?'返回冷藏层':'近看餐盒')+'</button><button id="mealTake" '+(S.dish?'disabled':'')+'>取出上桌</button>':
+    '<button id="mealStore">收入餐盒</button>')
+  }
+  meal.querySelector('small').textContent=note||(boxed?(S.dish?'桌上已有餐点，先吃完再取。':'随时可取，不会过期。'):'收起后，桌上就能放下一餐。')
+ }
+ $('coolMeals').onclick=e=>{
+  if(visit?.owner!==S||preparing)return;
+  const id=e.target.closest('button')?.id;
+  if(id==='mealLook'){cue('clothTrack');showBox(!boxView)}
+  if(id==='mealStore')roadAction('packMeal');
+  if(id==='mealTake')roadAction('unpackMeal')
+ };
  function findTin(ray){
   return coldStore.food.find(p=>p.visible&&ray.intersectBox(p.userData.ingredient.box,hit)&&hit.distanceTo(ray.origin)<2.45)
  }
  function blocked(){
-  if(S.dish)return '窗边还有一份'+pantry[S.dish][0]+'，先吃完再开火。';
+  if(S.dish)return '窗边还有一份'+pantry[S.dish][0]+(S.boxedDish?'，先吃完再开火。':'，先吃完或收入餐盒。');
   const missing=Object.entries(pantry.stew[1]).filter(([k,n])=>S.bag[k]<n).map(([k,n])=>(n-S.bag[k])+' '+stores[k]);
   return missing.length?'还缺 '+missing.join('、')+'。可用无人机搜寻，或在公路互助箱取补给。':''
  }
@@ -88,9 +113,12 @@ const chiller=(()=>{
   if(!preparing||visit?.owner!==S||blocked())return;
   exit();roadAction('cook','stew')
  };
- function paint(note=''){
+ function paint(note='',mealNote=''){
   const power=S.bag.energy,items=S.drinks,count=items.filter(a=>a.spot===COLD).length;
   $('coolCount').textContent=count+' / 6　·　'+(power?'目标 4 °C':'断电保温')+'　·　车电 '+power;
+  panel.querySelector('h2').textContent=boxView?'冰箱餐盒':'饮品冷藏层';
+  if(boxView)$('coolCount').textContent='已留一餐';
+  mealControls(mealNote);
   slots.forEach((b,i)=>{
    const a=items[i],inside=a.spot===COLD;
    b.disabled=!a.ml;b.setAttribute('aria-pressed',String(inside));
@@ -113,7 +141,7 @@ const chiller=(()=>{
  }
  function exit(){
   if(!visit)return;
-  putBack();
+  putBack();boxView=false;lunchBox.setInspecting(false);panel.classList.remove('boxView');
   if(visit.owner===S){
    fridge=visit.fridge;fridgeStep=visit.step;
    if(!fridge)cue('latch')
@@ -163,6 +191,7 @@ const chiller=(()=>{
   // The same E must not also open or drink from the bottle we just lifted.
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
   if(preparing&&e.code==='KeyE')return;
+  if(boxView&&e.code==='KeyE'){roadAction('unpackMeal');return}
   if(e.code==='Digit0')reserves();
   else if(e.code==='KeyM')soundToggle();
   else if(e.code==='KeyE'){
@@ -176,6 +205,8 @@ const chiller=(()=>{
  panel.onclick=e=>{
   if(preparing||e.target!==panel||open<.8)return;
   probe.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
+  if(lunchBox.hit(probe.ray)){roadAction('unpackMeal');return}
+  if(boxView)return;
   if(findTin(probe.ray)){prepare();return}
   if(!probe.ray.intersectPlane(plane,at)||at.y<1.15||at.y>1.565)return;
   const i=drinkShelf.slots.findIndex(([x])=>Math.abs(x-at.x)<.093);
@@ -199,8 +230,9 @@ const chiller=(()=>{
    cam.rotation.x=-Math.atan(.19/near);
    cam.fov=2*Math.atan(Math.max(.222,.316/cam.aspect)/near)*180/pi
   }
+  if(boxView&&!looking&&!preparing)lunchBox.focus(cam);
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(panel.open&&(cache!==S.bag.energy||changedAt&&performance.now()-changedAt>2400))paint()
  });
- return {show,back,reserves,prepare,findTin,get active(){return !!visit}}
+ return {show,back,reserves,prepare,findTin,showBox,exit,mealNotice:line=>paint('',line),get active(){return !!visit}}
 })();

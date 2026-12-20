@@ -47,8 +47,37 @@ export function restoreDesk(layout,raw){
  return valid&&deskFits(layout,raw)?raw.map(p=>p.slice()):zeroDesk()
 }
 
+// Millimetres in the winter table's frame. Keep the mat and the mug clear
+// even when they are empty. The lamp shade only reaches the tall pepper mill.
+export const defaultDining=()=>({lamp:[-576,-1156],tray:[-364,-1154]});
+export function diningBlock(plan){
+ const pair=p=>Array.isArray(p)&&p.length===2&&Number.isSafeInteger(p[0])&&Number.isSafeInteger(p[1]);
+ if(!plan||Array.isArray(plan)||Object.keys(plan).length!==2||!pair(plan.lamp)||!pair(plan.tray))return '无法识别餐桌布置。';
+ const {lamp:[x,z],tray:[a,b]}=plan;
+ // Rounded tabletop, window frame and a little space for fingers.
+ if(Math.abs(x)>585||z< -1190||z> -843||Math.abs(a)>576||b< -1180||b> -907)return '再往桌内挪一点。';
+ const near=(u,v,w,d,r)=>Math.hypot(Math.max(0,Math.abs(u)-w),Math.max(0,Math.abs(v)-d))<r;
+ function occupied(cx,cz,w,d){
+  return near(x-cx,z-cz,w,d,85)||(Math.abs(a-cx)<w+92&&Math.abs(b-cz)<d+149)
+ }
+ if(occupied(0,-1046,260,191))return '这里要留给餐盘。';
+ if(occupied(-452,-903,104,82))return '这里放着餐巾。';
+ if(near(a-367,b+936,87,144,98)||Math.hypot(x-367,z+936)<177||
+    occupied(452,-936,33,24))return '给杯垫和杯柄留些空隙。';
+ // The right hand approaches the handle from the aisle before lifting the mug.
+ if((x>390&&z> -1080)||(a>0&&b> -1140))return '这里要留给端杯的手。';
+ if(near(x-a,z-b,87,144,85)||Math.hypot(x-a+10,z-b+65)<178)return '灯和调味瓶靠得太近了。';
+ return ''
+}
+export function restoreDining(raw){
+ if(raw===undefined)return defaultDining();
+ const why=diningBlock(raw);
+ if(why)throw Error('无法恢复餐桌布置。'+why);
+ return {lamp:raw.lamp.slice(),tray:raw.tray.slice()}
+}
+
 export function freshValley({roadDefaults,coveBase,resumeCards}){
- return {...roadDefaults(),cove:coveBase(),table:resumeCards(),beacons:0,snowTime:0,wayLamp:false,wayLit:false,wayReply:0,shadeBack:false,weatherWatch:false,deck:false,expanded:false,crop:0,interior:0,furniture:0,decorOwned:1,furnOwned:1,places:[blankPlace(),blankPlace(),blankPlace()],express:false,sips:0,framePlace:0,layout:[1,2,4,5,7,8],deskPose:zeroDesk(),demister:false,defog:false,shower:0,skyHold:false,sunRun:false,sunMin:900}
+ return {...roadDefaults(),cove:coveBase(),table:resumeCards(),beacons:0,snowTime:0,wayLamp:false,wayLit:false,wayReply:0,shadeBack:false,weatherWatch:false,deck:false,expanded:false,crop:0,interior:0,furniture:0,decorOwned:1,furnOwned:1,places:[blankPlace(),blankPlace(),blankPlace()],express:false,sips:0,framePlace:0,layout:[1,2,4,5,7,8],deskPose:zeroDesk(),diningLayout:defaultDining(),demister:false,defog:false,shower:0,skyHold:false,sunRun:false,sunMin:900}
 }
 
 export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
@@ -85,6 +114,7 @@ export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
  if(Array.isArray(raw.layout)&&raw.layout.length===6&&raw.layout.every((x,i,a)=>Number.isInteger(x)&&x>=0&&x<=9&&(!x||a.indexOf(x)===i)))out.layout=raw.layout.slice();
  else out.layout=[1,2,4,5,7,8];
  out.deskPose=restoreDesk(out.layout,raw.deskPose);
+ out.diningLayout=restoreDining(raw.diningLayout);
  let showing=false;for(const p of out.places){if(p.display&&showing)p.display=false;showing=showing||p.display}
  out.framePlace=Number.isInteger(raw.framePlace)&&raw.framePlace>=0&&raw.framePlace<3?raw.framePlace:0;
  out.beacons&=7;verifyStops(out);coveRestore(out);

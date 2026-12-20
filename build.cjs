@@ -45,7 +45,7 @@ const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment', ...camps].m
   const card = i<4 ? ',#book .tripCard:nth-child(' + (i + 1) + ')::before' : '';
   return '#book .dayCover.' + name + card + '{background-image:url(' + image('menu/' + name + '.jpg', 'jpeg') + ')}';
 }).join('');
-const styles = ['journal', 'side-stories', 'window-desk', 'charging', 'day-plan', 'drinks', 'chiller', 'reserve', 'cafe', 'passenger', 'glass-trial', 'winter-order']
+const styles = ['journal', 'side-stories', 'window-desk', 'charging', 'day-plan', 'drinks', 'chiller', 'reserve', 'cafe', 'passenger', 'glass-trial', 'winter-order', 'dining-editor']
   .map(name => read('src/ui/styles/' + name + '.css')).join('\n');
 const license = read(path.resolve(path.dirname(require.resolve('three')), '../LICENSE'));
 const html = read('src/ui/index.html')

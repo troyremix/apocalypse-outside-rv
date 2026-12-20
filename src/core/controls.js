@@ -59,6 +59,7 @@ const paths={
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(drinkMod.cupSips(S)>=4?(S.blend?.served?'换回'+S.drink:'续'+S.drink):'喝'+drinkMod.cupName(S))+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
   if(player==='winterSeat')$('hints').innerHTML+='<span><kbd>J</kbd>'+(winterSeat.dining?(S.dish?'享用'+pantry[S.dish][0]:'做饭'):'试坐中')+'</span>';
   if(winterSeat.dining){
+   $('hints').innerHTML+='<button id="dineOpen"><kbd>Z</kbd>布置餐桌</button>';
    const left=4-drinkMod.cupSips(S);
    $('hints').innerHTML+='<span><kbd>T</kbd>'+cupAction()+(left?' · 余 '+left+' 口':'')+'</span>'
   }

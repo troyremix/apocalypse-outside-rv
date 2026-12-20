@@ -22,6 +22,8 @@
 | `node tests/weather/quiet-front.cjs` | 核对雨雪观景期间和结束后开关随机险情的实际效果 |
 | `node tests/cabin/cabin-rest.cjs` | 试装炉火与手冲、正式安装、连点和读档后每回合精力只计一次 |
 | `node tests/progression/save-boundary.cjs` | 需 v07.27.0 标签，隔离切换版本，检查旧页写回、未知字段、导入取消、配额不足和原始档保护 |
+| `node tests/cabin/dining-drag.cjs` | 点选灯具、跨餐盘拖动、对比灯移动前后桌面亮度、同侧摆放与端杯 |
+| `node tests/cabin/dining-layout.cjs` | 餐桌布置、试坐隔离、旧档、撤销、写入失败、拆装重载、触控、杯盘实物点取 |
 | `node tests/cabin/winter-supper.cjs` | 北港雨夜、桌面点击、竖屏触控、餐盘与杯子各自响应 |
 | `node tests/cabin/winter-cup.cjs` | 二层餐座试坐保护、书桌与副驾共杯、观景喝饮料、重载与续杯 |
 | `node tests/cabin/winter-seat.cjs` | [二层窗边餐座](cabin/winter-seat.cjs)，试坐、安装、就餐、起身、跨层带餐与拆装重载 |

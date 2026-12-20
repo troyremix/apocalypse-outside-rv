@@ -122,7 +122,7 @@ const obstacles=[
    case 'KeyQ':showBook('window');break;
    case 'KeyU':if(!S.deck)showBook('home');else msg(terrace.toggle());break;
    case 'KeyO':showBook('stops');break;
-   case 'KeyZ':living.open();break;
+   case 'KeyZ':if(player==='winterSeat')diningEditor.open();else living.open();break;
    case 'KeyY':viewGuest();break;
    case 'KeyN':showBook('phone');break;
    case 'Digit8':drinkTray.take();break;

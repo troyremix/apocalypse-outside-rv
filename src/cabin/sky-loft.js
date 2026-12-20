@@ -277,6 +277,7 @@ const skyLoft=(()=>{
  function use(id){
   if(inMotion||terminal)return;
   if(id==='dine')return winterSeat.sit();
+  if(id==='lamp'||id==='tray')return diningEditor.open(id);
   if(id==='meal')return winterSeat.meal();
   if(id==='winter')return goWinter();
   if(id==='down')return goDown();

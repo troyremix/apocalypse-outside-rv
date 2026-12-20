@@ -1,0 +1,48 @@
+#dineOpen{font-size:inherit;text-shadow:inherit}
+#dineOpen:hover{color:var(--copper)}
+body:has(#dineEdit[open]) #hud{visibility:hidden}
+#dineEdit{inset:0;margin:0;border:0;max-height:none;max-width:none;width:100vw;height:100dvh;padding:clamp(12px,3.5vh,38px) 10px;overflow:hidden;background:linear-gradient(#100d0966,transparent 17%,transparent 74%,#100d0966);backdrop-filter:none;box-shadow:none;border-radius:0;color:#f9f0dc}
+#dineEdit::backdrop{background:transparent}
+#dineEdit[open]{display:grid;grid-template-rows:auto 1fr auto;justify-items:center}
+#dineEdit .dineHead,#dineEdit .dineTools{border:1px solid #dbc49b40;background:linear-gradient(125deg,#262a24f7,#141918f7);box-shadow:0 8px 34px #150e064d;border-radius:14px;padding:10px}
+#dineEdit .dineHead{display:flex;align-items:center;gap:8px;padding-left:20px}
+#dineEdit h2{font:21px/1.35 var(--serif);letter-spacing:.1em;margin-right:18px}
+#dineSurface{min-height:0;width:100%;touch-action:none;cursor:grab}
+#dineSurface:active{cursor:grabbing}
+#dineSurface.seated{cursor:default}
+#dineEdit button{min-height:40px;font-size:14px;padding:6px 14px;border:1px solid #ebd8b925;border-radius:8px;background:#ffffff09}
+#dineEdit button:disabled{cursor:default;opacity:.42}
+#dineEdit button:hover:enabled{border-color:#ebcb9880;background:#f9dfb514}
+#dineEdit button[aria-pressed=true]{background:#c69d6030;color:#ffdfab;border-color:#e5bd7e9c}
+#dineEdit #dineApply{background:#e4c79a;color:#221e15;font-weight:600;padding-inline:21px}
+#dineEdit #dineApply:hover{background:#f5d7ab}
+#dineEdit .dineBar,#dineEdit .dineSelect,#dineEdit .dineSteps,#dineEdit .dineEnds{display:flex;align-items:center;gap:6px}
+#dineEdit .dineSteps{margin-inline:10px;padding-inline:16px;border-inline:1px solid #ecdfbe26}
+#dineEdit .dineSteps button{font:20px/1 sans-serif;width:42px;padding:0}
+#dineHint{text-align:center;margin-bottom:10px;font-size:13px;line-height:1.5;color:#e3d6bd}
+#dineHint.blocked{color:#ffc48d}
+@media(max-width:910px),(max-height:500px){
+ #dineEdit{padding:8px 6px}
+ #dineEdit .dineHead,#dineEdit .dineTools{padding:6px 8px;border-radius:10px}
+ #dineEdit h2{font-size:17px;margin:0 8px}
+ #dineEdit button,#dineEdit #dineApply{min-height:36px;font-size:13px;padding:5px 9px}
+ #dineEdit .dineSteps{margin-inline:0;padding-inline:5px}
+ #dineEdit .dineSteps button{width:36px}
+ #dineHint{font-size:12px;margin-bottom:6px}
+}
+@media(max-width:710px){
+ #dineEdit .dineTools{width:min(100%,420px)}
+ #dineEdit .dineBar{display:grid;grid-template-columns:1fr auto}
+ #dineEdit .dineSteps,#dineEdit .dineEnds{grid-column:1/-1;border:0;padding:0}
+ #dineEdit button{flex:auto;min-height:41px}
+ #dineEdit #dineApply{flex:1.6}
+ #dineEdit kbd{display:none}
+}
+@media(max-width:710px) and (max-height:500px){
+ #dineEdit .dineTools{width:min(100%,590px)}
+ #dineEdit .dineBar{grid-template-columns:auto auto 1fr}
+ #dineEdit .dineSteps{grid-column:3}
+ #dineEdit .dineSteps button{width:24px}
+ #dineEdit button{min-height:33px;padding:3px 5px}
+ #dineEdit button svg{display:none}
+}

@@ -194,7 +194,7 @@ function homeView(){
   btn((S.warmSeat?'去副驾':'试坐')+' · Shift + C','passenger'));
  txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
- txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
+ txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime(winterSeat.dining?'布置一楼':'开始布置 · Z','arrange')+(winterSeat.dining?btn('布置餐桌 · Z','diningEdit'):'')+navTo('陈列纪念物','window'));
  let ready='';
  if(S.dish)ready+=rowBox('food',pantry[S.dish][0]+' · 已上桌',S.boxedDish?'餐盒里还有一份。':'可以先收进冰箱，把桌面留给下一餐。',
   prime('享用','eat')+btn('收入餐盒','packMeal','','',!!S.boxedDish)+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
@@ -747,6 +747,7 @@ book.addEventListener('click',async e=>{
  case 'suite':interiors.open();break;
  case 'focusLay':focusLay();break;
  case 'memory':renderBook(turnouts[+x-1].memory,false,true);break;
+ case 'diningEdit':diningEditor.open();break;
  case 'arrange':living.open();break;
  case 'winterVisit':previewSnow();break;
  case 'signalView':visitSignal();break;

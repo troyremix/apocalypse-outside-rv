@@ -63,6 +63,7 @@
   "cabin/winter-room.js",
   "cabin/winter-order.js",
   "cabin/winter-seat.js",
+  "cabin/dining-editor.js",
   "cabin/sky-loft.js",
   "cabin/rear-veranda.js",
   "cabin/rv-exterior.js",

@@ -12,7 +12,7 @@ const winterSeat=(()=>{
  const enabled=()=>winterRoom.enabled&&rigHas(activeRig(),'winterseat');
  const dining=()=>player==='winterSeat'&&enabled()&&rigHas(S.rig,'winterseat');
  root.visible=false;
- let ready=false;
+ let ready=false,placed=null,lamp,cond;
  function build(){
   ready=true;const savedSeed=seed,g=group(root);
   const leatherBack=tex(0x996f54,hide,.67,.002),suede=tex(0x867459,lin,.91,.002);
@@ -48,7 +48,8 @@ const winterSeat=(()=>{
   grainBox(g,0,.751,tableZ,.518,.008,.381,suede,.004,0,.24,2);
   roundSeam(g,0,.755,tableZ,.489,.354,.014,pale,.00085,-Q);
   // A small fluted brass table light with a pleated parchment shade.
-  const lamp=group(g,-.576,.749,-1.156);
+  // Batch movable items at the origin so their local geometry stays reusable.
+  lamp=new T.Group();
   lathe(lamp,0,0,0,[[.078,0],[.079,.016],[.072,.024],[.049,.028],[.023,.047],[.012,.066],[.012,.24]],brass,40);
   for(const y of [.011,.039,.194,.237])goldBand(lamp,0,y,0,y<.02?.078:y<.05?.032:.015,.0024,bronze);
   const shade=new T.CylinderGeometry(.081,.126,.149,96,1,true),p=shade.attributes.position;
@@ -58,9 +59,21 @@ const winterSeat=(()=>{
   }
   shade.computeVertexNormals();light.side=T.DoubleSide;mesh(lamp,shade,light,0,.278,0);
   for(const [y,r] of [[.203,.126],[.352,.081]])goldBand(lamp,0,y,0,r,.0031,brass);
-  ball(lamp,0,.29,0,.043,.049,.043,light,14);
+  // The overhead view sees the frosted top of the shade. Keep its light
+  // independent of the vertical folds on the cloth around it.
+  const opal=litColor(0xffe9bd,1.05,.098);
+  opal.map=canvasMap(192,192,c=>{
+   const shine=c.createRadialGradient(96,96,8,96,96,96);
+   shine.addColorStop(0,'#fffdf4');shine.addColorStop(.79,'#f8efd7');shine.addColorStop(1,'#b38b60');
+   c.fillStyle=shine;c.fillRect(0,0,192,192)
+  });
+  cyl(lamp,0,.35,0,.081,.003,opal,.081,64);
+  goldBand(lamp,0,.352,0,.067,.0009,bronze);
+  cyl(lamp,0,.353,0,.014,.004,brass,.012,28);
+  ball(lamp,0,.36,0,.007,.007,.007,bronze,16);
+  ball(lamp,0,.29,0,.043,.049,.043,opal,14);
   // Stoneware cruet, pepper mill, salt cellar and a pair of cloth napkins.
-  const cond=group(g,-.364,.749,-1.154,Q);
+  cond=new T.Group();
   grainBox(cond,0,.011,0,.288,.022,.173,wood,.01);
   roundSeam(cond,0,.022,0,.273,.16,.012,brass,.0016,-Q);
   lathe(cond,.065,.022,-.01,[[0,0],[.037,0],[.039,.02],[.028,.061],[.027,.098],[.039,.142],[.034,.154],[.021,.155]],dark,32);
@@ -84,12 +97,37 @@ const winterSeat=(()=>{
    const a=tau*i/60;
    box(pad,.081*Math.sin(a),.00865,.081*Math.cos(a),.0044,.00045,.00068,edge).rotation.y=a
   }
-  batch(g);root.position.set(cx,base,0);seed=savedSeed
+  batch(g);batch(lamp);batch(cond);cond.rotation.y=Q;
+  root.add(lamp,cond);root.position.set(cx,base,0);seed=savedSeed
+ }
+ function position(plan){
+  if(!ready||placed===plan)return;
+  placed=plan;
+  const [x,z]=plan.lamp,[a,b]=plan.tray;
+  lamp.position.set(x/1000,.749,z/1000);cond.position.set(a/1000,.749,b/1000);
+  bulb.set(cx+lamp.position.x,base+1.022,lamp.position.z);
+  root.updateWorldMatrix(true,true);renderer.shadowMap.needsUpdate=true
+ }
+ const cast=new T.Raycaster(),hits=[],bounds=new T.Box3(),half=V();
+ function findPiece(ray){
+  if(!ready||!root.visible)return null;
+  cast.ray.copy(ray);cast.far=3;hits.length=0;
+  // Only test triangles when the ray actually crosses the object's envelope.
+  for(const item of [lamp,cond]){
+   const tall=item===lamp;
+   half.set(tall?.131:.088,tall?.184:.122,tall?.131:.145);
+   bounds.min.copy(item.position).add(root.position).sub(half);bounds.min.y=base+.749;
+   bounds.max.copy(item.position).add(root.position).add(half);bounds.max.y+=half.y;
+   if(ray.intersectsBox(bounds))cast.intersectObject(item,true,hits)
+  }
+  if(hits.length)return {key:hits[0].object.parent===lamp?'lamp':'tray',at:hits[0].point}
+  return null
  }
  function step(upstairs){
   const show=upstairs&&enabled();
   if(show&&!ready)build();
-  root.visible=show
+  root.visible=show;
+  if(show)position(diningEditor.preview||S.diningLayout)
  }
  function sit(){
   if(!enabled()||inMotion||flight.active||S.travel)return;
@@ -107,6 +145,8 @@ const winterSeat=(()=>{
  function hit(ray){
   if(player==='winterSeat'){
    if(!dining())return null;
+   const piece=findPiece(ray);
+   if(piece)return {kind:'skyloft:'+piece.key,name:piece.key==='lamp'?'挪动餐灯':'挪动调味盘'};
    if(ray.intersectBox(cupBox,pt))return {kind:'tea',name:cupAction(),t:ray.origin.distanceTo(pt)};
    if(S.dish&&supperHit(ray)<1.7)return {kind:'skyloft:meal',name:'享用'+pantry[S.dish][0]};
    if(!S.dish&&ray.intersectBox(placeMat,pt))return {kind:'skyloft:meal',name:'选一道菜'};
@@ -117,5 +157,5 @@ const winterSeat=(()=>{
   if(t<2.15)return {kind:'skyloft:dine',name:'在窗边餐座坐下',t}
  }
  const bulb=V(cx-.576,base+1.022,-1.156);
- return {bulb,serving,cupPoint,sit,leave,meal,hit,step,get enabled(){return enabled()},get dining(){return dining()}}
+ return {bulb,serving,cupPoint,findPiece,position,sit,leave,meal,hit,step,get enabled(){return enabled()},get dining(){return dining()}}
 })();

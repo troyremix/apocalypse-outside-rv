@@ -371,8 +371,8 @@ function otherView(){
  return pane('长夜广播　 /　07','来自'+regions[S.site][6]+'的回信','<span class="journalText">'+regions[S.site][7]+'</span>',prime('回到窗边','watch')+navTo('继续旅程','story'),'radio')
 }
 function rigView(){
- const r=S.rig||rigRestore(),st=rigStats(r),ownedCnt=rigCatalog.filter(m=>r.owned&m.bit).length;
- let txt=pane('07 号房车改装工坊　/　已装 '+ownedCnt+' / '+rigCatalog.length,'落地玻璃空间扩建 · 外挂装甲 · 灯光色温',
+ const r=S.rig||rigRestore(),st=rigStats(r),ownedCnt=rigCatalog.filter(m=>rigOwned(r,m.id)).length,activeCnt=rigCatalog.filter(m=>rigHas(r,m.id)).length;
+ let txt=pane('07 号房车改装工坊　/　已拥有 '+ownedCnt+' / '+rigCatalog.length+'　·　使用中 '+activeCnt,'落地玻璃空间扩建 · 外挂装甲 · 灯光色温',
   '先试住，再用材料或路票安装。冬储舱与星空舱都装好后，二层可连通约 20.3 ㎡。当前加成：防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
   prime('木饰面与沙发格局','suite')+btn('回窗边看实车','watch')+btn('车窗动向 · Q','tab','window'),'tool');
  if(rigPreview){

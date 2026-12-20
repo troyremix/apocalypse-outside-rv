@@ -12,6 +12,7 @@
   "systems/survival.js",
   "weather/weather-clock.js",
   "weather/exterior.js",
+  "weather/post-snow.js",
   "weather/blizzard.js",
   "cabin/structure.js",
   "cabin/milk-foam.js",

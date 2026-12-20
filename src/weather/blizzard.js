@@ -248,11 +248,11 @@
  pile(banks,0,-1.05,8.27,0,26,3.55,112,16,(x,z,u,v)=>
   (1-v*v)*(.9+.24*Math.cos(x*1.74)+.12*Math.sin(4.62*x-z*4.2)+.03*pick()));
  function cornice(px,py,pz,a,z,y,width,d,h){
-  pile(roofs,px+z*Math.sin(a),py+y,pz+z*Math.cos(a),a,width,d,60,10,
+  return pile(roofs,px+z*Math.sin(a),py+y,pz+z*Math.cos(a),a,width,d,60,10,
    (x,t,u,v)=>Math.sqrt(Math.max(0,1-v*v))*(h+.034*Math.sin(x*3.3)+.017*Math.cos(6.9*x+t*2.3)+.012*pick()))
  }
  cornice(-10.1,.59,-19.6,.113,-1.96,.026,7.42,4.77,.185);
- cornice(-10.1,.59,-19.6,.113,.659,-.066,6.12,.267,.12);
+ const ledge=postSnow(roofs,cornice(-10.1,.59,-19.6,.113,.659,-.066,6.12,.267,.12),airborne);
  cornice(-17.51,7.225,-25.45,.211,-1.96,.026,9.04,4.77,.182);
  // Loose ice lifts from the real crest. Bound its wake to the outside
  // edge of the rail, so a camera close to the glass sees parallax.
@@ -302,6 +302,7 @@
   airState.w=Math.max(airState.w,base*.72);
   const {x,y,w}=airState;
   const air=Math.max(x,y,wet*force)>.009;
+  ledge();
   drift.visible=air||w>.002;
   if(!drift.visible)return;
   if(air&&!powder.value)powder.value=noiseVolume();

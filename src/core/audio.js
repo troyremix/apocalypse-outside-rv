@@ -2109,7 +2109,13 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function ambientSound(kind){
   if(!playing()||ctx.state!=='running'||windowBlinds()||S.travel||aircraft())return;
   const p=random(-.62,.62);
-  if(kind==='flare'){
+  if(kind==='snowLedge'){
+   const side=steer(-9.05,-18.39);
+   air(178,.55,.59,.061,side,farField,1.18,.008);
+   tone(189,.055,.7,.068,'sine',side,farField,.008,118);
+   air(446,.28,.33,.167,side,farField,.88,.009);
+   wash(1340,387,.24,1.22,.148,side,farField,.76,.14,.39)
+  }else if(kind==='flare'){
    // Ascending distress rocket hiss + muffled high-altitude pop
    wash(360,1520,.14,1.75,0,p,farField,2.1,.18,.68);
    tone(480,.014,1.45,.05,'sine',p,farField,.15,1180);

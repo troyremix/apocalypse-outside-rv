@@ -7,7 +7,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(950);await p.setViewportSize({width:1440,height:900});await key('y');await wait(3600);
+ await p.goto(uri);await ready();await wait(950);await p.setViewportSize({width:1440,height:900});await key('y');await p.waitForFunction(()=>document.getElementById('toast')?.textContent.includes('满配参观'));
  const close=async()=>{await key('Escape');await wait(450)};
  const reset=async()=>{await key('j');await act('walkin');await wait(670);await p.keyboard.down('w');await wait(1260);await p.keyboard.up('w');await wait(350)};
  const shot=async(name)=>{await key('h');await snap(name,1980);await key('h');await wait(170)};

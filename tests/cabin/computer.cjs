@@ -9,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  
 await p.setViewportSize({width:1440,height:810});await p.goto(uri);await ready();await wait(740);await key('r');await key('m');
 for(const k of ['one','two']){
- if(k==='two'){await key('y');await wait(1440);await key('j');await act('linger','night');await wait(1130)}
+ if(k==='two'){await key('y');await p.locator('#toast').filter({hasText:'满配参观'}).waitFor({state:'attached'});await key('j');await act('linger','night');await wait(1130)}
  await key('p');await wait(1100);await click('#startGame');await wait(1310);await p.locator('#tiles button').nth(0).click();await snap(k,540);
  for(const dim of [[1440,810],[390,844],[844,390],[1280,960],[375,667],[1024,1024],[780,916]]){
  await p.setViewportSize({width:dim[0],height:dim[1]});await wait(630);

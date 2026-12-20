@@ -63,7 +63,12 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   await open('b');await explore();await pick('体验末日');await act('warn','storm');await wait(1180);
   await open('x');await act('tab','map');assert(await button('go',0).isDisabled());await check('Road closed');
   await act('tab','danger');await act('responses');await act('respond','wait');
-  assert.equal((await state()).event,null);await explore();await pick('开车出发');await act('go',2);await wait(4350);
+  assert.equal((await state()).event,null);await explore();await pick('开车出发');await act('go',2);
+  // The second leg uses the full road sequence. The journal is locked until arrival.
+  await p.locator('#runSkip').waitFor();
+  await p.locator('#runSkip').waitFor({state:'hidden',timeout:150000});
+  s=await state();assert.equal(s.site,2);assert.equal(s.bag.fuel,1);
+  assert.equal(s.day*24+s.hour,fresh.day*24+fresh.hour+10);
   await open('b');await explore();await pick('开车出发');assert(await button('go',1).isDisabled());await shot('fuel');
   await act('stock','fuel');assert(await button('go',1).isEnabled());await check('Refuel and resume');
   assert.deepEqual(report.network,[]);assert.deepEqual(report.errors,[]);assert.equal(digest(),report.sha);

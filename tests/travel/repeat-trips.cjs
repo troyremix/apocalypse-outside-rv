@@ -151,7 +151,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
    const short=await trip(0,'short','fast-transfer');
    assert.deepEqual(short,{...full,express:true});stats.profiles.expressExceptSwitch=true;
    await trip(1,'short','return-port');
-   await page('shop');await act('build','bench');await act('build','engine');assert((await st()).gear.includes('engine'));
+   await page('shop');await act('build','bench');await act('cat','工坊');await act('build','engine');assert((await st()).gear.includes('engine'));
    await trip(2,'short','engine-with-bonus');await verifyBoth('engine',2);
    const done=await checkpoint('done');
    await p.reload();await ready();assert.deepEqual(await st(),done);const reloaded=await checkpoint('reloaded');assert.deepEqual(reloaded,done);

@@ -195,13 +195,14 @@ function homeView(){
  txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
- if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch'));
+ if(S.dish)txt+=rowBox('food',pantry[S.dish][0]+' · 已摆到窗边','这份餐点会一直为你保温。',prime('享用','eat')+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
  txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':''):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
  tileBox('bed','织物配色','添置软枕或冬被后，可更换卧室织物颜色。',has('quilt')||has('pillow')?['栗棕','雾蓝','冷杉绿'].map((c,i)=>btn(c,'style',i,S.style===i?'chosen':'')).join(''):btn('挑选寝具','cat','卧室'))]);
  txt+=rowBox('moon','窗外的时间','安静等到下一次日出或入夜，恢复 20 精力，不消耗食材。',btn('等到入夜','linger','night')+btn('等到天亮','linger','day'));
- return txt+subhead('厨房　·　每份 1 小时')+gridBox(Object.entries(pantry).map(([k,[name,c,a,b,pre]])=>tileBox('food',name,funds(c),pre&&!has(pre)?btn('需要'+blueprints[pre].title,'cat',blueprints[pre].cat):btn(k==='ration'?'制作寄出':'做好端上桌','cook',k),a?'饱腹 +'+a+' · 精力 +'+b:'寄出后获得 26 路票')))
+ const recipes=subhead('厨房　·　每份 1 小时')+gridBox(Object.entries(pantry).map(([k,[name,c,a,b,pre]])=>tileBox('food',name,funds(c),pre&&!has(pre)?btn('需要'+blueprints[pre].title,'cat',blueprints[pre].cat):btn(k==='ration'?'制作寄出':'做好端上桌','cook',k),a?'饱腹 +'+a+' · 精力 +'+b:'寄出后获得 26 路票')));
+ return winterSeat.dining&&!S.dish?recipes+txt:txt+recipes
 }
 function beaconRow(k){
  const item=beacons[k],title=item[1]+(has(k)?' · 已安装':'');
@@ -378,10 +379,14 @@ function rigView(){
   txt+=rowBox('eye','正在 3D 试装预览（未扣费）','可收起手册在车内或玻璃舱环视效果，确认后再建造或购置。',prime('收起看实车','watch')+btn('退出预览','rigPreviewExit'))
  }
  const renderCard=m=>{
+  if(m.id==='winterseat'&&!rigHas(r,'winterroom')){
+   return tileBox('seat',m.name,'先装上二层冬储舱，餐座就能布置在落地窗前。',btn('免费试坐','rigPreview',m.id),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要冬储舱')
+  }
   const own=!!(r.owned&m.bit),eq=!!(r.equipped&m.bit),price=discount(m.cash),canCraft=affordable(m.parts);
   const foot=(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
   let ops='';
   if(own){
+   if(m.id==='winterseat'&&eq)ops+=prime('坐到餐桌前','winterSeatGo');
    if(m.id==='winterroom'&&eq)ops+=prime('走进冬储舱','winterGo');
    if(m.id==='skyloft'&&eq)ops+=prime('登上车顶玻璃舱 · 5','skyloftGo');
    if(m.id==='rearveranda'&&eq)ops+=prime('步入车尾玻璃阳台 · 6','verandaGo');
@@ -391,14 +396,15 @@ function rigView(){
     ops+=['关灯','扫射废墟','定焦照亮'].map((lbl,i)=>btn(lbl,'rig','beam:'+i,r.beam===i?'main':'')).join('')
    }
   }else{
-   const preLbl=m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
+   const preLbl=m.id==='winterseat'?'免费试坐':m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
    ops+=btn(preLbl,'rigPreview',m.id)+
     btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
     btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
   }
   return tileBox(own?'tick':m.group==='space'?'peak':m.group==='exterior'?'danger':'lamp',m.name,m.tip,ops,foot,eq)
  };
- const spaceMods=rigCatalog.filter(m=>m.group==='space').sort((a,b)=>Number(b.id==='winterroom')-Number(a.id==='winterroom'));
+ const priority={winterroom:2,winterseat:1};
+ const spaceMods=rigCatalog.filter(m=>m.group==='space').sort((a,b)=>(priority[b.id]||0)-(priority[a.id]||0));
  const curTheme=terraceThemes[r.terraceTheme||0];
  const sideRoomCard=tileBox(S.deck?'tick':'leaf','侧舱落地玻璃房 · '+curTheme[0],
   S.deck?curTheme[1]+'。三面落地玻璃与双幅玻璃天顶，可随时免费切换空间主题。':'在「起居」建造观景温室侧舱后，即可解锁三面落地玻璃延伸房，并支持改造成壁炉茶室或暖雾汤屋。',
@@ -536,6 +542,9 @@ function roadAction(act,arg=''){
     S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
    lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
   }
+  if(result.effect==='serve'&&winterSeat.dining){
+   if(terminal)closeModal();msg(pantry[S.dish][0]+'已端到二层餐桌。按 J 享用。',3200);return
+  }
   if(result.effect==='serve'||result.effect==='window'){lookWindow();msg(result.line,2900);return}
   if(result.effect==='travel'){closeModal();startTrip(from);return}
   if(act==='respond'&&book.open){daySelection=-1;renderBook(result.line);return}
@@ -645,6 +654,7 @@ book.addEventListener('click',async e=>{
   const found=ambientWorld.list.find(it=>it[0]===x);
   lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
  }
+ case 'winterSeatGo':closeModal();winterSeat.sit();break;
  case 'winterGo':closeModal();skyLoft.goWinter();break;
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
  case 'verandaGo':closeModal();rearVeranda.goIn();break;
@@ -657,7 +667,9 @@ book.addEventListener('click',async e=>{
   const cur=rigPreview?{...rigPreview}:{...S.rig};
   cur.owned|=m.bit;cur.equipped|=m.bit;
   if(m.id==='searchlight')cur.beam=1;
+  if(m.id==='winterseat'){cur.owned|=rigById('winterroom').bit;cur.equipped|=rigById('winterroom').bit}
   previewOwner=S;rigPreview=cur;lights();
+  if(m.id==='winterseat'){winterSeat.sit();break}
   if(m.id==='winterroom'){skyLoft.goWinter();break}
   if(m.id==='skyloft'){skyLoft.goUp();break}
   if(m.id==='rearveranda'){rearVeranda.goIn();break}
@@ -770,7 +782,7 @@ function viewGuest(preview=0){
   S.warmSeat={style:0,until:0};
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }

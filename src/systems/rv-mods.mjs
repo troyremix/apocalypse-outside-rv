@@ -55,6 +55,11 @@ export const rigCatalog=[
   id:'winterroom',bit:1024,group:'space',name:'二层冬储舱',
   tip:'在驾驶室上方加建 9.6 ㎡。沿窗备餐，看架上还够炖几锅汤。可独立安装，与星空舱同时装车后走廊自动连通。',
   cash:48,parts:{steel:3,wire:1,cloth:2},armor:0,cozy:2
+ },
+ {
+  id:'winterseat',bit:2048,group:'space',name:'冬储舱 · 窗边餐座',
+  tip:'在二层落地窗前加一张胡桃木餐桌、皮革卡座和黄铜餐灯。坐下按 J 做饭或享用，能把楼下的餐点一起带来。',
+  cash:32,parts:{steel:1,wire:1,cloth:2},armor:0,cozy:2
  }
 ];
 
@@ -91,6 +96,7 @@ export function rigById(id){
 }
 
 export function rigHas(rig,id){
+ if(id==='winterseat'&&!rigHas(rig,'winterroom'))return false;
  const m=rigById(id);
  return !!(m&&((rig?.equipped||0)&m.bit))
 }
@@ -102,9 +108,8 @@ export function rigOwned(rig,id){
 
 export function rigStats(rig){
  let armor=0,cozy=0;
- const eq=rig?.equipped||0;
  for(const m of rigCatalog){
-  if(eq&m.bit){armor+=m.armor;cozy+=m.cozy}
+  if(rigHas(rig,m.id)){armor+=m.armor;cozy+=m.cozy}
  }
  return {armor,cozy}
 }
@@ -139,6 +144,7 @@ export function rigAct(S,arg,check,{discount,spend}){
  if(cmd==='buy'||cmd==='craft'){
   const m=rigById(val);
   check(m,'未找到这个改装件。');
+  if(m.id==='winterseat')check(rigHas(S.rig,'winterroom'),'请先装上冬储舱。');
   check(!(S.rig.owned&m.bit),'已经拥有这项改装。');
   if(cmd==='buy')spend({cash:discount(m.cash)});
   else spend(m.parts);

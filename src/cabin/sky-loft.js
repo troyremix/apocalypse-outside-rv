@@ -192,7 +192,7 @@ const skyLoft=(()=>{
  function goDown(){
   if(inMotion||flight.active||S.travel)return;
   if(terminal)closeModal();if(hiddenUI())silent(false);
-  upstairs=false;scopeActive=false;
+  scopeActive=false;
   teleport('walk',()=>{msg('已回到一楼车厢。',2400)},downWalk)
  }
  function toggleFloor(){
@@ -233,6 +233,10 @@ const skyLoft=(()=>{
  const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));
  const cross=V();
  function hit(r){
+  if(upstairs&&winterSeat.enabled){
+   const table=winterSeat.hit(r);
+   if(table||player==='winterSeat')return table
+  }
   if(player!=='walk'&&player!=='loftSeat')return null;
   const pantryHit=player==='walk'&&winterRoom.enabled?winterRoom.hit(r,upstairs):null;
   if(!enabled())return pantryHit;
@@ -258,6 +262,8 @@ const skyLoft=(()=>{
  }
  function use(id){
   if(inMotion||terminal)return;
+  if(id==='dine')return winterSeat.sit();
+  if(id==='meal')return winterSeat.meal();
   if(id==='winter')return goWinter();
   if(id==='down')return goDown();
   if(id==='stock'&&winterRoom.enabled)return winterRoom.inspect();
@@ -290,6 +296,10 @@ const skyLoft=(()=>{
   if(on&&!ready)build();
   frontWall.visible=!winter;
   winterRoom.step(winter,on,upstairs);
+  winterSeat.step(upstairs);
+  if(!inMotion&&upstairs&&winter&&player==='winterSeat'&&!winterSeat.enabled){
+   player='walk';place(winterRoom.entry);ui()
+  }
   root.visible=on;
   ladderRoot.visible=on;
   if(upstairs&&!inMotion&&(pos.x<-1.35?!winter:!on)){
@@ -305,10 +315,19 @@ const skyLoft=(()=>{
   const slide=winter?(on?T.MathUtils.smoothstep(-pos.x,.77,1.945):1):0;
   loftLamp.position.x=lerp(CX,-3.51,slide);
   loftLamp.intensity=upstairs?lerp(1.35,2.7,slide)*Math.max(.35,level)*dimMul:0;
-  if(!on){stoveLight.intensity=0;return}
+  // Share the loft's local light between the two rooms. Avoid another
+  // permanent point light and another shader variant on lower-end devices.
+  if(inStores&&winterSeat.enabled){
+   stoveLight.position.copy(winterSeat.bulb);stoveLight.color.setHex(0xffbd75);
+   stoveLight.intensity=.26*level*dimMul
+  }else{
+   stoveLight.position.set(CX+1.22,Y0+.48,CZ-.62);stoveLight.color.setHex(0xff8238);
+   stoveLight.intensity=0
+  }
+  if(!on)return;
   const flick=.82+.18*Math.sin(t*14.3)+.11*Math.cos(t*23.7);
   const boost=1+stokeBoost*.55;
-  stoveLight.intensity=upstairs&&!inStores?2.2*flick*boost:0;
+  if(upstairs&&!inStores)stoveLight.intensity=2.2*flick*boost;
   emberMat.color.setHex(0xff6b24).multiplyScalar((.9+.35*flick)*boost);
   for(let i=0;i<flameSprites.length;i++){
    const f=flameSprites[i];

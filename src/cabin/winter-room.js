@@ -214,7 +214,8 @@ const winterRoom=(()=>{
    else x=Math.min(x,join-.28)
   }
   pos.x=clamp(x,-3.90,join+.32);
-  pos.z=clamp(z,-1.115,pos.x<-2.463?.703:1.115);
+  const edge=winterSeat.enabled&&pos.x>-3.846&&pos.x<-2.126?.234:-1.115;
+  pos.z=clamp(z,edge,pos.x<-2.463?.703:1.115);
   pos.y=floor+1.48;return true
  }
  return {entry,step,hit,walk,inspect,get enabled(){return enabled()}}

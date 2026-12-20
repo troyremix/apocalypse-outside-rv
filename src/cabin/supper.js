@@ -253,11 +253,20 @@ const supperHit=(()=>{
  });
  const trayBounds=new T.Box3(V(x-.178,top,z-.15),V(x+.218,top+.042,z+.15));
  const bowlBounds=new T.Box3(V(x-.121,top+.013,z-.121),V(x+.121,top+.12,z+.121));
- let last;
- function serve(time){
+ let last,upstairs=false;
+ const offset=V(),desk=V(x,top,z),localRay=new T.Ray();
+ function serve(time,dining=false){
+  if(upstairs!==dining){
+   upstairs=dining;
+   offset.copy(dining?winterSeat.serving:desk).sub(desk);
+   board.position.copy(offset);heat.position.copy(desk).add(offset);
+   for(const obj of Object.values(meals))obj.position.copy(offset);
+   spread.visible=dining||!S.dish;
+   renderer.shadowMap.needsUpdate=true
+  }
   const dish=Object.hasOwn(meals,S.dish)?S.dish:'';
   if(last!==dish){
-   last=dish;board.visible=!!dish;spread.visible=!dish;
+   last=dish;board.visible=!!dish;spread.visible=dining||!dish;
    for(const [name,o] of Object.entries(meals))o.visible=name===dish;
    heat.visible=!!dish&&dish!=='salad';
    bowlBounds.max.y=top+(dishHeight[dish]||.1);
@@ -269,13 +278,14 @@ const supperHit=(()=>{
    const blob=steam[i],a=(time*.412+i/steam.length)%1,s=Math.sin(a*8.-time*1.9+i%3);
    blob.position.set((i%3-1)*.036+s*a*.032,.074+a*.238,.016*Math.cos(i*4.-time*.75));
    blob.scale.set(.029+.062*a,.052+.091*a,1);
-   blob.material.opacity=.095*volume*Math.sin(a*pi)
+   blob.material.opacity=(dining?.181:.095)*volume*Math.sin(a*pi)
   }
  }
- serve(0);animators.push(serve);
+ serve(0);animators.push(t=>serve(t,winterSeat.dining));
  const cursor=V();
  return function supperHit(ray){
   if(!board.visible)return Infinity;
+  if(upstairs){localRay.copy(ray);localRay.origin.sub(offset);ray=localRay}
   let best=Infinity;
   if(ray.intersectBox(trayBounds,cursor))best=ray.origin.distanceTo(cursor);
   if(ray.intersectBox(bowlBounds,cursor))best=Math.min(best,ray.origin.distanceTo(cursor));

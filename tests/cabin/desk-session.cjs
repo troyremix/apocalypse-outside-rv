@@ -30,7 +30,8 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await solve();await snap('pcWin');let now=await st();assert.equal(now.table.solved,4095);assert.equal(now.bag.cash,initial.bag.cash+12);assert.equal(now.wins,1);assert.equal(now.turn,initial.turn);
  await click('#shuffle');await solve();await wait(400);now=await st();assert.equal(now.bag.cash,initial.bag.cash+12);assert.equal(now.wins,2);assert.equal(now.turn,initial.turn);
  await click('#pcBack');await key('t');await wait(3870);assert.equal((await st()).sips,3);assert(!await hasSky());await leave();await key('h');await key('t');await wait(2540);assert.equal((await st()).sips,4);await key('t');await wait(1700);assert.equal((await st()).sips,0);await key('h');
- const end=await st();await key('y');await wait(1410);await game();await tapCard(0);await key('t');await wait(2200);await leave();await key('y');await wait(1140);assert.deepEqual((await st()).table,end.table);assert.deepEqual((await st()).bag,end.bag);assert.equal((await st()).sips,0);console.log('desk OK',now.wins,now.table.solved,now.bag.cash);
+ const guest=async text=>{await key('y');await p.locator('#toast').filter({hasText:text}).waitFor({state:'attached'})};
+ const end=await st();await guest('满配参观');await game();await tapCard(0);await key('t');await wait(2200);await leave();await guest('回到了自己的房车');assert.deepEqual((await st()).table,end.table);assert.deepEqual((await st()).bag,end.bag);assert.equal((await st()).sips,0);console.log('desk OK',now.wins,now.table.solved,now.bag.cash);
  
 console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}

@@ -2,6 +2,8 @@
 // remain keyboard-focusable HTML controls, projected to the same four corners.
 const windowDesk=(()=>{
  const dialog=$('pc'),cards=$('tiles'),memory=$('memory'),look=$('deskLook'),zoom=$('deskZoom'),cup=$('deskSip'),audio=$('deskAudio'),notice=$('benchNote');
+ const charge=$('deskCharge'),meter=$('deskReadout');
+ let sideView=false,backTo=null,readAt=0;
  const ink=display.image.getContext('2d'),icons={},tau=Math.PI*2;
  for(const k of Object.keys(cardNames))icons[k]=new Path2D(paths[k]);
  const mat4=new T.Matrix4(),basis=new T.Matrix4().makeScale(.377/1120,-.213/653,1);
@@ -75,6 +77,7 @@ const windowDesk=(()=>{
   badge(storedTrip&&S.snowTime?(touch?'独立参观　·　短灯　长灯　短灯　·　点上方开声音':'独立参观　·　短　长　短　·　M 听风　·　Esc 后按 Y 返回'):windowBlinds()?'先升起百叶，再看松岭的信号。':S.wayReply===3?'点「重温夜班车」，缆车会再走一趟。':'邮局在等一组回灯　·　短　长　短　·　没有时限',6)
  }
  function shelf(){
+  charge.hidden=!hasBoard()||!S.usb.hub||closeUp;
   tools.hidden=!wide||!closeUp;
   dialog.classList.toggle('byGlass',closeUp);dialog.classList.toggle('pcWipe',cleaning);
   dialog.classList.toggle('nightDesk',replying&&closeUp&&!windowBlinds());
@@ -197,6 +200,38 @@ const windowDesk=(()=>{
  dialog.addEventListener('lostpointercapture',stopInk);
  window.addEventListener('blur',()=>stopInk());
 
+ function readCharge(){
+  const {hub,ports,total}=usbMeter(),devices=ports.filter(p=>p.device);
+  const status=S.usb.paused?'已暂停':total?'正在充电':!devices.length?'待接线':devices.every(p=>p.percent===100)?'已充满':!S.usb.reserve&&!S.bag.energy?'车电不足':'待机';
+  const title=hub.name+'　·　'+total+' W　'+status;
+  const detail=devices.map(p=>usbDevices[p.device].name+' '+p.percent+'%').join('　');
+  if(meter.firstChild.textContent!==title)meter.firstChild.textContent=title;
+  if(meter.lastChild.textContent!==detail)meter.lastChild.textContent=detail;
+  readAt=awakeTime+.2
+ }
+ function side(on){
+  sideView=on;
+  dialog.classList.toggle('chargeView',on);
+  charge.setAttribute('aria-pressed',String(on));
+  charge.textContent=on?(wide?'回到窗边':'回到牌局'):(touch?'充电台':'充电台 · 4');
+  charge.title='4　侧看充电台或返回';
+  cards.inert=wide||on;meter.hidden=!on
+ }
+ function peek(){
+  if(charge.hidden||dragging||living.busy||delayUntil)return;
+  startTween();
+  dialog.classList.remove('deskClean','deskHover');notice.classList.remove('deskShown');
+  if(!sideView){
+   backTo=cards.contains(document.activeElement)?document.activeElement:null;
+   side(true);readCharge();charge.focus({preventScroll:true})
+  }else{
+   side(false);
+   (backTo?.isConnected&&!backTo.disabled?backTo:charge).focus({preventScroll:true});
+   backTo=null
+  }
+ }
+ charge.onpointerdown=e=>e.preventDefault();
+ charge.onclick=peek;
  function updateButtons(force=false){
   const sips=drinkMod.cupSips(S),name=drinkMod.cupName(S);
   if(force||cupCount!==sips||cup.title!=='T　'+name){
@@ -230,14 +265,14 @@ const windowDesk=(()=>{
   $('startGame').textContent=S.table.solved===4095?'翻牌 · 已完成':S.table.solved||S.table.up?'继续翻牌':'窗边翻牌';
   previous='';caption=$('score').textContent;version=-1;wide=false;focus=true;magnify=false;
   delayUntil=0;dragging=null;lastProjection='';notice.classList.remove('deskShown');
-  startTween();showMode();
+  side(false);startTween();showMode();
   if(hasBoard()){drawGame();badge(touch?'轻点电脑翻牌　·　可随时抬头看窗外':'点屏幕翻牌　·　空格看窗外　·　Q 靠窗　·　T 喝一口',3.6)}
  }
  function end(){
   if(!focus)return;
   clearGlass();wide=false;focus=false;delayUntil=0;touched=-1;dragging=null;
   dialog.classList.remove('deskScene','deskSky','deskClean','deskHover');document.body.classList.remove('atMonitor');
-  cards.inert=false;notice.classList.remove('deskShown');
+  side(false);backTo=null;charge.hidden=true;notice.classList.remove('deskShown');
   if(wrote){wrote=false;redraw();picturehouse.sync()}
  }
  function returnHome(){
@@ -343,7 +378,12 @@ const windowDesk=(()=>{
   if(!wide&&!hasBoard()&&modeTime>=1)return;
   const slim=clamp((1.24-cam.aspect)/.84,0,1);
   let lens=normalFov,x=pitch,y=yaw;dest.copy(pos);
-  if(wide){
+  if(sideView){
+   if(awakeTime>=readAt)readCharge();
+   dest.set(-1.141-.049*slim,1.115+.045*slim,-.57+.23*slim);
+   x=-.425+.05*slim;y=.225-.12*slim;
+   lens=Math.max(36,2*Math.atan(.323/(.62+.22*slim)/cam.aspect)*180/pi)
+  }else if(wide){
    if(drinkingAtGlass&&!living.busy){drinkingAtGlass=false;resumeView()}
    if(drinkingAtGlass){
     dest.set(-.13,1.199,-.423);lens=64+slim*29;x=-.045;y=0
@@ -376,18 +416,19 @@ const windowDesk=(()=>{
   const f=modeTime**2*(3-2*modeTime);
   cam.position.lerpVectors(from,dest,f);cam.rotation.set(lerp(oldPitch,x,f),lerp(oldYaw,y,f),0,'YXZ');cam.fov=lerp(oldFov,lens,f);
   lastDeskEye.copy(cam.position);lastDeskPitch=cam.rotation.x;lastDeskYaw=cam.rotation.y;lastDeskLens=cam.fov;
-  cam.updateProjectionMatrix();cam.updateMatrixWorld();if(hasBoard()&&!wide)project()
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();if(hasBoard()&&!wide&&!sideView)project()
  }
  cards.addEventListener('pointerover',e=>{usingKeys=false;touched=Array.from(cards.children).indexOf(e.target.closest('button'))});
  cards.addEventListener('pointerleave',()=>touched=-1);
  const cast=new T.Raycaster(),hoverPoint=V(),lampReach=items.find(item=>item.kind==='light').bounds,cupReach=new T.Box3(V(cupX-.071,top,cupZ-.073),V(cupX+.114,top+.158,cupZ+.073));
  function deskItem(e){
-  if(modeTime<.99||magnify&&!wide||e.target.closest('button'))return '';
+  if(sideView||modeTime<.99||magnify&&!wide||e.target.closest('button'))return '';
   cast.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
   if(closeUp&&!windowBlinds()){
    const g=objectByGlass(cast.ray);if(g&&(!has('computer')||!cast.ray.intersectBox(lampReach,hoverPoint)))return g.kind;
    if(fieldPick(cast.ray))return 'landmark'
   }
+  if(!charge.hidden&&usbStationPick(cast.ray)<Infinity)return 'station';
   if(!closeUp&&!living.busy&&cast.ray.intersectBox(cupReach,hoverPoint))return 'cup';
   if(cast.ray.intersectBox(lampReach,hoverPoint))return 'lamp';
   if(!wide&&e.clientY<innerHeight*.405)return 'sky';
@@ -395,9 +436,12 @@ const windowDesk=(()=>{
  }
  dialog.addEventListener('pointerdown',e=>{
   if(e.target.closest('button')||!dialog.classList.contains('deskScene'))return;
+  if(sideView){if(dialog.classList.contains('deskClean'))cleanView();return}
   if(dragging)return;
   if(wide&&(e.shiftKey||cleaning)&&startInk(e))return;
-  dragging={id:e.pointerId,x:e.clientX,y:e.clientY,n:0,object:deskItem(e)};dialog.setPointerCapture(e.pointerId);
+  const object=deskItem(e);
+  if(object==='station')e.preventDefault();
+  dragging={id:e.pointerId,x:e.clientX,y:e.clientY,n:0,object};dialog.setPointerCapture(e.pointerId);
  });
  dialog.addEventListener('pointermove',e=>{
   const d=dragging; if(!d){if(dialog.classList.contains('deskScene')&&e.pointerType!=='touch')dialog.classList.toggle('deskHover',!!deskItem(e));return}
@@ -419,6 +463,7 @@ const windowDesk=(()=>{
   const tap=dragging.n<7,item=dragging.object;dragging=null;
   if(!tap)return;
   if(dialog.classList.contains('deskClean')&&touch){cleanView();return}
+  if(item==='station'){peek();return}
   if(item==='cup'){drinkNow();return}
   if(item==='lamp'){toggleL();return}
   if(dialog.classList.contains('deskClean')){dialog.classList.remove('deskClean');return}
@@ -435,7 +480,15 @@ const windowDesk=(()=>{
  window.addEventListener('keydown',e=>{
   if(!dialog.open||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
+  if((k==='Digit4'||k==='Numpad4')&&!charge.hidden||sideView&&(k==='Escape'||k==='Space')){
+   e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)peek();return
+  }
   if(k==='Tab'){usingKeys=true;return}
+  if(sideView&&['KeyT','KeyQ','KeyZ','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(k)){
+   e.stopImmediatePropagation();e.preventDefault();
+   if(!e.repeat&&(k==='KeyT'||k==='KeyQ')){peek();if(k==='KeyT')drinkNow();else approach(true)}
+   return
+  }
   if(!['Space','KeyT','KeyM','KeyL','KeyR','KeyP','KeyZ','KeyH','KeyK','KeyQ','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(k))return;
   if(k.startsWith('Arrow')&&(!hasBoard()||wide))return;
   e.stopImmediatePropagation();e.preventDefault();if(e.repeat&&!k.startsWith('Arrow'))return;

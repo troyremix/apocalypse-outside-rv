@@ -80,6 +80,13 @@ const usbStationPick=(()=>{
   // Rear 12 V lead follows the edge of the mat to the desk grommet.
   tube(g,[[.237,.07,.026],[.25,.049,-.012],[.25,.026,-.075],[.25,.021,-.16],[.241,.006,-.24]],.003,rubber);
   cyl(g,.241,.003,-.24,.012,.006,bronze);
+  // Brass saddle over the power lead, visible from the left edge of the laptop.
+  box(g,.25,.025,-.112,.028,.005,.021,brass,.002);
+  for(const s of [-1,1]){
+   box(g,.25+s*.01,.012,-.112,.006,.024,.021,bronze,.002);
+   cyl(g,.25+s*.01,.028,-.112,.002,.001,iron)
+  }
+  target(.25,.021,-.112,.08,.055,.09);
   const devices={};
   ports.forEach((p,i)=>{
    const x=.022*(i-(ports.length-1)/2);

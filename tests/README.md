@@ -14,6 +14,7 @@
 | `npm run test:drinks` | [窗边饮品](progression/drinks.cjs)的拿取、开封、饮用、放回和存读档。截图写入 `tests/artifacts/drinks/` |
 | `npm run test:fridge` | [冰箱饮品](progression/fridge.cjs)的存取、冷藏、断电与读档。截图写入 `tests/artifacts/fridge/` |
 | `npm run test:reserve` | [饮品储备抽屉](progression/reserve.cjs)的补货、扩容、取用与读档。截图写入 `tests/artifacts/reserve/` |
+| `node tests/cabin/desk-charge-view.cjs` | [侧看充电台](cabin/desk-charge-view.cjs)，验证横竖屏读数、牌面、焦点、净景与窗景返回 |
 | `node tests/cabin/card-power.cjs` | [边玩边充](cabin/card-power.cjs)，验证牌桌、喝茶、靠窗、电脑首页、手册与存档的能量收支 |
 | `npm run test:passenger` | [副驾暖席](cabin/passenger.cjs)试装、实物点击、热饮共用、自动关停、换毯和新旧旅程。截图写入 `tests/artifacts/passenger/` |
 | `npm run test:cafe` | [窗边特调](progression/cafe.cjs)的配比、原料消耗、换杯、饮用与读档。截图写入 `tests/artifacts/cafe/` |

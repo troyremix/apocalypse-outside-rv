@@ -19,7 +19,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await p.waitForSelector('#probePanel .testGrid',{timeout:62000});
  const [file]=await Promise.all([p.waitForEvent('download'),action('export')]);await file.saveAs('gpu-'+fid+'.json');
  const report=JSON.parse(require('fs').readFileSync('gpu-'+fid+'.json','utf8'));console.log(report);
- assert.equal(report.edition,'07.18.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
+ assert.equal(report.edition,'07.19.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
  for(const r of report.results){
   assert(r.mean>0&&r.slowest>0&&r.frames>0);
   assert.equal(r.skipped,0);assert.equal(r.draws,r.frames);

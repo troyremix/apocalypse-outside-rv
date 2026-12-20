@@ -120,7 +120,11 @@ function windowPage(){
   }),true);
  return html
 }
-const frameSites=[['台灯旁',-1.365,.751,-1.11,.54],['窗框上',-.081,.835,-1.682,-.055],['茶杯旁',.661,.751,-1.12,-.743]];
+const frameSites=[['台灯旁',-1.365,.751,-1.11,.54],['窗框上',-.081,.835,-1.682,-.055],['右窗台',1.11,1.04,-1.564,-.246]];
+// Keep the same three saved slot numbers. The USB plinth occupies the old
+// left footprint, so its frame clips to the reading lamp when a hub is fitted.
+const lampFrame=['台灯旁',-1.374,1.055,-1.159,.53];
+const frameSite=()=>S.framePlace===0&&S.usb?.hub?lampFrame:frameSites[S.framePlace];
 function objectByGlass(ray){
  if(!['desk','walk','sofa'].includes(player)||tour.active||S.travel||flight.active)return;
  const display=S.places.findIndex(p=>p.display);
@@ -130,7 +134,7 @@ function objectByGlass(ray){
  };
  if(S.wayLamp){const t=test(.356,1.002,-1.628,.099,.173,.097);if(t<Infinity)return {kind:'snowSwitch',name:(S.wayLit?'熄灭':'点亮')+'信号灯',t}}
  if(display>=0){
-  const [,x,y,z]=frameSites[S.framePlace],t=test(x,y+.083,z,.115,.086,.069);
+  const [,x,y,z]=frameSite(),t=test(x,y+.083,z,.115,.086,.069);
   if(t<Infinity)return {kind:'shiftframe',name:'移动'+landmarks[display].keepsake+' · '+frameSites[(S.framePlace+1)%3][0],t}
  }
  if(S.demister){
@@ -174,14 +178,30 @@ function keepsakes(){
   box(rest,.085*s,-.063,.01,.017,.013,.059,brass,.003)
  }
  const strip=group(decor);
+ const lampShelf=group(decor),rightShelf=group(decor);
+ for(const [g,site] of [[lampShelf,lampFrame],[rightShelf,frameSites[2]]]){
+  const [,x,y,z]=site;
+  grainBox(g,0,-.012,0,.262,.024,.16,oak,.006);
+  box(g,0,-.014,.08,.239,.0025,.0025,brass);
+  if(g===lampShelf){
+   rod(g,[.147,-.014,-.271],[.038,-.014,0],.009,bronze);
+   rod(g,[.147,-.137,-.271],[.038,-.02,0],.007,bronze)
+  }else for(const dx of [-.084,.084]){
+   rod(g,[dx,-.25,-.062],[dx,-.02,-.062],.009,bronze);
+   rod(g,[dx,-.136,-.062],[dx,-.021,.056],.0065,brass)
+  }
+  batch(g);g.position.set(x,y,z)
+ }
  box(strip,.52,.858,-1.735,4.026,.022,.017,paint,.005);
  for(let i=0;i<68;i++)box(strip,-1.425+i*.058,.861,-1.722,.035,.009,.004,bronze);
  batch(strip);
  const indicator=basic(0xffce91);box(strip,-1.469,.856,-1.719,.019,.013,.004,indicator,.002);
  animators.push(()=>{
   const selected=S.places.findIndex(p=>p.display);gallery.visible=selected>=0;
+  lampShelf.visible=selected>=0&&frameSite()===lampFrame;
+  rightShelf.visible=selected>=0&&S.framePlace===2;
   if(selected>=0){
-   const [,x,y,z,a]=frameSites[S.framePlace];
+   const [,x,y,z,a]=frameSite();
    gallery.position.set(x,y,z);gallery.rotation.y=a;rest.visible=S.framePlace===1
   }
   for(let i=0;i<3;i++)figures[i].visible=i===selected;

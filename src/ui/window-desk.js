@@ -76,6 +76,7 @@ const windowDesk=(()=>{
   glanceBack=null;toolsOpen=false;panorama();showMode();
   badge(storedTrip&&S.snowTime?(touch?'独立参观　·　短灯　长灯　短灯　·　点上方开声音':'独立参观　·　短　长　短　·　M 听风　·　Esc 后按 Y 返回'):windowBlinds()?'先升起百叶，再看松岭的信号。':S.wayReply===3?'点「重温夜班车」，缆车会再走一趟。':'邮局在等一组回灯　·　短　长　短　·　没有时限',6)
  }
+ const canSeeKitchen=()=>atSignal===true&&kitchenAim.z<0&&!replying&&!citySky&&snowStation()&&here().restored;
  function shelf(){
   charge.hidden=!hasBoard()||!S.usb.hub||closeUp;
   tools.hidden=!wide||!closeUp;
@@ -96,7 +97,7 @@ const windowDesk=(()=>{
   button($('pcShort'),!inspect&&send&&S.wayLamp&&S.wayReply<3&&'短灯');
   button($('pcLong'),!inspect&&send&&S.wayLamp&&S.wayReply<3&&'长灯');
   button($('pcAgain'),!inspect&&send&&S.wayReply===3&&'重温夜班车');
-  button(aim,simple?'':b?'升起百叶':atSignal?'望向远处':local?'望向'+x.tag:'望向地标');
+  button(aim,simple?'':b?'升起百叶':canSeeKitchen()?'望向对楼':atSignal?'望向远处':local?'望向'+x.tag:'望向地标');
   button(rag,!simple&&!b&&(cleaning?'放下绒布':'擦窗'));rag.setAttribute('aria-pressed',String(cleaning));
   button(sign,!simple&&!b&&local&&!p.found&&(p.marked?'查看标记':'标记货箱'));
   button(heat,!simple&&!b&&kit&&(S.demister?(S.defog?'关闭除雾':'打开除雾'):'装上除雾条'));
@@ -157,7 +158,11 @@ const windowDesk=(()=>{
   lift();delayUntil=0;if(replying)toolsOpen=true;
   if(windowBlinds()){if(citySky)roadAction('blinds');else doWork('blinds');return}
   startTween();
-  if(atSignal){if(replying)panorama();else{angle=0;tilt=-.045;atSignal=false}notice.classList.remove('deskShown')}
+  if(canSeeKitchen()){
+   const delta=sight.copy(kitchenAim).sub(eye);
+   angle=Math.atan2(-delta.x,-delta.z);tilt=Math.atan2(delta.y,Math.hypot(delta.x,delta.z));
+   atSignal='kitchen';notice.classList.remove('deskShown')
+  }else if(atSignal){if(replying)panorama();else{angle=0;tilt=-.045;atSignal=false}notice.classList.remove('deskShown')}
   else{aimAt();badge(lay()?lay().object:here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue,4.5)}
   shelf()
  };
@@ -398,7 +403,7 @@ const windowDesk=(()=>{
     lens=Math.max(55,Math.min(128,spanLens));
     x=tilt;y=angle-lerp(.137,.047,T.MathUtils.smoothstep(cam.aspect,1.39,1.93))
    }
-   else if(closeUp){dest.copy(eye);lens=atSignal?39+slim*22:50+slim*16}
+   else if(closeUp){dest.copy(eye);lens=atSignal==='kitchen'?8+slim*6:atSignal?39+slim*22:50+slim*16}
    else{dest.set(-.13,1.199,-.423);lens=64+slim*16}
    if(!drinkingAtGlass&&!(closeUp&&replying&&!atSignal)){x=tilt;y=angle}
   }else if(hasBoard()){

@@ -32,7 +32,7 @@ function crosslights(pack,glowMap,stencil,lightship,damSegments){
      const lit=basic(0xffc783,{map:rooms[(i*5+j*2)%rooms.length]}),u=group(house);
      box(u,x,y,.402,1.126,1.256,.015,lit);
      const halo=bulb(u,x+.07,y,.423,.012,3.7);
-     rows.push({lit,halo,i,j,seed:r()})
+     rows.push({lit,halo,i,j,x,y,seed:r()})
     }
     if((i+j)%3===0){
      box(g,x+.373,y-.969,.583,.592,.326,.474,paint);
@@ -59,6 +59,8 @@ function crosslights(pack,glowMap,stencil,lightship,damSegments){
  }
  tenancy(post,4,5,false);annex.position.y=7.225;tenancy(annex,5,7,true);
  winterPost(post,annex,pack,glowMap);
+ const kitchen=rows.find(row=>row.i===1&&row.j===1&&row.lit.map===rooms[0])||rows.find(row=>row.lit.map===rooms[0]||row.lit.map===rooms[3]);
+ const kettle=kitchen&&kitchenRoutine(annex,kitchen);
  const mast=group(post);
  cyl(mast,-2.68,1.841,-1.73,.053,3.739,pipe,.043,12);
  for(let i=0;i<3;i++)box(mast,-2.68,3.43-.38*i,-1.73,.71-.112*i,.033,.036,steel);
@@ -145,6 +147,7 @@ function crosslights(pack,glowMap,stencil,lightship,damSegments){
   if(city.visible){
    crate.visible=!p.found;
    studio(lightOn,ping,sign.material);
+   kettle?.(t,p.restored&&lightOn>1.9);
    if(crate.visible){
     live(latch,.065+ping*.79);
     casing.emissive.setRGB(.053+ping*.033,.0068+.007*ping,.0023)

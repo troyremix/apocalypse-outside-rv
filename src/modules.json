@@ -29,6 +29,7 @@
   "world/viaduct.js",
   "world/instanced-city.js",
   "world/lit-windows.js",
+  "world/kitchen-window.js",
   "world/post-office.js",
   "world/signal-lights.js",
   "encounters/heating-station.js",

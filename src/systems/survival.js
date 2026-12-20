@@ -147,7 +147,7 @@ function saveRoad(){
   const next=roadSnapshot();
   if(!checkRoadRevision())return;
   if(next!==roadRevision){localStorage.setItem(saveKey,next);roadRevision=next}
-  savedOK=true
+  savedOK=true;return true
  }catch{savedOK=false}
 }
 function alignRoad(){

@@ -20,9 +20,38 @@ function usbSelect(){
  if(!t.cable||usbCount(t.cable,t.port)<1)
   t.cable=Object.keys(usbCables).reverse().find(id=>usbCount(id,t.port)>0)||''
 }
-function usbClick(action){
+// Capture the game canvas directly after rendering. The journal and HUD are
+// HTML, so they can stay open without ever getting into the photograph.
+let phoneShot=null;
+function savePhoneShot(){
+ const {owner,button}=phoneShot;phoneShot=null;
+ button.disabled=false;
+ if(owner!==S||!book.open||bookTab!=='usb'||!button.isConnected||document.hidden)return;
+ const u=S.usb,old=u.wallpaper,charge=u.battery.iphone;
+ let result;
+ try{
+  if(!canvas.width||!canvas.height||renderer.getContext().isContextLost())throw Error();
+  const shot=document.createElement('canvas'),w=shot.width=294,h=shot.height=626;
+  const scale=Math.min(canvas.width/w,canvas.height/h);
+  shot.getContext('2d').drawImage(canvas,(canvas.width-w*scale)/2,(canvas.height-h*scale)/2,w*scale,h*scale,0,0,w,h);
+  let wallpaper=shot.toDataURL('image/jpeg',.83);
+  if(wallpaper.length>=96000)wallpaper=shot.toDataURL('image/jpeg',.57);
+  result=chargingMod.usbAction(S,'use:iphone',ok=>{if(!ok)throw Error()},{wallpaper});
+  if(!storedTrip&&!fieldTrial&&!saveRoad())throw Error()
+ }catch{
+  u.wallpaper=old;u.battery.iphone=charge;
+  renderBook('没有保存照片，原壁纸和电量已保留。请检查本机存档空间。',true,true);return
+ }
+ cue('phone');renderBook(result.line,false,true)
+}
+function usbClick(action,button){
  const [verb,id]=action.split(':'),t=usbDesk;
  const redrawPage=()=>renderBook('',false,true);
+ if(action==='use:iphone'){
+  if(phoneShot)return;
+  if(!S.usb.battery.iphone)return renderBook('随身手机没电了，先接线充一会儿。',true,true);
+  button.disabled=true;phoneShot={owner:S,button};return
+ }
  if(verb==='view'){
   closeModal();release();
   const portrait=innerWidth<innerHeight;
@@ -121,7 +150,8 @@ function usbPanel(){
   const active=i===port;
   const label=active?'拔下':plugged?'看 C'+(i+1):device?'换接':'接入';
   const cmd=active?'unlink:'+port:plugged?'port:'+i:'plug:'+d.id;
-  return '<div class="usbDevice'+(active?' isSelected':'')+'" data-usb-device="'+d.id+'">'+usbIcon(d.id)+'<div class="usbName"><span>'+d.name+(u.priority===d.id?' <em>优先</em>':'')+'</span><div class="usbScale"><i></i></div><small></small></div><div class="usbDeviceOps">'+usbButton(label,cmd,plugged?'chosen':'',!plugged&&!t.cable)+usbButton(usbNames[d.id],'use:'+d.id,'quiet')+'</div></div>'
+  const icon=d.id==='iphone'&&u.wallpaper?'<details class="usbWall"><summary title="点按查看手机壁纸"><img data-phone-wall alt="随身手机壁纸" src="'+u.wallpaper+'"></summary></details>':usbIcon(d.id);
+  return '<div class="usbDevice'+(active?' isSelected':'')+'" data-usb-device="'+d.id+'">'+icon+'<div class="usbName"><span>'+d.name+(u.priority===d.id?' <em>优先</em>':'')+'</span><div class="usbScale"><i></i></div><small></small></div><div class="usbDeviceOps">'+usbButton(label,cmd,plugged?'chosen':'',!plugged&&!t.cable)+usbButton(usbNames[d.id],'use:'+d.id,'quiet')+'</div></div>'
  }).join('');
  return head+summary+'<div class="usbPorts">'+ports+'</div><div class="usbColumns">'+config+'<div class="usbList"><div class="usbHeading"><h3>随身设备</h3><small>选中 C'+(port+1)+' · 点设备右侧接线</small></div>'+devices+'</div></div>'
 }

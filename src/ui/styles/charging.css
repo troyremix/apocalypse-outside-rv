@@ -51,6 +51,12 @@
 .usbDevice{border-top:var(--edge);padding:6px 0;min-height:53px}
 #book .usbDevice>svg{width:28px;height:28px;color:#a8afa7;flex:none}
 #book .usbDevice.isSelected>svg,.usbDevice.isSelected .usbName>span{color:#e9c991}
+.usbWall{width:28px;flex:none}
+.usbWall summary{cursor:zoom-in;list-style:none}
+.usbWall summary::-webkit-details-marker{display:none}
+.usbWall img{display:block;width:22px;height:auto;border-radius:4px;box-shadow:0 0 0 2px #827965}
+.usbWall[open] summary{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#0a100fe8;cursor:zoom-out}
+.usbWall[open] img{width:auto;height:min(626px,75dvh,130vw);border-radius:22px;box-shadow:0 0 0 6px #141517,0 0 0 8px #948e84}
 .usbName{flex:1;min-width:0;font-size:13px}
 .usbName span{display:block;white-space:nowrap}
 .usbName em{font-size:11px}

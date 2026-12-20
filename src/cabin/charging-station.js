@@ -15,6 +15,15 @@ const usbStationPick=(()=>{
   const uv=face(g,0,0,z,w,h,r,displayMat).geometry.attributes.uv;
   for(let n=0;n<uv.count;n++)uv.setXY(n,(u+uv.getX(n)*a)/1024,1-(v+(1-uv.getY(n))*b)/768)
  }
+ let wall=null,wallSource='';
+ function setWall(src){
+  if(src===wallSource)return;
+  wallSource=src;wall=null;reading='';
+  if(!src)return;
+  const image=new Image();
+  image.onload=()=>{if(src===wallSource){wall=image;reading=''}};
+  image.src=src
+ }
  function draw({hub,ports,total}){
   const c=screen.image.getContext('2d');
   c.fillStyle='#0b1518';c.fillRect(0,0,1024,768);
@@ -33,6 +42,15 @@ const usbStationPick=(()=>{
   for(const [key,x,y,w,h] of [['ipad',8,286,640,456],['iphone',700,70,294,626]]){
    const p=ports.find(q=>q.device===key);if(!p)continue;
    c.save();c.translate(x,y);
+   if(key==='iphone'&&wall){
+    c.drawImage(wall,0,0,w,h);
+    const shade=c.createLinearGradient(0,h*.69,0,h);
+    shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#02080aeb');
+    c.fillStyle=shade;c.fillRect(0,h*.69,w,h*.31);
+    c.textAlign='center';c.fillStyle='#fffbeb';c.font='bold 56px sans-serif';
+    c.fillText(p.percent+'%',w/2,h-72);c.font='bold 33px monospace';c.fillText(p.watts+' W',w/2,h-24);
+    c.restore();continue
+   }
    const sky=c.createLinearGradient(0,0,0,h);
    sky.addColorStop(0,'#344957');sky.addColorStop(.7,'#ad9880');sky.addColorStop(1,'#e7be8a');
    c.fillStyle=sky;c.fillRect(0,0,w,h);
@@ -166,6 +184,7 @@ const usbStationPick=(()=>{
   next=t+.2;
   const data=usbMeter();
   if(!data.hub)return;
+  setWall(S.usb.wallpaper);
   const key=data.hub.id+data.ports.map(p=>p.device+':'+p.cable).join('/');
   if(hardware!==key){build(data);hardware=key;reading=''}
   if(!stand.visible){stand.visible=true;renderer.shadowMap.needsUpdate=true}

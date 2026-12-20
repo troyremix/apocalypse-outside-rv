@@ -627,7 +627,7 @@ book.addEventListener('click',async e=>{
  switch(a){
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
- case 'usbUI':usbClick(x);break;
+ case 'usbUI':usbClick(x,el);break;
  case 'tryFrame':glassTrial.show(el);break;
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;

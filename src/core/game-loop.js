@@ -167,6 +167,7 @@ const obstacles=[
   draw();framePace.drew();
   if(benchmark.active)benchmark.frame(performance.now());
   if(snapshotWanted)savePicture();
+  if(phoneShot)savePhoneShot();
   if(count===1){$('load').classList.add('done');canvas.focus();
    const invite=$('soundInvite'),enterBtn=$('soundEnter'),laterBtn=$('soundLater');
    const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;

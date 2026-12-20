@@ -21,8 +21,9 @@ export const usbUnit=25*3600; // One whole point of coach energy buys 25 Wh, met
 
 export function usbEmptyPort(){return {device:'',cable:'',limit:0}}
 
+const validWall=src=>typeof src==='string'&&src.length<96000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(src);
 export function usbRestore(raw){
- const u={hub:'',owned:[],cables:{soft:0,braid:0,pro:0},links:[],priority:'',paused:false,
+ const u={hub:'',wallpaper:validWall(raw?.wallpaper)?raw.wallpaper:'',owned:[],cables:{soft:0,braid:0,pro:0},links:[],priority:'',paused:false,
   battery:{mac:16,ipad:42,iphone:28,buds:61,max:34},progress:{mac:0,ipad:0,iphone:0,buds:0,max:0},reserve:0,carry:0};
  if(raw==null)return u;
  const valid=q=>{if(!q)throw Error('充电站存档无效，请检查设备、接线或电量记录。')};
@@ -91,7 +92,7 @@ export function usbMeter(S){
  return {hub,total:hub.watts-left,ports}
 }
 
-export function usbAction(S,arg,check,{discount,spend}){
+export function usbAction(S,arg,check,{discount,spend,wallpaper}){
  const u=S.usb,hub=usbHubs[u.hub],reply=(line,tone='power')=>({line,tone});
  const invalid='无法识别这项充电操作。';
  check(typeof arg==='string',invalid);
@@ -123,7 +124,11 @@ export function usbAction(S,arg,check,{discount,spend}){
   check(known(usbDevices,key),invalid);
   const used=Math.min(20,u.battery[key]);
   check(used>0,'电量不足，先充一会儿。');
-  const activity={mac:'整理了一段沿途录像',ipad:'翻看了几页地图',iphone:'在窗前拍了一段视频',buds:'听了一期播客',max:'听完一张唱片'};
+  if(key==='iphone'){
+   check(validWall(wallpaper),'没有拍到画面，未消耗电量。');
+   u.wallpaper=wallpaper
+  }
+  const activity={mac:'整理了一段沿途录像',ipad:'翻看了几页地图',iphone:'窗景已设为手机壁纸，点缩略图查看',buds:'听了一期播客',max:'听完一张唱片'};
   u.battery[key]-=used;
   return reply(activity[key]+'，'+d.name+' 电量 −'+used+'%。')
  }

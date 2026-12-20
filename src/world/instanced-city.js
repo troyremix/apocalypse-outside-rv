@@ -141,14 +141,17 @@ const instancedWorld=(()=>{
     float sway=sin(time*1.6+im[3].x*.35+im[3].z*.28)*(.06+.18*gale)*hNorm*hNorm;
     p.x+=sway;
     vec4 w=modelMatrix*im*vec4(p,1.);
-    wp=w.xyz;wNorm=normalize(mat3(modelMatrix)*mat3(im)*normal);
+    wp=w.xyz;
+    // The crowns are scaled much more in height than in width.
+    vec3 scale2=vec3(dot(im[0].xyz,im[0].xyz),dot(im[1].xyz,im[1].xyz),dot(im[2].xyz,im[2].xyz));
+    wNorm=normalize(mat3(modelMatrix)*mat3(im)*(normal/scale2));
     gl_Position=projectionMatrix*viewMatrix*w;
    }`,
   fragmentShader:skyParams+`
    uniform float rain;varying vec3 wp,wNorm,vCol;varying float hNorm;
    void main(){
     float needle=wn(wp.xz*2.6+wp.y*1.9)*.65+wn(wp.xz*6.4-wp.y*3.2)*.35;
-    float up=smoothstep(.25,.78,wNorm.y)*(.55+.65*needle);
+    float up=smoothstep(.09,.55,wNorm.y)*smoothstep(.25,.77,needle);
     float snow=up*(.38+.62*hNorm)*(1.-rain)*(1.-cinder)*(1.-pall.z);
     vec3 base=mix(vCol*(.45+.55*needle)*(.55+.45*hNorm),vec3(.62,.70,.78),snow*.78);
     vec3 c=noct(base*mix(vec3(1.),vec3(.38,.25,.20),cinder))+arc*vec3(.12,.17,.24);
@@ -175,7 +178,26 @@ const instancedWorld=(()=>{
 
  const boxGeo=new T.BoxGeometry(1,1,1);
  const cylGeo=new T.CylinderGeometry(.5,.5,1,10);
- const coneGeo=new T.ConeGeometry(.5,1,7);
+ // Three staggered sprays per crown. Shared by both ridges without
+ // extra draws or changes to the seeded positions of other scenery.
+ const coneGeo=(()=>{
+  const points=[];
+  for(let k=0;k<3;k++){
+   const rim=[];
+   for(let j=0;j<12;j++){
+    const phi=j*Math.PI/6+k*1.39,tip=j%2===0;
+    const r=(.49-.115*k)*(tip?1:.64)*(.95+.14*Math.sin(4.7*j+2.6*k));
+    const y=-.45+.326*k+(tip?-.042:.089)+.046*Math.sin(j*3.7+k);
+    rim.push([r*Math.sin(phi),y,r*Math.cos(phi)])
+   }
+   const peak=[0,[.12,.36,.5][k],0];
+   for(let j=0;j<rim.length;j++)points.push(...rim[j],...rim[(j+1)%rim.length],...peak)
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.computeVertexNormals();
+  return geo
+ })();
  const beacons=[],chimneys=[];
 
  // --- SITE 0 (松岭隘口): 58 procedural ruined Soviet/industrial blocks, billboards, chimneys & 360° flank pines ---

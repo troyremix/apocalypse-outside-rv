@@ -215,14 +215,28 @@ const skyLoft=(()=>{
    const a=wx-qx,c=wz-qz,d=Math.hypot(a,c);
    if(d<.22&&d>1e-5){wx+=a*(.22/d-1);wz+=c*(.22/d-1)}
   }
-  pos.x=clamp(wx,CX-W*.5+.32,CX+W*.5-.32);
-  pos.z=clamp(wz,CZ-D*.5+.32,CZ+D*.5-.32);
+  // Keep clear of the tea table and tripod even when walking backwards.
+  // Slide along the round edge without pushing through a wall or the daybed.
+  const table=wz>=CZ-.35;
+  const cx=CX+(table?-.06:-1.04),cz=CZ+(table?.18:-.86),radius=table?.53:.51;
+  const ax=wx-cx,az=wz-cz,d=Math.hypot(ax,az);
+  if(d<radius){
+   if(d<1e-5)return true;
+   wx=cx+ax*radius/d;wz=cz+az*radius/d;
+   if(table&&wx>CX+.16&&wz>CZ-.16)return true
+  }
+  wx=clamp(wx,CX-W*.5+.32,CX+W*.5-.32);
+  wz=clamp(wz,CZ-D*.5+.32,CZ+D*.5-.32);
+  if(Math.hypot(wx-cx,wz-cz)<radius-1e-6)return true;
+  pos.x=wx;pos.z=wz;
   pos.y=Y0+1.48;
   return true
  }
  function leaveSeat(){
   scopeActive=false;
-  teleport('walk',null,[CX+.08,Y0+1.48,CZ+.48,-.24,-.06,68])
+  teleport('walk',null,player==='loftScope'?
+   [CX-1.04,Y0+1.48,CZ-.24,.22,-.06,68]:
+   [CX+.08,Y0+1.48,CZ+.84,-.24,-.06,68])
  }
 
  const downHatchBox=new T.Box3().setFromCenterAndSize(V(-.62,2.32,.62),V(.92,.22,.92));

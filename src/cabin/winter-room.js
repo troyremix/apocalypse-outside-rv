@@ -213,8 +213,16 @@ const winterRoom=(()=>{
    if(connected&&pos.x>join-.28)z=clamp(z,.30,.93);
    else x=Math.min(x,join-.28)
   }
+  // Solid end faces stop a sideways approach. Clipping only the depth would
+  // pull the camera across the full width of the booth or worktop in one step.
+  const booth=winterSeat.enabled;
+  if(booth&&pos.z<.234){
+   if(pos.x>=-2.126)x=Math.max(x,-2.126);
+   if(pos.x<=-3.846)x=Math.min(x,-3.846)
+  }
+  if(pos.z>.703&&pos.x>=-2.463)x=Math.max(x,-2.463);
   pos.x=clamp(x,-3.90,join+.32);
-  const edge=winterSeat.enabled&&pos.x>-3.846&&pos.x<-2.126?.234:-1.115;
+  const edge=booth&&pos.x>-3.846&&pos.x<-2.126?.234:-1.115;
   pos.z=clamp(z,edge,pos.x<-2.463?.703:1.115);
   pos.y=floor+1.48;return true
  }

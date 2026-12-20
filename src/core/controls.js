@@ -82,7 +82,7 @@ const paths={
  function wake(){if(!hiddenUI())return;$('return').classList.add('wake');clearTimeout(sleepTimer);sleepTimer=setTimeout(()=>$('return').classList.remove('wake'),1700)}
  const destinations={
   desk:[-.124,1.188,-.343,.002,-.116,61],sofa:[1.892,1.163,-1.288,1.80,-.136,66],bed:[4.94,1.16,-1.28,.48,-.12,66],
-  driver:[-3.963,1.316,.802,1.515,-.217,69],passenger:[-3.966,1.313,-.808,1.347,-.132,66],
+  driver:[-3.963,1.316,.802,1.515,-.217,69],passenger:[-3.966,1.283,-.808,1.54,-.345,72],
   walk:[.518,1.52,.57,.284,-.214,65]
  };
  let pos=V(),yaw=0,pitch=0,normalFov=65,down=0;
@@ -140,6 +140,7 @@ const paths={
   if(k==='drawing')return harborShelf.drawing();
   if(k==='parcel')return parcel.open();
   if(k==='reserve')return stockDrawer.show();
+  if(k==='seatHeat'||k==='seatStyle')return frontSeat.use(k);
   if(k==='watchKit')return showBook('danger');
   if(k==='coachRadio')return coachRadio.open();
   if(k==='curtainBody'||k==='curtainHem')return windowDrape.cycle();
@@ -176,6 +177,10 @@ const paths={
  const intersection=V();
  function pick(x=0,y=0){
   ray.setFromCamera({x,y},cam);let d=99,result=null;
+  if(player==='passenger'){
+   const target=passengerTray.hit(ray.ray)||lapThrow.hit(ray.ray);
+   if(target)return target
+  }
   const bay=terrace.hit(ray.ray);if(bay)return bay;
   if(typeof skyLoft!=='undefined'){
    const loft=skyLoft.hit(ray.ray);

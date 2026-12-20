@@ -168,13 +168,14 @@ const living=(()=>{
    renderer.shadowMap.needsUpdate=true
  }
  positionObjects();
- const home=drinkCup.position.clone(),destination=V();
+ const home=drinkCup.position.clone(),deskHome=home.clone(),destination=V();
+ const atFront=()=>player==='passenger'&&!!S.warmSeat&&!S.travel;
  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const leftInCup=()=>clamp(1-drinkMod.cupSips(S)/4,0,1);
  let sipTimer=null,fillTimer=null;
  function refill(){
    sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
-   S.sips=0;tea=2;saveRoad();cue('cupPour')
+   S.sips=0;tea=2;saveRoad();cue('cupPour',drinkCup.position)
  }
  function sip(){
    if(sipTimer||fillTimer)return false;
@@ -185,13 +186,15 @@ const living=(()=>{
     }
     refill();msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
    }
-   sipTimer={save:S,time:0,start:leftInCup(),seat:player,heading:0};cue('cuff');
+   sipTimer={save:S,time:0,start:leftInCup(),seat:player,heading:atFront()?pi/2:0};cue('cuff');
    body.classList.add('drinking');
    drinkMod.sipCup(S);saveRoad();ui();
    return true
  }
  function animateCup(dt){
-   home.y=top+.011+(S.cupHeat?.031:0);
+   const front=atFront(),restYaw=front?pi/2:0;
+   deskHome.y=top+.011+(S.cupHeat?.031:0);
+   home.copy(front?passengerTray.cupPoint:deskHome);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
    cupGrip.rest();
    if(fillTimer){
@@ -204,7 +207,7 @@ const living=(()=>{
    }
    if(sipTimer){
     const t=sipTimer.time+=dt,raise=ease((t-.238)/.621)*(1-ease((t-1.395)/.728));
-    if(!sipTimer.lifted&&t>.234){sipTimer.lifted=true;cue('cupLift')}
+    if(!sipTimer.lifted&&t>.234){sipTimer.lifted=true;cue('cupLift',home)}
     if(!sipTimer.heard&&t>.925){sipTimer.heard=true;cue('cupSip')}
     const roll=ease((t-.624)/.428)*(1-ease((t-1.204)/.36));
     const near=ease((t-.541)/.554)*(1-ease((t-1.185)/.492));
@@ -212,26 +215,27 @@ const living=(()=>{
     destination.set(.011-.016*near,-.153-.013*near,-.368+.112*near).applyQuaternion(cam.quaternion).add(cam.position);
     drinkCup.position.lerpVectors(home,destination,raise);
     drinkCup.position.y+=.132*Math.sin(pi*raise);
-    drinkCup.position.x+=.082*Math.sin(pi*raise);
+    const arc=.082*Math.sin(pi*raise);
+    if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=arc;
     const nod=.192*raise+roll*(.187+.312*(1-sipTimer.start));
     // Walking accumulates whole turns. Follow the nearest equivalent yaw
     // across the ±pi seam, then rebase at full lift so a turn made while
     // drinking does not unwind through the wrist on the way down.
-    const base=raise===1?0:sipTimer.heading,delta=cam.rotation.y-base;
+    const base=raise===1?restYaw:sipTimer.heading,delta=cam.rotation.y-base;
     sipTimer.heading=base+Math.atan2(Math.sin(delta),Math.cos(delta));
-    drinkCup.rotation.set((cam.rotation.x+.026)*raise+nod,sipTimer.heading*raise,0,'YXZ');
+    drinkCup.rotation.set((cam.rotation.x+.026)*raise+nod,lerp(restYaw,sipTimer.heading,raise),0,'YXZ');
     // Keep the tea level with gravity. The residual wave decays after lifting
     // or touching the coaster. Stop at the rolled lip and the base.
     const wave=(s,f)=>s<0?0:Math.exp(-5.4*s)*Math.sin(26*s)*f;
     tilt=drinkCup.rotation.x+wave(t-.32,.051)+wave(t-.855,-.047)+wave(t-1.47,.032)+wave(t-2.117,.061);
     actionTime=t;cupGrip.frame(t);
-    if(!sipTimer.landed&&t>=2.122){sipTimer.landed=true;cue('cupDown');renderer.shadowMap.needsUpdate=true}
+    if(!sipTimer.landed&&t>=2.122){sipTimer.landed=true;cue('cupDown',home);renderer.shadowMap.needsUpdate=true}
     if(t>=2.413){
      sipTimer=null;body.classList.remove('drinking');cupGrip.rest();
      if(drinkMod.cupSips(S)>=4)msg(S.blend?.served?'特调喝完了。按 T 换回原杯，或按 Shift + T 再做一杯。':'空杯了。点杯子续满，或到咖啡机换个口味。',2920)
     }
    }else{
-    drinkCup.position.copy(home);drinkCup.rotation.set(0,0,0)
+    drinkCup.position.copy(home);drinkCup.rotation.set(0,restYaw,0)
    }
    // Free surface tips back inside the moving vessel. The changing radius follows
    // the inner wall, from a narrow foot to the fine rolled rim.

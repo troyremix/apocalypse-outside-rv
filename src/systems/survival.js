@@ -75,11 +75,11 @@ const messages=[
 ];
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
- s.reserve=drinkMod.restoreReserve();s.blend=null;
+ s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v2';
-const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy,dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
+const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy+(S.warmSeat?2:0),dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
  if(!obj||obj.v!==2)throw Error('请选择 07 号房车的存档。');
@@ -94,6 +94,11 @@ function validateRoad(obj){
  o.rig=rigRestore(obj.rig);
  o.drinks=drinkMod.restore(obj.drinks,drinkMod.clock(o));
  o.reserve=drinkMod.restoreReserve(obj.reserve);o.blend=drinkMod.restoreBlend(obj.blend);
+ // Prepaid heat is counted in journey hours. Never restore a future cycle
+ // longer than the one that could have been bought before saving.
+ const seat=obj.warmSeat,now=drinkMod.clock(o);
+ o.warmSeat=seat&&Number.isInteger(seat.style)&&seat.style>=0&&seat.style<3?
+  {style:seat.style,until:Number.isSafeInteger(seat.until)&&seat.until>now&&seat.until<=now+2?seat.until:0}:null;
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.errands>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
@@ -170,6 +175,7 @@ function scheduleEvent(kind){
 function passTime(h=2,work=7,allow=true,driving=false){
  drinkMod.advance(S,h);
  S.turn++;S.hour+=h;S.day+=Math.floor(S.hour/24);S.hour%=24;
+ if(S.warmSeat&&S.warmSeat.until<=drinkMod.clock(S))S.warmSeat.until=0;
  S.hunger=Math.max(0,S.hunger-(work?Math.ceil(h*2.4):0));S.spirit=Math.max(0,S.spirit-work);
  if(has('filter'))gain({water:1});
  if(!driving&&work>0&&S.site===2&&S.cove.town&&!S.detour)gain({energy:4});
@@ -215,6 +221,9 @@ function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.flo
 function incidentCost(way){return incidentRepeat()?{}:way==='aid'?{food:2,water:1}:way==='device'?{energy:8}:{}}
 const guideCost={wire:1,energy:6};
 const warmerCost={steel:1,wire:1};
+const passengerCost={cloth:2,steel:1,wire:1};
+const throwNames=['栗棕格','雾蓝灰','燕麦白'];
+const seatHours=()=>Math.max(0,(S.warmSeat?.until||0)-drinkMod.clock(S));
 const drapeCost={cloth:2,steel:1};
 // Compute heat after reserving the selected response cost, before the
 // two-hour advance can run solar, village supply, automation or charging.
@@ -311,6 +320,25 @@ function transact(verb,arg){
    check(!S.event.called,'站里已经收到呼叫了。');
    S.event.called=true;
    return {effect:'heatCall',tone:'signal',line:'值班室应答了。留意风机上的冰和右边的窗灯。'}
+  case 'seatFit':
+   check(!S.warmSeat,'副驾已经装好了。');
+   check(!incidentRepeat(),'离开预警回放后再装暖席。');
+   spend(passengerCost);
+   S.warmSeat={style:0,until:0};
+   line='副驾暖席装好了，舒适 +2。按 T 喝一口，点旋钮给盖毯加热。';break
+  case 'seatStyle':
+   check(S.warmSeat,'请先装好副驾暖席。');
+   S.warmSeat.style=(S.warmSeat.style+1)%throwNames.length;
+   return {line:'换上'+throwNames[S.warmSeat.style]+'羊毛毯。',tone:'clothTrack'}
+  case 'seatHeat':{
+   check(S.warmSeat,'请先装好副驾暖席。');
+   check(!incidentRepeat(),'离开预警回放后再加热。');
+   check(!seatHours(),'盖毯还暖着，无需再次加热。');
+   spend({energy:1});
+   S.warmSeat.until=drinkMod.clock(S)+2;
+   const before=S.spirit;fed(0,6);
+   return {line:'盖毯开始升温，2 小时后自动关闭。'+(S.spirit>before?'精力 +'+(S.spirit-before):''),tone:'latch'}
+  }
   case 'warmBuild':
    check(!S.cupHeat,'暖杯座已经安装在书桌上。');
    spend(warmerCost);S.cupHeat=2;

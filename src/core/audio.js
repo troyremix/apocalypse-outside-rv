@@ -451,7 +451,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     break
    }
    case 'cupLift':{
-    const p=steer(cupX,cupZ);
+    const p=source?steer(source.x,source.z):steer(cupX,cupZ);
     wash(231,711,.094,.162,0,p,room,1.14,.2,.36);
     tone(1122,.009,.227,.051,'sine',p,room,.003);
     break
@@ -554,7 +554,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(649,.009,.107,.921,'sine',p,room,.004,880);break
    }
    case 'cupDown':{
-    const p=steer(cupX,cupZ);
+    const p=source?steer(source.x,source.z):steer(cupX,cupZ);
     tone(151,.042,.184,0,'wood',p,room,.004,89);
     wash(834,324,.022,.193,.069,.33,room,.96,.26,.49);
     tone(1149,.011,.48,.003,'sine',p,room,.0017);

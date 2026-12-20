@@ -185,9 +185,13 @@ function dispatchView(){
   '<div class="dispatchNav">'+btn('回到车里','close')+(S.event?navTo('查看预警','danger'):navTo('返回旅记','notes'))+'</div>'
 }
 function homeView(){
- let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0))+'</div>';
+ let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0)+rigStats({equipped:RIG_ALL_MASK}).cozy+2)+'</div>';
  txt+=rowBox('leaf','窗边饮品','第一口恢复 2 精力。抽屉已存 '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH)+' 件，喝完可取用储备。',prime('拿一瓶 · 8','drinks')+btn('冰箱 · 9','chill')+btn('储备 · 0','reserve'));
  txt+=rowBox('cup','窗边特调','用冷萃或绿茶搭配牛奶。煮一杯消耗 1 车电，原来的热饮会保留。',btn('咖啡机 · Shift + T','cafe'));
+ txt+=rowBox('seat','副驾暖席',S.warmSeat?
+  throwNames[S.warmSeat.style]+'羊毛毯 · '+(seatHours()?'还暖 '+seatHours()+' 小时':'花 1 车电暖 2 小时，恢复 6 精力')+'。坐下会带上窗边的'+drinkMod.cupName(S)+'。':
+  '铺上羊毛毯，在前挡风玻璃下喝热饮。'+joinGoods(passengerCost)+'，舒适 +2。'+(affordable(passengerCost)?'可以先试坐。':shortOf(passengerCost)+'，可在交易页补齐。'),
+  btn((S.warmSeat?'去副驾':'试坐')+' · Shift + C','passenger'));
  txt+=warmerRow()+drapeRow();
  txt+=rowBox('seat','木饰面与家具','在车里预览整套内饰，试用茶席和唱机。',prime('挑选内饰','suite'))+rowBox('tool','07 号房车改装工坊','自由改装车顶探照灯、防爆遮雨檐、暖光串灯、灯光色温与布艺混搭（按 2 直达）。',navTo('进入改装工坊','rig',true))+sideRoom()+catFriend.panel();
  txt+=rowBox('leaf','窗边摆设','在书桌、窗台和沙发边柜上布置小物，可以交换、收纳或撤销。',prime('开始布置 · Z','arrange')+navTo('陈列纪念物','window'));
@@ -475,7 +479,7 @@ function roadAction(act,arg=''){
  try{
   const result=transact(act,arg);
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
-  if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape'].includes(act))fieldTrial.built(act,arg);
+  if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   updateRoad();
   if(bookTab==='start'&&book.open&&daySelection>=0&&dailyOutline().tasks[daySelection]?.done)daySelection=-1;
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
@@ -698,6 +702,7 @@ book.addEventListener('click',async e=>{
  case 'chill':closeModal();chiller.show();break;
  case 'reserve':closeModal();stockDrawer.show();break;
  case 'cafe':closeModal();cafe.show();break;
+ case 'passenger':closeModal();frontSeat.go();break;
  case 'play':closeModal();if(player==='desk'){modal('pc');$('startGame').click()}else teleport('desk',()=>{modal('pc');$('startGame').click()});break;
  case 'photo':takePhoto();break;
  case 'postcard':exportPostcard(+x);break;
@@ -757,6 +762,7 @@ function viewGuest(preview=0){
   if(preview!==3)saveRoad();storedTrip=S;guestQuality=high;
   S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
   S.reserve=drinkMod.restoreReserve({rows:3,counts:drinkMod.drinks.map(()=>6)});
+  S.warmSeat={style:0,until:0};
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
   Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});

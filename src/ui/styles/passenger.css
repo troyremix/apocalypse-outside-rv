@@ -1,0 +1,49 @@
+body.atPassenger #hints{display:none}
+#seatStrip{pointer-events:auto;padding:9px 10px 10px;border:1px solid #f6deae42;border-radius:12px;background:#171c19e8;backdrop-filter:blur(14px);text-shadow:none}
+#seatStrip>div{display:flex;align-items:center;gap:6px}
+#seatStrip>div:first-child{padding:0 4px 7px;gap:12px}
+#seatStrip strong{font:600 16px var(--serif);letter-spacing:.1em}
+#seatNote{font-size:12px;color:#e5d8bf}
+#seatStrip button{font-size:13px;background:#fff1d811;border-radius:7px;padding:0 11px;height:35px}
+#seatStrip button:hover:enabled{background:#fff1d82b}
+#seatStrip button:is(#seatFit,#seatHeat):enabled{background:#ebcea1;color:#201a11;font-weight:600}
+#seatStrip button:disabled{color:#d6caac;background:#62503f7a;cursor:default}
+#seatStrip kbd{font-size:11px;min-width:18px;padding-inline:2px}
+body.atPassenger #toast{bottom:max(20%,133px)}
+@media(max-width:1190px){
+ body.atPassenger :is(#rigOpen,#loftBtn,#verandaBtn){display:none}
+ #seatStrip button{font-size:12px;padding:0 8px}
+}
+@media(max-width:800px){
+ body.atPassenger footer{flex-direction:column;align-items:center;gap:7px;bottom:max(10px,env(safe-area-inset-bottom))}
+ #seatStrip{padding:7px;max-width:100%}
+ #seatStrip>div{gap:4px;justify-content:center;flex-wrap:wrap}
+ #seatStrip strong{font-size:14px}
+ #seatStrip button{font-size:12px;height:34px;padding:0 7px}
+ #seatStrip kbd,body.atPassenger .actions svg{display:none}
+ body.atPassenger #toast{bottom:max(24%,158px)}
+}
+@media(max-width:430px){
+ #seatNote{font-size:11px}
+ #seatStrip>div:first-child{gap:6px}
+ #seatStrip button{padding:0 5px;font-size:11px}
+ #seatStrip button#seatCafe{font-size:0}
+ #seatStrip button#seatCafe::after{content:"特调";font-size:11px}
+}
+@media(max-height:485px) and (min-width:570px){
+ body.atPassenger footer{flex-direction:row;align-items:end}
+ body.atPassenger :is(.actions kbd,#seatStrip kbd){display:none}
+ body.atPassenger #toast{bottom:95px}
+ #seatStrip{padding:5px 7px}
+ #seatStrip>div:first-child{padding-bottom:4px}
+ #seatStrip button{height:30px}
+}
+@media(max-width:399px){
+ body.atPassenger header{left:4px;right:4px}
+ body.atPassenger nav{gap:2px}
+ body.atPassenger nav :is(#tour,#cyberBtn,#weather){font-size:10px;padding:0 4px}
+ body.atPassenger nav .round{width:31px}
+}
+@media(max-height:485px) and (min-width:570px) and (max-width:755px){
+ body.atPassenger .actions .btn{padding:0 8px}
+}

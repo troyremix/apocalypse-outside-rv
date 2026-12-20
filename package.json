@@ -12,6 +12,7 @@
     "test:fridge": "node tests/progression/fridge.cjs",
     "test:reserve": "node tests/progression/reserve.cjs",
     "test:cafe": "node tests/progression/cafe.cjs",
+    "test:passenger": "node tests/cabin/passenger.cjs",
     "test:tickets": "node tests/progression/tickets.cjs",
     "test:charging": "node tests/progression/charging.cjs",
     "test:playtest": "node tests/diagnostics/playtest-reports.cjs"

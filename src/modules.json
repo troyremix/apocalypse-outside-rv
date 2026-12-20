@@ -84,5 +84,8 @@
   "cabin/drinks.js",
   "cabin/cafe-counter.js",
   "cabin/cafe.js",
+  "cabin/lap-throw.js",
+  "cabin/passenger-tray.js",
+  "cabin/passenger.js",
   "core/game-loop.js"
 ]

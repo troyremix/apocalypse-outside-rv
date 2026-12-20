@@ -229,7 +229,7 @@ const catFriend=(()=>{
    ray.copy(r).applyMatrix4(inv);
    if(!ray.intersectBox(area,point))return null;
    const t=point.applyMatrix4(model.root.matrixWorld).distanceTo(r.origin);
-   if(S.catSpot===2&&r.intersectBox(seatBack,point)&&r.origin.distanceTo(point)<t)return null;
+   if(S.catSpot===2&&player!=='passenger'&&r.intersectBox(seatBack,point)&&r.origin.distanceTo(point)<t)return null;
    return t<.012||t>2.55?null:{kind:'pet',t,label:'摸摸小满'}
  }
  function use(){
@@ -258,7 +258,8 @@ const catFriend=(()=>{
    }
    if(!model)model=build();
    const {root,body,head,tip,eyes,ears}=model;
-   const plan=interiors.previewPlan??S.furniture??0,id=S.catSpot||0,bedding=has('quilt');
+   // Leave the passenger seat free while occupied. Keep the chosen cushion in the save.
+   const plan=interiors.previewPlan??S.furniture??0,id=S.catSpot===2&&player==='passenger'?0:S.catSpot||0,bedding=has('quilt');
    const key=id+':'+plan+':'+bedding;
    if(where!==key||lastSave!==S){
     where=key;lastSave=S;stroke=-12;hush();

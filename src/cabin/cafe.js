@@ -10,7 +10,7 @@ const cafe=(()=>{
   '<div><span>奶量</span><button data-milk="50">少奶</button><button data-milk="100">均衡</button><button data-milk="150">多奶</button></div></div>'+
   '<div class="cafeFoot"><div role="status"><strong id="cafeLine"></strong><small id="cafeHint"></small></div>'+
   '<button id="cafeSupply">补原料</button><button id="cafeMake">制作 · 1 车电</button>'+
-  '<button id="cafeSwap"></button><button id="cafeDesk">去窗边喝</button></div></section>';
+  '<button id="cafeSwap"></button><button id="cafePassenger">去副驾喝</button><button id="cafeDesk">去窗边喝</button></div></section>';
  body.appendChild(panel);
  const bases=[...panel.querySelectorAll('[data-base]')],milks=[...panel.querySelectorAll('[data-milk]')];
  const title=i=>i===5?'热拿铁':'春涧奶绿';
@@ -25,10 +25,12 @@ const cafe=(()=>{
   $('cafeMake').hidden=$('cafeSupply').hidden=!!active;
   $('cafeMake').disabled=!plan.ok;
   $('cafeSwap').hidden=$('cafeDesk').hidden=!active;
-  $('cafeSwap').disabled=$('cafeDesk').disabled=busy;
+  $('cafePassenger').hidden=!active||!S.warmSeat;
+  $('cafePassenger').disabled=$('cafeSwap').disabled=$('cafeDesk').disabled=busy;
   if(active){
    $('cafeSwap').textContent=a.served?'换回'+S.drink:'换回'+title(a.base);
    $('cafeDesk').textContent=busy?'制作中…':'去窗边喝';
+   $('cafePassenger').textContent=a.served?'去副驾喝':'带特调去副驾';
    $('cafeLine').textContent=title(a.base)+'　·　'+(4-a.sips)*50+' / 200 ml';
    $('cafeHint').textContent=a.served?'特调已送到窗边。原来的'+S.drink+'还在。':'窗边是'+S.drink+'。特调暂放在咖啡机上。'
   }else{
@@ -66,6 +68,11 @@ const cafe=(()=>{
  bases.forEach(b=>b.onclick=()=>{base=+b.dataset.base;paint()});
  milks.forEach(b=>b.onclick=()=>{milk=+b.dataset.milk;paint()});
  $('cafeExit').onclick=exit;$('cafeMake').onclick=make;$('cafeDesk').onclick=toDesk;
+ $('cafePassenger').onclick=()=>{
+  if(started!==null||!S.warmSeat)return;
+  if(!S.blend?.served&&swapCup(S)){saveRoad();ui()}
+  exit();frontSeat.go()
+ };
  $('cafeSwap').onclick=()=>{
   if(started!==null||!swapCup(S))return;
   saveRoad();ui();cue('cupDown');paint()

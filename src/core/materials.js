@@ -268,21 +268,21 @@
   for(let i=0;i<uv.count;i++)uv.setXY(i,((k%3)+.004+uv.getX(i)*.992)/3,(2-Math.floor(k/3)+.004+uv.getY(i)*.992)/3);
   mesh(g,geo,provisions,x,y,z)
  }
- function tin(g,x,y,z,h,r,color,lid=brass){
+ function tin(g,x,y,z,h,r,color,lid=brass,labelId){
   const jar=mat(color,{roughness:.46});
   cyl(g,x,y+h/2,z,r,h,jar,r,20);
   cyl(g,x,y+h-.009,z,r+.0024,.021,lid,r+.0024,20);
   ring(g,x,y+.005,z,r,.0027,lid,Q,0,tau,20);
-  wrapLabel(g,x,y+h*.477,z,r+.00093,Math.min(h*.609,1.84*r),x<0?(x<-.57?Math.abs(Math.floor(x*6))%3:x<-.45?3:x<-.3?4:5):Math.round(x*7)%3);
+  wrapLabel(g,x,y+h*.477,z,r+.00093,Math.min(h*.609,1.84*r),labelId??(x<0?(x<-.57?Math.abs(Math.floor(x*6))%3:x<-.45?3:x<-.3?4:5):Math.round(x*7)%3));
   for(let s of [.17,.825])goldBand(g,x,y+h*s,z,r,.00138,jar);
   goldBand(g,x,y+h+.0015,z,r*.86,.0015,lid);
   goldBand(g,x,y+h+.002,z,r*.74,.00082,bronze);
  }
- function bottle(g,x,y,z,h,r,color){
+ function bottle(g,x,y,z,h,r,color,labelId){
   const k=h;
   lathe(g,x,y,z,[[0,0],[r*.85,0],[r,.009],[r,k*.57],[r*.94,k*.64],[r*.44,k*.75],[r*.41,k*.95],[.001,k*.95]],mat(color,{roughness:.27}),22);
   cyl(g,x,y+k*.96,z,r*.45,k*.109,bronze);
-  wrapLabel(g,x,y+.342*k,z,r+.00094,k*.397,6+Math.round(x*7)%3);
+  wrapLabel(g,x,y+.342*k,z,r+.00094,k*.397,labelId??(6+Math.round(x*7)%3));
   goldBand(g,x,y+.057*k,z,r*.989,.0024,bronze);
   goldBand(g,x,y+.849*k,z,r*.437,.0013,brass)
  }

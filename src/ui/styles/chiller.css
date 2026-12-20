@@ -1,3 +1,22 @@
+#chiller #stewPanel,#chiller.preparing section:not(#stewPanel),#chiller.preparing .coolHead{display:none}
+#chiller.preparing #stewPanel{display:block;width:min(540px,94vw);padding:16px 20px}
+#stewPanel strong{font:600 20px/1.5 var(--serif);color:#f1d8b0;margin-right:22px}
+#stewStock,#stewHint{font-size:14px;line-height:1.65}
+#stewHint{color:#cfcdc2;margin:6px 0 14px}
+#stewPanel .stewActions{display:flex;gap:8px}
+#chiller #stewCook{background:#e5c699;color:#231d15;font-weight:600;flex:1}
+#chiller #stewPrep{color:#eed7ad;white-space:nowrap}
+#chiller .coolFoot button{flex-shrink:0}
+@media(max-width:490px){
+ #stewStock{display:block}
+ #chiller #stewPanel button,#chiller .coolFoot button{padding-inline:7px;font-size:13px}
+}
+@media(max-height:580px){
+ #chiller.preparing #stewPanel{padding:6px 12px}
+ #stewPanel strong{font-size:16px}
+ #stewHint,#stewStock{font-size:12px}
+ #stewHint{margin:1px 0 4px}
+}
 /* Compact controls leave the physical shelf clear for taps. */
 #bottles .bottleDetail{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #bottles #bottleChill{font-size:13px;flex:none;height:28px;color:#cee5e0;background:transparent;border:1px solid #c9e6e14d;padding:0 10px}

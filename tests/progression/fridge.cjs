@@ -49,6 +49,11 @@ fs.mkdirSync(out,{recursive:true});
   await page.locator('#coolOpen').waitFor();await wait(550);await snap('kitchen');
   const notice=await page.locator('#toast').boundingBox(),shortcut=await page.locator('#coolOpen').boundingBox();
   assert(notice.y+notice.height<=shortcut.y,'The inventory message covers the shelf button');
+  // Pick a real tin on the upper shelf without losing our place at the open fridge.
+  const beforePrep=await read();
+  await page.mouse.click(575,105);await shelf.locator('#stewBack').waitFor();await wait(950);await snap('soup');
+  await key('Escape');await shelf.waitFor({state:'hidden'});await page.locator('#coolOpen').waitFor();await wait(350);
+  assert.deepEqual(await read(),beforePrep);
   await page.mouse.click(640,295);await tray.waitFor();
   assert.match(await page.innerText('#bottleName'),/可乐/);await key('Escape');await tray.waitFor({state:'hidden'});
   await page.click('#coolOpen');await shelf.waitFor();await page.click('#coolExit');
@@ -90,10 +95,18 @@ fs.mkdirSync(out,{recursive:true});
   await key('9');await shelf.waitFor();
   for(const [width,height,name] of [[390,844,'portrait'],[844,390,'landscape']]){
    await page.setViewportSize({width,height});await wait(820);await snap(name);
-   for(const button of await shelf.locator('button').all()){
+   const buttons=await shelf.locator('button:not(#stewPanel button)').all();
+   assert.equal(buttons.length,11);
+   for(const button of buttons){
     const box=await button.boundingBox();
     assert(box&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,name)
    }
+   await page.click('#stewPrep');await wait(900);await snap('prep-'+name);
+   for(const button of await shelf.locator('#stewPanel button').all()){
+    const box=await button.boundingBox();
+    assert(box&&box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,name)
+   }
+   await page.click('#stewBack')
   }
   await page.setViewportSize({width:1280,height:720});await key('Escape');
   await shelf.waitFor({state:'hidden'});await wait(720);await snap('seat');

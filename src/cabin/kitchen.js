@@ -248,9 +248,13 @@
    const x=fx+(n-(count-1)*.5)*1.12/count;
    const unit=group(kitch),a=rng();
    if(kind==='green')freshVeg(unit,x,y+.007,.671,n);
-   else if(kind==='water')bottle(unit,x,y+.007,.674,.194+a*.087,.039,[0x272d20,0x633e22,0x795841,0x83806b][n%4]);
-   else tin(unit,x,y+.007,.676,.131+a*.072,.041,[0xb18057,0x756349,0x606b53][n%3],nickel);
-   const parcel=group(decor);parcel.attach(unit);batch(parcel);parcel.visible=false;coldStore[kind].push(parcel)
+   else if(kind==='water')bottle(unit,x,y+.007,.674,.194+a*.087,.039,[0x272d20,0x633e22,0x795841,0x83806b][n%4],6);
+   else tin(unit,x,y+.007,.676,.131+a*.072,.041,[0xb18057,0x756349,0x606b53][n%3],nickel,n%2);
+   const parcel=group(decor);parcel.attach(unit);batch(parcel);parcel.visible=false;coldStore[kind].push(parcel);
+   if(kind!=='green'){
+    const origin=kitch.localToWorld(V(x,y+.007,kind==='food'?.676:.674));
+    parcel.userData.ingredient={origin,rank:n*5%count,box:new T.Box3().setFromObject(parcel)}
+   }
   }
   nameplate(kitch,fx,y,.758,.172,.022,inkMap(398,61,'#2e3934','#eddfbf',j===0?'蔬 果':j===1?'净 水':'食 材'));
  }

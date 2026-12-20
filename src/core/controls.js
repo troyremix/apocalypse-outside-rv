@@ -146,6 +146,7 @@ const paths={
   if(k==='coveLamp')return harborShelf.glow();
   if(k==='drawing')return harborShelf.drawing();
   if(k==='parcel')return parcel.open();
+  if(k==='stewPrep')return chiller.prepare();
   if(k==='reserve')return stockDrawer.show();
   if(k==='seatHeat'||k==='seatStyle')return frontSeat.use(k);
   if(k==='watchKit')return showBook('danger');
@@ -168,7 +169,7 @@ const paths={
    case 'refill':cafe.show();break;
    case 'fridge':
     fridge=!fridge;roadHUD();clear();fridgeStep=fridge?{at:pos.clone(),t:0,yaw,pitch}:null;
-    cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　按 J 做饭':'关好冰箱了。',2230);break;
+    cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　点罐头备汤 · J 做饭':'关好冰箱了。',2230);break;
    case 'entry':showBook('map');break;
    case 'sound':soundToggle();break;
    case 'light':turnReading();break;
@@ -199,6 +200,7 @@ const paths={
    if(ver)return ver
   }
   const knob=warmBase.hit(ray.ray);if(knob)return knob;
+  if(fridge&&open>.82&&player==='walk'&&chiller.findTin(ray.ray))return {kind:'stewPrep',name:'取食材 · 山野炖汤'};
   const bottle=drinkTray.hit(ray.ray);
   if(bottle){d=bottle.t;result=bottle}
   for(let obj of items){

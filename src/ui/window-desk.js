@@ -406,6 +406,15 @@ const windowDesk=(()=>{
    else if(closeUp){dest.copy(eye);lens=atSignal==='kitchen'?8+slim*6:atSignal?39+slim*22:50+slim*16}
    else{dest.set(-.13,1.199,-.423);lens=64+slim*16}
    if(!drinkingAtGlass&&!(closeUp&&replying&&!atSignal)){x=tilt;y=angle}
+   // In a narrow port view keep both the ship and the old high-water line.
+   const gauge=closeUp&&atSignal&&S.site===1&&!S.detour&&!citySky&&northPier.tideGauge;
+   if(gauge){
+    const bearing=Math.atan2(eye.x-gauge.x,eye.z-gauge.z);
+    const span=angle-bearing+.132,half=Math.atan(Math.tan(lens*pi/360)*cam.aspect);
+    const pan=clamp(span-half,0,Math.max(0,(angle-bearing)*.49));
+    y-=pan;
+    lens=clamp(Math.atan(Math.tan(span-pan)/cam.aspect)*360/pi,lens,98)
+   }
   }else if(hasBoard()){
    const pro=has('computer');
    if(magnify){

@@ -11,7 +11,7 @@ const northPier=(()=>{
  const wake={value:new T.Vector4(2.15,-11.71,-.214,0)},lamplight={value:0};
  const worklamp={value:new T.Vector4()},drift={value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]};
  const valid=i=>Number.isInteger(i)&&i>=0&&i<3;
- let dock,ship,lines,pack,stencil,glow,gear,loads,rig,tug;
+ let dock,ship,lines,pack,stencil,glow,gear,loads,rig,tug,gauge;
  let stamp=0,last=null;
  function state(){
   let a=ambient.get(S);
@@ -71,6 +71,76 @@ const northPier=(()=>{
  function striped(g,x,y,z,w,h){
   box(g,x,y,z,w,h,.016,soot);
   for(let j=0;j<5;j++)box(g,x+(j-2)*w*.175,y,z+.011,w*.078,h*.933,.013,amber).rotation.z=-.332
+ }
+ // A fixed tide gauge by the fairway. The floating mooring caps move with
+ // the vessel, so they cannot carry a historical high-water mark.
+ function tidePost(){
+  const root=group(dock,2.815,0,-5.38,-.57),post=group(root),deposit=group(root);
+  const timber=0x52473e,tar=0x302e2a,iron=0x423f37,chalk=0xc5bfa2;
+  cyl(post,0,-.964,0,.175,4.826,timber,.165,22);
+  cyl(post,0,-.962,0,.178,2.584,tar,.175,22);
+  // Weathered timber seams, bolts and a graduated enamel strip.
+  for(let i=0;i<26;i++){
+   const a=i*2.39996,x=Math.sin(a),z=Math.cos(a),h=.16+.53*(.5+.5*Math.cos(57*i));
+   const y=1.395-i%4*.44;
+   pipe(post,[.167*x,y,.167*z],[.17*x,y-h,.17*z],.0045,i%3?tar:0x736155)
+  }
+  for(const y of [-.67,.244,1.352]){
+   cyl(post,0,y,0,.183,.094,steel,.182,22);
+   for(let i=-2;i<=2;i++)cyl(post,.185*Math.sin(i*.68),y,.185*Math.cos(i*.68),.017,.023,iron,.017,6,Q)
+  }
+  cyl(post,0,1.452,0,.19,.05,iron,.163,22);
+  cyl(post,0,1.482,0,.154,.022,oxide,.143,22);
+  box(post,-.045,.415,.176,.097,1.71,.017,ivory,.005);
+  for(let i=0;i<=32;i++){
+   const w=i%5?.042:.089;
+   box(post,-.091+w*.5,1.219-i*.05,.186,w,.018,.004,i%10?soot:red)
+  }
+  for(const y of [1.003,1.057])hoop(post,0,y,0,.185,.021,oil);
+  pipe(post,[.113,1.024,-.032],[.318,1.024,-.032],.031,iron);
+  pack(post,.32);
+  // Broken crust and a darker band where the salt water soaked into wood.
+  // The contour closes around the post, even when viewed from the sky loft.
+  const rim=(offset,height,radius,color)=>{
+   const geo=new T.CylinderGeometry(radius,radius,1,72,1,true),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const a=tau*(i%73)/72,wave=.012*Math.sin(a*7)+.004*Math.cos(a*19);
+    const fringe=.017*(.5+.5*Math.sin(31*a))*Math.sin(5*a)**2;
+    p.setY(i,offset+wave+(i<73?0:-height-fringe))
+   }
+   geo.computeVertexNormals();mesh(deposit,geo,color,0,.966,0)
+  };
+  rim(.014,.206,.171,0x383732);rim(.012,.078,.173,0x9e9279);
+  rim(.019,.041,.177,0xebe6c9);rim(-.104,.016,.174,0x968e78);
+  // The same high-water edge continues over the face of the enamel ruler.
+  for(let i=0;i<14;i++){
+   const h=.016+.006*Math.cos(i*3)+.014*Math.sin(i)**4;
+   box(deposit,-.091+.0071*i,.976+.006*Math.cos(i)-h*.5,.19,.0074,h,.002,chalk)
+  }
+  for(let i=0;i<39;i++){
+   const a=i*2.4;
+   ball(deposit,.175*Math.sin(a),.918-.112*Math.sin(a*9)**4,.175*Math.cos(a),
+    .005+i%4*.002,.007+i%6*.004,.009,i%4?0xbab395:0x7a775e,7)
+  }
+  // Frayed pot line caught under the cleat, with a faded two-tone net float.
+  const flax=0x968567;
+  wrap(deposit,[[-.111,1.025,.139],[.064,.96,.181],[.197,1.009,.033],[.26,1.047,-.046],[.295,.983,.016],[.286,.942,.123]],.015,flax);
+  wrap(deposit,[[.19,1.034,.014],[.245,.914,-.063],[.41,.688,-.013],[.41,.52,.23],[.354,.43,.218]],.009,flax);
+  const bob=group(deposit,.29,.692,.154);bob.rotation.z=-.147;bob.rotation.x=-.113;
+  lathe(bob,0,0,0,[[.026,-.19],[.08,-.176],[.14,-.111],[.151,-.044],[.151,.069],[.122,.142],[.052,.181],[.042,.216]],0xb4502d,28);
+  cyl(bob,0,.006,0,.153,.074,0xd2c29d,.153,28);
+  for(const y of [-.076,.077])hoop(bob,0,y,0,.146,.008,0x803c26);
+  cyl(bob,0,.203,0,.048,.046,iron,.045,16);
+  hoop(bob,0,.245,0,.034,.012,flax,0);
+  pack(bob,.38);
+  // Last winter's eelgrass snagged on the same line.
+  for(let j=0;j<12;j++){
+   const x=.075+j*.013,z=.18-j*.007,h=.17+.33*(.5+.5*Math.cos(j*1.55));
+   wrap(deposit,[[x,.982,z-.039],[x-.018,1.031,z],[x+.026,.971,z+.046],
+    [x-.02,.939-h*.42,z+.082],[x+.052*Math.sin(j*25),.926-h,z+.091]],.004+j%4*.002,
+    [0x434933,0x69663c,0x7f7047,0x514a31][j%4],9)
+  }
+  pack(deposit,.32);return {root,deposit}
  }
  function prop(i){
   const root=group(gear),body=group(root);let glowAt;
@@ -449,8 +519,10 @@ const northPier=(()=>{
   stamp=now;last=a;
   if(!enabled){a.frame=false;return Y}
   if(!gear){
-   gear=group(dock);loads=[0,1,2].map(prop);rig=buildRig();tug=buildTug()
+   gear=group(dock);loads=[0,1,2].map(prop);rig=buildRig();tug=buildTug();gauge=tidePost()
   }
+  gauge.root.visible=!tour.active;
+  gauge.deposit.visible=here().settled.includes('flood');
   a.clock+=tick;
   if(a.playing){
    a.run=Math.min(1,a.run+tick/seconds);
@@ -476,6 +548,7 @@ const northPier=(()=>{
   return Y
  }
  return {init,step,wake,lamplight,worklamp,drift,find,collect,target,arrive:sail,replay:sail,skip,
+  get tideGauge(){return gauge?.deposit.visible?gauge.root.position:null},
   get level(){return state().level},get run(){return state().run},get sailing(){return state().playing},
   get hauling(){return !!state().queue.length},get hoist(){return state().hoist},get hook(){return hook},get ship(){return ship?.position||null}}
 })();

@@ -497,7 +497,7 @@ function transact(verb,arg){
   case 'music':check(has('radio'),'请先添置胡桃木音响');S.music=!S.music;line=S.music?'音响开启。':'音响关闭。';tone='phone';break;
   case 'blinds':check(has('shutter'),'在「建造」里装好风暴百叶就能开合了。');S.shadeBack=false;S.blinds=!S.blinds;line=S.blinds?'风暴百叶已降下。':'重新看见远处的天空。';tone='shutter';break;
   case 'read':check(has('books'),'请先购买藏书');S.read++;fed(0,11);passTime(1,0);line='读完一章，精力 +11。';tone='plant';break;
-  case 'quiet':S.quiet=!S.quiet;line=S.quiet?'暂停随机险情，仍可主动追踪预警。':'恢复随机险情。';if(!S.quiet){S.next=S.turn+3;S.weatherWatch=!!S.snowTime;if(S.skyHold||S.snowTime)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
+  case 'quiet':S.quiet=!S.quiet;line=S.quiet?'暂停随机险情，仍可主动追踪预警。':'恢复随机险情。';if(!S.quiet){S.next=S.turn+3;if(S.skyHold||S.weatherWatch)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
   case 'match':S.wins++;if(S.wonDay!==S.day){S.wonDay=S.day;let n=has('computer')?24:12;gain({cash:n});line='今日翻牌首胜 · 路票 +'+n}else line='又完成了一盘。明天还有首胜奖励。';tone='safe';break;
   default:throw Error('未知操作')
  }

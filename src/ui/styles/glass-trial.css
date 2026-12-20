@@ -1,0 +1,31 @@
+#book.tryGlass[open]{display:block;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+#book.tryGlass::backdrop{background:none;backdrop-filter:none}
+#book.tryGlass>:not(#glassTrial),body:has(#glassTrial) #hud,body:has(#glassTrial) #toast{display:none}
+#glassTrial{height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(3vh,env(safe-area-inset-top)) 8px max(3vh,env(safe-area-inset-bottom));overflow:auto}
+#glassTrial .glassHead,#glassTrial .glassFoot{background:#111b1ceb;border:1px solid #e7ce9c47;border-radius:10px;backdrop-filter:blur(12px);text-align:center}
+#glassTrial .glassHead,#glassTrial .glassHead div,#glassTrial .glassChoices{display:flex;justify-content:center;gap:5px}
+#glassTrial .glassHead{padding:6px;gap:18px}
+#glassTrial .glassHead>button{border-color:transparent;color:#e7decd}
+#glassTrial .glassHead div button[aria-pressed=true]{background:#e9dab8;color:#282820}
+#glassTrial .glassFoot{padding:11px 18px;line-height:1.6}
+#glassCue{display:block;font:500 17px/1.65 var(--serif);letter-spacing:.025em;color:#f6dfb0}
+#glassCost{font-size:13px;color:#d5d6cb;margin:3px 0 10px}
+#glassCost b{font-weight:500}
+#glassTrial .glassFoot small{display:block;margin-top:7px;font-size:12px;color:#c3c0b4}
+#book #glassTrial button{text-align:center;min-height:38px}
+@media(min-width:850px) and (min-aspect-ratio:6/5){
+ #glassTrial .glassFoot{align-self:flex-start;margin-left:max(2vw,env(safe-area-inset-left))}
+}
+@media(max-width:520px),(max-height:560px){
+ #glassTrial .glassHead,#glassTrial .glassChoices{gap:4px}
+ #glassTrial .glassHead{padding:4px}
+ #glassTrial .glassFoot{padding:8px}
+ #glassCue{font-size:15px}
+ #book #glassTrial button{font-size:12px;min-height:36px;padding:5px 7px}
+ #glassTrial #glassCost{font-size:12px;margin:1px 0 5px}
+}
+@media(max-height:500px){
+ #glassTrial{padding-block:6px}
+ #glassTrial .glassFoot{padding:4px 8px}
+ #glassTrial #glassCost,#glassTrial .glassFoot small{display:none}
+}

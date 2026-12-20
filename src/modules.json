@@ -76,6 +76,7 @@
   "diagnostics/benchmark.js",
   "ui/observation.js",
   "ui/window-desk.js",
+  "ui/glass-trial.js",
   "world/cable-car.js",
   "cabin/drink-models.js",
   "cabin/reserve-drawer.js",

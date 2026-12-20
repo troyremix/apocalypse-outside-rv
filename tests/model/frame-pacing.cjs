@@ -22,7 +22,7 @@ function simulate(){
   Blob:class{constructor([json]){exported=JSON.parse(json)}},
   modal:id=>{$(id).open=true},closeModal:()=>{$('probePanel').open=false},
   hiddenUI:()=>context.quiet,quiet:false,high:true,coachEdition:'test',S:{},living:{busy:false},
-  terminal:false,inMotion:false,fieldTrial:false,flight:{active:false},
+  terminal:false,inMotion:false,paneTrial:null,fieldTrial:false,flight:{active:false},
   storedTrip:null,protectedRoad:null,msg:noop,
   tour:{prepare(){context.quiet=true},exit(){context.quiet=false},jump:i=>jumps.push(i)},
   awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,

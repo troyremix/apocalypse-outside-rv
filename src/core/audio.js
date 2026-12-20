@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -19,7 +19,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  const random=(a,b)=>a+(b-a)*Math.random(),pick=a=>a[Math.floor(Math.random()*a.length)];
  const playing=()=>ctx&&!muted&&!document.hidden;
  const g=v=>{const n=ctx.createGain();n.gain.value=v;return n};
- const hasPart=k=>!!S.gear?.includes(k);
+ const hasPart=k=>k==='frame'&&paneTrial?paneTrial.fitted:!!S.gear?.includes(k);
  const aircraft=()=>typeof flight!=='undefined'&&flight.active?flight:null;
  function eq(type,f,q=0){
   const n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n
@@ -1065,6 +1065,46 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  // onto that span in world space, even when the listener turns in the chair.
  // A pressure wave reaches the frame through the skin path. Drops travel
  // through the much more directional, shutter-filtered glass path.
+ // The same short wind recording drives both fits. Keep the low panel modes
+ // separate from the brittle little impacts and feed the normal exterior buses.
+ let sampleWind,sampleVoice;
+ function glassSample(trial){
+  if(sampleVoice){
+   const {source,level}=sampleVoice;fade(level.gain,0,.009);
+   source.stop(ctx.currentTime+.055);sampleVoice=null
+  }
+  if(!trial||!playing())return;
+  if(!sampleWind){
+   const rate=ctx.sampleRate;
+   sampleWind=ctx.createBuffer(1,Math.ceil(rate*2.65),rate);
+   const pcm=sampleWind.getChannelData(0);
+   let seed=4117,slow=0,fast=0;
+   const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648)-1;
+   for(let i=0;i<pcm.length;i++){
+    const t=i/rate,n=noise();
+    slow+=(n-slow)*.018;fast+=(n-fast)*.14;
+    const gust=Math.sin(pi*t/2.65)**2*(.78+.18*Math.sin(11*t)+.12*Math.sin(17*t));
+    pcm[i]=gust*(1.26*slow+.26*(fast-slow))
+   }
+   for(const [at,power] of trial.hits){
+    const start=Math.floor(at*rate);
+    for(let j=0;j<.51*rate;j++){
+     const t=j/rate,w=2*pi*t;
+     const rattle=(.42*Math.sin(w*1832)+.29*noise())*Math.exp(-73*t);
+     const knock=(.23*Math.sin(w*164)+.12*Math.sin(w*418))*Math.exp(-12*t);
+     pcm[start+j]+=power*Math.min(t*1800,1)*(knock+rattle)
+    }
+   }
+  }
+  const source=ctx.createBufferSource(),level=g(1);
+  const fitted=trial.fitted;
+  source.buffer=sampleWind;source.connect(level);
+  level.connect(eq('highpass',510)).connect(eq('lowpass',fitted?880:4900)).connect(g(fitted?.26:.72)).connect(roof);
+  level.connect(eq('lowpass',465)).connect(g(fitted?.44:.63)).connect(skin);
+  sampleVoice={source,level};
+  source.onended=()=>{if(sampleVoice?.source===source)sampleVoice=null};
+  source.start()
+ }
  const paneSound=(()=>{
   let bus=null,drops=null;
   function spatter(){
@@ -2209,7 +2249,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    returningThunder.length=0;lastBolt=skyBolt.serial;
    if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
    if(cyberBed)fade(cyberBed.gain,0,.02);
-   endStories();coveAudio.mute();snowSound.close();paneSound.close();
+   endStories();coveAudio.mute();snowSound.close();paneSound.close();glassSample();
    sleepId=setTimeout(()=>{
     if(!playing()&&ctx.state==='running')ctx.suspend().catch(()=>{})
    },235)
@@ -2229,5 +2269,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample}
 })();

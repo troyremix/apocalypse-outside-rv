@@ -192,7 +192,7 @@ const living=(()=>{
    return true
  }
  function animateCup(dt){
-   const front=atFront(),restYaw=front?pi/2:0;
+   const front=!paneTrial&&atFront(),restYaw=front?pi/2:0;
    deskHome.y=top+.011+(S.cupHeat?.031:0);
    home.copy(front?passengerTray.cupPoint:deskHome);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
@@ -243,8 +243,8 @@ const living=(()=>{
    brew.position.y=.026+.098*fraction;
    // Only the tilted liquid surface moves, never the porcelain.
    tilt=clamp(tilt,-Math.atan((.138-brew.position.y)/.058),Math.atan((.138-brew.position.y)/.058));
-   const shock=S.event?.kind==='flood'&&paneStrike.kind==='flood'?tm.value-tapWindow.value.w:poleSequence.impulse();
-   if(brew.visible)setTeaSurface(brew.position.y,tilt,actionTime,actionTime<0&&!$('steady').checked?shock:-1);
+   const shock=paneTrial?paneTrial.pulse:S.event?.kind==='flood'&&paneStrike.kind==='flood'?tm.value-tapWindow.value.w:poleSequence.impulse();
+   if(brew.visible)setTeaSurface(brew.position.y,tilt,actionTime,actionTime<0&&!$('steady').checked?shock:-1,paneTrial?.strength);
  }
  function cupboard(){
    const leafs=pantryLeaves;

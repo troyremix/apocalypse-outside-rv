@@ -110,7 +110,7 @@ const paths={
   teleport(player==='walk'?'desk':'walk')
  }
  function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
- function closeModal(){if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
+ function closeModal(){if(paneTrial)glassTrial.leave(false);if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
  function sip(){
   const before=[S.spirit,S.hunger];

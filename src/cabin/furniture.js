@@ -538,7 +538,7 @@ const decoratePick=(()=>{
  function furnish(t,dt){
   let dirty=false;
   for(let [id,g] of installed){
-   const show=!!has(id);
+   const show=id==='frame'&&paneTrial?paneTrial.fitted:!!has(id);
    if(g.visible!==show){dirty=true;g.visible=show}
   }
   oldLaptop.visible=!has('computer');oldRadio.visible=!has('radio');stockBedCover.visible=!has('quilt');

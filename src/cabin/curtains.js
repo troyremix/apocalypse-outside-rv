@@ -128,7 +128,7 @@ const windowDrape=(()=>{
  }
  function step(_t,dt){
   const was=root.visible;
-  root.visible=S.drape!==undefined&&!tour.active&&!flight.active&&!S.travel&&!$('pc').open&&!benchmark.active;
+  root.visible=S.drape!==undefined&&!paneTrial&&!tour.active&&!flight.active&&!S.travel&&!$('pc').open&&!benchmark.active;
   if(!root.visible){mix.value=0;owner=null;return}
   if(!loaded)make();
   const grip=drag?.hem;

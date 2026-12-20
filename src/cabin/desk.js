@@ -436,12 +436,12 @@ const top=.751;
   const radius=y=>y<.052?.05+.005*clamp((y-.022)/.03,0,1):.055+.003*clamp((y-.052)/.084,0,1);
   let prev=-1,flat=false;
   const ringShift=new Float32Array(rings+1);
-  return (height,theta,t,pulse=-1)=>{
+  return (height,theta,t,pulse=-1,strength=1)=>{
    const ripple=pulse>=0&&pulse<.87;
    if(prev===height&&flat&&t<0&&!ripple)return;
    flat=t<0&&!ripple;prev=height;
    if(ripple){
-    const amplitude=.00186*(1-Math.exp(-pulse*48))*Math.exp(-pulse*4.9);
+    const amplitude=.00186*strength*(1-Math.exp(-pulse*48))*Math.exp(-pulse*4.9);
     for(let i=0;i<=rings;i++){
      const r=i/rings;
      ringShift[i]=amplitude*(1-r*r)*Math.sin(13.8*r-35*pulse)*T.MathUtils.smoothstep(pulse,.17*r,.17*r+.044)

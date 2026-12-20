@@ -70,7 +70,7 @@ function itemActions(it){
  const ready=it.parts&&affordable(it.parts),price=discount(it.price||0);
  const craft=ready?btn('制造并安装',beacons[it.id]?'beacon':'build',it.id,'main'):'';
  const buy=price&&S.bag.cash>=price?btn('购置 · '+price+' 路票','buy',it.id,ready?'':'main'):'';
- return craft+buy
+ return craft+buy+(it.id==='frame'?btn('试装听风','tryFrame',it.id):'')
 }
 function installPage(){
  const path=fitSteps(installTarget),goal=path.at(-1),next=path.find(it=>!has(it.id));

@@ -1,5 +1,8 @@
 // 11.2 m coach with both side extensions deployed, positive Y is up.
  const A=onfloor,deskX=-.255;
+ // Only the thumb lever above the desk can move. The plate stays in the wall batch.
+ const deskCatch=group(scene);
+ let paneTrial=null;
  function wall(g,l,r,bot,top){grainBox(g,(l+r)/2,(bot+top)/2,-.038,r-l,top-bot,.09,wood,.001,1)}
  function win(g,l,r,b,t,k=.119){
   let w=r-l,h=t-b,x=(l+r)/2,y=(t+b)/2;
@@ -14,7 +17,10 @@
    for(let j=0;j<7;j++)cyl(g,x+(j-3)*(w-.49)/6,y+i*(h/2-.009),.04,.005,.004,brass,.005,8,Q);
    const u=x+i*w*.268;
    box(g,u,b+.011,.052,.096,.048,.034,bronze,.005);
-   box(g,u,b+.018,.074,.071,.02,.041,brass,.004)
+   if(g===left&&l===-1.59&&i<0){
+    deskCatch.position.set(u,b+.018,g.position.z+.054);
+    box(deskCatch,0,0,.02,.071,.02,.041,brass,.004)
+   }else box(g,u,b+.018,.074,.071,.02,.041,brass,.004)
   }
   grainBox(g,x,b-.027,.055,w+.05,.04,.129,oak,.008);
   box(g,x,b-.021,.118,w+.039,.005,.004,bronze);

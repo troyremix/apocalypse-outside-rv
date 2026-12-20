@@ -420,6 +420,7 @@ function rigView(){
  return txt
 }
 function renderBook(line='',error=false,preserve=false){
+ if(paneTrial)glassTrial.leave(false);
  const keep=preserve?book.querySelector('.jScroll')?.scrollTop||0:0;
  book.dataset.page=bookTab;
  const fns={start:todayPage,explore:explorePage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,rig:rigView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
@@ -627,6 +628,7 @@ book.addEventListener('click',async e=>{
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
  case 'usbUI':usbClick(x);break;
+ case 'tryFrame':glassTrial.show(el);break;
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;
  case 'assist':receiver.assist();break;

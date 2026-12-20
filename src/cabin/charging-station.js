@@ -24,12 +24,19 @@ const usbStationPick=(()=>{
   image.onload=()=>{if(src===wallSource){wall=image;reading=''}};
   image.src=src
  }
- function draw({hub,ports,total}){
+ function draw({hub,ports,total,status}){
   const c=screen.image.getContext('2d');
   c.fillStyle='#0b1518';c.fillRect(0,0,1024,768);
   c.textAlign='left';c.fillStyle='#f5d6a8';c.font='bold 35px monospace';
   c.fillText('PD  /  '+hub.watts+' W',31,46);
+  if(S.usb.floor){
+   c.fillStyle=status==='留电待机'?'#ffbd77':'#a2cdb8';
+   c.font='bold 35px sans-serif';c.fillText('留电 '+S.usb.floor,342,46,137)
+  }
   c.fillStyle='#e7f6e9';c.font='bold 126px monospace';c.fillText(total+'W',25,174,455);
+  if(status==='留电待机'){
+   c.fillStyle='#f1bc79';c.font='bold 64px sans-serif';c.fillText('待机',286,151)
+  }
   const step=460/ports.length;
   ports.forEach((p,i)=>{
    const x=28+i*step;
@@ -188,7 +195,7 @@ const usbStationPick=(()=>{
   const key=data.hub.id+data.ports.map(p=>p.device+':'+p.cable).join('/');
   if(hardware!==key){build(data);hardware=key;reading=''}
   if(!stand.visible){stand.visible=true;renderer.shadowMap.needsUpdate=true}
-  const state=data.total+'|'+data.ports.map(p=>p.percent+':'+p.watts).join('/');
+  const state=S.usb.floor+'|'+data.status+'|'+data.total+'|'+data.ports.map(p=>p.percent+':'+p.watts).join('/');
   if(state!==reading){draw(data);reading=state}
  });
  return ray=>{

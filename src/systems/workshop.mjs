@@ -1,5 +1,6 @@
 // Pure ES Module: freight terminal automation, work-hour progression and warehouse controls.
 // Inventory lives exclusively in S.bag; hours never represent prepaid materials.
+export const powerFloors=Object.freeze([12,24,36]);
 export function newWorks(){
  return {route:0,mill:0,airTime:[0,0,0],shopTime:[0,0,0,0],reserve:12,floor:2,trips:0,batches:0}
 }
@@ -8,7 +9,7 @@ export function readWorks(raw){
  const w=newWorks(),src=raw&&typeof raw==='object'?raw:{};
  const natural=(n,m=1e8)=>Number.isSafeInteger(n)&&n>=0&&n<=m?n:0;
  w.route=natural(src.route,3);w.mill=natural(src.mill,4);
- if([12,24,36].includes(src.reserve))w.reserve=src.reserve;
+ if(powerFloors.includes(src.reserve))w.reserve=src.reserve;
  if([0,2,4].includes(src.floor))w.floor=src.floor;
  w.airTime=[4,5,6].map((t,i)=>natural(src.airTime?.[i],t-1));
  w.shopTime=[3,3,2,2].map((t,i)=>natural(src.shopTime?.[i],t-1));
@@ -90,7 +91,7 @@ export function worksAct(S,verb,arg,ctx){
  }
  if(verb==='ws_power'||verb==='ws_floor'){
   const power=verb==='ws_power',value=Number(ref);
-  requireValue((power?[12,24,36]:[0,2,4]).includes(value)&&ref===String(value));
+  requireValue((power?powerFloors:[0,2,4]).includes(value)&&ref===String(value));
   w[power?'reserve':'floor']=value;
   return reply((power?'自动作业至少保留 '+value+' 电量':'加工后每种原料至少余 '+value+' 份')+'。手动取用不受限制。')
  }

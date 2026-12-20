@@ -138,3 +138,36 @@
  #book .usbPage>.usbHeading>h3 small{display:none}
  #book .usbGoods article small{letter-spacing:0;font-size:10px}
 }
+
+/* The reserve sits below the output meter, separate from per-port power caps. */
+.usbGuard,.usbFloor,.usbFloor [role=group]{display:flex;align-items:center}
+.usbGuard{gap:10px 18px;justify-content:space-between;flex-wrap:wrap;padding:8px 14px;background:#baa87d0a;border:var(--edge);border-radius:9px}
+.usbFloor{gap:13px;font-size:14px;color:var(--ink)}
+.usbFloor strong{font-weight:500;letter-spacing:.04em}
+.usbFloor [role=group]{background:#0e1917aa;border:var(--edge);border-radius:8px;padding:2px;gap:2px}
+#book .usbFloor button{margin:0;box-shadow:none;background:none;border:1px solid transparent;border-radius:5px;color:#cfcec1;min-width:44px;min-height:32px;font-size:13px;padding:5px 9px;font-variant-numeric:tabular-nums}
+#book .usbFloor button:hover{background:#dcb37617;border-color:#dcb37644}
+#book .usbFloor button[aria-pressed=true]{background:linear-gradient(#e6c790,#d1ad74);color:#211f19;font-weight:600;border-color:#edd09b}
+.usbAllowance{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.55;color:#e6c996;text-align:right}
+#book .usbAllowance small{font-size:12px;display:block;color:var(--dim)}
+@media(max-width:780px){
+ .usbGuard{padding:8px 10px;gap:6px}
+ .usbFloor{justify-content:space-between;width:100%;gap:6px;font-size:13px}
+ .usbAllowance{text-align:left}
+ #book .usbFloor button{min-width:38px;min-height:36px;padding:4px 6px}
+}
+@media(min-width:951px) and (max-height:840px){
+ #book[data-page=usb] .bookhead{padding-block:10px}
+ #book[data-page=usb] .supplies{padding-block:7px}
+ #book[data-page=usb] .jScroll{padding-block:8px}
+ #book .usbPage{gap:7px}
+ #book .usbMeter .usbShell{height:77px}
+}
+@media(min-width:951px) and (max-height:760px){
+ #book[data-page=usb] .bookhead{padding-block:6px}
+ #book[data-page=usb] .supplies{padding-block:5px}
+ #book[data-page=usb] .bookfoot{padding-block:5px;min-height:42px}
+ #book .usbPage{gap:6px}
+ #book .usbMeter .usbShell{height:59px}
+ .usbGuard{padding:4px 10px}
+}

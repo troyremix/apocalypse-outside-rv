@@ -333,8 +333,10 @@ function transact(verb,arg){
  if(verb.startsWith('ws_'))return worksAct(verb,arg);
  if(verb==='usb'){
   if(arg==='boost'){
-   check(usbMeter().total>0,'先接好设备并开启充电。');
+   const meter=usbMeter();
+   check(meter.total>0,meter.status==='留电待机'?'快充正在留电，补电或调低留电档位后继续。':'先接好设备并开启充电。');
    usbAdvance(600);
+   if(usbMeter().status==='留电待机')return {tone:'power',line:'已付余量用完，快充已停。车电高于 '+S.usb.floor+' 后自动继续。'}
    return {tone:'power',line:'已模拟充电 10 分钟，按实际充入量结算车电。'}
   }
   const result=usbAction(arg,check);

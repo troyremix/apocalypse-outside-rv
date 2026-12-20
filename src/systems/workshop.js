@@ -129,7 +129,7 @@ function worksView(){
  function mode(title,key,id,options){
   return '<div><small>'+title+'</small>'+options.map(n=>btn(n,'ws_'+id,n,w[key]===n?'chosen':'')).join('')+'</div>'
  }
- const limits='<div class="wsLimits">'+mode('电量留底','reserve','power',[12,24,36])+mode('每种原料留底','floor','floor',[0,2,4])+'</div>';
+ const limits='<div class="wsLimits">'+mode('电量留底','reserve','power',workshopMod.powerFloors)+mode('每种原料留底','floor','floor',[0,2,4])+'</div>';
  const note='回收物资、做饭、迁营和手摇发电会累计工时。休息和观景时不计时。返航或完工才扣料，若会低于留底就暂停，补够后继续。手动取用不受限制。';
  return `<style>
 #book .warehouse{margin:0;--ws-hair:1px solid #bcad8b33}

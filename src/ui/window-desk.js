@@ -206,9 +206,8 @@ const windowDesk=(()=>{
  window.addEventListener('blur',()=>stopInk());
 
  function readCharge(){
-  const {hub,ports,total}=usbMeter(),devices=ports.filter(p=>p.device);
-  const status=S.usb.paused?'已暂停':total?'正在充电':!devices.length?'待接线':devices.every(p=>p.percent===100)?'已充满':!S.usb.reserve&&!S.bag.energy?'车电不足':'待机';
-  const title=hub.name+'　·　'+total+' W　'+status;
+  const {hub,ports,total,status}=usbMeter(),devices=ports.filter(p=>p.device);
+  const title=hub.name+'　·　'+total+' W　'+status+(S.usb.floor?' · 留 '+S.usb.floor:'');
   const detail=devices.map(p=>usbDevices[p.device].name+' '+p.percent+'%').join('　');
   if(meter.firstChild.textContent!==title)meter.firstChild.textContent=title;
   if(meter.lastChild.textContent!==detail)meter.lastChild.textContent=detail;

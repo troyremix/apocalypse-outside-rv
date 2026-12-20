@@ -5,7 +5,7 @@ const usbNames={mac:'剪辑旅拍',ipad:'翻看地图',iphone:'拍窗外',buds:'
 const usbButton=(label,action,style='',disabled=false)=>btn(label,'usbUI',action,style,disabled);
 function usbEntry(){
  const m=usbMeter();
- return rowBox('bolt','数码充电',m.hub?m.hub.name+'　·　'+m.total+' W 输出　·　'+m.ports.filter(p=>p.device).length+' 台已接线':'双口到五口快充 · USB-C 线材 · 五台随身设备',navTo(m.hub?'管理充电':'选购充电器','usb',true))
+ return rowBox('bolt','数码充电',m.hub?m.hub.name+'　·　'+m.total+' W '+m.status+'　·　'+m.ports.filter(p=>p.device).length+' 台已接线':'双口到五口快充 · USB-C 线材 · 五台随身设备',navTo(m.hub?'管理充电':'选购充电器','usb',true))
 }
 function usbOpen(){
  Object.assign(usbDesk,{shop:!S.usb.hub,port:0,cable:''})
@@ -51,6 +51,19 @@ function usbClick(action,button){
   if(phoneShot)return;
   if(!S.usb.battery.iphone)return renderBook('随身手机没电了，先接线充一会儿。',true,true);
   button.disabled=true;phoneShot={owner:S,button};return
+ }
+ if(verb==='floor'){
+  const previous=S.usb.floor;
+  if(id===String(previous))return;
+  try{
+   const result=transact('usb',action);
+   if(!storedTrip&&!fieldTrial&&!saveRoad()){
+    S.usb.floor=previous;
+    sayRoad('留电设置未能保存，已恢复原档位。请先到旅记备份。',true)
+   }else{cue(result.tone);sayRoad(result.line)}
+   book.querySelector('.usbGuard [aria-pressed="true"]')?.focus({preventScroll:true})
+  }catch(e){sayRoad(e.message,true)}
+  return
  }
  if(verb==='view'){
   closeModal();release();
@@ -125,6 +138,11 @@ function usbShop(){
  '<div class="usbGoods">'+hubs+'</div><div class="usbHeading"><h3>USB-C 数据线</h3><small>一口一线，拔下后可以再用。</small></div>'+
  '<div class="usbGoods usbCables">'+wires+'</div><p class="usbHint">想让便携工作本跑到 140 W？选 140 W 或 200 W 充电器的 C1 口，配 240 W 线。'+(u.hub?'充电器和闲置线材都会保留。':'五台数码设备已随车携带。')+' '+navTo('去交易','trade')+'</p>'
 }
+function usbGuard(u){
+ const choices=chargingMod.usbFloors.map(n=>'<button data-do="usbUI" data-ref="floor:'+n+'" aria-pressed="'+(n===u.floor)+'" aria-label="'+(n?'为房车保留 '+n+' 点车电':'关闭快充留电')+'">'+(n||'关闭')+'</button>').join('');
+ return '<div class="usbGuard"><div class="usbFloor"><strong>快充留电</strong><div role="group" aria-label="快充留电">'+choices+'</div></div>'+
+  '<div class="usbAllowance"><div data-usb-budget></div><small data-usb-help></small></div></div>'
+}
 function usbPanel(){
  const u=S.usb,t=usbDesk,m=usbMeter(),h=m.hub;
  usbSelect();
@@ -153,7 +171,7 @@ function usbPanel(){
   const icon=d.id==='iphone'&&u.wallpaper?'<details class="usbWall"><summary title="点按查看手机壁纸"><img data-phone-wall alt="随身手机壁纸" src="'+u.wallpaper+'"></summary></details>':usbIcon(d.id);
   return '<div class="usbDevice'+(active?' isSelected':'')+'" data-usb-device="'+d.id+'">'+icon+'<div class="usbName"><span>'+d.name+(u.priority===d.id?' <em>优先</em>':'')+'</span><div class="usbScale"><i></i></div><small></small></div><div class="usbDeviceOps">'+usbButton(label,cmd,plugged?'chosen':'',!plugged&&!t.cable)+usbButton(usbNames[d.id],'use:'+d.id,'quiet')+'</div></div>'
  }).join('');
- return head+summary+'<div class="usbPorts">'+ports+'</div><div class="usbColumns">'+config+'<div class="usbList"><div class="usbHeading"><h3>随身设备</h3><small>选中 C'+(port+1)+' · 点设备右侧接线</small></div>'+devices+'</div></div>'
+ return head+summary+usbGuard(u)+'<div class="usbPorts">'+ports+'</div><div class="usbColumns">'+config+'<div class="usbList"><div class="usbHeading"><h3>随身设备</h3><small>选中 C'+(port+1)+' · 点设备右侧接线</small></div>'+devices+'</div></div>'
 }
 function usbPage(){
  return '<section class="usbPage">'+(usbDesk.shop||!S.usb.hub?usbShop():usbPanel())+'</section>'
@@ -167,7 +185,13 @@ function usbRefresh(){
  const find=s=>book.querySelector('[data-usb-'+s+']');
  if(find('display'))find('display').textContent=m.total+' W';
  find('total').textContent=m.total;
- find('stat').textContent=u.paused?'已暂停':m.total?'正在充电':!u.reserve&&!S.bag.energy?'车电不足':'待机';
+ find('stat').textContent=m.status;
+ const paid=u.reserve>0&&u.reserve<360?'<0.1':String(Math.floor(u.reserve/360)/10);
+ find('budget').textContent='可用车电 '+Math.max(0,S.bag.energy-u.floor)+'　·　已付余量 '+paid+' Wh';
+ find('help').textContent=u.paused?'已手动暂停，补电不会自动开启。':
+  m.status==='留电待机'?'车电补到 '+(u.floor+1)+' 点或调低留电档位后继续。':
+  m.status==='使用余量'?'只用已付余量，用完即停。':
+  u.floor?'只限制快充，供暖和出行照常用电。':'可为供暖和出行留电，只限制快充。';
  find('bar').style.width=(100*m.total/m.hub.watts)+'%';
  const boost=book.querySelector('[data-ref="boost"]');if(boost)boost.disabled=m.total===0;
  m.ports.forEach((r,i)=>{
@@ -179,7 +203,7 @@ function usbRefresh(){
  for(const node of book.querySelectorAll('[data-usb-device]')){
   const id=node.dataset.usbDevice,link=m.ports.find(r=>r.device===id),battery=u.battery[id];
   node.querySelector('i').style.width=battery+'%';
-  node.querySelector('small').textContent=battery+'%　'+(link?'C'+(m.ports.indexOf(link)+1)+' · '+(battery>=100?'已充满':link.watts+' W'+(link.watts>=25?' 快充':'')):'最高 '+usbDevices[id].watts+' W');
+  node.querySelector('small').textContent=battery+'%　'+(link?'C'+(m.ports.indexOf(link)+1)+' · '+(!link.watts?link.reason:link.watts+' W'+(link.watts>=25?' 快充':'')):'最高 '+usbDevices[id].watts+' W');
   node.querySelector('button.quiet').disabled=!battery
  }
 }

@@ -1,5 +1,7 @@
 // Pure ES Module: fictional onboard multi-port USB-C charging model.
 // Device capacities and power curves are tuned for play; zero implicit globals.
+import {powerFloors} from './workshop.mjs';
+export const usbFloors=Object.freeze([0,...powerFloors]);
 export const usbHubs={
  mini:{id:'mini',name:'方糖 65',watts:65,ports:[65,30],price:16},
  desk:{id:'desk',name:'砾岩 140',watts:140,ports:[140,100,30],price:34},
@@ -23,7 +25,7 @@ export function usbEmptyPort(){return {device:'',cable:'',limit:0}}
 
 const validWall=src=>typeof src==='string'&&src.length<96000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(src);
 export function usbRestore(raw){
- const u={hub:'',wallpaper:validWall(raw?.wallpaper)?raw.wallpaper:'',owned:[],cables:{soft:0,braid:0,pro:0},links:[],priority:'',paused:false,
+ const u={hub:'',wallpaper:validWall(raw?.wallpaper)?raw.wallpaper:'',owned:[],cables:{soft:0,braid:0,pro:0},links:[],priority:'',paused:false,floor:0,
   battery:{mac:16,ipad:42,iphone:28,buds:61,max:34},progress:{mac:0,ipad:0,iphone:0,buds:0,max:0},reserve:0,carry:0};
  if(raw==null)return u;
  const valid=q=>{if(!q)throw Error('充电站存档无效，请检查设备、接线或电量记录。')};
@@ -56,20 +58,30 @@ export function usbRestore(raw){
  }
  valid(raw.priority===''||connected.has(raw.priority));
  valid(typeof raw.paused==='boolean'&&integer(raw.reserve,usbUnit-1));
+ if(Object.hasOwn(raw,'floor')){
+  valid(usbFloors.includes(raw.floor));
+  u.floor=raw.floor
+ }
  const carry=raw.carry??0;
  valid(Number.isFinite(carry)&&carry>=0&&carry<1);
  u.priority=raw.priority;u.paused=raw.paused;u.reserve=raw.reserve;u.carry=carry;
  return u
 }
 
+// The whole-point floor only limits *new* USB purchases. The reserve is
+// already paid for in watt-seconds, even if heating used up the last point.
+function usbBudget(S){
+ return Math.max(0,S.bag.energy-S.usb.floor)*usbUnit+S.usb.reserve
+}
 export function usbMeter(S){
  const u=S.usb,hub=usbHubs[u.hub]||null;
  if(!hub)return {hub:null,total:0,ports:[]};
- const live=!u.paused&&(u.reserve>0||S.bag.energy>0);
+ const live=!u.paused&&usbBudget(S)>0;
+ const stopped=u.paused?'已暂停':u.floor?'留电待机':'车电不足';
  const ports=u.links.map((link,i)=>{
   const {device,cable,limit}=link,d=usbDevices[device],percent=u.battery[device]||0;
   if(!d||percent===100||!live){
-   const reason=!d?'空闲':percent===100?'已充满':u.paused?'已暂停':'车电不足';
+   const reason=!d?'空闲':percent===100?'已充满':stopped;
    return {...link,percent,watts:0,reason}
   }
   let watts=d.watts,reason='设备上限';
@@ -89,7 +101,10 @@ export function usbMeter(S){
   if(p.watts>share){p.watts=share;p.reason=first?.watts?'优先分配':'多口分流'}
   left-=p.watts
  }
- return {hub,total:hub.watts-left,ports}
+ const total=hub.watts-left;
+ const status=u.paused?'已暂停':total?(S.bag.energy<=u.floor?'使用余量':'正在充电'):
+  !ports.some(p=>p.device)?'待接线':ports.every(p=>!p.device||p.percent===100)?'已充满':stopped;
+ return {hub,total,ports,status}
 }
 
 export function usbAction(S,arg,check,{discount,spend,wallpaper}){
@@ -133,9 +148,15 @@ export function usbAction(S,arg,check,{discount,spend,wallpaper}){
   return reply(activity[key]+'，'+d.name+' 电量 −'+used+'%。')
  }
  check(hub,'请先购置充电器。');
+ if(op==='floor'&&parts.length===2){
+  const n=Number(key);
+  check(usbFloors.includes(n)&&key===String(n),'请选择可用的快充留电档位。');
+  u.floor=n;
+  return reply(n?'快充将给房车留 '+n+' 点电。已付的余量可以继续用。':'已关闭快充留电。')
+ }
  if(arg==='pause'){
   u.paused=!u.paused;
-  return reply(u.paused?'已暂停所有端口，不再消耗车电。':'充电站已恢复。')
+  return reply(u.paused?'已暂停所有端口，不再消耗车电。':usbMeter(S).status==='留电待机'?'已解除暂停，车电高于 '+u.floor+' 后继续充电。':'已解除暂停。')
  }
  if(op==='priority'&&parts.length===2){
   check(key===''||u.links.some(p=>p.device===key),'先把这台设备接上。');
@@ -186,7 +207,7 @@ export function usbAdvance(S,seconds){
  let time=Math.floor(elapsed);
  u.carry=elapsed-time;
  while(time>0&&meter.total){
-  const available=S.bag.energy*usbUnit+u.reserve;
+  const available=usbBudget(S);
   let step=Math.min(time,Math.max(1,Math.floor(available/meter.total)));
   for(const {device,watts,percent} of meter.ports)if(watts){
    const target=percent<90?90:percent<95?95:100;

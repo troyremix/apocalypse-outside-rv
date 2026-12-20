@@ -109,6 +109,30 @@ export function rigStats(rig){
  return {armor,cozy}
 }
 
+// Price the missing units of each supply at the current shop's pack rate.
+// Round up once per product so splitting an order never beats the shop.
+export const stockTargets=[4,7,10];
+export function stockQuote(bag,target,greens,{offers,recipe,discount}){
+ if(!stockTargets.includes(target)||typeof greens!=='boolean')throw Error('请选择补货数量。');
+ const goods={};let cash=0;
+ for(const k of ['food','water','green']){
+  const [size,price]=offers[k];
+  const n=k==='green'?(greens?size:0):Math.max(0,target*recipe[k]-bag[k]);
+  if(n){goods[k]=n;cash+=Math.ceil(n*discount(price)/size)}
+ }
+ return {goods,cash}
+}
+export function stockOrder(S,order,rates){
+ if(!rigHas(S.rig,'winterroom'))throw Error('请先安装冬储舱。');
+ const {goods,cash}=stockQuote(S.bag,order.target,order.greens,rates);
+ if(!cash)throw Error('现有库存已经足够。');
+ if(order.cash!==cash)throw Error('库存有变化，请重新确认。');
+ if(cash>S.bag.cash)throw Error('路票不足。');
+ S.bag.cash-=cash;
+ for(const [k,n] of Object.entries(goods))S.bag[k]+=n;
+ return {goods,cash}
+}
+
 export function rigAct(S,arg,check,{discount,spend}){
  if(!S.rig)S.rig=rigRestore();
  const [cmd,val]=String(arg||'').split(':');

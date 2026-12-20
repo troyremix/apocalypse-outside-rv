@@ -14,6 +14,7 @@
 | `npm run test:drinks` | [窗边饮品](progression/drinks.cjs)的拿取、开封、饮用、放回和存读档。截图写入 `tests/artifacts/drinks/` |
 | `npm run test:fridge` | [冰箱饮品](progression/fridge.cjs)的存取、冷藏、断电与读档。截图写入 `tests/artifacts/fridge/` |
 | `npm run test:reserve` | [饮品储备抽屉](progression/reserve.cjs)的补货、扩容、取用与读档。截图写入 `tests/artifacts/reserve/` |
+| `node tests/progression/winter-stock.cjs` | [冬储补货单](progression/winter-stock.cjs)，精确补货、试住限制、缺路票、重载和竖屏 |
 | `node tests/cabin/winter-room.cjs` | [二层冬储舱](cabin/winter-room.cjs)，免费试住、制造、上下楼、拆装、库存、双舱及竖屏 |
 | `node tests/weather/harbor-salt.cjs` | [北港水尺桩](weather/harbor-salt.cjs)，不同驻地、安顿洪峰、风暴遗迹、重温与重载 |
 | `node tests/progression/stew.cjs` | [从冰箱备汤](progression/stew.cjs)，取料、放回、端上桌、库存不足、已有餐点与重载 |

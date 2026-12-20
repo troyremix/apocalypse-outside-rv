@@ -114,12 +114,17 @@ const winterRoom=(()=>{
   }
   const water=[],veg=[];
   for(let i=0;i<20;i++)water.push([i,-1.188+(i%10)*.16,.96,.278-.135*Math.floor(i/10),1]);
-  for(let i=0;i<7;i++)veg.push([i,-1.174+i*.232,.537,.226,1.08]);
+  // Fill the visible middle bin first, then the flanking bins.
+  for(const [i,x] of [-.475,.084,-1.034].entries()){
+   veg.push([i*2,x-.112,.674,.222,1.29],[i*2+1,x+.112,.674,.222,1.52])
+  }
   rows(rack,'water',water,q=>bottle(q,0,0,0,.332,.055,0x435249,6));
-  rows(rack,'green',veg,q=>freshVeg(q,0,0,0,1));
+  rows(rack,'green',veg.filter(([i])=>!(i%2)),q=>freshVeg(q,0,0,0,1));
+  rows(rack,'green',veg.filter(([i])=>i%2),q=>freshVeg(q,0,0,0,0));
   // Empty wooden bins deliberately remain when the last vegetables are used.
   for(let j=0;j<3;j++){
    const x=-1.034+j*.559;
+   grainBox(back,x,.662,.222,.533,.024,.268,dark,.004);
    for(const dx of [-.266,.266])grainBox(back,x+dx,.662,.222,.016,.24,.276,oak,.003);
    for(const y of [.582,.664])grainBox(back,x,y,.358,.54,.068,.014,oak,.003);
    box(back,x,.665,.369,.103,.026,.006,iron,.003)
@@ -129,6 +134,7 @@ const winterRoom=(()=>{
   const original=seed;made=true;
   const g=group(root),partition=group(root),frame=metal(0x6d5d49,.67,.36);
   for(let i=0;i<16;i++)grainBox(g,centre,-.041,-1.36+i*.181,3.295,.082,.178,floorM,.004);
+  box(g,centre,-.081,0,3.30,.018,2.9,ebony);
   grainBox(g,centre,2.18,0,3.315,.124,2.90,tex(0x928982,wal,.79,.002),.013);
   for(const s of [-1,1]){
    const low=s<0?.24:.92,h=2.014-low;
@@ -165,7 +171,7 @@ const winterRoom=(()=>{
   box(counter,0,.819,.427,1.35,.008,.013,warm);
   grainBox(counter,.305,.911,.253,.552,.032,.29,oak,.015);
   for(let j=0;j<4;j++)lathe(counter,.314,.925+j*.026,.258,[[0,0],[.048,0],[.103,.049],[.101,.056],[.092,.052],[.043,.015],[0,.015]],j%2?clay:ivory,30);
-  pot(counter,-.45,.896,.199,.91);mug(counter,-.166,.896,.306,.89,clay);
+  pot(counter,-.45,.896,.199,.91);mug(counter,-.106,.896,.306,.89,clay);
   grainBox(g,-3.24,.009,0,1.69,.018,1.012,sage,.008,0,.57);
   for(const z of [-.45,.45])for(const dz of [-.014,.014])box(g,-3.24,.0185,z+dz,1.63,.001,.009,taupe);
   for(const x of [-3.832,-2.635]){
@@ -187,7 +193,7 @@ const winterRoom=(()=>{
   if(root.visible)stock()
  }
  function hit(r,upstairs){
-  const candidates=upstairs?[[upper,'down','回到一楼车厢'],[shelfBox,'stock','查看库存 · 可炖 '+pots()+' 锅']]:[[lower,'winter','登上二层冬储舱']];
+  const candidates=upstairs?[[upper,'down','回到一楼车厢'],[shelfBox,'stock','查看库存与补货 · 可炖 '+pots()+' 锅']]:[[lower,'winter','登上二层冬储舱']];
   let best=null;
   for(const [area,id,name] of candidates){
    if(!r.intersectBox(area,cross))continue;
@@ -197,7 +203,7 @@ const winterRoom=(()=>{
   return best
  }
  function inspect(){
-  cue('latch');msg('食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　够炖 '+pots()+' 锅山野汤',4100)
+  winterOrder.open(pots())
  }
  function walk(x,z,connected){
   // Stop on either side of the jamb. The opening spans z=.076..1.155.

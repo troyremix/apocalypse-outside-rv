@@ -260,6 +260,11 @@ function targets(){
 function transact(verb,arg){
  let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
  const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
+ if(verb==='winterOrder'){
+  const order=rvModsMod.stockOrder(S,arg,winterRates());
+  line='冬储已上架 · '+joinGoods(order.goods)+' · 用去 '+order.cash+' 路票';
+  logLine(line);return {line,tone:'buy',effect:''}
+ }
  if(verb==='rig'){
   const [line,tone]=rigAction(arg,check);
   if(String(arg).startsWith('buy:')||String(arg).startsWith('craft:'))logLine(line);

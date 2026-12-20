@@ -1,0 +1,24 @@
+body:has(#winterStock[open]) #hud{visibility:hidden}
+#winterStock{margin:auto clamp(22px,6vw,120px) auto auto;width:min(385px,94vw);font-variant-numeric:tabular-nums;border-color:#b7a07870;background:#18201def;padding:23px}
+#winterStock::backdrop{background:#1016121f}
+#winterStock header,#winterStock footer,#winterStock label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#winterStock header small{color:#c5b799;font-size:12px;letter-spacing:.1em}
+#winterStock header h2{font-size:27px}
+#winterStock header span{color:var(--copper);font-size:16px}
+#winterNow{margin:12px 0 17px;border-block:1px solid #e3d8b72d;padding:11px 0;font-size:14px}
+#winterStock .targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:9px 0 13px}
+#winterStock button{background:#eac9950b;border:1px solid #e3d8b72e;border-radius:7px;min-height:40px;font-size:14px;padding-inline:12px}
+#winterStock button:hover:enabled{border-color:#e5c69d9e}
+#winterStock button[aria-pressed=true]{background:#3b5143;color:#fff6df;border-color:#9ab798}
+#winterStock label{justify-content:start;font-size:14px;min-height:34px;cursor:pointer}
+#winterStock input{accent-color:#dec496;width:17px;height:17px;cursor:pointer}
+#winterStock label span{margin-left:auto;color:#c3baa7;font-size:12px}
+#winterQuote{margin-top:13px;border-top:1px solid #e3d8b72d;padding-top:14px;line-height:1.6;color:var(--copper);font-size:15px}
+#winterStock p{font-size:13px;line-height:1.65}
+#winterStatus{min-height:1.7em;margin:3px 0 15px}
+#winterStock header,#winterStock footer{position:static;inset:auto;padding:0;pointer-events:auto}
+#winterStock #winterBack{width:26%}
+#winterStock #winterBuy{background:#e4c99d;color:#252119;font-weight:bold;flex:1}
+#winterStock #winterBuy:disabled{opacity:.5;cursor:default}
+@media(max-width:700px){#winterStock{margin:auto auto max(12px,env(safe-area-inset-bottom));padding:17px}}
+@media(max-height:530px){#winterStock{padding:12px 17px;max-height:97dvh;margin:auto 12px auto auto}#winterStock header small{display:none}#winterStock header h2{font-size:19px}#winterNow,#winterQuote,#winterStatus,#winterStock .targets{margin:4px 0;padding:4px 0}}

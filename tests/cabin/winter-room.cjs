@@ -56,8 +56,9 @@ fs.mkdirSync(out,{recursive:true});
    bag:{...start.bag,steel:steel-3,wire:wire-1,cloth:cloth-2}};
   await check(built);
   await enter(action('winterGo'));await key('h');await snap('room');await key('h');await stock.waitFor();
-  await key('e');for(const word of ['食材','净水','锅'])await toast(word);
-  await floor(true);await snap('stock');await check(built);await down();
+  await key('e');await p.locator('#winterStock[open]').waitFor();
+  for(const word of ['食材','净水','锅'])assert((await p.innerText('#winterStock')).includes(word));
+  await floor(true);await snap('stock');await check(built);await p.click('#winterBack');await down();
   await p.reload();await ready();await check(built);
   await workshop();await action('rig','toggle:winterroom').click();
   await action('winterGo').waitFor({state:'detached'});
@@ -80,7 +81,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.keyboard.down('w');await stock.waitFor();await wait(940);await p.keyboard.up('w');
   await floor(true);await snap('return');await down();
   await p.setViewportSize({width:390,height:844});await wait(450);await workshop();
-  await enter(action('winterGo'));await stock.click();await toast('锅');await snap('portrait');
+  await enter(action('winterGo'));await stock.click();await p.locator('#winterStock[open]').waitFor();await snap('portrait');await p.click('#winterBack');
   await down();await check(both);assert.deepEqual(errors,[]);
   console.log('PASS winter preview, crafting, stock, return, reload, reinstall, dual cabins and portrait.')
  }catch(e){await snap('failure');throw e}finally{await browser.close()}

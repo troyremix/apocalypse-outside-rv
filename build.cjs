@@ -4,7 +4,8 @@ const esbuild = require('esbuild');
 const modules = require('./src/modules.json');
 
 process.chdir(__dirname);
-const read = file => fs.readFileSync(file, 'utf8');
+// Keep embedded markup, styles and notices identical across Windows and release builds.
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const image = (file, type) => 'data:image/' + type + ';base64,' + fs.readFileSync('assets/' + file).toString('base64');
 
 // 纯逻辑系统以标准 ES Modules 维护；其余渲染与交互模块按清单顺序拼接进 awake() 作用域。

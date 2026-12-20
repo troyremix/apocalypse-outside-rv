@@ -5,7 +5,7 @@ const rearVeranda=(()=>{
  const root=group(scene),skylightRoot=group(scene);
  root.visible=skylightRoot.visible=false;
  let built=false,skyBuilt=false,vinylPlaying=false,shadeClosed=false,shadeAmt=0,wasInside=false;
- let coffeeBoost=0,lastCoffeeTurn=-1,lastShadeTurn=-1;
+ let coffeeBoost=0;
 
  // Dedicated veranda warm lighting (only lit when veranda is equipped)
  const verandaLamp=new T.PointLight(0xffcf8c,0,5.2,1.6);
@@ -341,9 +341,7 @@ const rearVeranda=(()=>{
   }
   if(id==='coffee'){
    coffeeBoost=1;cue('cupPour',coffeeSteam.position);
-   if(lastCoffeeTurn!==S.turn){
-    lastCoffeeTurn=S.turn;
-    S.spirit=Math.min(100,(S.spirit||0)+6);saveRoad();ui();
+   if(cabinRest('coffee')){
     msg('现磨手冲咖啡热气腾腾，精力 +6。站在落地窗前看雪真舒服。',3800)
    }else{
     msg('续了一杯滚烫的手冲黑咖啡，满屋都是烘焙豆香。',3200)

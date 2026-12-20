@@ -23,7 +23,7 @@ part('src/ui/journal.js','function applyRoadQuality('),
 read('src/ui/side-stories.js'),
 read('src/ui/observation.js'),
 part('src/core/controls.js',"$('quality').onclick=","$('reset').onclick="),
-'return { hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
+'return { cabinRest,hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
 ].join('\n');
 const sideStoriesMod=require(path.join(dir,'src/systems/side-stories.mjs'));
 const narrativeMod=require(path.join(dir,'src/systems/narrative.mjs'));
@@ -42,6 +42,28 @@ const roundtrip=()=>{let s=copy(g.s),r=g.validateRoad(saved());assert.deepEqual(
 const fresh=(site=0)=>{g.s=g.newRoad();g.s.site=site;g.s.visit|=1<<site;g.updateRoad()};
 const toSite=site=>{act('go',site);act('mark');act('cargo',{goods:{},expedition:true});act('restore');g.coveWork('build')};
 const report={};
+// An uninstalled preview, another trip and a reload cannot claim a perk twice.
+fresh();
+const older=copy(g.s);delete older.comfortMask;
+assert.equal(g.validateRoad(older).comfortMask,0);
+for(const comfortMask of [-1,.5,16])assert.throws(()=>g.validateRoad({...older,comfortMask}));
+assert.equal(g.cabinRest('coffee'),false);assert.equal(g.cabinRest('stove'),false);
+assert.equal(g.s.comfortMask,0);assert.equal(g.s.spirit,89);
+g.s.rig.owned=g.s.rig.equipped=rvModsMod.RIG_ALL_MASK;
+g.s.spirit=12;
+const restTrip=g.s;
+g.viewGuest();assert.equal(g.cabinRest('coffee'),true);
+g.viewGuest();assert.equal(g.s,restTrip);
+for(const [kind,n] of [['coffee',6],['stove',5],['hearth',5],['onsen',8]]){
+ const before=copy(g.s);
+ assert.equal(g.cabinRest(kind),true);
+ assert.equal(g.s.spirit,before.spirit+n);assert.equal(g.s.turn,before.turn);
+ roundtrip();assert.equal(g.cabinRest(kind),false);
+ assert.equal(g.s.spirit,before.spirit+n);
+}
+assert.equal(g.s.comfortMask,15);act('power');assert.equal(g.s.comfortMask,0);
+assert.equal(g.cabinRest('coffee'),true);roundtrip();
+report.cabinRest=4;
 // The receiver is optional. Frequency lock, listening and replay never
 // spend a turn or award incident loot. A saved reply survives a reload.
 for(const [site,hz] of [916,1042,977].entries()){

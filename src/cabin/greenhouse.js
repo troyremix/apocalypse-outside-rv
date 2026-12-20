@@ -22,7 +22,7 @@ const terrace=(()=>{
  hearthLight.position.set(X-.92,.62,Z+1.48);scene.add(hearthLight);
  const hearthFlames=[],onsenWisps=[];
  const hearthEmberMat=basic(0xff6b22);
- let onsenWaterMat=null,lastTheme=-1,onsenBoost=0,lastHearthTurn=-1,lastOnsenTurn=-1;
+ let onsenWaterMat=null,lastTheme=-1,onsenBoost=0;
  deck.visible=plants.visible=fruit.visible=doorframe.visible=false;
  let installed=false,lastSave=null,previous=-1,amount=0,passed=0,active=false,ready=false,displayMap,temperature=-1,lastNight=-1;
  function finishBatch(g,x=0,y=0,z=0){batch(g);g.position.set(x,y,z)}
@@ -557,8 +557,7 @@ const terrace=(()=>{
   if(!active||!S.expanded)return;
   if(key==='scoop'){
    onsenBoost=1;cue('onsenScoop');
-   if(lastOnsenTurn!==S.turn){
-    lastOnsenTurn=S.turn;S.spirit=Math.min(100,(S.spirit||0)+8);saveRoad();ui();
+   if(cabinRest('onsen')){
     msg('舀一勺温热雪松汤水浇在肩头，寒意散尽，精力 +8。',3800)
    }else{
     msg('热雾扑面，三面落地玻璃外风雪正紧，汤池里格外暖和。',3400)
@@ -569,8 +568,7 @@ const terrace=(()=>{
    const theme=activeRig()?.terraceTheme||0;
    if(theme===1){
     cue('stoke');
-    if(lastHearthTurn!==S.turn){
-     lastHearthTurn=S.turn;S.spirit=Math.min(100,(S.spirit||0)+5);saveRoad();ui();
+    if(cabinRest('hearth')){
      msg('拨旺壁炉里的松木炭火，屋里暖意融融，精力 +5。',3800)
     }else{
      msg('拨旺壁炉里的松木炭火，落地玻璃外大雪纷飞，屋里暖意融融。',3800)

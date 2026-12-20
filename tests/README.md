@@ -14,6 +14,7 @@
 | `npm run test:drinks` | [窗边饮品](progression/drinks.cjs)的拿取、开封、饮用、放回和存读档。截图写入 `tests/artifacts/drinks/` |
 | `npm run test:fridge` | [冰箱饮品](progression/fridge.cjs)的存取、冷藏、断电与读档。截图写入 `tests/artifacts/fridge/` |
 | `npm run test:reserve` | [饮品储备抽屉](progression/reserve.cjs)的补货、扩容、取用与读档。截图写入 `tests/artifacts/reserve/` |
+| `node tests/cabin/cabin-rest.cjs` | 试装炉火与手冲、正式安装、连点和读档后每回合精力只计一次 |
 | `node tests/progression/save-boundary.cjs` | 需 v07.27.0 标签，隔离切换版本，检查旧页写回、未知字段、导入取消、配额不足和原始档保护 |
 | `node tests/cabin/winter-seat.cjs` | [二层窗边餐座](cabin/winter-seat.cjs)，试坐、安装、就餐、起身、跨层带餐与拆装重载 |
 | `node tests/progression/winter-stock.cjs` | [冬储补货单](progression/winter-stock.cjs)，精确补货、试住限制、缺路票、重载和竖屏 |

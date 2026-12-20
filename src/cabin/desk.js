@@ -532,12 +532,12 @@ const top=.751;
  });
  const plume=new T.Mesh(new T.PlaneGeometry(.318,.332).translate(0,.166,0),vapourMat);
  plume.renderOrder=4;plume.frustumCulled=false;vfx.add(plume);
- animators.push(()=>{
+ function syncCupSteam(){
   plume.visible=brew.visible;
   if(!plume.visible)return;
   plume.position.set(0,.134,0).applyQuaternion(drinkCup.quaternion).add(drinkCup.position);
   warmth.value=(.72+.25*tea+.393*brassHeat.value)*clamp(cam.position.distanceTo(drinkCup.position)*3-.51,0,1)
- });
+ }
  const travelNotes=group(decor);
  for(let i=0;i<3;i++){
   const tome=group(travelNotes,0,.019+i*.037,0,i*.095-.09);

@@ -65,3 +65,29 @@ for(const fps of [24,60,120]){
  assert(angleSum(held.filter((_,i)=>i>1.38*fps))<90,'set-down replayed the turn')
 }
 console.log('PASS equivalent bearings, seam crossings, turn while drinking, return to coaster');
+
+// Use the table's own eye point and mug coordinates. Test the handle as
+// well as the cup body, particularly halfway through the lift on a phone.
+const table=section('src/cabin/winter-seat.js','const root=group(scene)',' const stand=');
+const view=vm.runInNewContext(table+'({cupPoint,seatView})',{group:obj,scene:{},V,T});
+const [x,y,z,yaw,pitch,fov]=view.seatView;
+const camera=section('src/core/game-loop.js','const narrow=player===','cam.updateMatrixWorld()');
+ctx.player='winterSeat';ctx.winterSeat={dining:true,cupPoint:view.cupPoint};
+for(const [w,h] of [[1440,810],[390,844],[360,800]])for(let sips=0;sips<4;sips++){
+ cam.aspect=w/h;
+ vm.runInNewContext(camera,{player:ctx.player,cam,innerWidth:w,innerHeight:h,normalFov:fov,
+  yaw,pitch,pos:V(x,y,z),clamp:ctx.clamp,pi,Math});
+ cam.updateMatrixWorld();ctx.S={sips};
+ rig.animateCup(0);assert(drinkCup.position.equals(view.cupPoint));assert(rig.sip());
+ let edge=0;
+ for(let i=0;i<152;i++){
+  rig.animateCup(1/60);
+  const handle=drinkCup.localToWorld(V(.114,.097,0)).project(cam);
+  edge=Math.max(edge,Math.abs(handle.x))
+ }
+ assert(edge<1,'handle clipped at '+w+'px: '+edge);
+ assert(drinkCup.position.equals(view.cupPoint));assert.equal(ctx.S.sips,sips+1);
+ if(sips===3)console.log(w+'px handle stays on screen, margin '+Math.round((1-edge)*w/2)+'px')
+}
+ctx.player='walk';rig.animateCup(0);
+assert(drinkCup.position.distanceTo(V(.21,.762,-1.246))<1e-9);assert.equal(ctx.S.sips,4);

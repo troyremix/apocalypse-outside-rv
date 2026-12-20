@@ -198,7 +198,8 @@ const living=(()=>{
  function animateCup(dt){
    const front=!paneTrial&&atFront(),restYaw=front?pi/2:0;
    deskHome.y=top+.011+(S.cupHeat?.031:0);
-   home.copy(front?passengerTray.cupPoint:deskHome);
+   const upstairs=player==='winterSeat'&&winterSeat.dining&&!S.travel;
+   home.copy(upstairs?winterSeat.cupPoint:front?passengerTray.cupPoint:deskHome);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
    cupGrip.rest();
    if(fillTimer){
@@ -216,11 +217,14 @@ const living=(()=>{
     const roll=ease((t-.624)/.428)*(1-ease((t-1.204)/.36));
     const near=ease((t-.541)/.554)*(1-ease((t-1.185)/.492));
     fraction=lerp(sipTimer.start,fraction,ease((t-.931)/.431));
-    destination.set(.011-.016*near,-.153-.013*near,-.368+.112*near).applyQuaternion(cam.quaternion).add(cam.position);
+    const gripOffset=upstairs?.024*clamp((.75-cam.aspect)/.25,0,1):0;
+    destination.set(.011-.016*near-gripOffset,-.153-.013*near,-.368+.112*near).applyQuaternion(cam.quaternion).add(cam.position);
     drinkCup.position.lerpVectors(home,destination,raise);
     drinkCup.position.y+=.132*Math.sin(pi*raise);
     const arc=.082*Math.sin(pi*raise);
-    if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=arc;
+    // The upstairs coaster is already near the right edge. Lift inward
+    // here so the handle stays in the portrait view throughout the sip.
+    if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=upstairs?-.52*arc:arc;
     const nod=.192*raise+roll*(.187+.312*(1-sipTimer.start));
     // Walking accumulates whole turns. Follow the nearest equivalent yaw
     // across the ±pi seam, then rebase at full lift so a turn made while
@@ -592,7 +596,7 @@ const living=(()=>{
    }
  }
  animators.push((t,dt)=>{
-   positionObjects();cabinet.tick(dt);animateCup(dt);
+   positionObjects();cabinet.tick(dt);animateCup(dt);syncCupSteam();
    if(dialog.open)preview();
    else if(viewport)leave()
  });

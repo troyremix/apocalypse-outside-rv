@@ -2,7 +2,9 @@
 // removing the seat or changing floors never creates or consumes a dish.
 const winterSeat=(()=>{
  const root=group(scene),cx=-2.973,base=2.60,tableZ=-1.046;
- const serving=V(cx,base+.755,tableZ);
+ const serving=V(cx,base+.755,tableZ),padX=.367,padZ=-.936;
+ const cupPoint=V(cx+padX,base+.7555,padZ);
+ const cupBox=new T.Box3().setFromCenterAndSize(cupPoint.clone().add(V(.022,.072,0)),V(.19,.148,.144));
  const seatView=[cx+.04,base+1.144,-.262,.045,-.247,69];
  const stand=[cx+.26,base+1.48,.403,.32,-.54,68];
  const booth=new T.Box3(V(cx-.666,base+.16,-1.338),V(cx+.666,base+.945,-.025));
@@ -46,7 +48,7 @@ const winterSeat=(()=>{
   grainBox(g,0,.751,tableZ,.518,.008,.381,suede,.004,0,.24,2);
   roundSeam(g,0,.755,tableZ,.489,.354,.014,pale,.00085,-Q);
   // A small fluted brass table light with a pleated parchment shade.
-  const lamp=group(g,-.482,.749,-1.156);
+  const lamp=group(g,-.576,.749,-1.156);
   lathe(lamp,0,0,0,[[.078,0],[.079,.016],[.072,.024],[.049,.028],[.023,.047],[.012,.066],[.012,.24]],brass,40);
   for(const y of [.011,.039,.194,.237])goldBand(lamp,0,y,0,y<.02?.078:y<.05?.032:.015,.0024,bronze);
   const shade=new T.CylinderGeometry(.081,.126,.149,96,1,true),p=shade.attributes.position;
@@ -58,7 +60,7 @@ const winterSeat=(()=>{
   for(const [y,r] of [[.203,.126],[.352,.081]])goldBand(lamp,0,y,0,r,.0031,brass);
   ball(lamp,0,.29,0,.043,.049,.043,light,14);
   // Stoneware cruet, pepper mill, salt cellar and a pair of cloth napkins.
-  const cond=group(g,.476,.749,-1.148);
+  const cond=group(g,-.364,.749,-1.154,Q);
   grainBox(cond,0,.011,0,.288,.022,.173,wood,.01);
   roundSeam(cond,0,.022,0,.273,.16,.012,brass,.0016,-Q);
   lathe(cond,.065,.022,-.01,[[0,0],[.037,0],[.039,.02],[.028,.061],[.027,.098],[.039,.142],[.034,.154],[.021,.155]],dark,32);
@@ -69,9 +71,18 @@ const winterSeat=(()=>{
   cyl(cond,-.06,.096,.012,.044,.014,wood,.042,30);
   ball(cond,-.06,.108,.012,.011,.009,.011,brass,10);
   for(let i=0;i<2;i++){
-   const napkin=group(g,.454,.756+i*.013,-.903,i?-.13:-.08);
+   const napkin=group(g,-.452,.756+i*.013,-.903,i?-.13:-.08);
    grainBox(napkin,0,0,0,.19,.013,.138,taupe,.005,0,.17);
    for(const z of [-.058,.058])box(napkin,0,.0069,z,.179,.0007,.002,pale)
+  }
+  // The shared mug rests on its foot ring, 2 mm above its local origin.
+  const pad=group(g,padX,.749,padZ);
+  cyl(pad,0,.003,0,.092,.006,bronze,.092,56);
+  cyl(pad,0,.006,0,.089,.005,leatherBack,.089,64);
+  goldBand(pad,0,.008,0,.089,.0015,brass);
+  for(let i=0;i<60;i++){
+   const a=tau*i/60;
+   box(pad,.081*Math.sin(a),.00865,.081*Math.cos(a),.0044,.00045,.00068,edge).rotation.y=a
   }
   batch(g);root.position.set(cx,base,0);seed=savedSeed
  }
@@ -85,7 +96,7 @@ const winterSeat=(()=>{
   if(terminal)closeModal();if(hiddenUI())silent(false);
   teleport('winterSeat',()=>{
    cue('clothTrack');
-   msg(dining()?(S.dish?'已把'+pantry[S.dish][0]+'带上楼，按 J 享用。':'按 J 选一道菜，做好就端到这里。'):'免费试坐　·　按 2 回到工坊安装。',3100)
+   msg(dining()?(S.dish?'已把'+pantry[S.dish][0]+'带上楼，按 J 享用，T 喝一口。':'按 J 选一道菜，按 T 喝一口。'):'免费试坐　·　按 2 回到工坊安装。',3100)
   },seatView)
  }
  function leave(){if(!inMotion)teleport('walk',null,stand)}
@@ -96,6 +107,7 @@ const winterSeat=(()=>{
  function hit(ray){
   if(player==='winterSeat'){
    if(!dining())return null;
+   if(ray.intersectBox(cupBox,pt))return {kind:'tea',name:cupAction(),t:ray.origin.distanceTo(pt)};
    if(S.dish&&supperHit(ray)<1.7)return {kind:'skyloft:meal',name:'享用'+pantry[S.dish][0]};
    if(!S.dish&&ray.intersectBox(placeMat,pt))return {kind:'skyloft:meal',name:'选一道菜'};
    return null
@@ -104,6 +116,6 @@ const winterSeat=(()=>{
   const t=ray.origin.distanceTo(pt);
   if(t<2.15)return {kind:'skyloft:dine',name:'在窗边餐座坐下',t}
  }
- const bulb=V(cx-.482,base+1.022,-1.156);
- return {bulb,serving,sit,leave,meal,hit,step,get enabled(){return enabled()},get dining(){return dining()}}
+ const bulb=V(cx-.576,base+1.022,-1.156);
+ return {bulb,serving,cupPoint,sit,leave,meal,hit,step,get enabled(){return enabled()},get dining(){return dining()}}
 })();

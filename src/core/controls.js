@@ -58,6 +58,10 @@ const paths={
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(drinkMod.cupSips(S)>=4?(S.blend?.served?'换回'+S.drink:'续'+S.drink):'喝'+drinkMod.cupName(S))+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
   if(player==='winterSeat')$('hints').innerHTML+='<span><kbd>J</kbd>'+(winterSeat.dining?(S.dish?'享用'+pantry[S.dish][0]:'做饭'):'试坐中')+'</span>';
+  if(winterSeat.dining){
+   const left=4-drinkMod.cupSips(S);
+   $('hints').innerHTML+='<span><kbd>T</kbd>'+cupAction()+(left?' · 余 '+left+' 口':'')+'</span>'
+  }
   if(player==='desk')$('hints').innerHTML+='<button id="drinkOpen"><kbd>8</kbd>饮品</button>';
   if(player==='desk'&&S.dish)$('hints').innerHTML+='<span><kbd>J</kbd>享用'+pantry[S.dish][0]+'</span>';
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
@@ -122,6 +126,7 @@ const paths={
  function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
  function closeModal(){if(paneTrial)glassTrial.leave(false);if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
+ function cupAction(){return drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink}
  function sip(){
   const before=[S.spirit,S.hunger];
   if(!living.sip()){ui();return}
@@ -239,7 +244,7 @@ const paths={
   if(tip?.kind==='light')title='阅读灯 · 调到'+(S.readLow?'高档':'低档');
   if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
   if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);
-  if(tip?.kind==='tea')title=drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink;
+  if(tip?.kind==='tea')title=cupAction();
   if(title===lastUse)return;lastUse=title;
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;

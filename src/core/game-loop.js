@@ -48,9 +48,11 @@ const obstacles=[
     }
    }
   }
-  cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');
+  // A slight turn toward the mug keeps both targets in reach on narrow screens.
+  const narrow=player==='winterSeat'?clamp((.79-cam.aspect)/.33,0,1):0;
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw-.17*narrow,0,'YXZ');
   const portrait=innerWidth<innerHeight;
-  const angle=portrait?Math.max(normalFov,80):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
+  const angle=portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
   if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld()
  }
@@ -110,7 +112,8 @@ const obstacles=[
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
-  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}else if(e.code==='KeyT'&&(player==='desk'||frontSeat.serving))sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
+  if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}
+  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}else if(e.code==='KeyT'&&(player==='desk'||frontSeat.serving||winterSeat.dining))sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
   if(inMotion)return;
   keys[e.code]=true;
   switch(e.code){
@@ -142,7 +145,7 @@ const obstacles=[
    case 'KeyC':if(e.shiftKey)frontSeat.go();else seatToggle();break;
    case 'Space':seatToggle();break;
    case 'KeyP':game();break;
-   case 'KeyT':if((player==='desk'||frontSeat.serving)&&!e.shiftKey)sip();else cafe.show();break;
+   case 'KeyT':if((player==='desk'||frontSeat.serving||winterSeat.dining)&&!e.shiftKey)sip();else cafe.show();break;
    case 'KeyM':soundToggle();break;
    case 'KeyH':silent(true);break;
    case 'KeyF':$('fs').click();break;

@@ -15,8 +15,40 @@ export const rainNames=['风起','雨幕','峰值','雨歇','余波'];
 
 export function blankPlace(){return {marked:false,found:false,restored:false,trace:'',salvage:'',backlog:[],settled:[],display:false}}
 
+// The three original desk slots remain the exchange anchors. Only the first
+// two objects can have centimetre offsets and 15 degree turns from their slot.
+export const zeroDesk=()=>[[0,0,0],[0,0,0]];
+export function deskPoint(n,[dx,dz,turn]){
+ return [.482+(n-1)*.151+dx*.01,-1.514+dz*.01,-.09-turn*Math.PI/12]
+}
+export function deskFits(layout,poses){
+ const placed=[];
+ for(let id=0;id<layout.length;id++){
+  const slot=layout[id],pose=id<2?poses[id]:[0,0,0];
+  if(!slot||slot>3){if(pose.some(x=>x!==0))return false;continue}
+  const [x,z,angle]=deskPoint(slot,pose);
+  // Project the footprint, including the camera lens and overhanging covers.
+  const [a,b]=id===0?[.067,.052]:id===1?[.063,.053]:[.066,.05];
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const radius=(dx,dz)=>a*Math.abs(dx*c-dz*s)+b*Math.abs(dx*s+dz*c);
+  if(x-radius(1,0)<.37||x+radius(1,0)>.87||z-radius(0,1)<-1.61||z+radius(0,1)>-1.42)return false;
+  if(Math.hypot(x-.356,z+1.628)<.169)return false; // Signal lamp.
+  const axes=[[c,-s],[s,c]];
+  for(const item of placed){
+   const clear=([u,v])=>Math.abs((x-item.x)*u+(z-item.z)*v)>=radius(u,v)+item.radius(u,v)+.001;
+   if(!axes.some(clear)&&!item.axes.some(clear))return false
+  }
+  placed.push({x,z,radius,axes})
+ }
+ return true
+}
+export function restoreDesk(layout,raw){
+ const valid=Array.isArray(raw)&&raw.length===2&&raw.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&p[2]>=0&&p[2]<24);
+ return valid&&deskFits(layout,raw)?raw.map(p=>p.slice()):zeroDesk()
+}
+
 export function freshValley({roadDefaults,coveBase,resumeCards}){
- return {...roadDefaults(),cove:coveBase(),table:resumeCards(),beacons:0,snowTime:0,wayLamp:false,wayLit:false,wayReply:0,shadeBack:false,weatherWatch:false,deck:false,expanded:false,crop:0,interior:0,furniture:0,decorOwned:1,furnOwned:1,places:[blankPlace(),blankPlace(),blankPlace()],express:false,sips:0,framePlace:0,layout:[1,2,4,5,7,8],demister:false,defog:false,shower:0,skyHold:false,sunRun:false,sunMin:900}
+ return {...roadDefaults(),cove:coveBase(),table:resumeCards(),beacons:0,snowTime:0,wayLamp:false,wayLit:false,wayReply:0,shadeBack:false,weatherWatch:false,deck:false,expanded:false,crop:0,interior:0,furniture:0,decorOwned:1,furnOwned:1,places:[blankPlace(),blankPlace(),blankPlace()],express:false,sips:0,framePlace:0,layout:[1,2,4,5,7,8],deskPose:zeroDesk(),demister:false,defog:false,shower:0,skyHold:false,sunRun:false,sunMin:900}
 }
 
 export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
@@ -52,6 +84,7 @@ export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
  out.sunRun=flag(raw.sunRun);out.sunMin=Number.isInteger(raw.sunMin)?clamp(raw.sunMin,0,1439):out.hour*60;
  if(Array.isArray(raw.layout)&&raw.layout.length===6&&raw.layout.every((x,i,a)=>Number.isInteger(x)&&x>=0&&x<=9&&(!x||a.indexOf(x)===i)))out.layout=raw.layout.slice();
  else out.layout=[1,2,4,5,7,8];
+ out.deskPose=restoreDesk(out.layout,raw.deskPose);
  let showing=false;for(const p of out.places){if(p.display&&showing)p.display=false;showing=showing||p.display}
  out.framePlace=Number.isInteger(raw.framePlace)&&raw.framePlace>=0&&raw.framePlace<3?raw.framePlace:0;
  out.beacons&=7;verifyStops(out);coveRestore(out);

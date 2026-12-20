@@ -153,16 +153,20 @@ const living=(()=>{
  const marks=props.map(()=>surface(decor,0,0,0,.148,.127,basic(0xffffff,{map:baseShadow,transparent:true,depthWrite:false}),0,-Q));
  let previous=null,selected=0,zone=0,history=[],snapshot=null;
  const layout=()=>S.layout||defaultPlan;
+ const defaults=settlementsMod.zeroDesk(),desk=()=>S.deskPose||defaults;
+ let lastPose=null,fine=false,drag=null,draft=null;
  function positionObjects(){
    const plan=layout();
-   if(plan===previous)return;previous=plan;
+   const offsets=draft||desk();
+   if(plan===previous&&offsets===lastPose)return;previous=plan;lastPose=offsets;
    for(let i=0;i<props.length;i++){
     const g=props[i],mark=marks[i],s=slot[plan[i]];
     g.visible=mark.visible=!!s;
     if(!s)continue;
     const y=s[1]+(plan[i]<4?.0002:.0023);
-    g.position.set(s[0],y,s[2]);g.rotation.y=s[3];
-    mark.position.copy(g.position);mark.position.y+=.00047;mark.rotation.set(-Q,s[3],0,'YXZ');
+    const [x,z,yaw]=i<2&&plan[i]<4?settlementsMod.deskPoint(plan[i],offsets[i]):[s[0],s[2],s[3]];
+    g.position.set(x,y,z);g.rotation.y=yaw;
+    mark.position.copy(g.position);mark.position.y+=.00047;mark.rotation.set(-Q,yaw,0,'YXZ');
     g.updateMatrix();hotspots[i].copy(bounds[i]).applyMatrix4(g.matrix).expandByScalar(touch?.012:.004)
    }
    renderer.shadowMap.needsUpdate=true
@@ -335,7 +339,14 @@ const living=(()=>{
  #arrange .explainer{border-top:var(--edge);padding-top:13px}
  #arrange .explainer p{min-height:3.4em;font-size:13px;color:#e1e3d7;line-height:1.7;white-space:normal}
  #arrange .place{display:flex;gap:8px}
- #arrange .place button{flex:1}
+ #arrange .place button{flex:1;padding-inline:4px}
+ #arrange .adjust,#arrange button[hidden],#arrange.fine .pin{display:none}
+ #arrange.fine .focusView{cursor:grab}
+ #arrange.fine .focusView:active{cursor:grabbing}
+ #arrange.fine .viewHint{bottom:61px}
+ #arrange.fine .adjust{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+ #arrange .adjust button{background:#19231df5;color:#f5e7cf;white-space:nowrap;padding-inline:13px;border:1px solid #edd6a965}
+ #arrange .adjust button:hover{background:#374537}
  #arrange .focusView{position:relative;min-height:0;overflow:hidden;touch-action:none}
  #arrange .viewTitle{position:absolute;top:24px;left:32px;text-shadow:0 1px 11px #080b08;pointer-events:none;font:25px/1.45 var(--serif);letter-spacing:.13em}
  #arrange .viewTitle small{display:block;font:11px/2 monospace;letter-spacing:.25em;color:#f4dfba}
@@ -378,6 +389,7 @@ const living=(()=>{
  <div class="focusView">
   <div class="viewTitle"><small>ROVER 07　/　INTERIOR</small><span></span></div>
   <button class="pin" data-slot="0"></button><button class="pin" data-slot="1"></button><button class="pin" data-slot="2"></button>
+  <div class="adjust"><button data-op="ccw">↶ 左转</button><button data-op="resetPose">归位</button><button data-op="cw">右转 ↷</button></div>
   <div class="viewHint" role="status" aria-live="polite"></div>
  </div>
  <div class="alcove">
@@ -385,7 +397,7 @@ const living=(()=>{
   <div class="chooser"></div>
   <div class="explainer"><p></p></div>
   <div class="trayTools">${spots.map((s,i)=>'<button data-zone="'+i+'">'+s+'</button>').join('')}</div>
-  <div class="place"><button data-op="use"></button><button data-op="store">收纳</button></div>
+  <div class="place"><button data-op="use"></button><button data-op="fine">微调</button><button data-op="store">收纳</button></div>
   <div class="place"><button data-op="undo">撤销上一步</button><button class="finish" data-op="done">布置完成</button></div>
  </div>`;
  const find=k=>dialog.querySelector(k),all=k=>[...dialog.querySelectorAll(k)];
@@ -404,14 +416,20 @@ const living=(()=>{
  let viewport=null;
  function render(hint){
    const plan=layout();
-   find('.viewTitle span').textContent=spots[zone];
+   const toggle=find('[data-op=fine]');
+   toggle.hidden=selected>1||zone!==0||at(plan[selected])!==0;
+   if(toggle.hidden)fine=false;
+   toggle.textContent=fine?'回到槽位':'微调';
+   dialog.classList.toggle('fine',fine);
+   find('.viewTitle span').textContent=fine?names[selected]:spots[zone];
+   if(fine&&!hint)hint=adjustHint();
    find('.viewHint').textContent=hint||'选一件小物，再点画面中的位置。占用时自动交换。';
    for(const [i,b] of all('[data-zone]').entries())b.setAttribute('aria-pressed',String(zone===i));
    if(!find('.chooser').childElementCount){
     find('.chooser').innerHTML=names.map((x,i)=>'<button data-prop="'+i+'">'+svg(signs[i])+'<span>'+x+'<small></small></span></button>').join('')
    }
    for(const [i,b] of all('[data-prop]').entries()){
-    b.setAttribute('aria-pressed',String(i===selected));b.querySelector('small').textContent=placeName(plan[i])
+    b.setAttribute('aria-pressed',String(i===selected));b.querySelector('small').textContent=placeName(plan[i])+(desk()[i]?.some(Boolean)?' · 已微调':'')
    }
    find('.explainer p').textContent=details[selected];
    find('[data-op=store]').disabled=!plan[selected];
@@ -426,6 +444,7 @@ const living=(()=>{
  }
  function edit(id){
    if(inMotion||S.travel||flight.active)return;
+   fine=false;cancelDrag();
    if(snapshot!==S){history=[];selected=0;snapshot=S}
    if(terminal)closeModal();
    if(hiddenUI())silent(false);
@@ -435,26 +454,78 @@ const living=(()=>{
  }
  function leave(){
    if(dialog.open)return;
-   cam.clearViewOffset();viewport=null
+   fine=false;cancelDrag();cam.clearViewOffset();viewport=null
  }
  function done(){
    closeModal();leave()
  }
+ function remember(){
+   const old=layout()[selected];
+   history.push({plan:layout().slice(),pose:desk(),id:selected,zone:old?at(old):zone});
+   if(history.length>36)history.shift()
+ }
+ function adjustHint(){
+   return '拖动或按方向键 · 每格 1 厘米 · 每次转动 15°'
+ }
+ function adjust(dx,dz,turn=0,reset=false){
+   const [x,z,r]=desk()[selected],p=desk().slice();
+   p[selected]=reset?[0,0,0]:[x+dx,z+dz,(r+turn+24)%24];
+   if(!settlementsMod.deskFits(layout(),p)){
+    find('.viewHint').textContent='这里放不下，试试往旁边挪一点。';return
+   }
+   draft=p;positionObjects();
+   const [a,b,t]=p[selected];
+   const parts=[a&&(a<0?'左':'右')+Math.abs(a)+' 厘米',b&&(b<0?'后':'前')+Math.abs(b)+' 厘米',t&&t*15+'°'].filter(Boolean);
+   find('.viewHint').textContent=names[selected]+'　·　'+(parts.join('　')||'已归位');
+   if(!drag)commitPose()
+ }
+ function commitPose(){
+   if(!draft)return;
+   if(draft[selected].some((n,i)=>desk()[selected][i]!==n)){
+    remember();S.deskPose=draft;saveRoad();note([440,554],.01)
+   }
+   draft=null;positionObjects();render(find('.viewHint').textContent)
+ }
+ const plane=new T.Plane(V(0,1,0),-top);
+ function planeHit(e){
+   ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
+   return ray.ray.intersectPlane(plane,V())
+ }
+ function cancelDrag(){drag=null;draft=null;positionObjects()}
+ windowArea.addEventListener('pointerdown',e=>{
+   if(!fine||drag||e.button!==0||e.target!==windowArea)return;
+   const start=planeHit(e);if(!start)return;
+   windowArea.setPointerCapture(e.pointerId);
+   drag={start,id:e.pointerId}
+ });
+ windowArea.addEventListener('pointermove',e=>{
+   if(drag?.id!==e.pointerId)return;
+   const pos=planeHit(e);if(!pos)return;
+   const delta=pos.sub(drag.start).multiplyScalar(100);
+   adjust(Math.round(delta.x),Math.round(delta.z))
+ });
+ windowArea.addEventListener('pointerup',e=>{
+   if(drag?.id!==e.pointerId)return;
+   drag=null;commitPose()
+ });
+ windowArea.addEventListener('lostpointercapture',e=>{if(e.pointerId===drag?.id)cancelDrag()});
  function moveTo(n){
    const before=layout(),p=before.slice(),old=p[selected];
    if(old===n){find('.viewHint').textContent=names[selected]+'已经在这里。';return}
    const other=n?p.indexOf(n):-1;
    if(other>=0)p[other]=old;
    p[selected]=n;
-   history.push({plan:before.slice(),id:selected,zone:old?at(old):zone});
-   if(history.length>36)history.shift();
+   remember();
+   // Changing anchors returns the pieces involved to their new slot centres.
+   const offsets=desk().map((v,i)=>before[i]===p[i]?v:defaults[i]);
+   S.deskPose=settlementsMod.restoreDesk(p,offsets);
    S.layout=p;positionObjects();saveRoad();note([370,554],.013);
    const desc=n?names[selected]+' 放在 '+placeName(n):'已收好'+names[selected]+'，随时可以再摆出来。';
    render(desc+(other>=0?'　·　'+names[other]+' '+placeName(old):''))
  }
  function undo(){
    const step=history.pop();if(!step)return;
-   S.layout=step.plan;selected=step.id;zone=step.zone;
+   S.layout=step.plan;S.deskPose=step.pose;selected=step.id;zone=step.zone;
    positionObjects();saveRoad();note([440,330],.014);render('已撤销　·　'+names[selected]+' '+placeName(S.layout[selected]))
  }
  function quickUse(){
@@ -466,13 +537,19 @@ const living=(()=>{
  dialog.addEventListener('click',e=>{
    const b=e.target.closest('button');
    if(!b){
-    if(e.target!==windowArea)return;
+    if(fine||e.target!==windowArea)return;
     ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
     const h=hit(ray.ray),i=h?+h.kind.slice(7):-1;
     if(i>=0&&at(layout()[i])===zone){selected=i;render('选中了'+names[i]+'。点击另一处位置，或选择收纳。')}
     return
    }
    const d=b.dataset;
+   if(drag)cancelDrag();
+   if(d.op==='fine'){fine=!fine;render();preview();return}
+   if(fine&&['cw','ccw','resetPose'].includes(d.op)){
+    adjust(0,0,d.op==='cw'?1:-1,d.op==='resetPose');return
+   }
+   if(d.prop!==undefined||d.zone!==undefined||d.op==='store')fine=false;
    if(d.prop!==undefined){
     selected=+d.prop;const n=layout()[selected];if(n)zone=at(n);
     render(names[selected]+'　·　选择区域，再点画面里的位置。')
@@ -482,8 +559,12 @@ const living=(()=>{
  });
  dialog.addEventListener('cancel',e=>{e.preventDefault();done()});
  dialog.addEventListener('close',leave);
- dialog.addEventListener('keydown',e=>{
-   if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+ addEventListener('keydown',e=>{
+   if(!dialog.open||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+   if(fine&&!drag&&e.code.startsWith('Arrow')){
+    e.preventDefault();e.stopPropagation();
+    adjust((e.code==='ArrowRight')-(e.code==='ArrowLeft'),(e.code==='ArrowDown')-(e.code==='ArrowUp'));return
+   }
    if(e.code==='KeyZ'){e.preventDefault();e.stopPropagation();done()}
  });
  const poses=[
@@ -491,17 +572,18 @@ const living=(()=>{
   [[1.561,1.316,-1.051],[1.561,1.096,-1.61]],
   [[1.478,1.187,-1.204],[.995,.824,-1.204]]
  ];
+ const overhead=[[.626,1.345,-1.426],[.626,top,-1.493]];
  function preview(){
-   const w=innerWidth,h=innerHeight;
+   const w=innerWidth,h=innerHeight,view=fine?overhead:poses[zone];
    if(!viewport||viewport.w!==w||viewport.h!==h){
     const box=windowArea.getBoundingClientRect();
-    const dist=V(...poses[zone][0]).distanceTo(V(...poses[zone][1]));
+    const dist=V(...view[0]).distanceTo(V(...view[1]));
     const size=Math.max(.417*h/box.height,.676*h/box.width);
     const fov=2*Math.atan(size/(2*dist))*180/pi;
     viewport={w,h,fov,box}
    }
    const {fov,box}=viewport;
-   cam.position.set(...poses[zone][0]);cam.lookAt(...poses[zone][1]);
+   cam.position.set(...view[0]);cam.lookAt(...view[1]);
    cam.fov=fov;cam.setViewOffset(w,h,(w-box.width)*.5,(h-box.height)*.5,w,h);cam.updateMatrixWorld();
    for(const [i,pin] of pins.entries()){
     const s=slot[zone*3+i+1],projected=cursor.set(s[0],s[1],s[2]).project(cam);

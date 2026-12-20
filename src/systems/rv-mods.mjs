@@ -138,12 +138,25 @@ export function rigStats(rig){
 // Price the missing units of each supply at the current shop's pack rate.
 // Round up once per product so splitting an order never beats the shop.
 export const stockTargets=[4,7,10];
-export function stockQuote(bag,target,greens,{offers,recipe,discount}){
- if(!stockTargets.includes(target)||typeof greens!=='boolean')throw Error('请选择补货数量。');
+export function winterMenu(pantry){
+ const items={},devices=new Set(),names=[];let energy=0;
+ for(const k of ['stew','pie']){
+  const [name,cost,,,device]=pantry[k];
+  names.push(name);if(device)devices.add(device);
+  for(const [key,n] of Object.entries(cost)){
+   if(key==='energy')energy+=n;
+   else items[key]=(items[key]||0)+n
+  }
+ }
+ return {items,devices:[...devices],energy,names}
+}
+export function stockQuote(bag,target,greens,{offers,recipe,discount,menu}){
+ const pair=target==='menu';
+ if((pair?(!menu||greens):!stockTargets.includes(target))||typeof greens!=='boolean')throw Error('请选择补货数量。');
  const goods={};let cash=0;
  for(const k of ['food','water','green']){
   const [size,price]=offers[k];
-  const n=k==='green'?(greens?size:0):Math.max(0,target*recipe[k]-bag[k]);
+  const n=pair?Math.max(0,(menu.items[k]||0)-bag[k]):k==='green'?(greens?size:0):Math.max(0,target*recipe[k]-bag[k]);
   if(n){goods[k]=n;cash+=Math.ceil(n*discount(price)/size)}
  }
  return {goods,cash}
@@ -152,7 +165,7 @@ export function stockOrder(S,order,rates){
  if(!rigHas(S.rig,'winterroom'))throw Error('请先安装冬储舱。');
  const {goods,cash}=stockQuote(S.bag,order.target,order.greens,rates);
  if(!cash)throw Error('现有库存已经足够。');
- if(order.cash!==cash)throw Error('库存有变化，请重新确认。');
+ if(order.cash!==cash||order.goods&&['food','water','green'].some(k=>order.goods[k]!==goods[k]))throw Error('库存有变化，请重新确认。');
  if(cash>S.bag.cash)throw Error('路票不足。');
  S.bag.cash-=cash;
  for(const [k,n] of Object.entries(goods))S.bag[k]+=n;

@@ -22,3 +22,13 @@ body:has(#winterStock[open]) #hud{visibility:hidden}
 #winterStock #winterBuy:disabled{opacity:.5;cursor:default}
 @media(max-width:700px){#winterStock{margin:auto auto max(12px,env(safe-area-inset-bottom));padding:17px}}
 @media(max-height:530px){#winterStock{padding:12px 17px;max-height:97dvh;margin:auto 12px auto auto}#winterStock header small{display:none}#winterStock header h2{font-size:19px}#winterNow,#winterQuote,#winterStatus,#winterStock .targets{margin:4px 0;padding:4px 0}}
+
+#winterStock [hidden]{display:none}
+#winterStock #winterMenu{width:100%;margin-bottom:6px;font-size:13px}
+#winterRecipe p{color:#e1d9c6;font-size:13px}
+#winterRecipe p+p{color:#bec9bd}
+@media(max-height:530px){
+ #winterStock #winterMenu{min-height:32px}
+ #winterStock button{min-height:34px}
+ #winterRecipe p,#winterStock p{line-height:1.45}
+}

@@ -14,6 +14,7 @@
 | `npm run test:drinks` | [窗边饮品](progression/drinks.cjs)的拿取、开封、饮用、放回和存读档。截图写入 `tests/artifacts/drinks/` |
 | `npm run test:fridge` | [冰箱饮品](progression/fridge.cjs)的存取、冷藏、断电与读档。截图写入 `tests/artifacts/fridge/` |
 | `npm run test:reserve` | [饮品储备抽屉](progression/reserve.cjs)的补货、扩容、取用与读档。截图写入 `tests/artifacts/reserve/` |
+| `node tests/progression/winter-menu.cjs` | 两餐补货、试住、设备、电量、折扣、少钱、取消、连点、配额与重开 |
 | `node tests/progression/rig-goal.cjs` | 自选改装、合计报价、缺料与补给、跨日、双击、就座、收纳和换目标 |
 | `node tests/progression/living.cjs` | 新档加建双舱，键鼠步行往返，补货、带餐、换座、拆装、迁营、导出再导入后重载 |
 | `node tests/weather/quiet-front.cjs` | 核对雨雪观景期间和结束后开关随机险情的实际效果 |

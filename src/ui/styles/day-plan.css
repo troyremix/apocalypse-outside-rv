@@ -109,3 +109,13 @@
  .dayCost{padding-top:4px}
  #book .dayTask button.main{padding:6px 12px;min-height:32px}
 }
+
+#book .rigGoal{flex:none;margin:14px 0 16px;padding:14px 20px 17px;border:1px solid #bc99564f;border-radius:10px;background:linear-gradient(112deg,#3a3529aa,#1b2622)}
+#book .rigGoal h3{font:600 22px/1.4 var(--serif);color:#fbebca;letter-spacing:.05em;margin:2px 0 5px}
+#book .rigGoal p{font-size:13px;line-height:1.65;color:#cfcec1}
+#book .rigGoal .flex{margin-top:10px}
+#book .rigGoal .dayKicker button{min-height:28px;padding:3px 10px;font-size:12px}
+.goalParts,.goalReady,.goalShort{font-size:13px;line-height:1.6;margin-top:6px}
+.goalShort,.goalParts b{color:#f8b393}
+.goalReady,.goalParts em{color:var(--green);font-style:normal}
+@media(max-width:650px){#book .rigGoal{padding:10px 12px}#book .rigGoal h3{font-size:19px}}

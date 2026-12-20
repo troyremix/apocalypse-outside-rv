@@ -378,9 +378,11 @@ function rigView(){
  if(rigPreview){
   txt+=rowBox('eye','正在 3D 试装预览（未扣费）','可收起手册在车内或玻璃舱环视效果，确认后再建造或购置。',prime('收起看实车','watch')+btn('退出预览','rigPreviewExit'))
  }
+ const goalButton=m=>S.rigGoal===m.id?btn('取消目标','rigGoal','','chosen'):
+  btn(S.rigGoal?'改为此目标':'设为目标','rigGoal',m.id);
  const renderCard=m=>{
   if(m.id==='winterseat'&&!rigHas(r,'winterroom')){
-   return tileBox('seat',m.name,'先装上二层冬储舱，餐座就能布置在落地窗前。',btn('免费试坐','rigPreview',m.id),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要冬储舱')
+   return tileBox('seat',m.name,'先装上二层冬储舱，餐座就能布置在落地窗前。',btn('免费试坐','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要冬储舱')
   }
   const own=!!(r.owned&m.bit),eq=!!(r.equipped&m.bit),price=discount(m.cash),canCraft=affordable(m.parts);
   const foot=(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
@@ -401,7 +403,7 @@ function rigView(){
     btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
     btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
   }
-  return tileBox(own?'tick':m.group==='space'?'peak':m.group==='exterior'?'danger':'lamp',m.name,m.tip,ops,foot,eq)
+  return tileBox(own?'tick':m.group==='space'?'peak':m.group==='exterior'?'danger':'lamp',m.name,m.tip,ops+goalButton(m),foot,eq)
  };
  const priority={winterroom:2,winterseat:1};
  const spaceMods=rigCatalog.filter(m=>m.group==='space').sort((a,b)=>(priority[b.id]||0)-(priority[a.id]||0));
@@ -662,6 +664,17 @@ book.addEventListener('click',async e=>{
  case 'cyberExit':if(typeof cyberCity!=='undefined')cyberCity.exit();if(book.open)renderBook('',false,true);break;
  case 'bedSkyGo':closeModal();teleport('bed',()=>{pitch=.78;msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
+ case 'rigGoal':{
+  if(x&&!rigById(x))break;
+  const previous=S.rigGoal;
+  S.rigGoal=x;
+  if(!storedTrip&&!fieldTrial&&!saveRoad()){
+   S.rigGoal=previous;sayRoad('目标未能保存，已保留原选择。请先到旅记备份。',true);break
+  }
+  rigPreview=null;lights();roadHUD();
+  if(x)showBook('start');else renderBook('已取消改装目标。',false,true);
+  break
+ }
  case 'rigPreview':{
   const m=rigById(x);if(!m)break;
   const cur=rigPreview?{...rigPreview}:{...S.rig};
@@ -678,7 +691,7 @@ book.addEventListener('click',async e=>{
   msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
  }
  case 'rigPreviewExit':rigPreview=null;lights();renderBook('已退出改装预览。',false,true);break;
- case 'rig':rigPreview=null;roadAction('rig',x);lights();break;
+ case 'rig':if(bookTab==='start'&&e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':
   if(S.event){sayRoad('先安顿当前险情，再启程去白鸟湾。',true);break}

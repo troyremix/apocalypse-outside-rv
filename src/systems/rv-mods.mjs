@@ -110,6 +110,23 @@ export function rigOwned(rig,id){
  return !!(m&&((rig?.owned||0)&m.bit))
 }
 
+// Quotes only. Actual acquisition stays in rigAct; a stored child keeps
+// its own switch when its parent is reinstalled.
+export function rigPlan(s,discount){
+ const item=rigById(s.rigGoal);
+ if(!item)return null;
+ const steps=item.id==='winterseat'?[rigById('winterroom'),item]:[item];
+ const parts={},missing={};let cash=0,next=null;
+ for(const m of steps){
+  if(!(s.rig.equipped&m.bit))next??=m;
+  if(rigOwned(s.rig,m.id))continue;
+  cash+=discount(m.cash);
+  for(const [k,n] of Object.entries(m.parts))parts[k]=(parts[k]||0)+n
+ }
+ for(const [k,n] of Object.entries(parts))if(n>s.bag[k])missing[k]=n-s.bag[k];
+ return {item,next,parts,missing,cash}
+}
+
 export function rigStats(rig){
  let armor=0,cozy=0;
  for(const m of rigCatalog){

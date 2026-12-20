@@ -5,6 +5,7 @@ function journalNavigation(){
  return groups.map(([name,tabs])=>(name?'<span class="navSection">'+name+'</span>':'')+tabs.map(k=>btn(svg(pages[k][1])+pages[k][0],'tab',k,k===bookTab?'chosen':'')).join('')).join('')
 }
 function dayHint(){
+ if(S.rigGoal)return '改装目标 · '+rigById(S.rigGoal).name;
  const {tasks,focus}=dailyOutline(),t=tasks[focus];
  if(t.key==='fly'&&here().marked)return '航图已标记 · '+t.name;
  if(t.key==='meal'&&S.dish)return '窗边用餐 · 坐下后按 J';
@@ -111,6 +112,29 @@ function dayStatus(plan){
  if(target?.[2])extras.push(navTo('领取里程奖励','story'));
  return '<div class="dayStatus"><span>'+stock+'</span><div class="flex">'+extras.join('')+'</div></div>'
 }
+function goalView(){
+ const plan=rvModsMod.rigPlan(S,discount);
+ if(!plan)return '';
+ const {item,next,parts,missing,cash}=plan,seat=item.id==='winterseat';
+ const title=seat?'在二楼吃晚餐':item.name;
+ const intro=seat?'窗边餐座装在冬储舱里。坐下按 J 做饭，也能带上楼下已经做好的餐点。':item.tip;
+ const stored=next&&rigOwned(S.rig,next.id),lack=Object.keys(missing);
+ const label=next?(stored?'已拥有 · 免费复装':next!==item?'先装冬储舱':'待安装'):'已装好';
+ const actions={winterseat:['坐到餐桌前','winterSeatGo'],winterroom:['走进冬储舱','winterGo'],skyloft:['上楼观星','skyloftGo'],
+  rearveranda:['去书房','verandaGo'],bedskylight:['躺下看天窗','bedSkyGo']};
+ const goalName=next?.id==='winterroom'?'冬储舱':next?.id==='winterseat'?'餐座':'';
+ let ops=!next?prime(...(actions[item.id]||['回车内看看','close'])):
+  stored?prime('免费装回'+goalName,'rig','toggle:'+next.id):
+  btn('制造'+(goalName||'安装'),'rig','craft:'+next.id,'main',!affordable(next.parts))+
+  btn('购置'+goalName+' · '+discount(next.cash)+' 路票','rig','buy:'+next.id,'',S.bag.cash<discount(next.cash));
+ const needs=cash?'<div class="goalParts">还需投入　'+funds(parts)+'　或 '+cash+' 路票</div>':'';
+ const stepPrice=next&&next!==item&&!stored?'<p>本次制造冬储舱　'+funds(next.parts)+'</p>':'';
+ const sources=lack.length?'<div class="goalShort">还差 '+joinGoods(missing)+'</div>'+
+  lack.map(k=>'<p>'+daySource(k)+'</p>').join('')+'<div class="flex">'+daySupply(lack[0])+'</div>':
+  cash?'<div class="goalReady">材料已备齐</div>':'';
+ return '<section class="rigGoal"><div class="dayKicker">我想改造的家　/　'+label+'<span>'+btn('取消目标','rigGoal')+'</span></div>'+
+  '<h3>'+title+'</h3><p>'+intro+'</p>'+needs+sources+stepPrice+'<div class="flex">'+ops+navTo('换个目标','rig')+'</div></section>'
+}
 function todayPage(){
  const plan=dailyOutline();
  const selected=daySelection<0?plan.focus:daySelection,t=plan.tasks[selected],warn=S.event&&daySelection<0;
@@ -121,7 +145,7 @@ function todayPage(){
   return btn(title,'dayStep',i,'dayStep '+state+(active?' selected':''))
  }).join('');
  const tag=filled===3?'今日目标已完成':'目标进度　'+filled+' / 3';
- return '<section class="dayPlan"><div class="dayCover '+plan.cover+'"><div><div class="dayStamp">'+
+ return goalView()+'<section class="dayPlan"><div class="dayCover '+plan.cover+'"><div><div class="dayStamp">'+
   '第 '+S.day+' 天　 /　'+spotName()+'　 ·　'+dayPeriod(S.hour)+' '+dayHours(S.hour)+'</div>'+
   '<h3>'+plan.title+'</h3><div class="dayProgress">'+tag+'<i><b style="width:'+filled/3*100+'%"></b></i></div></div></div>'+
   '<div class="dayGrid"><div class="dayRoute"><div class="dayKicker">建议日程<span>点选查看</span></div>'+steps+'</div>'+

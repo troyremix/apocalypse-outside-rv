@@ -1,4 +1,4 @@
-const tm={value:0},climate={value:0},watt={value:1};
+const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
  const deckSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
  const horizon={pall,night:{value:dusk()},surge:{value:0},arc:{value:0},rime:{value:0},cinder:{value:0},port:{value:0},dam:{value:0},swarm:{value:0},tide:{value:0},blow:{value:0}};
@@ -549,11 +549,11 @@ animators.push((t,dt)=>{
  vapourLive.value=active
 });
  function windowPane(g,x,y,z,w,h,r){
-  const glass=new T.ShaderMaterial({uniforms:{...waveHit,iceVeins,vapourLive,vapour:{value:vapourMarks},viewMap:{value:worldRT.texture},surfacePx,realGlass,tCube:{value:cubeRT.texture},sz:{value:new T.Vector2(w,h)},light:watt},
+  const glass=new T.ShaderMaterial({uniforms:{...waveHit,iceVeins,vapourLive,vapour:{value:vapourMarks},viewMap:{value:worldRT.texture},surfacePx,realGlass,tCube:{value:cubeRT.texture},sz:{value:new T.Vector2(w,h)},light:watt,readingSpill},
    depthWrite:true,side:T.DoubleSide,
    vertexShader:`varying vec3 wp,nor;varying vec2 v;
     void main(){wp=(modelMatrix*vec4(position,1.)).xyz;nor=mat3(modelMatrix)*normal;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat;uniform vec4 tapWindow,paneAlert,paneSoot;
+   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat,readingSpill;uniform vec4 tapWindow,paneAlert,paneSoot;
    vec3 spot(vec2 p,float k){
     vec2 id=floor(p),xy=fract(p);
     float seed=wh(id+6.);
@@ -804,7 +804,7 @@ animators.push((t,dt)=>{
      vec3 iceBlue=vec3(.57,.684,.81)*lum;
      col=mix(col,iceBlue,.72*sat(lace*1.21));
      col+=iceBlue*(.69*facetShine+.063*lobe);
-     col+=vec3(.21,.139,.071)*(facetShine*.46+lobe*.14)*light*(.09+.91*exp(-1.9*length(wp-vec3(-1.26,1.28,-1.79))));
+     col+=vec3(.21,.139,.071)*(facetShine*.46+lobe*.14)*light*(.09+.91*readingSpill*exp(-1.9*length(wp-vec3(-1.26,1.28,-1.79))));
     }
     if(pall.z>.003){
      float residue=wh(floor(uv*198.))+mistNoise*.43;
@@ -816,7 +816,7 @@ animators.push((t,dt)=>{
     }
     // Scatter the warm line of the lamp in ice, raindrops and fog along
     // the frame. The clear centre keeps the sight line to distant signals.
-    float lampPool=exp(-2.32*length((wp-vec3(-.96,1.185,-1.8))*vec3(1.,1.37,1.)));
+    float lampPool=exp(-mix(4.9,2.32,readingSpill)*length((wp-vec3(-.96,1.185,-1.8))*vec3(1.,1.37,1.)));
     float bead=min(1.,gloss*.76+rimWet+facetShine*.45+.24*spray);
     if(paneSoot.w+paneSoot.y>.001){
      // Ash gathers in the seal first. The moving reflection tracks the
@@ -833,10 +833,10 @@ animators.push((t,dt)=>{
      vec2 line=(wp.xy-vec2(-.155,1.47))*vec2(.749,1.81);
      col+=vec3(.132,.226,.296)*paneAlert.x*exp(-dot(line,line))*(.087+bead*1.41);
     }
-    float bounce=lampPool*(.032+.74*bead+.044*mistNoise)*light;
+    float bounce=readingSpill*lampPool*(.032+.74*bead+.044*mistNoise)*light;
     col+=vec3(1.,.53,.185)*bounce;
     col*=vec3(1.)-vec3(.245,.177,.115)*shelterFront.w*(1.-night);
-    col+=min(vec3(1.3),refl)*(.022+fr*.156+.021*night+.01*rain+.09*bead)*(.16+.84*light);
+    col+=min(vec3(1.3),refl)*(.022+fr*.156+.021*night+.01*rain+.09*bead)*(.16+.84*light)*(1.-.9*(1.-readingSpill)*lampPool);
     col+=vec3(.66,.83,.94)*rimWet*(.41-.31*night+arc*.34);
     col+=vec3(.85,.93,.99)*gloss*(.358+night*-.221+arc*.32);
     col+=vec3(.071,.051,.037)*light*(hand+.19*mist+.51*rime*frost);

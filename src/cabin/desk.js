@@ -123,12 +123,20 @@ const top=.751;
  cyl(task,.262,.554,.058,.031,.076,enamel);
  const shade=lathe(task,.262,.406,.058,[[.179,.001],[.178,.02],[.161,.057],[.122,.105],[.061,.131],[.03,.135],[0,.14]],enamel,66);
  shade.material.side=T.DoubleSide;
- ring(task,.262,.406,.058,.179,.005,brass,Q);cyl(task,.262,.408,.058,.176,.006,litColor(0xffd696,4,.18),.176,64);
- ball(task,.262,.407,.058,.084,.017,.084,sheen);
+ const lampLens=litColor(0xffd696,4,.18),lampBulb=litColor(0xffdea6,2.3,.11);
+ ring(task,.262,.406,.058,.179,.005,brass,Q);cyl(task,.262,.408,.058,.176,.006,lampLens,.176,64);
+ ball(task,.262,.407,.058,.084,.017,.084,lampBulb);
  tube(task,[[0,.019,0],[-.071,.007,-.136],[.226,.008,-.229],[.406,.008,-.187]],.004,rubber);
  for(let i=0;i<3;i++)goldBand(task,0,.156+i*.007,0,.021,.0011);
- cyl(task,-.053,.058,.057,.013,.021,brass,.013,26);
- box(task,-.053,.07,.057,.016,.003,.0015,ebony);
+ // Two detents on the front of the green enamel base. Keep the pointer
+ // outside the static cabin batch so its position follows the saved setting.
+ cyl(task,.068,.057,.019,.017,.021,brass,.016,32);
+ for(const dir of [-1,1]){
+  const mark=box(task,.068+dir*.017,.0515,.003,.002,.002,dir>0?.011:.006,brass);
+  mark.rotation.y=-dir*.81
+ }
+ const readDial=group(scene,-1.159,top+.068,-1.411);
+ box(readDial,0,0,-.006,.0026,.002,.015,ebony,.0008);
  goldBand(task,.262,.446,.058,.172,.0017);
  goldBand(task,.262,.449,.058,.171,.0016);
  goldBand(task,.262,.547,.058,.034,.003);
@@ -139,8 +147,27 @@ const top=.751;
  const deskSpot=new T.SpotLight(0xffd496,2.1,1.56,1.19,.83,1.9);
  deskSpot.position.set(-.965,1.143,-1.367);deskSpot.target.position.set(-.693,.73,-1.238);scene.add(deskSpot,deskSpot.target);lamps.push([deskSpot,2.1]);
  deskSpot.castShadow=true;deskSpot.shadow.mapSize.set(1024,1024);deskSpot.shadow.camera.near=.036;deskSpot.shadow.bias=-.00005;deskSpot.shadow.normalBias=.004;
- lamp(A,-.957,1.061,-1.345,.146,1.42,0xffbe79);
- action('light','开关阅读灯',-.957,1.238,-1.369,.207,2.7);
+ const readFill=lamp(A,-.957,1.061,-1.345,.146,1.42,0xffbe79);
+ let lastReading=null;
+ function readingLight(dimMul){
+  const low=S.readLow;
+  if(low!==lastReading){
+   lastReading=low;
+   readDial.rotation.y=low?.81:-.81;
+   deskSpot.angle=low?.42:1.19;
+   deskSpot.penumbra=low?.62:.83;
+   deskSpot.target.position.set(low?-.344:-.693,.73,low?-1.142:-1.238);
+   renderer.shadowMap.needsUpdate=true
+  }
+  // The general lighting pass has already applied mood, cabin dimmer and L.
+  readingSpill.value=(low?.19:1)*dimMul;
+  if(!low)return;
+  deskSpot.intensity*=.34;
+  readFill.intensity*=.16;
+  const light=lerp(1,.19,level);
+  lampLens.color.multiplyScalar(light);lampBulb.color.multiplyScalar(light)
+ }
+ action('light','调节阅读灯',-.957,1.238,-1.369,.207,2.7);
  // Laptop running a physical, changeable route terminal
  const laptop=group(A,-.721,top,-1.329,.275);
  laptop.scale.setScalar(1.15);

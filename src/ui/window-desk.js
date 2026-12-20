@@ -465,7 +465,7 @@ const windowDesk=(()=>{
   if(dialog.classList.contains('deskClean')&&touch){cleanView();return}
   if(item==='station'){peek();return}
   if(item==='cup'){drinkNow();return}
-  if(item==='lamp'){toggleL();return}
+  if(item==='lamp'){badge(turnReading(),1.8);return}
   if(dialog.classList.contains('deskClean')){dialog.classList.remove('deskClean');return}
   if(closeUp){
    if((tracking||returnToSpan)&&!cleaning){panorama();shelf();return}
@@ -501,7 +501,7 @@ const windowDesk=(()=>{
    snapshotWanted=S;badge('已按下快门　·　照片可在旅记里查看。',1.7)
   }
   else if(k==='KeyP')closeModal();
-  else if(k==='KeyL')toggleL();
+  else if(k==='KeyL'){if(e.shiftKey)badge(turnReading(),1.8);else toggleL()}
   else if(k==='KeyR'&&!S.event){weather();shelf()}
   else if(k==='KeyQ'){if(closeUp)aim.onclick();else approach(true)}
   else if(k==='KeyZ'&&(wide||hasBoard()))zoom.click();

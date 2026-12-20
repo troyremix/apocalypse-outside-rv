@@ -33,6 +33,7 @@ const paths={
   const climateName=currentWeather();
   roadHUD();
   $('weather').innerHTML=svg(citySky?.icon??(rain?'rain':'snow'))+'<span>'+climateName+'</span><small>R</small>';
+  $('lamp').title='L　全车照明　/　Shift + L　阅读灯高低档';
   $('lamp').setAttribute('aria-pressed',String(lit));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
   $('mixMute').textContent=muted?'开启声音':'静音';$('tourAudio').innerHTML=svg(muted?'mute':'sound');
   const walk=player==='walk';
@@ -68,6 +69,12 @@ const paths={
  function weather(){
   if(citySky)return cyberCity.setMode((cyberCity.mode+1)%cyberCity.modes.length);
   if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
+ function turnReading(){
+  S.readLow=!S.readLow;saveRoad();tap(S.readLow?407:563,.28,.063);
+  const label='阅读灯　·　'+(S.readLow?'低档':'高档')+(lit?'':'　·　L 开启车内照明');
+  if(!$('pc').open)msg(label,1850);
+  return label
+ }
  function toggleL(){lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
  function clear(){
   for(const k in keys)keys[k]=false;dx=dz=stick.x=stick.y=0;stick.p=null;$('stick').firstElementChild.style.transform='';drag=null;
@@ -164,7 +171,7 @@ const paths={
     cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　按 J 做饭':'关好冰箱了。',2230);break;
    case 'entry':showBook('map');break;
    case 'sound':soundToggle();break;
-   case 'light':toggleL();break;
+   case 'light':turnReading();break;
   }
  }
  const bounds={
@@ -224,6 +231,7 @@ const paths={
  function prompts(){
   tip=pick();
   let title=tip?.name||'';
+  if(tip?.kind==='light')title='阅读灯 · 调到'+(S.readLow?'高档':'低档');
   if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
   if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);
   if(tip?.kind==='tea')title=drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink;

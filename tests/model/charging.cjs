@@ -87,4 +87,8 @@ for(const corrupt of [
 ]){
  const dirty=structuredClone(S.usb);corrupt(dirty);assert.throws(()=>usbRestore(dirty),/充电站存档/)
 }
+reset();act('buy:mini');act('link:0:mac:soft');
+for(let i=0;i<20;i++){usbAdvance(60);reload()}
+assert.equal(S.usb.battery.mac,26);
+assert.equal(S.usb.reserve,54000);assert.equal(S.bag.energy,81);
 console.log('PASS charging purchases, wiring, watt sharing, taper, pause, energy conservation and save validation');

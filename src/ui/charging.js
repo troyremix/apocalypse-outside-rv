@@ -115,7 +115,7 @@ function usbPanel(){
  (!t.cable?'<p>没有闲置线，先拔下其他设备或 '+usbButton('去买线','browse:shop','chosen')+'</p>':
  '<p class="usbReason" data-usb-reason></p>')+
  (device?'<div class="usbActions">'+usbButton('拔下 C'+(port+1),'unlink:'+port)+usbButton(u.priority===device?'取消优先':'优先给这台充','priority:'+(u.priority===device?'':device),u.priority===device?'chosen':'')+'</div>':'')+
- '<p class="usbHint">驻车每秒模拟充电 1 分钟，行驶时也会充电。每 25 Wh 用 1 车电，充满自动让出功率。</p></div>';
+ '<p class="usbHint">翻牌、喝茶时也充电，每秒模拟 1 分钟。每 25 Wh 用 1 车电，充满自动让出功率。</p></div>';
  const devices=Object.values(usbDevices).map(d=>{
   const i=m.ports.findIndex(p=>p.device===d.id),plugged=i>=0;
   const active=i===port;
@@ -167,13 +167,16 @@ function usbStepBack(moving,dt){
 // Only the active foreground session charges. Don't replay time spent offline
 // or in other journal pages, where the player may be reviewing a purchase.
 let usbLast=0;
+// The render loop sleeps in a background tab. Discard the wall-clock gap,
+// preserving only the fraction already earned in the foreground.
+document.addEventListener('visibilitychange',()=>{usbLast=performance.now()});
 animators.push(()=>{
  const now=performance.now(),dt=Math.min(1,(now-usbLast)/1000);
  usbLast=now;
  const u=S.usb,visible=book.open&&bookTab==='usb';
  if(usbDesk.saved!==u){usbDesk.saved=u;usbDesk.elapsed=0;return}
  if(!u.hub||u.paused||document.hidden||S.travel||flight.active||inMotion||
-    (terminal&&!visible)||roadConflict||protectedRoad!==null||tour.active)return;
+    (terminal&&!visible&&!windowDesk.playingCards)||roadConflict||protectedRoad!==null||tour.active)return;
  usbDesk.elapsed+=dt;
  if(usbDesk.elapsed<1)return;
  usbDesk.elapsed-=1;

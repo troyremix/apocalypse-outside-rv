@@ -460,5 +460,5 @@ const windowDesk=(()=>{
    for(let n=0;n<12;n++){i=(12+i+step)%12;if(!list[i].disabled){list[i].focus({preventScroll:true});break}}
   }
  },true);
- return {enter,returnHome,frame,end,snowView,letter: ()=>badge('夜班车进站了。白姨的回信收在旅记里。',5)}
+ return {enter,returnHome,frame,end,snowView,get playingCards(){return focus&&dialog.open&&hasBoard()},letter: ()=>badge('夜班车进站了。白姨的回信收在旅记里。',5)}
 })();

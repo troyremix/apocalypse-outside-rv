@@ -37,7 +37,7 @@ async function nativeTest(){
  const other=await b.ctx.newPage();await p.bringToFront();await p.setViewportSize({width:1366,height:768});
  p.on('pageerror',e=>info.faults.push(e.message));p.on('console',m=>{if(m.type()==='error')info.faults.push(m.text())});
  p.on('request',r=>{if(/^https?:/.test(r.url()))info.faults.push(r.url())});
- const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:93}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:93}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:48000});
  const session=await p.context().newCDPSession(p);
  const control=state=>session.send('Page.setWebLifecycleState',{state});
@@ -79,7 +79,7 @@ async function nativeTest(){
   // The wet coastal front advances 10 weather ticks/sec while parked.
   // pagehide writes that current phase. Compare the reload with the actual
   // post-pagehide snapshot, in addition to checking every non-clock field.
-  await p.addInitScript(()=>{window.__beforeGameLoaded=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'))});
+  await p.addInitScript(()=>{window.__beforeGameLoaded=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))});
   await p.reload();await ready();await wait(1250);
   const written=await p.evaluate(()=>window.__beforeGameLoaded);
   assert(written);assert.deepEqual(await st(),written);

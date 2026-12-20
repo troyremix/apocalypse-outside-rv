@@ -14,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.setDefaultTimeout(18000);p.setDefaultNavigationTimeout(90000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
  const book=p.locator('#book[open]'),pc=p.locator('#pc[open]');
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const trip=({snowTime,weatherWatch,skyHold,...state})=>state;
  const shot=async name=>{
   await p.screenshot({path:path.join(out,'post-'+name+'.jpg'),quality:95});console.log('post-'+name)
@@ -52,7 +52,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.deepEqual(live,{...held,skyHold:false},'resuming should only release the weather clock');
   await postView();
   const mark=await p.waitForFunction(()=>{
-   const s=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'));
+   const s=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'));
    return s.snowTime===1336&&!s.skyHold&&performance.now()
   });
   const origin=await mark.jsonValue();

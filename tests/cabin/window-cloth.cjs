@@ -4,7 +4,7 @@ const file=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),dest
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const p=await b.newPage({viewport:{width:1280,height:720},offline:true}),errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,400))});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,480))}});
- const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:96}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:96}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  try{
  await p.goto(url.pathToFileURL(file).href);await p.waitForSelector('#load.done',{state:'attached',timeout:25000});await wait(1700);
  if(process.argv.includes('--curtains')){

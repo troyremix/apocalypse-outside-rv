@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),url=require('node:url'),crypto=require('node:crypto'),{chromium}=require('playwright');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html')),dir=path.resolve(process.argv[3]||'panorama');
 const digest=()=>crypto.createHash('sha256').update(fs.readFileSync(game)).digest('hex');
-const report={version:'07.30.0',sha:digest(),pass:false,errors:[],http:[],layouts:[],shots:[],suite:'Touch emulation using regular offline page controls, no seeded save or changes to game state.'};
+const report={version:'07.30.1',sha:digest(),pass:false,errors:[],http:[],layouts:[],shots:[],suite:'Touch emulation using regular offline page controls, no seeded save or changes to game state.'};
 fs.mkdirSync(dir);
 const at=f=>path.join(dir,f);
 async function run(){
@@ -27,7 +27,7 @@ async function run(){
    return result
   }
  });
- const wait=ms=>p.waitForTimeout(ms),home=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'))),click=id=>p.locator('#'+id).tap(),pressed=()=>p.locator('#pcWatch').getAttribute('aria-pressed');
+ const wait=ms=>p.waitForTimeout(ms),home=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),click=id=>p.locator('#'+id).tap(),pressed=()=>p.locator('#pcWatch').getAttribute('aria-pressed');
  const snap=async name=>{await p.screenshot({path:at(name+'.jpg'),quality:96});report.shots.push(name)};
  const fit=async label=>{
   await wait(120);

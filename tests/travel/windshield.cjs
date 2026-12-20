@@ -84,7 +84,7 @@ function monitor(){
   p.on('request',r=>{if(r.url()!==url&&!/^(blob|data):/.test(r.url()))report.requests.push(new URL(r.url()).protocol)});
   const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click();
   const act=(name,ref='')=>click('#book button[data-do="'+name+'"][data-ref="'+ref+'"]'),tab=x=>act('tab',x);
-  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/^weather\.rover07\..*\.v2$/.test(k)))));
+  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
   const shot=name=>p.screenshot({path:out(name+'.jpg'),quality:96});
   await p.addInitScript(monitor);await p.goto(url);await p.waitForSelector('#load.done',{state:'attached'});await wait(420);
   await key('m');await key('b');await tab('danger');if(!(await state()).quiet)await act('quiet');

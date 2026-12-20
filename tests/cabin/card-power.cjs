@@ -11,7 +11,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,350))});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const ready=async()=>{await p.locator('#load.done').waitFor({state:'attached',timeout:60000});await wait(650)};
  const book=p.locator('#book[open]'),act=async ref=>{
   await book.locator('button[data-do="usbUI"][data-ref="'+ref+'"]').first().click();

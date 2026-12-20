@@ -19,7 +19,7 @@ async function run(){
   p.on('request',r=>{if(/^https?:/i.test(r.url()))report.network.push(r.url())});
   p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(70000);
   const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
-  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
   const same=async(expected,label)=>{
    assert.deepEqual(await state(),expected,label);
    report.checks.push(label)

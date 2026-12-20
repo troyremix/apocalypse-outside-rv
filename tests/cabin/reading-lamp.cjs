@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(90000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const cards='#pc[open].deskScene:not(.deskSky):not(.chargeView)';
  const first=p.locator('#tiles button').first();
  const shot=async name=>{

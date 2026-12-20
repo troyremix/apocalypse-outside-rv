@@ -737,8 +737,12 @@ book.addEventListener('click',async e=>{
  case 'import':$('savein').click();break;
  case 'replace':
   if(storedTrip||fieldTrial)break;
-  if(!checkRoadRevision()&&roadConflict){imported=null;showBook('notes');break}
-  if(bookTab==='reset'&&x==='new')S=newRoad();else if(bookTab==='import'&&imported)S=imported;else break;
+  const candidate=bookTab==='reset'&&x==='new'?newRoad():bookTab==='import'&&x==='read'?imported:null;
+  if(!candidate)break;
+  if(!writeRoad(JSON.stringify(candidate))){
+   imported=null;showBook('notes');sayRoad('未能保存，当前旅程已保留。请先导出备份。',true);break
+  }
+  S=candidate;
   applyRoadQuality(!touch&&!S.fast);
   rigPreview=null;
   protectedRoad=null;imported=null;activeSeconds=0;category='常用';player='walk';fridge=false;updateRoad();closeModal();teleport('walk');shuffle();$('pcBack').click();msg('欢迎回到 07 号房车。');break;
@@ -747,6 +751,7 @@ book.addEventListener('click',async e=>{
 });
 $('savein').onchange=async()=>{
  let f=$('savein').files[0];$('savein').value='';if(!f)return;
+ imported=null;
  try{if(f.size>3000000)throw Error('存档过大。');imported=validateRoad(JSON.parse(await f.text()));showBook('import')}
  catch{sayRoad('无法读取这个存档。当前游戏已保留。',true)}
 };

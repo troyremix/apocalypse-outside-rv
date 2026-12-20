@@ -21,7 +21,7 @@ async function run(browser,portrait){
   await wait(650);await p.screenshot({path:path.join(out,name+'.jpg'),quality:95});console.log(name)
  };
  const read=()=>p.evaluate(()=>{
-  const {day,hour,turn,bag,gear,hull,blinds,event}=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'));
+  const {day,hour,turn,bag,gear,hull,blinds,event}=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'));
   return {day,hour,turn,bag,gear,hull,blinds,event}
  });
  async function ready(){

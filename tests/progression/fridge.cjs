@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
  const tray=page.locator('#bottles[open]'),book=page.locator('#book[open]'),shelf=page.locator('#chiller[open]');
  const slot=i=>shelf.locator('[data-cool="'+i+'"]');

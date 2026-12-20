@@ -15,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  const ready=async()=>{await p.locator('#load.done').waitFor({state:'attached',timeout:60000});await wait(800)};
  const snap=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:94});
  const resize=async(width,height)=>{await p.setViewportSize({width,height});await wait(220)};
- const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')).bag);
+ const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')).bag);
  const hud=p.locator('#hudTickets'),book=p.locator('#book[open]'),balance=book.locator('.bookhead .ticketBalance');
  const button=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first();
  const act=(a,x='')=>button(a,x).click(),usb=x=>act('usbUI',x);

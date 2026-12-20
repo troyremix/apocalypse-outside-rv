@@ -4,7 +4,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const p=await b.newPage({viewport:{width:1920,height:1080},offline:true}),errors=[];
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,1900))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,500))});p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(50000);
- const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
+ const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
 await p.goto(uri);await ready();await wait(950);
@@ -19,7 +19,7 @@ await p.goto(uri);await ready();await wait(950);
  await menu();await act('misttoggle');await key('Escape');await wait(1400);
  await key('y');await wait(1400);assert.deepEqual(await st(),ref);
  await p.addInitScript(()=>{
-   const key='weather.rover07.snowlight.v2',r=JSON.parse(localStorage.getItem(key));if(sessionStorage.test)return;sessionStorage.test='1';
+   const key='weather.rover07.snowlight.v3',r=JSON.parse(localStorage.getItem(key));if(sessionStorage.test)return;sessionStorage.test='1';
    delete r.framePlace;Object.assign(r.places[0],{found:true,display:true,marked:true});
    Object.assign(r,{quiet:true,demister:true,defog:true,wet:true,skyHold:true,shower:497});localStorage.setItem(key,JSON.stringify(r))
  });

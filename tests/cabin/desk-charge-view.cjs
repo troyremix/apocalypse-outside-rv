@@ -14,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.setDefaultTimeout(15000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
  const snap=async name=>{await wait(250);await p.screenshot({path:path.join(out,name+'.jpg'),quality:95})};
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const toggle=p.locator('#deskCharge'),panel=p.locator('#deskReadout'),first=p.locator('#tiles button').first();
  const focused=()=>first.evaluate(el=>el===document.activeElement);
  const act=ref=>p.locator('#book[open] button[data-do="usbUI"][data-ref="'+ref+'"]').first().click();
@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true});
   await shown('#pc[open].chargeView');await panel.waitFor();await wait(1050);
   // Read both in one browser task. Allow a render frame after each charging tick.
   await p.waitForFunction(()=>{
-   const s=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'));
+   const s=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'));
    const line=document.getElementById('deskReadout').innerText.replace(/\s/g,'');
    return /(?:^|\D)30W/i.test(line)&&line.includes(s.usb.battery.mac+'%')
   },null,{timeout:4500});

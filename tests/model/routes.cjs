@@ -35,7 +35,7 @@ const drinkMod=require(path.join(dir,'src/systems/drinks.mjs'));
 const dayPlanMod=require(path.join(dir,'src/systems/day-plan.mjs'));
 const workshopMod=require(path.join(dir,'src/systems/workshop.mjs'));
 const store=new Map(),g=Function('localStorage','sideStoriesMod','narrativeMod','rvModsMod','memoryGameMod','settlementsMod','chargingMod','dayPlanMod','workshopMod','drinkMod',source)({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},sideStoriesMod,narrativeMod,rvModsMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod,drinkMod);
-const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v2'));
+const saved=()=>JSON.parse(g.get('weather.rover07.snowlight.v3'));
 const act=(a,b)=>{let o=g.transact(a,b);g.updateRoad();return o};
 const copy=o=>structuredClone(o);
 const roundtrip=()=>{let s=copy(g.s),r=g.validateRoad(saved());assert.deepEqual(r,s);g.s=r};
@@ -219,6 +219,14 @@ for(const sites of permutations([1,2])){
 }
 report.paths={completed:steps/6,catch:steps,fullRoundtripOK:true};
 const old=JSON.parse(fs.readFileSync(path.join(dir,'tests','fixtures','legacy-save.json'),'utf8'));
+for(const extra of [{v:4},{newCabin:{}},{rig:{owned:4096}},{rig:{owned:2,equipped:4098}},{rig:{owned:1,tint:9}},{bag:{...old.bag,unknown:2}}])
+ assert.throws(()=>g.validateRoad({...old,...extra}));
+for(const mask of [1023,1152,3200,4095]){
+ const migrated=g.validateRoad({...old,rig:{owned:mask,equipped:mask}});
+ assert.equal(migrated.v,3);
+ assert.equal(migrated.rig.equipped,mask);
+ assert.deepEqual(g.validateRoad(migrated),migrated)
+}
 g.s=g.validateRoad(old);g.updateRoad();roundtrip();
 assert.equal(g.s.cove.nets,0);assert.deepEqual(g.s.gear,old.gear);report.legacy='ok';
 fresh();act('quiet');toSite(1);act('gather',0);act('build','frame');act('gather',0);act('gather',0);if(g.s.event)act('respond','wait');act('build','shutter');act('blinds');assert.equal(g.s.blinds,true);

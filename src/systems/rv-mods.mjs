@@ -81,7 +81,11 @@ export const RIG_ALL_MASK=(1<<rigCatalog.length)-1;
 
 export function rigRestore(raw){
  const r=raw&&typeof raw==='object'?raw:{};
- const owned=Number.isSafeInteger(r.owned)&&r.owned>=0&&r.owned<=RIG_ALL_MASK?r.owned:0;
+ for(const field of ['owned','equipped']){
+  if(Object.hasOwn(r,field)&&(!Number.isSafeInteger(r[field])||r[field]<0||r[field]>RIG_ALL_MASK))
+   throw Error('无法识别这份存档的改装数据，请使用更新的版本。')
+ }
+ const owned=r.owned??0;
  const equipped=Number.isSafeInteger(r.equipped)&&r.equipped>=0?(r.equipped&owned):0;
  const beam=Number.isSafeInteger(r.beam)&&r.beam>=0&&r.beam<=2?(owned&1?r.beam:0):0;
  const mood=Number.isSafeInteger(r.mood)&&r.mood>=0&&r.mood<rigMoods.length?r.mood:0;

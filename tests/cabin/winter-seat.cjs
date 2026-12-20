@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(90000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const book=p.locator('#book[open]'),room=1024,seat=2048;
  const action=(name,ref)=>book.locator('[data-do="'+name+'"]'+(ref?'[data-ref="'+ref+'"]':''));
  const seatCraft=action('rig','craft:winterseat'),go=action('winterSeatGo'),toggle=action('rig','toggle:winterroom');

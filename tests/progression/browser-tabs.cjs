@@ -1,12 +1,12 @@
 // One local, isolated Playwright browser with two tabs on the same file.
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const filename=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),uri=require('node:url').pathToFileURL(filename).href,store='weather.rover07.snowlight.v2';
+const filename=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),uri=require('node:url').pathToFileURL(filename).href,store='weather.rover07.snowlight.v3';
 const report={sha256:require('node:crypto').createHash('sha256').update(fs.readFileSync(filename)).digest('hex'),errors:[]};
 (async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const context=await b.newContext({viewport:{width:880,height:620},acceptDownloads:true,offline:true});
  const ready=async p=>{await p.waitForSelector('#load.done',{state:'attached',timeout:55000});await p.waitForTimeout(1200)};
- const open=async()=>{const p=await context.newPage();p.setDefaultTimeout(19000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',e=>{if(e.type()==='error')report.errors.push(e.text().slice(0,260))});await p.goto(uri);await ready(p);return p};
+ const open=async()=>{const p=await context.newPage();p.setDefaultTimeout(19000);p.setDefaultNavigationTimeout(90000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',e=>{if(e.type()==='error')report.errors.push(e.text().slice(0,260))});await p.goto(uri);await ready(p);return p};
  const st=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),store),key=(p,c)=>p.keyboard.press(c),act=(p,name,n='')=>p.locator('#book [data-do="'+name+'"][data-ref="'+n+'"]').first().click(),tab=(p,n)=>act(p,'tab',n);
  const wait=ms=>new Promise(res=>setTimeout(res,ms));
  const snap=(p,name)=>p.screenshot({path:name+'.jpg',quality:88});

@@ -15,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  p.setDefaultTimeout(18000);p.setDefaultNavigationTimeout(90000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
  const book=p.locator('#book[open]'),act=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const shot=async name=>{await p.screenshot({path:path.join(out,name+'.jpg'),quality:96});console.log(name)};
  async function ready(){
   await p.locator('#load.done').waitFor({state:'attached',timeout:65000});

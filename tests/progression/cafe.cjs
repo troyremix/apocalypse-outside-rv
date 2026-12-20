@@ -14,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const cafe=page.locator('#cafe[open]'),book=page.locator('#book[open]'),drawer=page.locator('#reserve[open]');
  const btn=(name,x='')=>book.locator('button[data-do="'+name+'"][data-ref="'+x+'"]').first();
  const ready=async()=>{

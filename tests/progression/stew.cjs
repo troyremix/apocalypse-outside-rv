@@ -13,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultNavigationTimeout(90000);p.setDefaultTimeout(18000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const book=p.locator('#book[open]'),shelf=p.locator('#chiller[open]'),tray=p.locator('#chiller[open].preparing');
  const prep=shelf.locator('#stewPrep'),cook=shelf.locator('#stewCook'),back=shelf.locator('#stewBack');
  const act=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();

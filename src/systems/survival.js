@@ -74,22 +74,34 @@ const messages=[
  ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
 ];
 function newRoad(){
- const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:2,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
+ const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;
  s.agenda=dayRecord(s);return s
 }
-const saveKey='weather.rover07.snowlight.v2';
+const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy+(S.warmSeat?2:0),dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
- if(!obj||obj.v!==2)throw Error('请选择 07 号房车的存档。');
+ if(!obj||![2,3].includes(obj.v))throw Error('请选择兼容的 07 号房车存档。');
+ // Do not let the defaults below silently strip an extension from a newer game.
+ const shape=newRoad();
+ const known=(value,fields)=>{
+  if(value&&typeof value==='object'&&Object.keys(value).some(k=>!Object.hasOwn(fields,k)))throw Error('存档含当前版本不认识的字段。')
+ };
+ known(obj,{...shape,cupHeat:0,drape:0});
+ known(obj.bag,shape.bag);
+ if(obj.rig!=null){
+  if(typeof obj.rig!=='object'||Array.isArray(obj.rig))throw Error('无法识别车辆改装。');
+  known(obj.rig,shape.rig)
+ }
  const clean=(def,val)=>{
   if(Array.isArray(def))return Array.isArray(val)?val:[];
   if(typeof def==='object'&&def!==null)return Object.fromEntries(Object.entries(def).map(([k,v])=>[k,clean(v,val?.[k])]));
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...newRoad(),usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...shape,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ o.v=shape.v;
  o.usb=usbRestore(obj.usb);
  o.rig=rigRestore(obj.rig);
  o.drinks=drinkMod.restore(obj.drinks,drinkMod.clock(o));
@@ -110,12 +122,23 @@ function validateRoad(obj){
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
- if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);return o
+ if(!['','stew','bun','pie','salad'].includes(o.dish))o.dish='';o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);
+ for(const k of ['cove','table','works','usb','reserve'])known(obj[k],o[k]||shape[k]||{});
+ for(const k of ['cables','battery','progress'])known(obj.usb?.[k],shape.usb[k]);
+ if(Array.isArray(obj.usb?.links))for(const link of obj.usb.links)known(link,{device:0,cable:0,limit:0});
+ known(obj.agenda,{...shape.agenda,action:null}); // Never restore a suggested command.
+ known(obj.blend,{base:0,milk:0,sips:0,served:0});
+ known(obj.warmSeat,{style:0,until:0});
+ known(obj.event,{kind:0,called:0,answered:0,notice:0,haul:0});
+ if(Array.isArray(obj.places))for(const place of obj.places)known(place,{...shape.places[0],guide:0,floatLamp:0});
+ if(Array.isArray(obj.drinks))for(const item of obj.drinks)known(item,{...shape.drinks[0],temp:0});
+ if(Array.isArray(obj.photos))for(const item of obj.photos)if(typeof item==='object')known(item,{caption:0,src:0});
+ return o
 }
 let savedOK=true,storedTrip=null,fieldTrial=null,protectedRoad=null;
 // A second window may share this file's storage. Keep the last version this
 // page actually read or wrote. A stale tab must never save over another trip.
-let roadRevision=null,roadConflict=false;
+let roadRevision=null,legacyRevision=null,roadConflict=false;
 const coachBands=[
  [916,'七号车，听见小狗叫了吗？我们在找它。','“看见了！它躲在你的车轮边。等我把车门打开。”'],
  [1042,'七号车，码头全黑了。你们那边还亮着吗？','“看见你的灯了。小家伙把鼻子贴在玻璃上了。”'],
@@ -125,7 +148,16 @@ function busLocked(i,freq){return Number.isInteger(freq)&&Math.abs(freq-coachBan
 function weatherInfo(){return ({infection:['3','CORDON'],virus:['−7','SILENCE'],radiation:['8','FALLOUT'],horde:['−32','OUTBREAK'],ice:['−45','ICE STORM'],ash:['9','ASH FALL'],storm:['4','CYCLONE'],flood:['4','HIGH WATER']})[S.event?.kind]||(rain?['4','HEAVY RAIN']:['−32','SNOWFALL'])}
 function loadRoad(){
  let item=null;
- try{roadRevision=item=localStorage.getItem(saveKey);if(item!==null)return validateRoad(JSON.parse(item))}catch{savedOK=false;protectedRoad=item}
+ try{
+  roadRevision=item=localStorage.getItem(saveKey);
+  if(item===null)legacyRevision=item=localStorage.getItem(legacyKey);
+  if(item!==null){
+   const trip=validateRoad(JSON.parse(item));
+   // Copy on first open, even if the player makes no moves. Never write v2.
+   if(roadRevision===null)writeRoad(JSON.stringify(trip));
+   return trip
+  }
+ }catch{savedOK=false;protectedRoad=item}
  return newRoad()
 }
 var S=loadRoad();
@@ -136,15 +168,18 @@ function roadSnapshot(){
 function checkRoadRevision(){
  if(roadConflict)return false;
  try{
-  if(localStorage.getItem(saveKey)===roadRevision)return true;
+  if(localStorage.getItem(saveKey)===roadRevision&&
+     (roadRevision!==null||localStorage.getItem(legacyKey)===legacyRevision))return true;
   roadConflict=true
  }catch{}
  savedOK=false;return false
 }
 function saveRoad(){
  if(storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
+ return writeRoad(roadSnapshot())
+}
+function writeRoad(next){
  try{
-  const next=roadSnapshot();
   if(!checkRoadRevision())return;
   if(next!==roadRevision){localStorage.setItem(saveKey,next);roadRevision=next}
   savedOK=true;return true

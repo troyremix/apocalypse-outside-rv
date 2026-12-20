@@ -7,9 +7,9 @@ fs.mkdirSync(base,{recursive:true});
  const p=await b.newPage({offline:true,viewport:{width:1600,height:900},acceptDownloads:true}),errors=[],online=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,570))});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('err',m.text().slice(0,900))}});p.on('request',r=>{if(/^https?:/i.test(r.url()))online.push(r.url())});
  p.setDefaultTimeout(27000);
- const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click(),read=s=>p.locator(s).first().innerText(),btn=(a,x='')=>'#book button[data-do="'+a+'"][data-ref="'+x+'"]',act=(a,x)=>click(btn(a,x)),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2'))),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:60000}),shot=async(n,t=320)=>{await wait(t);await p.screenshot({path:path.join(base,n+'.jpg'),quality:93})};
+ const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click(),read=s=>p.locator(s).first().innerText(),btn=(a,x='')=>'#book button[data-do="'+a+'"][data-ref="'+x+'"]',act=(a,x)=>click(btn(a,x)),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:60000}),shot=async(n,t=320)=>{await wait(t);await p.screenshot({path:path.join(base,n+'.jpg'),quality:93})};
  try{await p.goto(uri);await ready();await wait(1170);
- const result={sha,version:'07.30.0',notes:[],frames:[]};
+ const result={sha,version:'07.30.1',notes:[],frames:[]};
 const note=s=>{console.log(s);result.notes.push(s)};
 const snapshot=async(name)=>{
  const [dl]=await Promise.all([p.waitForEvent('download'),act('export')]);

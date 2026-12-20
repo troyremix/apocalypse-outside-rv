@@ -16,7 +16,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
  p.on('request',r=>{if(/^https?:/i.test(r.url()))report.network.push(r.url())});
  p.setDefaultTimeout(13000);p.setDefaultNavigationTimeout(75000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v2')));
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  const book=p.locator('#book[open]');
  const button=(a,x='')=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]');
  const menu=async()=>{if(!await book.count())await key('x');await book.waitFor()};

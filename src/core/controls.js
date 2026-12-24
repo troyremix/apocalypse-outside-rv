@@ -3,6 +3,7 @@ const paths={
   rain:'M5 15a4 4 0 1 1 .4-8A7 7 0 0 1 19 9a3.5 3.5 0 0 1 0 7M9 14l-3 6m7-6-3 7m7-7-2 5',
   lamp:'M8 3h8l4 10H4ZM12 13v8m-5 0h10m-1-8v4',
   eye:'M2 12q10-15 20 0-10 15-20 0zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  phones:'M4 14v-3a8 8 0 1 1 16 0v3M4 12h3v8H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 1-2M20 12h-3v8h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-1-2',
   sound:'M3 10v4m5-9v14m5-17v20m5-16v12m4-8v4',
   mute:'M3 9h4l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5',
   fs:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
@@ -70,7 +71,7 @@ const paths={
    $('hints').innerHTML+='<span><kbd>Shift + J</kbd>'+(S.dish?'收入餐盒':'取出'+pantry[S.boxedDish][0])+'</span>'
   }
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
-  bedSwitch.hud();
+  bedSwitch.hud();earphones.hud();
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(litNow?'照明开启':'照明关闭');
   $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
@@ -155,6 +156,7 @@ const paths={
   if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
+  if(k.startsWith('listen:'))return earphones.open(k.slice(7));
   if(k==='nightToggle')return bedSwitch.toggle();
   if(k==='nightSetup')return bedSwitch.setup();
   if(k==='snowSwitch')return roadAction('snowSwitch');
@@ -248,6 +250,7 @@ const paths={
   const freight=worksPick(ray.ray);if(freight&&freight.t<d)return freight;
   const cloth=windowDrape.hit(ray.ray);
   if(cloth&&cloth.t<d){d=cloth.t;result=cloth}
+  const listen=listeningStand.pick(ray.ray);if(listen&&listen.t<d)return listen;
   const socket=usbStationPick(ray.ray);
   if(socket<d)return {kind:'decor:usb',name:'数码充电 · 查看功率'};
   const found=decoratePick(ray.ray);

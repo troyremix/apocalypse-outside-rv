@@ -47,6 +47,7 @@ function savePhoneShot(){
 function usbClick(action,button){
  const [verb,id]=action.split(':'),t=usbDesk;
  const redrawPage=()=>renderBook('',false,true);
+ if(action==='listen')return earphones.open();
  if(action==='use:iphone'){
   if(phoneShot)return;
   if(!S.usb.battery.iphone)return renderBook('随身手机没电了，先接线充一会儿。',true,true);
@@ -68,7 +69,7 @@ function usbClick(action,button){
  if(verb==='view'){
   closeModal();release();
   const portrait=innerWidth<innerHeight;
-  teleport('walk',()=>{usbDesk.lean=true},portrait?[-1.19,1.16,-.34,.105,-.34,65]:[-1.141,1.115,-.57,.225,-.38,35]);
+  teleport('walk',()=>{usbDesk.lean=true},portrait?[-1.19,1.16,-.34,.10,-.45,65]:[-1.17,1.12,-.43,.14,-.472,36]);
   return
  }
  if(verb==='browse'){t.shop=id==='shop';renderBook();return}
@@ -134,7 +135,7 @@ function usbShop(){
  }).join('');
  const wires=Object.values(usbCables).map(w=>'<article>'+usbCableArt(w.id)+'<div><h3>'+w.name+'</h3><p>'+w.watts+' W　·　空闲 '+usbCount(w.id)+' / '+u.cables[w.id]+'</p></div>'+buy(w)+'</article>').join('');
  return '<div class="usbHeading"><div><h3>选一台车载充电器</h3><p>每台附送一根 30 W 线。'+(u.hub?'换机后需要重新接线。':'买好点「一键配线」，就能给随身设备充电。')+'</p></div>'+
- (u.hub?usbButton('返回充电台','browse:bench','chosen'):navTo('赚路票','trade'))+'</div>'+
+ usbButton('试听耳机','listen')+(u.hub?usbButton('返回充电台','browse:bench','chosen'):navTo('赚路票','trade'))+'</div>'+
  '<div class="usbGoods">'+hubs+'</div><div class="usbHeading"><h3>USB-C 数据线</h3><small>一口一线，拔下后可以再用。</small></div>'+
  '<div class="usbGoods usbCables">'+wires+'</div><p class="usbHint">想让便携工作本跑到 140 W？选 140 W 或 200 W 充电器的 C1 口，配 240 W 线。'+(u.hub?'充电器和闲置线材都会保留。':'五台数码设备已随车携带。')+' '+navTo('去交易','trade')+'</p>'
 }
@@ -148,7 +149,7 @@ function usbPanel(){
  usbSelect();
  const port=t.port,current=m.ports[port],device=current.device;
  const tools=usbButton('一键配线','auto','main')+usbButton(u.paused?'恢复充电':'暂停充电','pause',u.paused?'chosen':'')+usbButton('模拟充 10 分钟','boost','',m.total===0);
- const head='<div class="usbHeading"><h3>'+h.name+' W　<small>'+h.ports.length+' 口</small></h3><div class="usbActions">'+usbButton('近看实物','view')+usbButton('买充电器和线','browse:shop','chosen')+'</div></div>';
+ const head='<div class="usbHeading"><h3>'+h.name+' W　<small>'+h.ports.length+' 口</small></h3><div class="usbActions">'+usbButton('试听耳机','listen')+usbButton('近看实物','view')+usbButton('买充电器和线','browse:shop','chosen')+'</div></div>';
  const summary='<div class="usbMeter">'+usbShell(h,true)+'<div class="usbNumbers"><small>总输出　/　<span data-usb-stat></span></small><div><strong data-usb-total></strong> W <small> / '+h.watts+' W</small></div><div class="usbScale"><i data-usb-bar></i></div></div><div class="usbTools">'+tools+'</div></div>';
  const ports=m.ports.map((p,i)=>usbButton('<span>C'+(i+1)+' <small>'+h.ports[i]+' W</small></span><b data-usb-w="'+i+'"></b><small>'+(p.device?usbDevices[p.device].name:'空闲')+'</small>','port:'+i,i===port?'chosen':'')).join('');
  const wires=Object.values(usbCables).map(c=>{

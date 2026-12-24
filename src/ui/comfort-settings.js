@@ -78,7 +78,8 @@
   }
   function start(){
    if(back||terminal||S.travel||inMotion||flight.active||hiddenUI())return;
-   back={s:S,storedTrip,player,fridge,fridgeStep,tea,view:[...pos.toArray(),yaw,pitch,normalFov],lockX,muted};
+   back={s:S,storedTrip,player,fridge,fridgeStep,tea,view:[...pos.toArray(),yaw,pitch,normalFov],lockX,muted,bedLook,fit:earphones.fit};
+   bedLook=null;
    storedTrip=storedTrip||S;
    S=Object.assign(newRoad(),{gear:Object.keys(blueprints),wet:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,day:8,hour:15,linked:7,visit:7});
    fridge=false;fridgeStep=null;held=false;tea=1.62;$('tourHold').textContent='停在这里';
@@ -90,7 +91,7 @@
    if(!back)return;
    clearTimeout(cut);clearTimeout(fadeOut);
    S=back.s;storedTrip=back.storedTrip;player=back.player;fridge=back.fridge;fridgeStep=back.fridgeStep;tea=back.tea;
-   place(back.view);lockX=back.lockX;
+   place(back.view);lockX=back.lockX;bedLook=back.bedLook;earphones.restore(back.fit);
    if(muted!==back.muted)soundToggle();
    back=null;horizon.night.value=nightFade=dusk();climate.value=wet=+(S.event?['storm','flood','infection'].includes(S.event.kind):S.wet);
    for(const [key,k] of Object.entries({swarm:'horde',cinder:'ash',surge:'storm',rime:'ice',tide:'flood'}))horizon[key].value=+(S.event?.kind===k);

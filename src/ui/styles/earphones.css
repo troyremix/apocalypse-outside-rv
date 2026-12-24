@@ -1,0 +1,35 @@
+#earMenu{margin-left:auto;margin-right:7px;height:30px;font-size:12px}
+body:has(#earPanel[open]) #hud{visibility:hidden}
+#earPanel{width:min(358px,96vw);padding:20px;margin:auto clamp(18px,3vw,54px) auto auto;border:1px solid #d8c5a344;background:linear-gradient(141deg,#28312dfa,#161c1bfc 77%);color:#eee9db;max-height:96dvh;overflow:auto;scrollbar-width:thin;border-radius:15px;touch-action:pan-y}
+#earPanel::backdrop{background:linear-gradient(100deg,transparent 38%,#080c0e5e)}
+#earPanel .earRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#earTitle{font:23px/1.45 var(--serif);letter-spacing:.13em}
+#earPanel button{border-radius:7px;min-height:39px;font-size:13px;padding:6px;background:#fff3d50a;border:1px solid #edd6b12b;white-space:nowrap}
+#earPanel button:hover:not(:disabled){border-color:#ebc58c80}
+#earPanel button:disabled{opacity:.44;cursor:default}
+#earPanel button[aria-pressed=true]{background:#eac38516;border-color:#ebc68d88;color:#f1ce97}
+#earPanel #earClose{background:none;border:0}
+.earFits,.earModes,.earClips{display:grid;gap:6px;grid-template-columns:repeat(3,1fr);margin-top:9px}
+.earFits{grid-template-columns:repeat(2,1fr);margin-top:18px}
+#earHint,#earNote{font-size:12px;line-height:1.6;color:#d6d1bd;margin:9px 0 0}
+#earHint{padding-bottom:18px;border-bottom:1px solid #f2d3a71c;margin-bottom:14px}
+#earPanel .earRow b{font-size:15px;letter-spacing:.12em}
+#earPanel #earPower{min-height:31px;font-size:12px;padding-inline:14px}
+#earPanel #earBack{background:#e9cb9e;color:#20221d;font-weight:600;width:100%;margin-top:18px}
+.earMeter{height:2px;overflow:hidden;margin-top:11px;background:#eddeba1c}
+.earMeter i{display:block;background:#eaca95;height:100%;transform:scaleX(0);transform-origin:left}
+.earMeter.live i{animation:earPlay 3.6s linear forwards}
+@keyframes earPlay{to{transform:scaleX(1)}}
+@media (max-height:490px),(max-width:770px){
+ #earPanel{padding:11px 14px;width:314px;margin-right:12px}
+ #earTitle{font-size:18px}
+ #earPanel button{min-height:34px;font-size:12px}
+ #earHint{padding-bottom:7px;margin-bottom:7px}
+ .earFits,.earModes,.earClips,#earHint,#earNote,.earMeter,#earPanel #earBack{margin-top:7px}
+}
+@media (max-width:710px) and (orientation:portrait){
+ #earPanel{width:min(382px,96vw);margin:auto auto max(9px,env(safe-area-inset-bottom));max-height:54dvh;padding:12px}
+ #earPanel::backdrop{background:linear-gradient(transparent 32%,#080c0e73)}
+ #earPanel button{min-height:38px}
+}
+@media (max-width:380px){#earMenu,#mixMute{padding-inline:8px}.earFits button{padding-inline:3px}}

@@ -153,30 +153,15 @@ const usbStationPick=(()=>{
    box(phone,0,-.086,0,.012,.02,.007,devices.iphone,.002);
    target(.049,.115,.03,.075,.156,.034)
   }
+  // Share the real port indicator with the case even after a cable change.
+  listeningStand.port=leds[ports.findIndex(p=>p.device==='buds')];
   if(devices.buds){
-   box(g,-.045,.039,.075,.011,.026,.007,devices.buds,.002);
-   box(g,-.045,.068,.075,.061,.046,.025,ceramic,.012,4);
-   box(g,-.045,.076,.075,.0613,.0008,.0253,iron,.0004);
-   cyl(g,-.045,.067,.0876,.0016,.001,leds[ports.findIndex(p=>p.device==='buds')],.0016,12,Q);
-   target(-.045,.068,.075,.061,.046,.025)
+   tube(g,[[-.045,.029,.061],[-.041,.023,.05],[-.038,.019,.042]],.002,devices.buds,8);
+   box(g,-.045,.029,.062,.011,.006,.006,devices.buds,.001)
   }
   if(devices.max){
-   const headset=group(g,-.18,.019,.042);
-   cyl(headset,0,.006,0,.052,.012,iron);
-   cyl(headset,0,.111,0,.006,.207,bronze);
-   box(headset,0,.21,0,.073,.011,.031,seat,.005);
-   for(const s of [-1,1]){
-    const cup=group(headset,s*.059,.083,0,s*.19);cup.rotation.z=-s*.13;
-    box(cup,0,0,0,.034,.101,.083,silver,.017,4);
-    box(cup,-s*.023,0,0,.021,.096,.079,slate,.01,3);
-    cyl(cup,0,.059,0,.004,.023,nickel);
-    tube(headset,[[s*.066,.146,0],[s*.067,.174,0],[s*.043,.205,0],[0,.217,0]],.007,iron);
-    tube(headset,[[s*.069,.165,0],[s*.061,.198,0],[s*.034,.218,0],[0,.221,0]],.003,nickel);
-   }
-   box(headset,.052,.022,0,.012,.023,.007,devices.max,.002);
-   tube(headset,[[.052,.017,0],[.053,.006,0],[.065,.004,.007],[.082,.004,.02],[.089,-.003,.01]],.002,devices.max);
-   cyl(headset,.089,.001,.01,.005,.002,rubber);
-   target(-.18,.139,.042,.162,.215,.1)
+   tube(g,[[-.13,.025,.042],[-.117,.023,.047],[-.096,.02,.046]],.002,devices.max,8);
+   cyl(g,-.096,.02,.046,.005,.002,rubber)
   }
   batch(g);
   g.position.copy(origin);g.rotation.y=angle;scene.add(g);

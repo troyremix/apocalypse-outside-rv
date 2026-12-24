@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample}=(()=>{
+const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -27,7 +27,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function panner(p){const n=ctx.createStereoPanner();n.pan.value=p;return n}
  // A seated player can turn towards the window without changing the saved
  // chair orientation. Keep the separate aircraft mix on its original anchor.
- const earPoint=()=>aircraft()?pos:cam.position;
+ // The close-up of the desk is visual only. Compare each fit from the same seat.
+ const earPoint=()=>aircraft()||listeningView?pos:cam.position;
  function steer(x,z){
   const ear=earPoint(),heading=ear===pos?yaw:cam.rotation.y;
   const dx=x-ear.x,dz=z-ear.z;
@@ -45,6 +46,41 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   });
   return levels.slice()
  }
+ const clips=new Map();
+ let fit=headphoneMod.earProfiles.off,earBass,earAir,earRoom,earWind,radioReturn,audition;
+ function earMix(id,mode){
+  fit=mode==='off'?headphoneMod.earProfiles.off:headphoneMod.earProfiles[id][mode];
+  nextMix=0;
+  if(!earWind)return;
+  fade(earBass.gain,fit.bass,.046);fade(earAir.gain,fit.treble,.046);
+  fade(earRoom.gain,fit.cabin,.046);fade(earWind.gain,fit.wind,.046);
+  fade(radioReturn.gain,1-fit.near*.94,.069)
+ }
+ function earSample(id,end){
+  if(audition){
+   const {source,volume}=audition;
+   audition=null;fade(volume.gain,0,.008);source.stop(ctx.currentTime+.05)
+  }
+  if(!id||!playing())return;
+  if(!clips.has(id)){
+   const data=headphoneMod.listeningClip(id,ctx.sampleRate);
+   const track=ctx.createBuffer(1,data.length,ctx.sampleRate);
+   track.copyToChannel(data,0);clips.set(id,track)
+  }
+  const source=ctx.createBufferSource(),volume=g(1);
+  source.buffer=clips.get(id);source.connect(volume);
+  const voice=audition={source,volume};
+  // No station toggle, weather change or slider adjustment on a sample.
+  if(id==='keys'){
+   voice.tone=eq('lowpass',1700);voice.pan=panner(0);voice.distance=g(.74);
+   volume.connect(voice.tone).connect(voice.pan).connect(voice.distance).connect(songs)
+  }else volume.connect(id==='wood'?inner:roof);
+  source.onended=()=>{
+   source.disconnect();volume.disconnect();
+   if(audition===voice){audition=null;end()}
+  };
+  nextMix=0;source.start()
+ }
  function wave(name,parts){
   voices[name]=ctx.createPeriodicWave(new Float32Array(parts.length+1),new Float32Array([0,...parts]))
  }
@@ -58,7 +94,11 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   // Outside: valley, near weather and structure-borne contact reach three
   // distinct paths. Only air paths are heavily damped by a closed shutter.
   master=g(0);outer=g(levels[0]);inner=g(levels[1]);songs=g(levels[2]);
-  for(const bus of [outer,inner,songs])bus.connect(master);
+  earBass=eq('lowshelf',317);earAir=eq('highshelf',1420);earRoom=eq('lowshelf',256);
+  earBass.gain.value=fit.bass;earAir.gain.value=fit.treble;earRoom.gain.value=fit.cabin;
+  earWind=g(fit.wind);radioReturn=g(1-fit.near*.94);
+  outer.connect(earBass).connect(earAir).connect(earWind).connect(master);
+  inner.connect(earRoom).connect(master);songs.connect(master);radioReturn.connect(songs);
   room=g(1);room.connect(inner);
   farField=g(1);screen=g(1);station=g(0);radioPan=panner(0);
   filter=eq('lowpass',2520);roof=g(1);shell=g(1);skin=g(1);
@@ -76,7 +116,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   echo(room,inner,.015,-.46,.146,1830);echo(room,inner,.026,.64,.097,1510);
   echo(room,inner,.043,.1,.052,990);
   echo(skin,outer,.014,.49,.127,850);echo(skin,outer,.027,-.66,.082,610);
-  echo(station,songs,.426,-.53,.19,1060);echo(station,songs,.839,.51,.106,910);
+  echo(station,radioReturn,.426,-.53,.19,1060);echo(station,radioReturn,.839,.51,.106,910);
   echo(screen,outer,.153,-.75,.081,711);echo(screen,outer,.307,.57,.052,566);
   // Exponentially decaying irregular paths, deliberately free of feedback.
   // Built once, then processed on the audio thread.
@@ -1178,7 +1218,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const water=storm||flood?1:infection?.89:ice||ash||dust||virus?0:wet*(.09+.91*downpour.value);
   const ear=earPoint(),seat=typeof player==='string'?player:'walk';
   const near=1-T.MathUtils.smoothstep(Math.hypot(ear.x-clamp(ear.x,-1.59,2.63),ear.z+1.8),.22,3.21);
-  const facing=.5+.5*Math.cos(cam.rotation.y)*Math.cos(cam.rotation.x);
+  const facing=.5+.5*(listeningView?Math.cos(yaw)*Math.cos(pitch):Math.cos(cam.rotation.y)*Math.cos(cam.rotation.x));
   const windowSide=travel?1:.69+.31*near;
   const recovery=t<calmUntil?.73+.27*(1-(calmUntil-t)/5):1;
   const calm=(1-.14*night)*recovery*(seat==='bed'?.89:1);
@@ -1231,9 +1271,14 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   fade(diesel.gain,travel?.044+.039*pace:0);
   fade(motor.frequency,travel?37+16*pace+5*Math.sin(t*2.6)*pace:34);
   fade(room.gain,plane?.61:1,.19);
-  fade(radioPan.pan,.56*steer(-2.66,-1.56),.117);
-  fade(radioFilter.frequency,1310+3430*at(-2.66,-1.56));
-  fade(station.gain,S.music?(plane?.26:1.11)*at(-2.66,-1.56)*(kind?.81:1)*(1-.31*foreground):0);
+  const reach=at(-2.66,-1.56),direction=.56*steer(-2.66,-1.56)*(1-fit.near);
+  const clarity=lerp(1310+3430*reach,12600,fit.near),musicLevel=lerp(reach,.96,fit.near);
+  fade(radioPan.pan,direction,.117);fade(radioFilter.frequency,clarity,.089);
+  fade(station.gain,S.music?(plane?.26:1.11)*musicLevel*(kind?.81:1)*(1-.31*foreground):0);
+  if(audition?.pan){
+   fade(audition.pan.pan,direction,.064);fade(audition.tone.frequency,clarity,.053);
+   fade(audition.distance.gain,musicLevel,.06)
+  }
   if(plane&&!droneMotor)startRotors();
   if(droneMotor){
    const load=plane?.thrust||0;
@@ -1551,7 +1596,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  function refugeSound(kind,x,z){
   if(!playing()||S.travel||aircraft()||tour.active)return;
-  const p=steer(x,z),d=Math.hypot(x-cam.position.x,z-cam.position.z)/343;
+  const p=steer(x,z),d=Math.hypot(x-earPoint().x,z-earPoint().z)/343;
   if(kind==='reply'){
    tone(498,.041,.174,d,'reed',p,farField,.019);
    tone(372,.051,.419,d+.22,'reed',p,farField,.036);
@@ -1582,7 +1627,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function poleSound(kind,x,z,index=0){
   if(!playing()||S.travel||S.detour||aircraft()||tour.active)return;
   const p=steer(x,z),weight=clamp(at(x,z)*2.48,.48,1.16);
-  const delay=Math.hypot(cam.position.x-x,cam.position.z-z)/343;
+  const delay=Math.hypot(earPoint().x-x,earPoint().z-z)/343;
   if(kind==='pull'){
    wash(374,772,.14*weight,1.92,delay,p,farField,6.8,.36,.74);
    tone(136,.029*weight,1.87,delay,'hinge',p,farField,.52,214);
@@ -2256,7 +2301,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    returningThunder.length=0;lastBolt=skyBolt.serial;
    if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
    if(cyberBed)fade(cyberBed.gain,0,.02);
-   endStories();coveAudio.mute();snowSound.close();paneSound.close();glassSample();
+   endStories();coveAudio.mute();snowSound.close();paneSound.close();glassSample();earSample();
    sleepId=setTimeout(()=>{
     if(!playing()&&ctx.state==='running')ctx.suspend().catch(()=>{})
    },235)
@@ -2276,5 +2321,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample}
+ return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}
 })();

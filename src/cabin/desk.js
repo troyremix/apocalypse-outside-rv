@@ -148,19 +148,23 @@ const top=.751;
  deskSpot.position.set(-.965,1.143,-1.367);deskSpot.target.position.set(-.693,.73,-1.238);scene.add(deskSpot,deskSpot.target);lamps.push([deskSpot,2.1]);
  deskSpot.castShadow=true;deskSpot.shadow.mapSize.set(1024,1024);deskSpot.shadow.camera.near=.036;deskSpot.shadow.bias=-.00005;deskSpot.shadow.normalBias=.004;
  const readFill=lamp(A,-.957,1.061,-1.345,.146,1.42,0xffbe79);
- let lastReading=null;
+ // Lighting also runs during scene construction, before any dialogs exist.
+ let lastReading=null,aimLeft=false,listeningView=false;
  function readingLight(dimMul){
   const low=S.readLow;
-  if(low!==lastReading){
+  if(low!==lastReading||aimLeft!==listeningView){
+   aimLeft=listeningView;
    lastReading=low;
    readDial.rotation.y=low?.81:-.81;
-   deskSpot.angle=low?.42:1.19;
+   deskSpot.angle=aimLeft?.86:low?.42:1.19;
    deskSpot.penumbra=low?.62:.83;
-   deskSpot.target.position.set(low?-.344:-.693,.73,low?-1.142:-1.238);
+   if(aimLeft)deskSpot.target.position.set(-1.39,.84,-1.04);
+   else deskSpot.target.position.set(low?-.344:-.693,.73,low?-1.142:-1.238);
    renderer.shadowMap.needsUpdate=true
   }
   // The general lighting pass has already applied mood, cabin dimmer and L.
   readingSpill.value=(low?.19:1)*dimMul;
+  if(aimLeft){deskSpot.intensity*=.67;readFill.intensity*=1+1.8*nightFade}
   if(!low)return;
   deskSpot.intensity*=.34;
   readFill.intensity*=.16;

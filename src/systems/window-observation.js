@@ -120,11 +120,11 @@ function windowPage(){
   }),true);
  return html
 }
-const frameSites=[['台灯旁',-1.365,.751,-1.11,.54],['窗框上',-.081,.835,-1.682,-.055],['右窗台',1.11,1.04,-1.564,-.246]];
-// Keep the same three saved slot numbers. The USB plinth occupies the old
-// left footprint, so its frame clips to the reading lamp when a hub is fitted.
+// The portable headphone stand also occupies the left footprint without a
+// USB hub. Use the existing lamp shelf for that same saved slot in all trips.
 const lampFrame=['台灯旁',-1.374,1.055,-1.159,.53];
-const frameSite=()=>S.framePlace===0&&S.usb?.hub?lampFrame:frameSites[S.framePlace];
+const frameSites=[lampFrame,['窗框上',-.081,.835,-1.682,-.055],['右窗台',1.11,1.04,-1.564,-.246]];
+const frameSite=()=>frameSites[S.framePlace];
 function objectByGlass(ray){
  if(!['desk','walk','sofa'].includes(player)||tour.active||S.travel||flight.active)return;
  const display=S.places.findIndex(p=>p.display);
@@ -143,7 +143,7 @@ function objectByGlass(ray){
  }
 }
 function keepsakes(){
- const gallery=group(decor,-1.365,.751,-1.11,.54);
+ const gallery=group(decor,...lampFrame.slice(1));
  const frame=group(gallery);frame.rotation.x=-.201;
  box(frame,0,.089,0,.225,.157,.018,wood,.007);
  rim(frame,0,.089,.008,.216,.149,.007,.008,.005,brass);

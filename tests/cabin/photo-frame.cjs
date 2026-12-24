@@ -26,7 +26,8 @@ await p.goto(uri);await ready();await wait(950);
  await p.reload();await ready();await wait(810);await key('l');await key('l');assert.equal((await st()).framePlace,0);
  const cost=await st();await place(2);await p.reload();await ready();await wait(1120);assert.equal((await st()).framePlace,2);
  await p.mouse.click(1471,537);await wait(470);assert.equal((await st()).framePlace,0);
- await p.mouse.click(451,620);await wait(470);assert.equal((await st()).framePlace,1);
+ // The headphone stand leaves the keepsake on the same raised shelf with or without USB.
+ await snap('slotStand');await p.mouse.click(452,505);await wait(470);assert.equal((await st()).framePlace,1);
  await key('c');await wait(840);await snap('slotFront');await p.mouse.click(1000,596);await wait(500);await snap('slotCheck');
  assert.equal((await st()).framePlace,2);await p.mouse.click(1080,646);await wait(500);assert.equal((await st()).defog,false);await p.mouse.click(1080,646);await wait(410);assert.equal((await st()).defog,true);let now=await st();assert.deepEqual(now.bag,cost.bag);assert.equal(now.turn,cost.turn);console.log(now.defog,now.framePlace,await read('#toast'));
 

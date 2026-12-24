@@ -241,7 +241,7 @@ for(const sites of permutations([1,2])){
 }
 report.paths={completed:steps/6,catch:steps,fullRoundtripOK:true};
 const old=JSON.parse(fs.readFileSync(path.join(dir,'tests','fixtures','legacy-save.json'),'utf8'));
-for(const extra of [{v:4},{newCabin:{}},{rig:{owned:4096}},{rig:{owned:2,equipped:4098}},{rig:{owned:1,tint:9}},{bag:{...old.bag,unknown:2}}])
+for(const extra of [{v:4},{newCabin:{}},{rig:{owned:8192}},{rig:{equipped:8192}},{rig:{owned:4096}},{rig:{owned:2,equipped:4098}},{rig:{owned:1,tint:9}},{bag:{...old.bag,unknown:2}}])
  assert.throws(()=>g.validateRoad({...old,...extra}));
 for(const mask of [1023,1152,3200,4095]){
  const migrated=g.validateRoad({...old,rig:{owned:mask,equipped:mask}});

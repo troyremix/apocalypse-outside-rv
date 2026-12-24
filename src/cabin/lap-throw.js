@@ -107,5 +107,5 @@ const lapThrow=(()=>{
   if(!ray.intersectBox(area,point))return null;
   return {kind:'seatStyle',name:'换成'+throwNames[(style+1)%throwNames.length]+'羊毛毯',t:point.distanceTo(ray.origin)}
  }
- return {update,hit}
+ return {update,hit,weave}
 })();

@@ -447,6 +447,18 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'rockerSit':
+    wash(870,321,.049,.49,0,-.19,room,.92,.058,.32);
+    tone(134,.043,.32,.069,'wood',.19,room,.024,89);
+    break;
+   case 'rockerPush':
+    // Short timber friction and a softer return. No looping noise while seated.
+    for(const [d,p,v] of [[0,.19,1],[.73,-.13,.49]]){
+     wash(392,199,.026*v,.52,d,p,room,.94,.106,.43);
+     tone(182,.018*v,.29,d+.043,'wood',p,room,.087,139);
+     tone(267,.007*v,.17,d+.104,'wood',p,room,.036,193)
+    }
+    break;
    case 'usbIn':case 'usbOut':{
     const connect=id==='usbIn';
     air(2850,.054,.064,.004,-.24,room,1.65,.003);
@@ -2100,15 +2112,16 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const vinylOn=active&&typeof rearVeranda!=='undefined'&&rearVeranda.vinyl&&earPoint().x>3.2;
 
   const hPan=inLoft?steer(1.82,-.94):steer(-3.64,3.28);
-  fade(hearthBed.gain,hearthOn?.20:0,.24);
+  const distance=inLoft?1-.74*T.MathUtils.smoothstep(pos.z,1.15,3.5):1;
+  fade(hearthBed.gain,hearthOn?.20*distance:0,.24);
   fade(hearthBed.pan,hPan,.16);
   if(hearthOn&&t>=nextCrackle){
    nextCrackle=t+random(.24,1.05);
    const burst=Math.random()<.32?2:1;
    for(let k=0;k<burst;k++){
     const d=k*random(.03,.08);
-    air(random(1900,4700),random(.045,.12),random(.016,.042),d,hPan+random(-.14,.14),room,2.3,.001);
-    if(Math.random()<.4)tone(random(540,1180),.007,.035,d,'wood',hPan,room,.002,310)
+    air(random(1900,4700),random(.045,.12),random(.016,.042)*distance,d,hPan+random(-.14,.14),room,2.3,.001);
+    if(Math.random()<.4)tone(random(540,1180),.007*distance,.035,d,'wood',hPan,room,.002,310)
    }
   }
 

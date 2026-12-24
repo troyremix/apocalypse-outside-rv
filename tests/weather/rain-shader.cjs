@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),T=require('three'),fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict');
 const src=fs.readFileSync(path.join(__dirname,'../../src/weather/exterior.js'),'utf8');
 const skyParams=src.match(/const skyParams=\x60([^\x60]+)\x60;/)[1],block=src.slice(src.indexOf(' // Each rain streak'),src.indexOf(' const cubeRT='));
-const far=new T.Group(),env={T,far,skyParams,animators:[],tm:{},climate:{},gale:{},windClock:{},downpour:{},deckSeal:{},hazardWeight:{},horizon:{},surfacePx:{}};
+const far=new T.Group(),env={T,far,skyParams,animators:[],tm:{},climate:{},gale:{},windClock:{},downpour:{},deckSeal:{},baySeal:{},hazardWeight:{},horizon:{},surfacePx:{}};
 let r=10791;env.rng=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296);
 vm.runInNewContext(block,env);
 const rain=far.children[0],attrs=Object.entries(rain.geometry.attributes).map(([name,a])=>[name,a.itemSize,Array.from(a.array),!!a.isInstancedBufferAttribute]);
@@ -18,6 +18,9 @@ for(const [name,x,y,z,pitch,yaw,width,height] of [
  ['terrace',-1.43,1.31,3.14,.22,2.61,1386,779],
  ['portrait',-.13,1.199,-.423,-.1,.124,390,844],
  ['rear',4.91,1.43,-.12,-.002,-1.66,824,450],
+ ['bay-window',1.35,3.757,2.986,-.129,Math.PI,1664,936],
+ ['bay-side',1.314,3.757,2.95,-.129,Math.PI/2,390,844],
+ ['bay-door',.06,4.08,1.83,-.427,-2.395,1664,936],
  ['front',-3.94,1.4,.741,-.22,1.42,1440,810]]){
  const cam=new T.PerspectiveCamera(name==='close'?48:width<height?80:64,width/height,.027,180);
  cam.position.set(x,y,z);cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld();
@@ -48,10 +51,11 @@ for(const [name,x,y,z,pitch,yaw,width,height] of [
   const {name,width,height,projection,view,cam,inv}=v;
   gl.uniformMatrix4fv(u('projectionMatrix'),false,projection);gl.uniformMatrix4fv(u('modelViewMatrix'),false,view);
   gl.uniform2f(u('surfacePx'),width,height);gl.uniform3fv(u('cameraPosition'),cam);
+  const baySeal=+name.startsWith('bay-');
   let count=0,drawn=0,max=0,violations=0,strongest=0,bad=0;
   const angles=new Set();
   for(const [t,gale,windClock,blow,surge,deckSeal] of [[.015,.15,.05,0,0,0],[8.42,.63,10.74,27.73,1,1],[13,.91,19.83,65.67,1,1],[84.27,.97,112.6,253.2,1,.54],[9000,.71,17300,48144,1,1]]){
-   for(const [k,a] of Object.entries({rain:1,time:t,gale,windClock,surge,blow,pressure:.92,deckSeal,downpour:1}))gl.uniform1f(u(k),a);
+   for(const [k,a] of Object.entries({rain:1,time:t,gale,windClock,surge,blow,pressure:.92,deckSeal,baySeal,downpour:1}))gl.uniform1f(u(k),a);
    gl.beginTransformFeedback(gl.POINTS);gl.drawArraysInstanced(gl.POINTS,0,4,n);gl.endTransformFeedback();
    gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,data);
    for(let i=0;i<data.length;i+=32){
@@ -65,9 +69,10 @@ for(const [name,x,y,z,pitch,yaw,width,height] of [
     max=Math.max(max,Math.hypot(dx,dy)/height);angles.add(Math.round(Math.atan2(dx,dy)*57.2958));
     for(let j=i;j<i+32;j+=8){
      const value=k=>inv[k]*data[j]+inv[4+k]*data[j+1]+inv[8+k]*data[j+2]+inv[12+k]*data[j+3];
-     const x=value(0),z=value(2);
-     if(!Number.isFinite(x+z)||Math.abs(data[j+3]-w)>.0001)bad++;
-     if((Math.abs(x)<5.81&&Math.abs(z)<1.989)||(x>-4.29&&x<-.64&&z>1.72&&z<1.72+3.19*deckSeal)){violations++;strongest=Math.max(strongest,alpha)}
+     const x=value(0),y=value(1),z=value(2);
+     if(!Number.isFinite(x+y+z)||Math.abs(data[j+3]-w)>.0001)bad++;
+     const insideBay=baySeal&&y>2.60&&y<4.78&&x>-.55&&x<2.35&&z>1.45&&z<4.15;
+     if(insideBay||(Math.abs(x)<5.81&&Math.abs(z)<1.989)||(x>-4.29&&x<-.64&&z>1.72&&z<1.72+3.19*deckSeal)){violations++;strongest=Math.max(strongest,alpha)}
     }
    }
   }

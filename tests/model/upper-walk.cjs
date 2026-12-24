@@ -6,16 +6,23 @@ function walkCode(file,end){
  const start=text.indexOf('function walk(x,z'),stop=text.indexOf(end,start);
  assert(start>0&&stop>start);return text.slice(start,stop)
 }
-function rooms(x,z,seat=true){
+function rooms(x,z,seat=true,extension=false){
  const pos={x,z,y:4.08},clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  const winterRoom={enabled:true,walk:Function('pos','clamp','winterSeat',
   'const join=-1.35,floor=2.60;'+walkCode('winter-room','return {entry')+';return walk'
  )(pos,clamp,{enabled:seat})};
- const move=Function('pos','clamp','winterRoom',
+ const plan=require('../../src/systems/snow-bay.mjs');
+ pos.set=(x,y,z)=>Object.assign(pos,{x,y,z});
+ const snowBay={enabled:extension,walk:Function('pos','plan','enabled','layout',
+  'const base=2.60;'+walkCode('snow-bay','function arrange')+';return walk'
+ )(pos,plan,()=>extension,()=>plan.windowSeat)};
+ const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui',
   'const upstairs=true,enabled=()=>true,CX=.50,CZ=0,Y0=2.60,W=3.70,D=2.90;'+
   walkCode('sky-loft','function leaveSeat')+';return walk'
- )(pos,clamp,winterRoom);
- return {pos,go(dx,dz,n=1){
+ )(pos,clamp,winterRoom,snowBay,ar=>pos.set(...ar),[-.12,4.08,.46],()=>{});
+ return {pos,remove(){
+  snowBay.enabled=false;move(pos.x,pos.z)
+ },go(dx,dz,n=1){
   for(let i=0;i<n;i++){
    const {x,z}=pos;move(x+dx,z+dz);
    assert(Math.hypot(pos.x-x,pos.z-z)<Math.hypot(dx,dz)+1e-7,
@@ -35,4 +42,15 @@ test('sky loft keeps the tripod and tea table clear and the connecting passage u
  const table=rooms(-.12,.18);table.go(.04,0,32);assert(table.pos.x<=-.06);
  const pass=rooms(-1.864,.54);pass.go(.04,0,42);assert(pass.pos.x>-.35);
  pass.go(-.04,0,64);assert(pass.pos.x<-2.45);
+});
+test('real loft walk reaches the bay only through the door and returns to both other rooms',()=>{
+ const bare=rooms(-.12,.46);bare.go(0,.04,80);assert(bare.pos.z<=1.13);
+ const full=rooms(-.12,.46,true,true);full.go(0,.04,96);assert.equal(full.pos.z,3.87);
+ full.go(0,-.04,83);assert(full.pos.z<.6);
+ full.go(-.04,0,73);assert(full.pos.x<-2.6);
+ for(const x of [-.27,.06,1.35,2.07])for(const z of [1.73,2.81,3.87]){
+  const visitor=rooms(x,z,true,true);visitor.remove();
+  assert.deepEqual([visitor.pos.x,visitor.pos.y,visitor.pos.z],[-.12,4.08,.46])
+ }
+ const wall=rooms(-.62,.46,true,true);wall.go(0,.04,66);assert(wall.pos.z<=1.13)
 });

@@ -19,7 +19,7 @@ const paths={
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
  $('load').insertAdjacentHTML('afterbegin',svg('peak'));document.querySelector('.brand').insertAdjacentHTML('afterbegin',svg('peak'));
  for(let id of ['guide','fs','lamp'])$(id).innerHTML=svg(id);
- const names={kitten:'陪小满坐一会儿',winterSeat:'二层窗边餐座',desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室',terrace:'温室暖座',onsen:'观雪暖雾汤池',loftSeat:'360° 星空软榻',loftScope:'黄铜望远镜',verandaSeat:'车尾悬挑书房椅'};
+ const names={rocker:'听雪舱 · 胡桃木摇椅',kitten:'陪小满坐一会儿',winterSeat:'二层窗边餐座',desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室',terrace:'温室暖座',onsen:'观雪暖雾汤池',loftSeat:'360° 星空软榻',loftScope:'黄铜望远镜',verandaSeat:'车尾悬挑书房椅'};
  const keys={},stick={x:0,y:0,p:null};
  let fridgeStep=null;
  let timer,lastUse='',moveTime=0,inMotion=false,tip=null,tx=0,tz=0,dx=0,dz=0,lockX=0,drink=S.drink,sleepTimer,drag=null,hot=false;
@@ -39,7 +39,7 @@ const paths={
   $('lamp').setAttribute('aria-pressed',String(litNow));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
   $('mixMute').textContent=muted?'开启声音':'静音';$('tourAudio').innerHTML=svg(muted?'mute':'sound');
   const walk=player==='walk';
-  $('seat').innerHTML=svg(walk?'seat':'up')+(walk?'窗边坐下':'起身')+'<kbd>C</kbd>';
+  if(walk)snowBay.seatLabel();else $('seat').innerHTML=svg('up')+'起身<kbd>C</kbd>';
   $('hide').innerHTML=svg('eye')+'观景';
   const lb=$('loftBtn'),vb=$('verandaBtn');
   if(lb&&typeof skyLoft!=='undefined'){
@@ -59,6 +59,7 @@ const paths={
   }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(drinkMod.cupSips(S)>=4?(S.blend?.served?'换回'+S.drink:'续'+S.drink):'喝'+drinkMod.cupName(S))+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
+  if(player==='rocker')$('hints').innerHTML+='<span><kbd>H</kbd>观景</span>';
   if(player==='kitten')$('hints').innerHTML+='<span><kbd>E</kbd>摸摸小满</span><span><kbd>H</kbd>观景</span>';
   if(player==='winterSeat')$('hints').innerHTML+='<span><kbd>J</kbd>'+(winterSeat.dining?(S.dish?'享用'+pantry[S.dish][0]:'做饭'):'试坐中')+'</span>';
   if(winterSeat.dining){
@@ -126,6 +127,8 @@ const paths={
   },226)
  }
  function seatToggle(){
+  if(player==='rocker')return snowBay.stand();
+  if(snowBay.inside)return snowBay.layout()?snowBay.sit():bayEditor.open();
   if(player==='winterSeat')return winterSeat.leave();
   if(typeof skyLoft!=='undefined'&&(player==='loftSeat'||player==='loftScope'))return skyLoft.leaveSeat();
   if(typeof rearVeranda!=='undefined'&&player==='verandaSeat')return rearVeranda.leaveSeat();
@@ -213,7 +216,7 @@ const paths={
    const target=passengerTray.hit(ray.ray)||lapThrow.hit(ray.ray);
    if(target)return target
   }
-  const bay=terrace.hit(ray.ray);if(bay)return bay;
+  if(!skyLoft.active){const bay=terrace.hit(ray.ray);if(bay)return bay}
   if(typeof skyLoft!=='undefined'){
    const loft=skyLoft.hit(ray.ray);
    if(skyLoft.active)return loft;

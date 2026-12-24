@@ -20,7 +20,7 @@ for(const pc of [false,true]){
   for(const method of ['craft','buy']){
    fresh();if(pc)g.s.gear.push('computer');
    for(const k of ['food','water','green','cash','steel','cloth','wire'])g.s.bag[k]=200;
-   if(m.id==='winterseat'){unchanged('rig',method+':winterseat');act('rig','craft:winterroom')}
+   if(m.requires){unchanged('rig',method+':'+m.id);act('rig','craft:'+m.requires)}
    const before=copy(g.s.bag),expected=method==='craft'?m.parts:{cash:g.discount(m.cash)};
    act('rig',method+':'+m.id);for(const [k,d] of Object.entries(expected))before[k]-=d;
    assert.deepEqual(g.s.bag,before);roundtrip();unchanged('rig','buy:'+m.id);unchanged('rig','craft:'+m.id);

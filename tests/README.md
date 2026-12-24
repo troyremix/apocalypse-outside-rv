@@ -21,6 +21,7 @@
 | `node tests/progression/rig-goal.cjs` | 自选改装、合计报价、缺料与补给、跨日、双击、就座、收纳和换目标 |
 | `node tests/progression/living.cjs` | 新档加建双舱，键鼠步行往返，补货、带餐、换座、拆装、迁营、导出再导入后重载 |
 | `node tests/weather/quiet-front.cjs` | 核对雨雪观景期间和结束后开关随机险情的实际效果 |
+| `node tests/cabin/snow-bay.cjs` | 听雪舱试住、工坊扣费、配额回退、真实步行、整舱收起与复装、摇椅拖放、触屏转向、坐姿和参观隔离 |
 | `node tests/cabin/cat-rest.cjs` | 小满择暖、占用与空垫视野、回头与画面边缘、手动安置、三套沙发、抚摸呼噜声、旧档与写入回退、触屏和满配隔离 |
 | `node tests/cabin/earphones.cjs` | 在离线 Chrome 读取 Web Audio 的频率响应、声像和试听峰值，检查充电、静音、摘下、桌面点取与重载 |
 | `node tests/cabin/bed-switch.cjs` | 实物开关与旋钮、天窗瞄准、风雪声、试装与参观、旧档、失败回退、主动休息及昼夜暂停 |

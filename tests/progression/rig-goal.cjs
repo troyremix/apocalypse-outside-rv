@@ -46,7 +46,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
   if(!fresh.quiet){await tab('danger');await act('quiet')}
   await close();await workshop();
   const ids=await book.locator('[data-do=rigGoal]').evaluateAll(els=>els.map(e=>e.dataset.ref).sort());
-  assert.deepEqual(ids,'searchlight visor rack bullbar fairy ivy dashglow skyloft rearveranda bedskylight winterroom winterseat'.split(' ').sort());
+  assert.deepEqual(ids,'searchlight visor rack bullbar fairy ivy dashglow skyloft rearveranda bedskylight winterroom winterseat snowbay'.split(' ').sort());
   await snap('workshop');await act('rigGoal','winterseat');await goal.waitFor();
   const first=await check(fresh,{rigGoal:'winterseat'});assert.deepEqual(first.agenda,fresh.agenda);
   assert(await goal.evaluate(el=>el.nextElementSibling?.matches('.dayPlan')),'goal precedes existing daily plan');
@@ -58,7 +58,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
   const other=await check(first,{rigGoal:'fairy'});assert.match(await goal.locator('h3').innerText(),/串灯/);
   await doGoal('rigGoal');await goal.waitFor({state:'detached'});await check(other,{rigGoal:''});
   assert.equal(await plan.locator('.dayCover h3').innerText(),ordinary);
-  console.log('PASS 12 workshop choices, initial combined quote, free selection, replacement and cancellation');
+  console.log('PASS 13 workshop choices, initial combined quote, free selection, replacement and cancellation');
   await tab('rig');await act('rigGoal','winterseat');await goal.waitFor();
   await p.evaluate(()=>{
    const orig=Storage.prototype.setItem;

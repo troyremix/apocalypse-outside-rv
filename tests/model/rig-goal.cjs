@@ -8,6 +8,10 @@ test('a plan counts unowned parts and rounds the two shop prices separately',()=
   s.rigGoal=m.id;const before=structuredClone(s);
   assert.equal(quote(s).item,m);assert.deepEqual(s,before)
  }
+ const bay=quote({...s,rigGoal:'snowbay'});
+ assert.equal(bay.next.id,'skyloft');assert.equal(bay.cash,115);
+ assert.deepEqual(bay.parts,{steel:8,wire:5,cloth:4});
+ s.rigGoal='winterseat';
  const p=quote(s);assert.equal(p.next.id,'winterroom');
  assert.deepEqual(p.parts,{steel:4,wire:2,cloth:4});
  assert.deepEqual(p.missing,{steel:1,wire:2,cloth:2});assert.equal(p.cash,65);

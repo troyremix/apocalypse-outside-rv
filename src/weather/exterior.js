@@ -1,5 +1,5 @@
 const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
- const deckSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
+ const deckSeal={value:0},baySeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
  const horizon={pall,night:{value:dusk()},surge:{value:0},arc:{value:0},rime:{value:0},cinder:{value:0},port:{value:0},dam:{value:0},swarm:{value:0},tide:{value:0},blow:{value:0}};
  function skyFlash(){return horizon.arc.value}
@@ -288,13 +288,22 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
   box(far,0,-.35,j,34,.184,.059,outsideMetal);
   box(far,0,-.29,j,34,.032,.09,nickel)
  }
- for(let x of [-12,-6,6,12]){
-  cyl(far,x,1.45,9.42,.082,6.2,iron,.042);
-  box(far,x,3.98,9.42,.075,.086,2.7,iron);
-  for(let dz of [-.99,-.38,.48,1.04]){
-   cyl(far,x,4.135,9.42+dz,.065,.156,iron);tube(far,[[x,4.24,9.42+dz],[x+3,4.04,9.42+dz],[x+6,4.24,9.42+dz]],.012,rubber)
+ // Each span terminates at both insulators. The centre span crosses the
+ // lay-by, twice the length of the two outer spans.
+ const grid=group(far),poles=[-12,-6,6,12],wire=mat(0x4e5050,{roughness:.78});
+ for(const [i,x] of poles.entries()){
+  const next=poles[i+1],y=6.31;
+  cyl(grid,x,2.776,9.42,.092,7.95,iron,.055,12);
+  box(grid,x,y,9.42,.099,.098,2.58,iron);
+  for(const s of [-1,1])rod(grid,[x,y-.64,9.42],[x,y-.027,9.42+s*.89],.025,outsideMetal,8);
+  for(const dz of [-.99,-.38,.48,1.04]){
+   const z=9.42+dz;
+   cyl(grid,x,y+.143,z,.048,.196,iron,.048,10);
+   for(const dy of [.119,.177])cyl(grid,x,y+dy,z,.078,.027,outsideMetal,.06,10);
+   if(next!==undefined)tube(grid,[[x,y+.24,z],[(x+next)/2,y+.24-.038*(next-x),z],[next,y+.24,z]],.009,wire,18)
   }
  }
+ batch(grid);
  // Roadside markers and a narrow, unlit service road outside the cab.
  const marker=group(far,-7.8,-1,1.57,1.74);
  cyl(marker,0,1.3,0,.027,2.66,nickel);box(marker,0,2.45,0,1.33,.69,.07,iron,.035);
@@ -309,8 +318,8 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
    data.set([x,y,z],i*3)
   }
   geom.setAttribute('position',new T.BufferAttribute(data,3));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,deckSeal,squall},vertexShader:skyParams+`
-  uniform vec4 squall;uniform float time,rain,gale,windClock,deckSeal;varying float a;
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,deckSeal,baySeal,squall},vertexShader:skyParams+`
+  uniform vec4 squall;uniform float time,rain,gale,windClock,deckSeal,baySeal;varying float a;
   varying vec3 tint;
   void main(){
    vec3 p=position;
@@ -322,6 +331,7 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
    q.y=mod(p.y-t*1.95+(.39+.59*gale)*sin(time*1.82+p.z*127.),12.)-4.;
    q.x+=cinder*.26*sin(time*2.+p.z);
    float nearCar=max(step(abs(q.z),1.989)*step(abs(q.x),5.81),step(-4.29,q.x)*step(q.x,-.64)*step(1.72,q.z)*step(q.z,1.72+3.19*deckSeal));
+   nearCar=max(nearCar,baySeal*step(2.37,q.y)*step(abs(q.x-.90),1.56)*step(abs(q.z-2.8),1.47));
    vec4 view=modelViewMatrix*vec4(q,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp((9.+pct*10.)*(1.+.86*swarm+.51*rime)/(-view.z),1.,8.);
@@ -354,10 +364,10 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
   geom.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
   geom.setAttribute('startAt',new T.InstancedBufferAttribute(origins,3));
   geom.setAttribute('rainSeed',new T.InstancedBufferAttribute(seeds,4));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,downpour,deckSeal,pressure:hazardWeight,surfacePx},
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,downpour,deckSeal,baySeal,pressure:hazardWeight,surfacePx},
    vertexShader:skyParams+`
    attribute vec3 startAt;attribute vec4 rainSeed;
-   uniform float time,rain,gale,windClock,downpour,deckSeal,pressure;
+   uniform float time,rain,gale,windClock,downpour,deckSeal,baySeal,pressure;
    uniform vec2 surfacePx;
    varying vec2 profile;varying vec4 colour;
    void main(){
@@ -376,6 +386,7 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
     float hull=max(abs(q.x)-5.81-pad.x,abs(q.z)-1.99-pad.y);
     float deck=max(max(-4.29-q.x,q.x+.64)-pad.x,max(1.72-q.z,q.z-1.72-3.19*deckSeal)-pad.y);
     float clearance=min(hull,deck);
+    if(baySeal>.5&&q.y>2.33)clearance=min(clearance,max(abs(q.x-.90)-1.56-pad.x,abs(q.z-2.8)-1.47-pad.y));
     vec4 c=projectionMatrix*modelViewMatrix*vec4(q,1.);
     float distanceToEye=length(q-cameraPosition);
     if(clearance<0.||c.w<.26||distanceToEye>15.4||rainSeed.w>downpour+.33){

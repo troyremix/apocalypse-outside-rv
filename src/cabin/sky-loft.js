@@ -2,7 +2,7 @@
 // Shares the real windowPane rain/frost/skyScene renderer and stays within nearCar's hull envelope.
 const skyLoft=(()=>{
  const CX=.50,CZ=0,Y0=2.60,H=2.18,W=3.70,D=2.90;
- const root=group(scene),ladderRoot=group(decor),frontWall=group(root);
+ const root=group(scene),ladderRoot=group(decor),frontWall=group(root),sideWall=group(root);
  root.visible=ladderRoot.visible=false;
  let ready=false,upstairs=false,scopeActive=false;
 
@@ -52,7 +52,7 @@ const skyLoft=(()=>{
 
   // Helper for full floor-to-ceiling insulated glass wall or skylight
   function glassPane(x,y,z,w,h,angle,roof=false){
-   const g=group(x===-W*.5?frontWall:shell,x,y,z,angle);if(roof)g.rotation.x=Q;
+   const g=group(x===-W*.5?frontWall:z===D*.5?sideWall:shell,x,y,z,angle);if(roof)g.rotation.x=Q;
    const r=roof?.095:.11;
    windowPane(g,0,0,0,w+.018,h+.018,r);
    rim(g,0,0,-.014,w+.068,h+.068,r+.024,.048,.044,castIron);
@@ -68,8 +68,9 @@ const skyLoft=(()=>{
   }
   // Low oak sill & top header beams around all 4 sides (leaves 1.88m tall floor-to-ceiling glass!)
   for(const sz of [-1,1]){
-   grainBox(shell,0,.09,sz*(hd-.03),W,.18,.11,dark,.012);
-   grainBox(shell,0,.185,sz*(hd-.05),W-.14,.032,.14,oak,.008);
+   const sill=sz===1?sideWall:shell;
+   grainBox(sill,0,.09,sz*(hd-.03),W,.18,.11,dark,.012);
+   grainBox(sill,0,.185,sz*(hd-.05),W-.14,.032,.14,oak,.008);
    grainBox(shell,0,H-.05,sz*(hd-.03),W,.12,.12,dark,.014);
    box(shell,0,H-.115,sz*(hd-.08),W-.28,.012,.012,glowRim)
   }
@@ -164,7 +165,7 @@ const skyLoft=(()=>{
   box(hatch,0,.02,.35,.64,.008,.01,glowRim);
   cyl(hatch,.24,.028,0,.032,.012,brass,.032,14);
 
-  batch(shell);batch(furn);batch(frontWall);
+  batch(shell);batch(furn);batch(frontWall);batch(sideWall);
   root.position.set(CX,Y0,CZ);
  }
 
@@ -187,7 +188,7 @@ const skyLoft=(()=>{
   if(!ready)build();
   if(terminal)closeModal();if(hiddenUI())silent(false);
   scopeActive=false;
-  teleport('walk',()=>{msg('已登上车顶 360° 落地玻璃星空舱 · WASD 走动，按 5 回到一楼',4200)},upWalk)
+  teleport('walk',()=>{msg(snowBay.enabled?'星空舱　·　身后通往听雪舱，穿过门框按 Z 布置　·　5 回一楼':'已登上车顶 360° 落地玻璃星空舱 · WASD 走动，按 5 回到一楼',4200)},upWalk)
  }
  function goDown(){
   if(inMotion||flight.active||S.travel)return;
@@ -205,7 +206,11 @@ const skyLoft=(()=>{
   if(!upstairs)return false;
   const loft=enabled(),winter=winterRoom.enabled;
   if((pos.x<-1.35?!winter:!loft)){upstairs=false;scopeActive=false;place(downWalk);ui();return true}
-  if(winter&&winterRoom.walk(x,z,loft))return true
+  // While walking, collision runs before the furniture update. On removal
+  // do not clamp a former window position into the middle of the daybed.
+  if(!snowBay.enabled&&pos.z>1.13){place(upWalk);ui();return true}
+  if(loft&&snowBay.walk(x,z))return true;
+  if(winter&&winterRoom.walk(x,z,loft))return true;
   const lx=clamp(x-CX,-W*.5+.32,W*.5-.32),lz=clamp(z-CZ,-D*.5+.32,D*.5-.32);
   let wx=CX+lx,wz=CZ+lz;
   // Soft collision around the stargazing daybed & wood stove
@@ -247,6 +252,7 @@ const skyLoft=(()=>{
  const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));
  const cross=V();
  function hit(r){
+  if(upstairs&&snowBay.inside)return snowBay.hit(r);
   if(upstairs&&winterSeat.enabled){
    const table=winterSeat.hit(r);
    if(table||player==='winterSeat')return table
@@ -276,6 +282,7 @@ const skyLoft=(()=>{
  }
  function use(id){
   if(inMotion||terminal)return;
+  if(id==='arrange'||id==='rocker'||id==='rock')return snowBay.use(id);
   if(id==='dine')return winterSeat.sit();
   if(id==='lamp'||id==='tray')return diningEditor.open(id);
   if(id==='meal')return winterSeat.meal();
@@ -309,6 +316,8 @@ const skyLoft=(()=>{
   const on=enabled(),winter=winterRoom.enabled;
   if(on&&!ready)build();
   frontWall.visible=!winter;
+  sideWall.visible=!snowBay.enabled;
+  snowBay.step(upstairs,upWalk,dt);
   winterRoom.step(winter,on,upstairs);
   winterSeat.step(upstairs);
   if(!inMotion&&upstairs&&winter&&player==='winterSeat'&&!winterSeat.enabled){
@@ -327,8 +336,9 @@ const skyLoft=(()=>{
   loftLamp.color.setHex(moodHex[r.mood||0]||moodHex[0]);
   const inStores=upstairs&&winter&&pos.x<-1.35;
   const slide=winter?(on?T.MathUtils.smoothstep(-pos.x,.77,1.945):1):0;
-  loftLamp.position.x=lerp(CX,-3.51,slide);
-  loftLamp.intensity=upstairs?lerp(1.35,2.7,slide)*Math.max(.35,level)*dimMul:0;
+  const bay=upstairs&&snowBay.enabled?T.MathUtils.smoothstep(pos.z,.68,2.08):0;
+  loftLamp.position.set(lerp(CX,-3.51,slide)+.108*bay,Y0+1.98,2.76*bay);
+  loftLamp.intensity=upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay)*Math.max(.35,level)*dimMul:0;
   // Share the loft's local light between the two rooms. Avoid another
   // permanent point light and another shader variant on lower-end devices.
   if(inStores&&winterSeat.enabled){
@@ -341,7 +351,7 @@ const skyLoft=(()=>{
   if(!on)return;
   const flick=.82+.18*Math.sin(t*14.3)+.11*Math.cos(t*23.7);
   const boost=1+stokeBoost*.55;
-  if(upstairs&&!inStores)stoveLight.intensity=2.2*flick*boost;
+  if(upstairs&&!inStores)stoveLight.intensity=2.2*flick*boost*(1-.65*bay);
   emberMat.color.setHex(0xff6b24).multiplyScalar((.9+.35*flick)*boost);
   for(let i=0;i<flameSprites.length;i++){
    const f=flameSprites[i];

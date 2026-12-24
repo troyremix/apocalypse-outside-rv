@@ -83,6 +83,15 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 #tourbar button{height:37px;padding:0 11px;font-size:13px}#tourbar button:hover{color:#e8ceaa}#tourbar button:is(#tourPrev,#tourNext){font-size:22px;width:38px}
 #tourbar button svg{width:16px}
 @media(max-width:455px){#tour,#cyberBtn{padding:0 7px;font-size:11px}nav .btn{padding:0 6px}#weather svg{display:none}#tourbar button{padding:0 6px}.brand{display:none}}
+@media(max-width:400px){
+ #hud header{left:4px;right:4px}
+ #hud nav{gap:3px;max-width:100%}
+ #hud nav :is(#tour,#cyberBtn,#weather){font-size:11px;padding:0 4px}
+ #hud nav .round{min-width:36px;width:36px}
+ #hud #weather{min-width:0}
+ #weather span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media(max-width:339px){#hud nav :is(#tour,#cyberBtn,#weather){font-size:10px;padding:0 2px}#hud nav{gap:2px}}
 </style></head><body>
 <canvas id="stage" tabindex="0" aria-label="07号房车，按问号查看操作"></canvas>
 <div id="matte"></div>

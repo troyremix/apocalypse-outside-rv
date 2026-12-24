@@ -98,13 +98,44 @@ const rvExterior=(()=>{
  for(const mz of [-1.52,1.52])box(roofDeck,5.605,2.50,mz,.02,.035,.10,redMarker);
 
  // Front roof equipment: 3 monocrystalline solar panels + low-profile expedition AC pod + Pelican dry cases
- const panels=group(root),winterProxy=group(root,-3,2.6,0);
- box(winterProxy,0,1.087,0,3.31,2.19,2.82,steelMat,.039);
+ // Close oblique views from the snow bay reveal the adjacent winter room.
+ // Sheet metal and a frosted reflective pane keep the window and roof distinct.
+ const facing=mat(0x617072,{roughness:.49,metalness:.27});
+ const frost=canvasMap(512,256,(c,w,h)=>{
+  const sky=c.createLinearGradient(0,0,28,h);
+  sky.addColorStop(0,'#b1c7cc');sky.addColorStop(.48,'#516671');sky.addColorStop(1,'#223239');
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
+  let salt=731;
+  const random=()=>((salt=Math.imul(salt,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<4800;i++){
+   const x=random()*w,y=random()*h;
+   const edge=Math.min(x,w-x,y,h-y);
+   c.fillStyle='rgba(218,229,222,'+(.04+Math.max(0,.4-.018*edge))+')';
+   c.fillRect(x,y,1+random()*2,1+random()*3)
+  }
+  for(let i=0;i<26;i++){
+   const x=i*21-5,y=58+random()*84;
+   c.fillStyle='rgba(18,28,30,'+(.10+random()*.29)+')';
+   c.beginPath();c.moveTo(x,y);c.lineTo(x-41,h);c.lineTo(x+39,h);c.fill()
+  }
+ });
+ const berthGlass=new T.MeshStandardMaterial({map:frost,roughness:.29,metalness:.14,emissiveMap:warmGlazeTex});
+ const panels=group(root),winterProxy=group(root);
+ box(winterProxy,0,1.087,0,3.31,2.19,2.82,facing,.039);
  for(const s of [-1,1]){
   const height=s<0?1.775:1.094;
-  outerGlass(winterProxy,.16,2.014-height*.5,s*1.415,2.64,height,loftGlassMat,s>0?0:pi);
+  outerGlass(winterProxy,.16,2.014-height*.5,s*1.415,2.64,height,berthGlass,s>0?0:pi);
   box(winterProxy,0,2.061,s*1.418,3.27,.025,.03,bronzeTrim)
  }
+ rim(winterProxy,.16,1.467,1.419,2.723,1.17,.091,.044,.019,bronzeTrim);
+ box(winterProxy,.16,1.463,1.432,.036,1.109,.029,steelMat);
+ for(const x of [-1.34,-.61,.12,.85,1.49]){
+  box(winterProxy,x,.474,1.421,.017,.705,.021,steelMat);
+  for(const h of [.19,.733])cyl(winterProxy,x,h,1.432,.021,.025,bronzeTrim,.021,8,Q)
+ }
+ box(winterProxy,0,.85,1.438,3.197,.039,.078,steelMat,.006);
+ box(winterProxy,0,.795,1.449,3.082,.012,.027,bronzeTrim);
+ batch(winterProxy);winterProxy.position.set(-3,2.6,0);
  for(const sx of [-4.65,-3.35,-2.15]){
   box(panels,sx,2.595,0,.98,.045,2.48,steelMat,.008);
   outerGlass(panels,sx,2.621,0,.92,2.40,solarMat,0,-Q)
@@ -190,6 +221,16 @@ const rvExterior=(()=>{
  //    NEVER sees any interior obstruction, while Kitchen/Cockpit windows, Sky-Loft, and Rear Veranda
  //    all see the real protruding glass greenhouse/tea-room/onsen!
  // ---------------------------------------------------------------------------
+ // In a downward view the roofs catch the overcast sky along the
+ // glazing bars. Keep the seals and caps solid even when the glass fades.
+ const roofGlass=new T.MeshStandardMaterial({color:0x455962,metalness:.24,roughness:.34,emissiveMap:warmGlazeTex});
+ const roofCap=mat(0x646e70,{metalness:.24,roughness:.46});
+ function roofLights(g,x,y,z,w,d){
+  outerGlass(g,x,y,z,w,d,roofGlass,0,-Q);
+  const r=rim(g,x,y+.012,z,w+.065,d+.065,.052,.036,.017,roofCap);
+  r.rotation.x=Q;
+  for(const side of [-1,1])box(g,x,y+.016,z+side*d*.496,w-.068,.014,.014,bronzeTrim)
+ }
  const terraceProxy=group(root,-2.465,0,1.80);
  const terLeft=group(terraceProxy),terRight=group(terraceProxy),terRoof=group(terraceProxy),terOuter=group(terraceProxy);
  // Left glass wall (local x = -1.645 -> world -4.11, facing -X)
@@ -209,7 +250,9 @@ const rvExterior=(()=>{
  // Dual glass skylight roof (local y = 2.36 — seen from 2F Sky-Loft looking down-right!)
  box(terRoof,0,2.35,1.46,3.38,.08,2.94,steelMat,.012);
  box(terRoof,0,2.39,1.46,.14,.05,2.82,bronzeTrim,.006);
- for(const sx of [-.75,.75])outerGlass(terRoof,sx,2.405,1.46,1.38,2.60,terraceGlassMat,0,-Q);
+ const glassTop=new T.Group();
+ for(const sx of [-.75,.75])roofLights(glassTop,sx,2.401,1.46,1.38,2.60);
+ batch(glassTop);terRoof.add(glassTop);
  // Solid dark under-chassis plinth visible from outside
  box(terRoof,0,-.12,1.46,3.40,.18,2.96,steelMat,.012);
 
@@ -217,6 +260,27 @@ const rvExterior=(()=>{
  // 4. 2ND-FLOOR ROOFTOP 360° SKY-LOFT EXTERIOR PROXY (x = -1.35..+2.35, z = -1.45..+1.45, y = 2.54..4.80)
  //    Visible when looking UP from 1F K07 Side Terrace or forward-up from Rear Veranda!
  // ---------------------------------------------------------------------------
+ const bayProxy=group(root);
+ // Closed undertray, outer glazing, two telescoping supports and roof capping.
+ box(bayProxy,.90,2.52,2.81,2.97,.151,2.72,steelMat,.021);
+ box(bayProxy,.90,4.744,2.81,2.96,.111,2.72,steelMat,.021);
+ box(bayProxy,.90,2.76,2.81,2.90,.324,2.69,steelMat,.019);
+ for(const s of [-1,1]){
+  for(const z of [1.54,4.08])box(bayProxy,.9+1.38*s,3.689,z,.15,2.17,.16,steelMat,.016);
+  box(bayProxy,.9+.98*s,2.405,3.013,.131,.096,2.146,steelMat,.009);
+  outerGlass(bayProxy,.90+s*1.451,3.802,2.805,2.486,1.746,berthGlass,s*Q);
+  const side=group(bayProxy,.90+s*1.454,3.802,2.805,s*Q);
+  rim(side,0,0,0,2.54,1.791,.094,.061,.022,roofCap);
+  for(const x of [-1.177,1.177])box(side,x,0,.025,.016,1.61,.011,bronzeTrim);
+  for(const z of [1.82,2.79,3.763])box(bayProxy,.9+1.458*s,2.756,z,.018,.033,.238,bronzeTrim);
+  roofLights(bayProxy,.90+s*.658,4.807,2.805,1.206,2.39);
+  box(bayProxy,.9+s*1.46,4.68,2.805,.023,.028,2.61,bronzeTrim)
+ }
+ outerGlass(bayProxy,.90,3.802,4.153,2.71,1.746,berthGlass);
+ box(bayProxy,.90,4.68,4.17,2.89,.028,.023,bronzeTrim);
+ rim(bayProxy,.90,3.802,4.154,2.753,1.794,.098,.055,.017,roofCap);
+ for(const x of [-.18,1.98])box(bayProxy,x,2.743,4.17,.206,.022,.023,amberMarker);
+ batch(bayProxy);
  const loftProxy=group(root,.50,2.60,0);
  const LW=3.70,LD=2.90,LH=2.18,lhw=LW*.5,lhd=LD*.5;
  // Base plinth & top roof perimeter frame
@@ -257,7 +321,9 @@ const rvExterior=(()=>{
  outerGlass(verandaProxy,VD+.01,1.20,VCZ,VW-.24,1.94,verandaGlassMat,Q);
  outerGlass(verandaProxy,VD*.5,1.20,VZMIN-.01,VD-.24,1.94,verandaGlassMat,pi);
  outerGlass(verandaProxy,VD*.5,1.20,VZMAX+.01,VD-.24,1.94,verandaGlassMat,0);
- for(const dz of [-VW*.245,VW*.245])outerGlass(verandaProxy,VD*.5,VH+.04,VCZ+dz,VD-.24,VW*.45,verandaGlassMat,0,-Q);
+ const rearGlass=new T.Group();
+ for(const dz of [-VW*.245,VW*.245])roofLights(rearGlass,VD*.5,VH+.047,VCZ+dz,VD-.24,VW*.45);
+ batch(rearGlass);verandaProxy.add(rearGlass);
 
  batch(roofDeck);batch(sideRightFront);batch(sideRightRear);batch(sideLeft);batch(cabFront);
 
@@ -275,6 +341,9 @@ const rvExterior=(()=>{
   const moodIdx=r?.mood||0,dimMul=[1,.68,.38][r?.dim||0]||1;
   const glow=Math.max(.18,level)*dimMul*(.55+.45*horizon.night.value);
   tmpCol.setHex(moodHex[moodIdx]||moodHex[0]);
+  berthGlass.color.setScalar(.19+.56*(1-horizon.night.value));
+  berthGlass.emissive.copy(tmpCol);berthGlass.emissiveIntensity=glow*.69;
+  roofGlass.emissive.copy(tmpCol);roofGlass.emissiveIntensity=glow*.47;
   cabinWinMat.emissive.copy(tmpCol);cabinWinMat.emissiveIntensity=glow*.68;
   bedSkyMat.emissive.copy(tmpCol);bedSkyMat.emissiveIntensity=glow*.56;
   loftGlassMat.emissive.copy(tmpCol);loftGlassMat.emissiveIntensity=glow*.62;
@@ -284,7 +353,8 @@ const rvExterior=(()=>{
 
   // 1. Main RV Roof Deck & Exterior Flanks (visible from outside-facing rooms, NEVER blocks 1F cabin's own windows!)
   roofDeck.visible=inLoft||inTerrace||inVeranda;
-  winterProxy.visible=winterRoom.enabled&&!inLoft;
+  winterProxy.visible=winterRoom.enabled&&(!inLoft||snowBay.inside);
+  bayProxy.visible=snowBay.enabled&&!inLoft;
   panels.visible=roofDeck.visible;panels.position.y=winterRoom.enabled?2.27:0;
   panels.position.x=winterRoom.enabled?-.052:0;
   panels.scale.x=winterRoom.enabled?.88:1;

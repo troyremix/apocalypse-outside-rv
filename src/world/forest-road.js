@@ -98,9 +98,7 @@ function backRoad(pack,glowMap,stencil){
    box(equipment,x,-.214,8.586,.133,.167,.046,j%3?0x926349:white);
    box(equipment,x,-.479,8.629,.044,.478,.044,oxide)
   }
-  for(let p of [-.99,-.38,.48,1.04]){
-   tube(equipment,[[0,4.24,9.42+p],[2.1,3.83,9.462+p],[4.4,3.881,9.48+p],[6,4.24,9.42+p]],.012,dark,16)
-  }
+  // The four continuous lines above the road are shared by all stops in exterior.js.
   for(let s of [-1,1]){
    const x=-2.92+s*2.89;
    box(equipment,x,.188,9.36,.104,2.397,.114,steel);

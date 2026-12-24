@@ -378,7 +378,7 @@ function otherView(){
 function rigView(){
  const r=S.rig||rigRestore(),st=rigStats(r),ownedCnt=rigCatalog.filter(m=>rigOwned(r,m.id)).length,activeCnt=rigCatalog.filter(m=>rigHas(r,m.id)).length;
  let txt=pane('07 号房车改装工坊　/　已拥有 '+ownedCnt+' / '+rigCatalog.length+'　·　使用中 '+activeCnt,'落地玻璃空间扩建 · 外挂装甲 · 灯光色温',
-  '先试住，再用材料或路票安装。冬储舱与星空舱都装好后，二层可连通约 20.3 ㎡。当前加成：防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
+  '先试住，再用材料或路票安装。冬储舱、星空舱和听雪舱全连通后，二层约 28.1 ㎡。当前加成：防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
   prime('木饰面与沙发格局','suite')+btn('回窗边看实车','watch')+btn('车窗动向 · Q','tab','window'),'tool');
  if(rigPreview){
   txt+=rowBox('eye','正在 3D 试装预览（未扣费）','可收起手册在车内或玻璃舱环视效果，确认后再建造或购置。',prime('收起看实车','watch')+btn('退出预览','rigPreviewExit'))
@@ -386,13 +386,17 @@ function rigView(){
  const goalButton=m=>S.rigGoal===m.id?btn('取消目标','rigGoal','','chosen'):
   btn(S.rigGoal?'改为此目标':'设为目标','rigGoal',m.id);
  const renderCard=m=>{
-  if(m.id==='winterseat'&&!rigHas(r,'winterroom')){
+  if(m.id==='snowbay'&&!rigHas(r,m.requires)){
+   return tileBox('peak',m.name,'在星空舱侧面扩出 7.8 ㎡。试住时按 Z 摆好摇椅，按 E 坐下。',btn('免费试住','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要星空舱')
+  }
+  if(m.id==='winterseat'&&!rigHas(r,m.requires)){
    return tileBox('seat',m.name,'先装上二层冬储舱，餐座就能布置在落地窗前。',btn('免费试坐','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要冬储舱')
   }
   const own=!!(r.owned&m.bit),eq=!!(r.equipped&m.bit),price=discount(m.cash),canCraft=affordable(m.parts);
   const foot=(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
   let ops='';
   if(own){
+   if(m.id==='snowbay'&&eq)ops+=prime('走进听雪舱','snowBayGo');
    if(m.id==='winterseat'&&eq)ops+=prime('坐到餐桌前','winterSeatGo');
    if(m.id==='winterroom'&&eq)ops+=prime('走进冬储舱','winterGo');
    if(m.id==='skyloft'&&eq)ops+=prime('登上车顶玻璃舱 · 5','skyloftGo');
@@ -403,7 +407,7 @@ function rigView(){
     ops+=['关灯','扫射废墟','定焦照亮'].map((lbl,i)=>btn(lbl,'rig','beam:'+i,r.beam===i?'main':'')).join('')
    }
   }else{
-   const preLbl=m.id==='winterseat'?'免费试坐':m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
+   const preLbl=m.id==='snowbay'?'免费试住':m.id==='winterseat'?'免费试坐':m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
    ops+=btn(preLbl,'rigPreview',m.id)+
     btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
     btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
@@ -502,7 +506,11 @@ function roadAction(act,arg=''){
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
+  const workshop=act==='rig'&&!storedTrip&&!fieldTrial?{rig:{...S.rig},bag:{...S.bag},log:S.log.slice()}:null;
   const result=transact(act,arg);
+  if(workshop&&!saveRoad()){
+   Object.assign(S,workshop);warn('改装未能保存，材料和路票已保留。请先到旅记备份。');return
+  }
   if(act==='rig'||act==='nap'||act==='sleep')bedLook=null;
   if(meal&&!saveRoad()){
    const {ate,...before}=meal;
@@ -688,6 +696,7 @@ book.addEventListener('click',async e=>{
   const found=ambientWorld.list.find(it=>it[0]===x);
   lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
  }
+ case 'snowBayGo':snowBay.go();break;
  case 'winterSeatGo':closeModal();winterSeat.sit();break;
  case 'winterGo':closeModal();skyLoft.goWinter();break;
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
@@ -714,8 +723,9 @@ book.addEventListener('click',async e=>{
   const cur=rigPreview?{...rigPreview}:{...S.rig};
   cur.owned|=m.bit;cur.equipped|=m.bit;
   if(m.id==='searchlight')cur.beam=1;
-  if(m.id==='winterseat'){cur.owned|=rigById('winterroom').bit;cur.equipped|=rigById('winterroom').bit}
+  if(m.requires){const bit=rigById(m.requires).bit;cur.owned|=bit;cur.equipped|=bit}
   previewOwner=S;rigPreview=cur;lights();
+  if(m.id==='snowbay'){snowBay.go();break}
   if(m.id==='winterseat'){winterSeat.sit();break}
   if(m.id==='winterroom'){skyLoft.goWinter();break}
   if(m.id==='skyloft'){skyLoft.goUp();break}
@@ -725,7 +735,7 @@ book.addEventListener('click',async e=>{
   msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
  }
  case 'rigPreviewExit':rigPreview=null;lights();ui();renderBook('已退出改装预览。',false,true);break;
- case 'rig':if(bookTab==='start'&&e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
+ case 'rig':if(e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':
   if(S.event){sayRoad('先安顿当前险情，再启程去白鸟湾。',true);break}
@@ -836,7 +846,7 @@ function viewGuest(preview=0){
   S.warmSeat={style:0,until:0};
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,catRoam:true,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rocker:[...rvModsMod.bay.sideSeat],rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048|4096,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }

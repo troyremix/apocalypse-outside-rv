@@ -1,5 +1,6 @@
 // Pure ES Module: modular RV exterior/interior modifications, lighting mood & dimmer, and fabric decoupling.
 // Zero implicit globals; legacy saves without `rig` smoothly upgrade via rigRestore().
+export * as bay from './snow-bay.mjs';
 export const rigCatalog=[
  {
   id:'searchlight',bit:1,group:'exterior',name:'车顶电动探照灯',
@@ -57,9 +58,14 @@ export const rigCatalog=[
   cash:48,parts:{steel:3,wire:1,cloth:2},armor:0,cozy:2
  },
  {
-  id:'winterseat',bit:2048,group:'space',name:'冬储舱 · 窗边餐座',
+  id:'winterseat',bit:2048,requires:'winterroom',group:'space',name:'冬储舱 · 窗边餐座',
   tip:'在二层落地窗前加一张胡桃木餐桌、皮革卡座和黄铜餐灯。坐下按 J 做饭或享用，能把楼下的餐点一起带来。',
   cash:32,parts:{steel:1,wire:1,cloth:2},armor:0,cozy:2
+ },
+ {
+  id:'snowbay',bit:4096,requires:'skyloft',group:'space',name:'二层听雪舱 · 胡桃木摇椅',
+  tip:'从星空舱侧面再伸出 7.8 ㎡。留作空舱，或按 Z 把随舱的摇椅摆在窗前。整舱免费拆装，保留布置。',
+  cash:54,parts:{steel:3,wire:2,cloth:2},armor:0,cozy:2
  }
 ];
 
@@ -97,6 +103,8 @@ export function rigRestore(raw){
    throw Error('无法识别这份存档的改装数据，请使用更新的版本。')
  }
  const owned=r.owned??0;
+ if(((owned&4096)&&!(owned&128))||((r.equipped&4096)&&!(owned&4096)))
+  throw Error('听雪舱与星空舱的改装记录不符。');
  const equipped=Number.isSafeInteger(r.equipped)&&r.equipped>=0?(r.equipped&owned):0;
  const beam=Number.isSafeInteger(r.beam)&&r.beam>=0&&r.beam<=2?(owned&1?r.beam:0):0;
  const mood=Number.isSafeInteger(r.mood)&&r.mood>=0&&r.mood<rigMoods.length?r.mood:0;
@@ -111,9 +119,8 @@ export function rigById(id){
 }
 
 export function rigHas(rig,id){
- if(id==='winterseat'&&!rigHas(rig,'winterroom'))return false;
  const m=rigById(id);
- return !!(m&&((rig?.equipped||0)&m.bit))
+ return !!(m&&((rig?.equipped||0)&m.bit)&&(!m.requires||rigHas(rig,m.requires)))
 }
 
 export function rigOwned(rig,id){
@@ -126,7 +133,7 @@ export function rigOwned(rig,id){
 export function rigPlan(s,discount){
  const item=rigById(s.rigGoal);
  if(!item)return null;
- const steps=item.id==='winterseat'?[rigById('winterroom'),item]:[item];
+ const steps=item.requires?[rigById(item.requires),item]:[item];
  const parts={},missing={};let cash=0,next=null;
  for(const m of steps){
   if(!(s.rig.equipped&m.bit))next??=m;
@@ -189,7 +196,7 @@ export function rigAct(S,arg,check,{discount,spend}){
  if(cmd==='buy'||cmd==='craft'){
   const m=rigById(val);
   check(m,'未找到这个改装件。');
-  if(m.id==='winterseat')check(rigHas(S.rig,'winterroom'),'请先装上冬储舱。');
+  if(m.requires)check(rigHas(S.rig,m.requires),m.requires==='skyloft'?'请先装上星空舱。':'请先装上冬储舱。');
   check(!(S.rig.owned&m.bit),'已经拥有这项改装。');
   if(cmd==='buy')spend({cash:discount(m.cash)});
   else spend(m.parts);
@@ -202,6 +209,7 @@ export function rigAct(S,arg,check,{discount,spend}){
   const m=rigById(val);
   check(m,'未找到这个改装件。');
   check(S.rig.owned&m.bit,'请先安装这项改装。');
+  if(m.requires)check(rigHas(S.rig,m.requires),'请先装回'+(m.requires==='skyloft'?'星空舱':'冬储舱')+'。');
   S.rig.equipped^=m.bit;
   const on=!!(S.rig.equipped&m.bit);
   if(m.id==='searchlight'&&!on)S.rig.beam=0;

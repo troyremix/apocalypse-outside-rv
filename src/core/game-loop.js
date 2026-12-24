@@ -117,7 +117,21 @@ const obstacles=[
   if(e.code==='KeyB'&&e.shiftKey&&!inMotion){bedSwitch.toggle();return}
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
   if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}
-  if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}else if(e.code==='KeyT'&&(player==='desk'||frontSeat.serving||winterSeat.dining))sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
+  if(hiddenUI()){
+   if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);
+   else if(e.code==='KeyC'&&!e.shiftKey&&!inMotion&&player!=='walk'){silent(false);seatToggle()}
+   else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='rocker')snowBay.use('rock');
+   else if(e.code==='KeyR')weather();
+   else if(e.code==='KeyM')soundToggle();
+   else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();
+   else if(e.code==='KeyK')takePhoto();
+   else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}
+   else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();
+   else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}
+   else if(e.code==='KeyT'&&(player==='desk'||frontSeat.serving||winterSeat.dining))sip();
+   else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}
+   return
+  }
   if(inMotion)return;
   keys[e.code]=true;
   switch(e.code){
@@ -126,7 +140,7 @@ const obstacles=[
    case 'KeyQ':showBook('window');break;
    case 'KeyU':if(!S.deck)showBook('home');else msg(terrace.toggle());break;
    case 'KeyO':showBook('stops');break;
-   case 'KeyZ':if(player==='winterSeat')diningEditor.open();else living.open();break;
+   case 'KeyZ':if(snowBay.inside)bayEditor.open();else if(player==='winterSeat')diningEditor.open();else living.open();break;
    case 'KeyY':viewGuest();break;
    case 'KeyN':showBook('phone');break;
    case 'Digit8':drinkTray.take();break;

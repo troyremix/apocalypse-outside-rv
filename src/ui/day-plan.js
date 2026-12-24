@@ -120,16 +120,16 @@ function goalView(){
  const title=seat?'在二楼吃晚餐':item.name;
  const intro=seat?'窗边餐座装在冬储舱里。坐下按 J 做饭，也能带上楼下已经做好的餐点。':item.tip;
  const stored=next&&rigOwned(S.rig,next.id),lack=Object.keys(missing);
- const label=next?(stored?'已拥有 · 免费复装':next!==item?'先装冬储舱':'待安装'):'已装好';
- const actions={winterseat:['坐到餐桌前','winterSeatGo'],winterroom:['走进冬储舱','winterGo'],skyloft:['上楼观星','skyloftGo'],
+ const label=next?(stored?'已拥有 · 免费复装':next!==item?(next.id==='skyloft'?'先装星空舱':'先装冬储舱'):'待安装'):'已装好';
+ const actions={snowbay:['走进听雪舱','snowBayGo'],winterseat:['坐到餐桌前','winterSeatGo'],winterroom:['走进冬储舱','winterGo'],skyloft:['上楼观星','skyloftGo'],
   rearveranda:['去书房','verandaGo'],bedskylight:['躺下看天窗','bedSkyGo']};
- const goalName=next?.id==='winterroom'?'冬储舱':next?.id==='winterseat'?'餐座':'';
+ const goalName=({winterroom:'冬储舱',winterseat:'餐座',skyloft:'星空舱',snowbay:'听雪舱'})[next?.id]||'';
  let ops=!next?prime(...(actions[item.id]||['回车内看看','close'])):
   stored?prime('免费装回'+goalName,'rig','toggle:'+next.id):
   btn('制造'+(goalName||'安装'),'rig','craft:'+next.id,'main',!affordable(next.parts))+
   btn('购置'+goalName+' · '+discount(next.cash)+' 路票','rig','buy:'+next.id,'',S.bag.cash<discount(next.cash));
  const needs=cash?'<div class="goalParts">还需投入　'+funds(parts)+'　或 '+cash+' 路票</div>':'';
- const stepPrice=next&&next!==item&&!stored?'<p>本次制造冬储舱　'+funds(next.parts)+'</p>':'';
+ const stepPrice=next&&next!==item&&!stored?'<p>本次制造'+goalName+'　'+funds(next.parts)+'</p>':'';
  const sources=lack.length?'<div class="goalShort">还差 '+joinGoods(missing)+'</div>'+
   lack.map(k=>'<p>'+daySource(k)+'</p>').join('')+'<div class="flex">'+daySupply(lack[0])+'</div>':
   cash?'<div class="goalReady">材料已备齐</div>':'';

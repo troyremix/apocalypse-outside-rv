@@ -14,10 +14,12 @@ const spotName=()=>lay()?.name||regions[S.site][0];
 const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
 const roadCost=n=>n===0?{}:{fuel:turnouts[n-1]?.region===S.site||has('engine')?1:2};
-function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0}}
+function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0,catRoam:false}}
 function verifyStops(state){
  state.stops&=255;state.kits&=255;state.finds&=state.kits;
- state.stops|=state.finds;state.catHome=!!(state.finds&32);state.catSpot=Math.min(3,state.catSpot);
+ state.stops|=state.finds;state.catHome=!!(state.finds&32);
+ if(state.catSpot>3)throw Error('无法识别小满的软垫位置。');
+ if(!state.catHome||state.catSpot>=2)state.catRoam=false;
  if(turnouts[state.detour-1]?.region!==state.site)state.detour=0;
  if(state.detour)state.stops|=1<<(state.detour-1)
 }
@@ -40,7 +42,9 @@ function takeBranch(verb,arg,check){
    line='已装配'+x.gear+'。点击窗外的'+x.object+'。'
   }else if(verb==='layFind'){
    check(permit(n),'在沿途地图里先造好'+x.gear);check(!recovered(n),'已经收好这份纪念物了。');
-   S.finds|=bit;if(n===6)S.catHome=true;gain(x.prize);tone=n===6?'kitten':n===7?'broadcast':'echo';
+   S.finds|=bit;
+   if(n===6){S.catHome=true;S.catRoam=S.catSpot<2;S.catSpot=settlementsMod.warmSpot(S,dusk)}
+   gain(x.prize);tone=n===6?'kitten':n===7?'broadcast':'echo';
    line='带回'+x.piece+' · '+joinGoods(x.prize)+'。'+x.memory;effect='discovery'
   }
  }

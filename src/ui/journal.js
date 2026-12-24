@@ -753,6 +753,7 @@ book.addEventListener('click',async e=>{
  case 'walkin':terrace.visit();break;
  case 'slideOut':renderBook(terrace.toggle(),false,true);break;
  case 'catloc':catFriend.place(+x);break;
+ case 'catVisit':catFriend.visit();break;
  case 'suite':interiors.open();break;
  case 'focusLay':focusLay();break;
  case 'memory':renderBook(turnouts[+x-1].memory,false,true);break;
@@ -833,7 +834,7 @@ function viewGuest(preview=0){
   S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
   S.reserve=drinkMod.restoreReserve({rows:3,counts:drinkMod.drinks.map(()=>6)});
   S.warmSeat={style:0,until:0};
-  Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,stops:96,kits:96,finds:96,demister:true,defog:true});
+  Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,catRoam:true,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
   Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});

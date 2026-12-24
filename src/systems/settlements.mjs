@@ -81,6 +81,7 @@ export function freshValley({roadDefaults,coveBase,resumeCards}){
 }
 
 export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
+ if(raw.catRoam!==undefined&&typeof raw.catRoam!=='boolean')throw Error('无法识别小满的安置方式。');
  const flag=x=>x===true;
  const kinds=a=>[...new Set((Array.isArray(a)?a:[]).filter(ev))].slice(0,8);
  out.places=landmarks.map((_,i)=>{
@@ -218,6 +219,14 @@ export function snowAct(S,verb,arg,check,{spend}){
 }
 
 export function rainIndex(value){return value<270?0:value<680?1:value<1130?2:value<1480?3:4}
+// The window seat catches daylight. A winter duvet stays comfortable earlier
+// in the evening. Use the actual sky clock, never a temporary preview's light.
+export function warmSpot(s,dusk){
+ if(!s.catRoam||!s.catHome||s.catSpot>=2)return s.catSpot;
+ const quilt=s.gear.includes('quilt');
+ const shade=s.blinds||s.drape>=70&&s.wet;
+ return shade||dayLook(s,()=>dusk(s.hour))>=(quilt?.32:.55)?1:0
+}
 export function isDayView(S){return S.sunRun&&!S.travel}
 export function dayLook(S,dusk){
  if(!isDayView(S))return dusk();

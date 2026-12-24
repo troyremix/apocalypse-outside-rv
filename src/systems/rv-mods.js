@@ -6,6 +6,14 @@ function activeRig(){
  if(previewOwner!==S)rigPreview=null;
  return rigPreview||S.rig
 }
+// Scoped to one person lying in one trip. A different trip or viewpoint
+// drops the overlay; no snapshot of the rest of the vehicle is restored.
+let bedLook=null;
+function bedView(){
+ if(!bedLook)return null;
+ if(bedLook.owner!==S||player!=='bed'||S.travel||rigPreview){bedLook=null;return null}
+ return bedLook.preset
+}
 function rigAction(arg,check){
  return rigAct(S,arg,check,{discount,spend})
 }

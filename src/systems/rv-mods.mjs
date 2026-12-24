@@ -71,6 +71,17 @@ export const rigMoods=[
 ];
 
 export const rigDims=['明亮','柔和','守夜微光'];
+// Only preferences are saved. The temporary lighting and shading at the
+// bedside never replace the real rig, shutter protection or travel clock.
+export function bedPreferences(raw){
+ if(raw===undefined)return {lights:true,mood:0,dim:2,blinds:false,shade:false};
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==5||
+    !['lights','blinds','shade'].every(k=>typeof raw[k]==='boolean')||
+    !Number.isInteger(raw.mood)||!rigMoods[raw.mood]||!Number.isInteger(raw.dim)||!rigDims[raw.dim])
+  throw Error('无法识别床边灯光和遮光设置。');
+ const {lights,mood,dim,blinds,shade}=raw;
+ return {lights,mood,dim,blinds,shade}
+}
 export const rigFabrics=['跟随木饰面','栗棕格纹','雾蓝亚麻','冷杉绿绒'];
 export const terraceThemes=[
  ['水培玻璃温室','原装水培菜架 + 鲜蔬采收 + 暖座茶几'],

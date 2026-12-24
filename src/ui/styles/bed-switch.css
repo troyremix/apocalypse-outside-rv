@@ -1,0 +1,48 @@
+#nightBar{position:absolute;display:flex;gap:6px;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));bottom:max(84px,11vh);pointer-events:auto}
+#nightBar .btn{font-size:13px}
+#nightToggle[aria-pressed=true]{color:#f1d097;border-color:#eac18370}
+body:has(#nightPanel[open]) #hud{visibility:hidden}
+#nightPanel{padding:20px 22px;margin:auto clamp(20px,3vw,52px) auto auto;border:1px solid #d3bd8d46;background:linear-gradient(140deg,#292d27f7,#121818fa);width:min(352px,96vw);border-radius:15px;max-height:94dvh;color:#f4ebd8;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin}
+#nightPanel::backdrop{background:linear-gradient(90deg,transparent 45%,#0a0d1030)}
+#nightPanel .nightTitle,#nightPanel .nightLine{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#nightPanel h2{font:23px/1.5 var(--serif);letter-spacing:.12em}
+#nightPanel button{background:#f6efd10c;border:1px solid #d6c8a328;border-radius:7px;min-height:38px;font-size:13px;padding:5px 9px;white-space:nowrap}
+#nightPanel button:not(:disabled):hover{border-color:#e9cd9977;background:#eed3a61a}
+#nightPanel button[aria-pressed=true]{color:var(--copper);border-color:#e4bf8782;background:#eac6871e}
+#nightPanel button:disabled{opacity:.36;cursor:default}
+#nightPanel #nightClose{border:0;background:none}
+.nightViews,.nightColors,.nightDims,.nightEnd,.nightLine>div{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#nightPanel .nightViews{grid-template-columns:repeat(3,1fr);margin:13px 0 6px}
+#nightPanel .nightDims{grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+#nightPanel .nightDims button{padding-inline:3px}
+#nightPanel .nightLine{min-height:48px;border-top:1px solid #e3cb9a24;font-size:13px}
+#nightPanel .nightLine button{padding-inline:17px;min-height:33px}
+#nightPanel .nightLine small{color:#c3bba7;font-size:12px}
+#nightPanel p{font-size:12px;color:#dccbb1;margin:14px 0 6px}
+.nightColors button{justify-content:flex-start}
+.nightColors i{width:11px;height:11px;border-radius:50%;background:var(--light);box-shadow:0 0 7px color-mix(in srgb,var(--light) 31%,transparent);margin:0 3px}
+#nightStatus{color:#cbc3b0;font-size:12px;margin:10px 0 14px;line-height:1.6}
+#nightStatus.error{color:#ffc18c}
+#nightPanel .nightEnd{grid-template-columns:1fr 2fr}
+#nightPanel #nightApply{background:#e3c89b;color:#232018;font-weight:600}
+@media(max-width:700px),(pointer:coarse){
+ #nightBar{bottom:max(17px,env(safe-area-inset-bottom));flex-direction:column;left:12px}
+ #nightBar .btn{padding-inline:10px;font-size:12px}#nightBar kbd{display:none}
+}
+@media(max-height:590px),(max-width:740px){
+ #nightPanel{padding:9px 13px;margin-right:10px;width:318px;max-height:97dvh}
+ #nightPanel h2{font-size:18px}
+ #nightPanel .nightViews{margin-top:5px}
+ #nightPanel p{display:none}
+ #nightPanel button{min-height:32px;font-size:12px}
+ #nightPanel .nightDims{margin-block:6px}
+ #nightPanel .nightLine{min-height:39px}
+ #nightStatus{margin:6px 0}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #nightPanel{margin:auto auto 8px;width:min(405px,96vw);max-height:58dvh;padding:12px}
+ #nightPanel::backdrop{background:linear-gradient(transparent 39%,#10141066)}
+ #nightPanel button{min-height:38px}
+ #nightPanel .nightLine{min-height:43px}
+}
+@media(max-aspect-ratio:4/5) and (max-height:720px){#nightPanel button{min-height:32px}}

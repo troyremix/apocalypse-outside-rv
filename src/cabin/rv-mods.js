@@ -165,8 +165,8 @@ const rvRig=(()=>{
  const tmpCol=new T.Color();
  animators.push((t)=>{
   const r=activeRig()||rigRestore();
-  const eq=r.equipped||0,moodIdx=r.mood||0;
-  const dimMul=[1,.68,.38][r.dim||0]||1;
+  const eq=r.equipped||0,palette=bedView()||r,moodIdx=palette.mood||0;
+  const dimMul=[1,.68,.38][palette.dim||0]||1;
   tmpCol.setHex(moodHex[moodIdx]||moodHex[0]);
 
   // Visibility from live rig (or preview rig!) — hide 1st-floor lower-hull skyScene parts when upstairs in Sky-Loft

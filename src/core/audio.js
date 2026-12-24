@@ -1213,10 +1213,11 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   // Turning towards the galley takes the edge off direct impacts, while
   // the room, distant sky, low frame resonance and radio remain independent.
   const presence=travel?1:.47+.23*near+.39*facing;
-  fade(closeFilter.frequency,plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1)*presence*(1-.58*cloth),.116);
+  const lining=seat==='bed'&&!plane&&!travel&&typeof rearVeranda!=='undefined'?rearVeranda.lining:0;
+  fade(closeFilter.frequency,(plane?7130:closed?787:(seat==='bed'?2460:3960)*(frame?.81:1)*presence*(1-.58*cloth))*(1-.32*lining),.116);
   fade(skinTone.frequency,closed?770:(frame?1180:1590)*(1-.28*cloth));
   fade(screen.gain,plane?1.08:(closed?.42:1)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
-  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth),.16);
+  fade(shell.gain,plane?1.18:(closed?.46:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth)*(1-.16*lining),.16);
   fade(skin.gain,closed?.66:frame?.91:1,.12);
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
   fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*(closed?1.12:1-.13*push),.41);

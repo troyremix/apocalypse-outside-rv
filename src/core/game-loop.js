@@ -48,6 +48,7 @@ const obstacles=[
     }
    }
   }
+  if(player==='bed'&&bedSwitch.preview())return;
   // A slight turn toward the mug keeps both targets in reach on narrow screens.
   const narrow=player==='winterSeat'?clamp((.79-cam.aspect)/.33,0,1):0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw-.17*narrow,0,'YXZ');
@@ -111,6 +112,7 @@ const obstacles=[
   if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')||(bookTab==='rig'&&e.code==='Digit2')))closeModal();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
+  if(e.code==='KeyB'&&e.shiftKey&&!inMotion){bedSwitch.toggle();return}
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
   if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}
   if(hiddenUI()){if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);else if(e.code==='KeyR')weather();else if(e.code==='KeyM')soundToggle();else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();else if(e.code==='KeyK')takePhoto();else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();else if(e.code==='KeyT'&&e.shiftKey){silent(false);cafe.show()}else if(e.code==='KeyT'&&(player==='desk'||frontSeat.serving||winterSeat.dining))sip();else if(e.code==='KeyP'&&player==='desk'){silent(false);game()}return}
@@ -167,7 +169,7 @@ const obstacles=[
   const delta=Math.max(1,ms-mark);
   if(!framePace.ready(ms,delta,benchmark.active||count<2)){requestAnimationFrame(loop);return}
   const dt=Math.min(.065,delta/1000);mark=ms;awakeTime+=dt;tm.value=awakeTime;
-  wet=lerp(wet,windowRain()?1:0,1-Math.exp(-dt*2.55));level=lerp(level,lit?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
+  wet=lerp(wet,windowRain()?1:0,1-Math.exp(-dt*2.55));level=lerp(level,(bedView()?.lights??lit)?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
   open=lerp(open,fridge&&fridgeStep?.t>.81?1:0,1-Math.exp(-dt*(fridge?5.57:11.28)));
   door.rotation.y=pi+open*1.64;
   frameMove(dt);if($('pc').open)windowDesk.frame(dt);if(paneTrial)glassTrial.frame();roadTick(dt);lights(dt);

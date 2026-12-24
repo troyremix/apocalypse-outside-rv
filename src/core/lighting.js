@@ -76,7 +76,7 @@ batch(A);
   }
   deskMirror.value.copy(floatLine.light.value);deskMirror.value.w*=through;
   deskTide.value.set(hit,water,wetGlass,tm.value);
-  const rigActive=typeof activeRig==='function'?activeRig():S.rig;
+  const rigActive=bedView()||activeRig();
   const moodIdx=rigActive?.mood||0,dimMul=dimLevels[rigActive?.dim||0]||1;
   const lampTint=moodLamps[moodIdx]||moodLamps[0],coveTint=moodCove[moodIdx]||moodCove[0];
   for(let [a,b] of lamps){a.intensity=b*level*dimMul;a.color.copy(lampTint)}

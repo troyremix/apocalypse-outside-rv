@@ -21,6 +21,7 @@
 | `node tests/progression/rig-goal.cjs` | 自选改装、合计报价、缺料与补给、跨日、双击、就座、收纳和换目标 |
 | `node tests/progression/living.cjs` | 新档加建双舱，键鼠步行往返，补货、带餐、换座、拆装、迁营、导出再导入后重载 |
 | `node tests/weather/quiet-front.cjs` | 核对雨雪观景期间和结束后开关随机险情的实际效果 |
+| `node tests/cabin/bed-switch.cjs` | 实物开关与旋钮、天窗瞄准、风雪声、试装与参观、旧档、失败回退、主动休息及昼夜暂停 |
 | `node tests/cabin/cabin-rest.cjs` | 试装炉火与手冲、正式安装、连点和读档后每回合精力只计一次 |
 | `node tests/progression/save-boundary.cjs` | 需 v07.27.0 标签，隔离切换版本，检查旧页写回、未知字段、导入取消、配额不足和原始档保护 |
 | `node tests/cabin/dining-drag.cjs` | 点选灯具、跨餐盘拖动、对比灯移动前后桌面亮度、同侧摆放与端杯 |

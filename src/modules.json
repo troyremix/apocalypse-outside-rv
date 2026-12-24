@@ -66,6 +66,7 @@
   "cabin/dining-editor.js",
   "cabin/sky-loft.js",
   "cabin/rear-veranda.js",
+  "cabin/bed-switch.js",
   "cabin/rv-exterior.js",
   "world/cyber-megacity.js",
   "cabin/window-wipe.js",

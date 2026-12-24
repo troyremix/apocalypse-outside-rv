@@ -4,7 +4,7 @@
 // Do not swap S or restore a snapshot: actions taken while viewing still count.
 let citySky=null;
 const windowRain=()=>citySky?.rain??rain;
-const windowBlinds=()=>citySky?.blinds??S.blinds;
+const windowBlinds=()=>bedView()&&has('shutter')?bedLook.preset.blinds:(citySky?.blinds??S.blinds);
 const downpour={value:.73},clearing={value:0},heaterStrip={value:0},skyAfter={value:0},dayTint={value:new T.Vector3()},airMoist={value:0};
 const rainFilm={value:.66},bladeTrack=new Uint8Array(128),bladeFade=new Float32Array(128);
 const sweepTex=new T.DataTexture(bladeTrack,128,1,T.RedFormat,T.UnsignedByteType);
@@ -71,7 +71,7 @@ animators.push((t,dt)=>{
   tickRain+=dt*10;
   if(tickRain>=1){const previous=S.shower;S.shower=(S.shower+Math.floor(tickRain))%1800;tickRain%=1;if(S.shower<previous&&S.weatherWatch){S.weatherWatch=false;saveRoad()}}
  }
- if(view&&S.sunRun){
+ if(view&&S.sunRun&&!bedView()){
   tickSun+=dt*2;
   if(tickSun>=1){S.sunMin=(S.sunMin+Math.floor(tickSun))%1440;tickSun%=1}
  }

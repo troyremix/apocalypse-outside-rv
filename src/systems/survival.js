@@ -76,6 +76,7 @@ const messages=[
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.boxedDish='';
+ s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
@@ -100,9 +101,11 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...shape,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,comfortMask:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,comfortMask:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
  o.v=shape.v;
+ o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
+ if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
  if(o.comfortMask>15)throw Error('无法识别车内休息记录。');
  o.usb=usbRestore(obj.usb);
  o.rig=rigRestore(obj.rig);

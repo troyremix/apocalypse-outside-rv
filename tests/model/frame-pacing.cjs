@@ -25,7 +25,7 @@ function simulate(){
   terminal:false,inMotion:false,paneTrial:null,fieldTrial:false,flight:{active:false},
   storedTrip:null,protectedRoad:null,msg:noop,
   tour:{prepare(){context.quiet=true},exit(){context.quiet=false},jump:i=>jumps.push(i)},
-  awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
+  awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,bedView:()=>null,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
   frameMove:noop,windowDesk:{frame:noop},roadTick:noop,lights:noop,animators:[],prompts:noop,draw:()=>actual++,
   snapshotWanted:false,phoneShot:null,lerp
  };
@@ -118,7 +118,7 @@ for(const hz of [30,60,75,120,174,240]){
  const night={dayLook:()=>1,nightFade:0};
  vm.runInNewContext(fade+'}',night);
  const pc={open:false};
- const env={T:require('three'),benchmark:{active:false},animators:[],
+ const env={T:require('three'),bedView:()=>null,benchmark:{active:false},animators:[],
   terminal:true,$:id=>{assert.equal(id,'pc');return pc},S:{defog:true,wet:false,hour:18},
   tour:{active:false},flight:{active:false},journey:{active:true,sweep:1.6},coveView:{active:false},
   here:()=>({}),book:{open:false},ui:noop,lerp,wet:0,rain:false,tau:2*Math.PI};

@@ -32,9 +32,10 @@ const paths={
   if(!muted)dismissSoundInvite();
   const climateName=currentWeather();
   roadHUD();
+  const litNow=bedView()?.lights??lit;
   $('weather').innerHTML=svg(citySky?.icon??(rain?'rain':'snow'))+'<span>'+climateName+'</span><small>R</small>';
   $('lamp').title='L　全车照明　/　Shift + L　阅读灯高低档';
-  $('lamp').setAttribute('aria-pressed',String(lit));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
+  $('lamp').setAttribute('aria-pressed',String(litNow));$('sound').setAttribute('aria-pressed',String(!muted));$('sound').title=muted?'开启环境音 (M)':'关闭环境音 (M)';$('sound').innerHTML=svg(muted?'mute':'sound');
   $('mixMute').textContent=muted?'开启声音':'静音';$('tourAudio').innerHTML=svg(muted?'mute':'sound');
   const walk=player==='walk';
   $('seat').innerHTML=svg(walk?'seat':'up')+(walk?'窗边坐下':'起身')+'<kbd>C</kbd>';
@@ -69,8 +70,9 @@ const paths={
    $('hints').innerHTML+='<span><kbd>Shift + J</kbd>'+(S.dish?'收入餐盒':'取出'+pantry[S.boxedDish][0])+'</span>'
   }
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
+  bedSwitch.hud();
   $('stick').hidden=!walk;
-  $('flags').textContent=climateName+'　/　室内 23°C　/　'+(lit?'照明开启':'照明关闭');
+  $('flags').textContent=climateName+'　/　室内 23°C　/　'+(litNow?'照明开启':'照明关闭');
   $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
   $('quality').textContent='画质　'+(high?'精细':'流畅')+' ⇄';
   lastUse='@'
@@ -80,11 +82,11 @@ const paths={
   if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
  function turnReading(){
   S.readLow=!S.readLow;saveRoad();tap(S.readLow?407:563,.28,.063);
-  const label='阅读灯　·　'+(S.readLow?'低档':'高档')+(lit?'':'　·　L 开启车内照明');
+  const label='阅读灯　·　'+(S.readLow?'低档':'高档')+((bedView()?.lights??lit)?'':'　·　L 开启车内照明');
   if(!$('pc').open)msg(label,1850);
   return label
  }
- function toggleL(){lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
+ function toggleL(){if(bedView()){bedLook.preset.lights=!bedLook.preset.lights;tap(643,.33,.09);ui();return}lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
  function clear(){
   for(const k in keys)keys[k]=false;dx=dz=stick.x=stick.y=0;stick.p=null;$('stick').firstElementChild.style.transform='';drag=null;
  }
@@ -110,6 +112,7 @@ const paths={
  const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.85,.78,-.82],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
  function teleport(to,after,view){
   if(inMotion)return;
+  if(to!=='bed')bedLook=null;
   fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');
   setTimeout(()=>{
    if(typeof skyLoft!=='undefined'&&skyLoft.active&&!view&&to!=='loftSeat'&&to!=='loftScope')skyLoft.resetDown();
@@ -152,6 +155,8 @@ const paths={
   if(k.startsWith('terrace:'))return terrace.use(k.slice(8));
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
+  if(k==='nightToggle')return bedSwitch.toggle();
+  if(k==='nightSetup')return bedSwitch.setup();
   if(k==='snowSwitch')return roadAction('snowSwitch');
   if(k==='shiftframe'||k==='misttoggle')return roadAction(k);
   if(k==='bell')return harborShelf.ring();
@@ -198,6 +203,9 @@ const paths={
  const intersection=V();
  function pick(x=0,y=0){
   ray.setFromCamera({x,y},cam);let d=99,result=null;
+  if(player==='bed'){
+   const item=bedSwitch.hit(ray.ray);if(item)return item
+  }
   if(player==='passenger'){
    const target=passengerTray.hit(ray.ray)||lapThrow.hit(ray.ray);
    if(target)return target

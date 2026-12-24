@@ -200,6 +200,7 @@ function homeView(){
   prime('享用','eat')+btn('收入餐盒','packMeal','','',!!S.boxedDish)+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
  if(S.boxedDish)ready+=rowBox('box','冰箱餐盒 · '+pantry[S.boxedDish][0],S.dish?'先享用桌上的餐点，再把这份取出来。':'随时可以取出。无需再花材料，也不会过期。',
   btn('取出上桌','unpackMeal','','main',!!S.dish)+btn('查看冰箱 · 9','chill'));
+ txt+=rowBox('moon','床边看雪','靠在床头调灯、看风雪。看多久都不消耗旅程时间。',prime(player==='bed'?'床边开关':'去床边','bedWatch')+btn('设置夜灯','nightSetup'));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
  txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':''):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
@@ -484,6 +485,11 @@ function startTrip(from){
 function settleMatch(){let r=transact('match');updateRoad();return r.line}
 function roadAction(act,arg=''){
  if(S.travel||flight.active||inMotion)return;
+ if(act==='blinds'&&bedView()&&has('shutter')){
+  if(book.open)closeModal();
+  bedLook.preset.blinds=!bedLook.preset.blinds;cue('shutter');audiomix();
+  msg('床边看雪 · 临时'+(bedLook.preset.blinds?'降下':'升起')+'百叶，起身恢复。');return
+ }
  if(citySky&&act==='blinds'&&has('shutter')){
   citySky.blinds=!citySky.blinds;
   if(book.open)closeModal();
@@ -497,6 +503,7 @@ function roadAction(act,arg=''){
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
   const result=transact(act,arg);
+  if(act==='rig'||act==='nap'||act==='sleep')bedLook=null;
   if(meal&&!saveRoad()){
    const {ate,...before}=meal;
    Object.assign(S,before);S.agenda.ate=ate;
@@ -649,7 +656,7 @@ function savePicture(){
  S.photos.unshift({src,caption:clockLabel()+' · '+spotName()+' · '+(S.event?distress[S.event.kind][0]:rain?'雨':'雪')});S.photos=S.photos.slice(0,6);saveRoad();cue('phone');msg('照片已放进车内相框 · 旅记中可查看。')
 }
 function roadTick(dt){
- if(inMotion||flight.active||terminal||S.travel||hiddenUI()||S.event||S.quiet||S.weatherWatch||S.skyHold||document.hidden||here().settled.length>=8)return;
+ if(inMotion||flight.active||terminal||S.travel||hiddenUI()||bedView()||S.event||S.quiet||S.weatherWatch||S.skyHold||document.hidden||here().settled.length>=8)return;
  activeSeconds+=dt;
  if(activeSeconds>nextWarning){
   activeSeconds=0;nextWarning=186+Math.random()*85;scheduleEvent();updateRoad();cue('incoming');
@@ -687,7 +694,9 @@ book.addEventListener('click',async e=>{
  case 'verandaGo':closeModal();rearVeranda.goIn();break;
  case 'cyberMode':cyberCity.setMode(+x);if(book.open)renderBook('',false,true);break;
  case 'cyberExit':if(typeof cyberCity!=='undefined')cyberCity.exit();if(book.open)renderBook('',false,true);break;
- case 'bedSkyGo':closeModal();teleport('bed',()=>{pitch=.78;msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
+ case 'bedWatch':closeModal();bedSwitch.toggle();break;
+ case 'nightSetup':bedSwitch.setup();break;
+ case 'bedSkyGo':closeModal();teleport('bed',()=>{bedSwitch.lookSky();msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
  case 'rigGoal':{
   if(x&&!rigById(x))break;
@@ -711,11 +720,11 @@ book.addEventListener('click',async e=>{
   if(m.id==='winterroom'){skyLoft.goWinter();break}
   if(m.id==='skyloft'){skyLoft.goUp();break}
   if(m.id==='rearveranda'){rearVeranda.goIn();break}
-  if(m.id==='bedskylight'){closeModal();teleport('bed',()=>{pitch=.78;msg('正在 3D 试装预览「卧室全景玻璃天窗穹顶」（未扣费）· 按 2 返回改装工坊确认安装或退出',5200)});break}
+  if(m.id==='bedskylight'){closeModal();teleport('bed',()=>{bedSwitch.lookSky();msg('正在 3D 试装预览「卧室全景玻璃天窗穹顶」（未扣费）· 按 2 返回改装工坊确认安装或退出',5200)});break}
   closeModal();if(m.id==='bullbar'||m.id==='dashglow')teleport('driver');else teleport('desk');
   msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
  }
- case 'rigPreviewExit':rigPreview=null;lights();renderBook('已退出改装预览。',false,true);break;
+ case 'rigPreviewExit':rigPreview=null;lights();ui();renderBook('已退出改装预览。',false,true);break;
  case 'rig':if(bookTab==='start'&&e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':

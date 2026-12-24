@@ -4,7 +4,7 @@ const rearVeranda=(()=>{
  const X0=5.60,D=2.46,ZMIN=-1.56,ZMAX=1.74,W=ZMAX-ZMIN,CZ=(ZMIN+ZMAX)*.5,H=2.36;
  const root=group(scene),skylightRoot=group(scene);
  root.visible=skylightRoot.visible=false;
- let built=false,skyBuilt=false,vinylPlaying=false,shadeClosed=false,shadeAmt=0,wasInside=false;
+ let built=false,skyBuilt=false,vinylPlaying=false,trialShade=false,trialRig=null,shadeAmt=0,wasInside=false;
  let coffeeBoost=0;
 
  // Dedicated veranda warm lighting (only lit when veranda is equipped)
@@ -262,10 +262,23 @@ const rearVeranda=(()=>{
  function leaveSeat(){
   teleport('walk',null,[X0+D-1.26,1.52,-.22,-1.32,-.08,66])
  }
+ function shadeDown(){
+  if(rigPreview)return trialRig===rigPreview?trialShade:S.skyShade;
+  return bedView()?.shade??S.skyShade
+ }
  function toggleShade(){
   if(!skyEnabled())return;
-  shadeClosed=!shadeClosed;cue('clothTrack');
-  msg(shadeClosed?'已拉合卧室全景天窗遮光帘。':'已打开卧室全景玻璃天窗，可仰望窗外风雪与夜空。',3200)
+  const closed=!shadeDown();
+  if(rigPreview){trialRig=rigPreview;trialShade=closed}
+  else if(bedView()){bedLook.preset.shade=closed}
+  else{
+   S.skyShade=closed;
+   if(!storedTrip&&!fieldTrial&&!saveRoad()){
+    S.skyShade=!closed;return msg('未能保存，天窗帘仍在原处。')
+   }
+  }
+  cue('clothTrack');
+  msg(closed?'已拉合卧室全景天窗遮光帘。':'已打开卧室全景玻璃天窗，可仰望窗外风雪与夜空。',3200)
  }
 
  // Walkable collision seamlessly bridging main cabin right aisle (z = 0.96..1.66) into cantilevered veranda (x = 5.60..7.82)
@@ -319,7 +332,7 @@ const rearVeranda=(()=>{
    best={kind:'veranda:'+id,t,name}
   };
   if(skyEnabled()&&(player==='bed'||player==='walk')){
-   test('shade',skyBox,shadeClosed?'打开卧室星空天窗':'拉合卧室天窗遮光帘',3.4)
+   test('shade',skyBox,shadeDown()?'打开卧室星空天窗':'拉合卧室天窗遮光帘',3.4)
   }
   if(enabled()&&player==='walk'&&pos.x>5.15){
    test('chair',chairBox,'坐进悬挑窗景扶手椅');
@@ -372,7 +385,7 @@ const rearVeranda=(()=>{
   }
   const nowIn=inside();
   if(nowIn!==wasInside){wasInside=nowIn;if(typeof ui==='function')ui()}
-  const r=activeRig()||rigRestore();
+  const r=bedView()||activeRig()||rigRestore();
   const dimMul=[1,.68,.38][r.dim||0]||1;
   tmp.setHex(moodHex[r.mood||0]||moodHex[0]);
 
@@ -392,7 +405,7 @@ const rearVeranda=(()=>{
   }
 
   if(skyOn&&skyBuilt){
-   const targetShade=shadeClosed?1:0;
+   const targetShade=shadeDown()?1:0;
    if(shadeAmt!==targetShade){
     shadeAmt=clamp(shadeAmt+(targetShade?dt:-dt)*1.25,0,1);
     if(shadePanel){
@@ -414,6 +427,7 @@ const rearVeranda=(()=>{
   get active(){return inside()},
   get enabled(){return enabled()},
   get skyEnabled(){return skyEnabled()},
+  get lining(){return skyEnabled()?shadeAmt:0},
   get vinyl(){return enabled()&&vinylPlaying}
  }
 })();

@@ -53,6 +53,8 @@
 | `node tests/cabin/rocker-drink.cjs` | 听雪舱共享杯量、特调、收折保护与写入失败回退 |
 | `node tests/cabin/rocker-tray.cjs` | 茶桌试装、缺料、制作与存储失败回退、收放、触屏、转椅与拆装 |
 | `node tests/cabin/bay-cabinet.cjs` | 听雪舱矮柜试摆与制作、旧档、合计缺料、写入失败重试、触屏转向、摆放冲突与整舱拆装 |
+| `node tests/cabin/bay-drawer.cjs` | 矮柜实际开合、试住与缺料、最后一锅汤、重试及连按、读档和冬储舱两餐报价 |
+| `node --test tests/model/cook-save.cjs` | 烹饪的跨日结算、自动生产、保存失败与跨页冲突 |
 | `node tests/travel/dam-arrival.cjs` | 松岭至枞林昼夜实跑、并网前后的水轮、途中跳过与快速迁营结算一致 |
 | `node tests/travel/lower-pier.cjs` | 北港两档潮位、取消吊运、手飞与自动回收互斥、存储失败、普通飞行与触屏 |
 | `node tests/progression/usb-guard.cjs` | 快充留电档位、已付余量、停充与恢复、手动暂停、旧档与小屏 |

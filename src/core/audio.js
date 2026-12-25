@@ -447,6 +447,18 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'drawerOpen':case 'drawerClose':{
+    // Wood runners slide for less than half a second. The stop carries
+    // a small brass rattle in the direction of the actual drawer.
+    const pull=id==='drawerOpen',p=source??0;
+    wash(pull?317:493,pull?524:254,.044,.37,.005,p,room,.83,.046,.11);
+    tone(178,.011,.23,.068,'wood',p,room,.06,pull?221:121);
+    const end=pull?.36:.28;
+    tone(pull?223:166,.035,.144,end,'wood',p,room,.004,94);
+    air(718,.065,.066,end,p,room,1.4,.002);
+    tone(1077,.006,.135,end+.017,'sine',p,room,.002);
+    break
+   }
    case 'rockerSit':
     wash(870,321,.049,.49,0,-.19,room,.92,.058,.32);
     tone(134,.043,.32,.069,'wood',.19,room,.024,89);

@@ -226,5 +226,5 @@ const winterRoom=(()=>{
   pos.z=clamp(z,edge,pos.x<-2.463?.703:1.115);
   pos.y=floor+1.48;return true
  }
- return {entry,step,hit,walk,inspect,get enabled(){return enabled()}}
+ return {entry,step,hit,walk,inspect,pots,get enabled(){return enabled()}}
 })();

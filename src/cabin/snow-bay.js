@@ -143,13 +143,13 @@ const snowBay=(()=>{
   if(!p&&!c?.length)return {kind:'skyloft:arrange',t:0,name:'摆一把胡桃木摇椅'};
   const t=p?distance(r,plan.bounds(p),1.166,.047):Infinity;
   const d=c?.length?distance(r,plan.cabinetBounds(c),.64,0):Infinity;
-  if(d<t)return {kind:'skyloft:cabinet',t:d,name:'布置胡桃木矮柜'};
+  if(d<t)return {kind:'skyloft:cabinet',t:d,name:bayDrawer.reachable(c)?'打开胡桃木矮柜':'走到矮柜正面'};
   return t<Infinity?{kind:'skyloft:rocker',t,name:'坐进胡桃木摇椅'}:null
  }
  function use(id){
   if(!inside())return;
   if(id==='arrange')return bayEditor.open();
-  if(id==='cabinet')return bayEditor.open('cabinet');
+  if(id==='cabinet'&&cabinet)return bayDrawer.open(cabinet,storage());
   if(id==='rocker')return sit();
   if(player!=='rocker'||elapsed<1.49)return;
   elapsed=0;cue('rockerPush')

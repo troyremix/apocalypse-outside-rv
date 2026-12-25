@@ -469,8 +469,13 @@ function showBook(tab){
  if(!book.open)modal('book');renderBook()
 }
 function updateRoad(){
+ syncRoadAgenda();refreshRoad(true)
+}
+function syncRoadAgenda(){
  if(S.agenda.day!==S.day||S.agenda.site!==S.site||S.agenda.detour!==S.detour)S.agenda=dayRecord(S,S.agenda);
- alignRoad();drink=S.drink;redraw();audiomix();saveRoad();ui()
+}
+function refreshRoad(write){
+ alignRoad();drink=S.drink;redraw();audiomix();if(write)saveRoad();ui()
 }
 function sayRoad(line,error=false){
  if(book.open)renderBook(line,error,true);else if(line)msg(line,4250);
@@ -505,15 +510,19 @@ function roadAction(act,arg=''){
  const warn=line=>{if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
+  if(act==='cook'&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
   const workshop=act==='rig'&&!storedTrip&&!fieldTrial?{rig:{...S.rig},bag:{...S.bag},log:S.log.slice()}:null;
-  // Recovery advances the clock and every attached system. Commit them
-  // together or roll them all back, including prepaid charging and gardens.
-  const pier=act==='pierRecover'&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  // Cooking and recovery advance the clock, charging, gardens and workshop.
+  // Include the next day's agenda in a late meal's single save.
+  const checkpoint=(act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const cooking=act==='cook'&&!!checkpoint;
   const result=transact(act,arg);
-  if(pier&&!saveRoad()){
-   Object.assign(S,pier);warn('回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
+  if(cooking)syncRoadAgenda();
+  if(checkpoint&&!saveRoad()){
+   Object.assign(S,checkpoint);
+   warn(cooking?'烹饪未能保存，食材和时间已恢复。请先到旅记备份。':'回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
   }
   if(workshop&&!saveRoad()){
    Object.assign(S,workshop);warn('改装未能保存，材料和路票已保留。请先到旅记备份。');return
@@ -526,7 +535,7 @@ function roadAction(act,arg=''){
   }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
-  updateRoad();
+  if(cooking)refreshRoad(false);else updateRoad();
   if(bookTab==='start'&&book.open&&daySelection>=0&&dailyOutline().tasks[daySelection]?.done)daySelection=-1;
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();

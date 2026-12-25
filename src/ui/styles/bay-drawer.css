@@ -1,0 +1,41 @@
+body:has(#bayDrawer[open]) #hud{visibility:hidden}
+#bayDrawer{margin:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:transparent;color:#f4ebd7;border:none;padding:clamp(12px,3vw,56px);box-shadow:none;backdrop-filter:none}
+#bayDrawer[open]{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,32vw,411px);align-items:center;gap:2vw}
+#bayDrawer::backdrop{background:radial-gradient(ellipse at 36% 45%,#100d0900 32%,#16181388 92%);backdrop-filter:none}
+#drawerView{height:100%;min-height:0}
+#bayDrawer section{max-height:100%;overflow:auto;border:1px solid #e2c8975e;border-radius:17px;padding:clamp(17px,2vw,29px);background:linear-gradient(135deg,#2e332dfc,#131a19fc);box-shadow:0 12px 44px #130d0954}
+#bayDrawer small,#bayDrawer label,#drawerPots{font-size:13px;color:#e6c486}
+#bayDrawer small{letter-spacing:.15em}
+#bayDrawer .drawerLine{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#drawerTitle{font:25px/1.6 var(--serif);letter-spacing:.065em}
+#drawerStock{border-top:1px solid #dfcba541;padding-top:16px;margin-top:12px;font-size:17px;line-height:1.45;font-variant-numeric:tabular-nums}
+#bayDrawer p{font-size:14px;line-height:1.5;color:#d4cab7;margin:6px 0 0}
+#bayDrawer #drawerCount{font-size:13px;color:#c4bba8;border-bottom:1px solid #dfcba541;padding-bottom:16px;margin-bottom:15px}
+#bayDrawer select,#bayDrawer button{font:inherit;font-size:15px;padding:10px 14px;border-radius:8px;background:#f8dcad0a;color:#ffe8c3;border:1px solid #e1c5914d}
+#bayDrawer select{width:100%;margin:8px 0 6px;background-color:#272e28;color-scheme:dark}
+#bayDrawer button:enabled:hover{border-color:#f4d9a2;filter:brightness(1.08)}
+#bayDrawer #drawerCook{flex:1;background:#ebc992;color:#251e14;font-weight:600}
+#bayDrawer #drawerCook:disabled{opacity:.46}
+#bayDrawer #drawerNotice{font-size:13px;margin:18px 0 12px;color:#efe1bf}
+#bayDrawer #drawerNotice.warn{color:#ffc291}
+@media(max-aspect-ratio:1/1){
+ #bayDrawer[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+ #bayDrawer section{width:min(100%,430px);max-height:55dvh}
+ #drawerView{width:100%}
+}
+@media(max-width:740px),(max-height:660px),(max-aspect-ratio:1/1){
+ #bayDrawer{padding:9px}
+ #bayDrawer section{padding:12px 14px;border-radius:12px}
+ #drawerTitle{font-size:20px}
+ #bayDrawer small{display:none}
+ #drawerStock{padding-top:7px;margin-top:4px;font-size:15px}
+ #bayDrawer p,#bayDrawer #drawerCount,#bayDrawer #drawerNotice{font-size:12px;margin-top:4px}
+ #bayDrawer #drawerCount{padding-bottom:8px;margin-bottom:6px}
+ #bayDrawer select,#bayDrawer button{padding:7px 10px;min-height:36px;font-size:14px}
+ #bayDrawer select{margin:1px 0;width:65%}
+ #bayDrawer label{display:inline-block;width:30%}
+ #bayDrawer #drawerNotice{margin:7px 0}
+}
+@media(max-height:460px) and (min-aspect-ratio:1/1){
+ #bayDrawer[open]{grid-template-columns:minmax(0,1fr) min(48vw,330px)}
+}

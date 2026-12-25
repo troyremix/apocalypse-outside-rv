@@ -149,7 +149,6 @@ const paths={
    if(S.hunger>before[1])gain.push('饱腹 +'+(S.hunger-before[1]));
    msg([drinkMod.cupName(S),...gain,'还剩 '+(4-S.blend.sips)+' 口'].join(' · '))
   }else{
-   if(S.stamp!==S.turn+1){S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4);saveRoad()}
    msg(S.drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')
   }
   ui()

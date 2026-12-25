@@ -318,6 +318,8 @@ const skyLoft=(()=>{
   frontWall.visible=!winter;
   sideWall.visible=!snowBay.enabled;
   snowBay.step(upstairs,upWalk,dt);
+  // The tray has to settle before placing the shared cup for this frame.
+  living.updateCup(dt);
   winterRoom.step(winter,on,upstairs);
   winterSeat.step(upstairs);
   if(!inMotion&&upstairs&&winter&&player==='winterSeat'&&!winterSeat.enabled){

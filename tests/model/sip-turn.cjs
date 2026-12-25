@@ -14,7 +14,7 @@ const ctx={T,V,pi,cam,drinkCup,arm,hand,sleeve,drinkMod:require('../../src/syste
  paneTrial:null,thumb:obj(),fingers:Array.from({length:4},obj),
  clamp:T.MathUtils.clamp,lerp:T.MathUtils.lerp,player:'walk',top:.751,brew:obj(),
  body:{classList:{add:noop,remove:noop}},renderer:{shadowMap:{}},S:{sips:0},inMotion:false,
- dialog:{open:false},saveRoad:noop,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,
+ storedTrip:null,fieldTrial:null,snowBay:{serving:false},dialog:{open:false},saveRoad:()=>true,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,
  $:()=>({checked:true}),poleSequence:{impulse:()=>0}};
 const rig=vm.runInNewContext([
  section('src/cabin/cup-grip.js','arm.position.set(.137','// Open glove'),
@@ -24,7 +24,7 @@ const rig=vm.runInNewContext([
 ].join('\n'),ctx);
 function run(fps,heading,checkReach=false){
  cam.position.set(.518,1.52,.57);
- ctx.S={sips:0};assert(rig.sip());
+ ctx.S={sips:0,turn:1,spirit:91};assert(rig.sip());
  const motion=[];
  for(let i=1;i<=Math.ceil(2.5*fps);i++){
   cam.rotation.set(-.354,heading(i/fps),0,'YXZ');rig.animateCup(1/fps);
@@ -77,7 +77,7 @@ for(const [w,h] of [[1440,810],[390,844],[360,800]])for(let sips=0;sips<4;sips++
  cam.aspect=w/h;
  vm.runInNewContext(camera,{player:ctx.player,cam,innerWidth:w,innerHeight:h,normalFov:fov,
   yaw,pitch,pos:V(x,y,z),clamp:ctx.clamp,pi,Math});
- cam.updateMatrixWorld();ctx.S={sips};
+ cam.updateMatrixWorld();ctx.S={sips,turn:1,spirit:91};
  rig.animateCup(0);assert(drinkCup.position.equals(view.cupPoint));assert(rig.sip());
  let edge=0;
  for(let i=0;i<152;i++){
@@ -91,3 +91,32 @@ for(const [w,h] of [[1440,810],[390,844],[360,800]])for(let sips=0;sips<4;sips++
 }
 ctx.player='walk';rig.animateCup(0);
 assert(drinkCup.position.distanceTo(V(.21,.762,-1.246))<1e-9);assert.equal(ctx.S.sips,4);
+
+// Four mount rotations and an actively rocking rail. The cup must return
+// to the moving coaster and the handle must stay inside the portrait frame.
+ctx.player='rocker';const bay=ctx.snowBay;
+bay.serving=true;
+for(let turn=0;turn<4;turn++)for(const [w,h] of [[1600,900],[390,844]]){
+ const a=turn*pi/2;bay.yaw=a-pi;bay.pitch=0;
+ cam.aspect=w/h;cam.updateProjectionMatrix();
+ vm.runInNewContext(camera,{player:ctx.player,cam,innerWidth:w,innerHeight:h,normalFov:69,
+  yaw:bay.yaw,pitch:-.282,pos:V(.036*Math.sin(a),3.757,.036*Math.cos(a)),clamp:ctx.clamp,pi,Math});
+ cam.updateMatrixWorld();ctx.S={sips:0,turn:3,stamp:0,spirit:60,hunger:70,blend:null};
+ const chair=obj(),mount=obj();mount.rotation.y=a;mount.position.y=2.6;mount.add(chair);
+ bay.coaster=chair.localToWorld(V(.131,.731,.496));
+ ctx.saveRoad=()=>false;assert(!rig.sip());assert.equal(ctx.S.spirit,60);assert.equal(ctx.S.sips,0);
+ ctx.saveRoad=()=>true;assert(rig.sip());assert.equal(ctx.S.spirit,64);assert.equal(ctx.S.stamp,4);
+ for(let i=0;i<155;i++){
+  const angle=.062*Math.sin(4.14*i/60)*Math.exp(-.65*i/60);
+  chair.rotation.x=angle;bay.pitch=-angle;
+  bay.coaster=chair.localToWorld(V(.131,.731,.496));
+  rig.animateCup(1/60);
+  assert(Math.abs(drinkCup.localToWorld(V(.114,.097,0)).project(cam).x)<1,'handle out of frame');
+  if(i>147){
+   assert(drinkCup.position.distanceTo(bay.coaster)<1e-6);
+   const up=V(0,1,0).applyQuaternion(drinkCup.quaternion);
+   assert(up.distanceTo(V(0,1,0).applyQuaternion(chair.getWorldQuaternion(new T.Quaternion())))<1e-6)
+  }
+ }
+}
+console.log('PASS rocker contact, heading, handle framing and interrupted writes');

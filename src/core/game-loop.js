@@ -51,8 +51,8 @@ const obstacles=[
   if(earphones.frame())return;
   if(player==='bed'&&bedSwitch.preview())return;
   // A slight turn toward the mug keeps both targets in reach on narrow screens.
-  const narrow=player==='winterSeat'?clamp((.79-cam.aspect)/.33,0,1):0;
-  cam.position.copy(pos);cam.rotation.set(pitch,yaw-.17*narrow,0,'YXZ');
+  const narrow=player==='winterSeat'||player==='rocker'?clamp((.79-cam.aspect)/.33,0,1):0;
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:-.17)*narrow,0,'YXZ');
   const portrait=innerWidth<innerHeight;
   const angle=portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
   if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
@@ -116,6 +116,7 @@ const obstacles=[
   if(e.code==='KeyM'&&e.shiftKey&&!inMotion){earphones.open();return}
   if(e.code==='KeyB'&&e.shiftKey&&!inMotion){bedSwitch.toggle();return}
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
+  if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
   if(e.code==='KeyE'&&e.shiftKey&&player==='rocker'){snowBay.toggleTray();return}
   if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}
   if(hiddenUI()){

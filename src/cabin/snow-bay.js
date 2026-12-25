@@ -8,7 +8,9 @@ const snowBay=(()=>{
  access.onclick=()=>bayEditor.open();$('radioLine').append(access);
  const flip=document.createElement('button');
  flip.id='trayToggle';flip.className='btn';flip.hidden=true;flip.onclick=toggleTray;
- $('radioLine').append(flip);
+ const drinkButton=document.createElement('button');
+ drinkButton.id='rockerSip';drinkButton.className='btn';drinkButton.hidden=true;drinkButton.onclick=drinkHere;
+ $('radioLine').append(flip,drinkButton);
  function seatLabel(){
   if(player!=='walk')return;
   const local=inside();
@@ -42,8 +44,21 @@ const snowBay=(()=>{
   }
   return true
  }
+ const coaster=V();
+ function serving(){
+  return player==='rocker'&&!inMotion&&inside()&&!rigPreview&&!!layout()&&status()===2&&
+         !foldTime&&!bayEditor.active&&!!tray?.root.visible&&tray.leaf.rotation.z===0
+ }
+ function drinkHere(){
+  if(player!=='rocker'||!inside()||inMotion||terminal||foldTime>0||living.busy)return;
+  if(rigPreview)return msg('试住时保留原杯。正式安装茶桌后可在这里按 T 喝热饮。');
+  if(!status())return msg('按 Z 给摇椅装上折叠茶桌，就能把热饮带到窗边。');
+  if(status()===1)return toggleTray();
+  if(serving())sip()
+ }
  function toggleTray(){
   if(!inside()||inMotion||terminal||player!=='rocker'||foldTime>0)return;
+  if(living.busy)return msg('等杯子放稳再收桌。');
   const state=status();
   if(!state){if(hiddenUI())silent(false);return bayEditor.open()}
   if(!put(layout(),3-state)){msg('保存失败，茶桌已留在原位。');return}
@@ -76,7 +91,7 @@ const snowBay=(()=>{
  function sit(){
   const p=layout();if(!inside()||!p||inMotion||terminal)return;
   elapsed=8;seated=p;destinations.rocker=view(p);
-  teleport('rocker',()=>{cue('rockerSit');msg((status()?'Shift + E 收放茶桌':'Z 加装折叠茶桌')+'　·　E 轻摇　·　H 观景　·　C 起身',3100)},destinations.rocker)
+  teleport('rocker',()=>{cue('rockerSit');msg((status()?(rigPreview?'Shift + E 收放茶桌':'T 热饮　·　Shift + E 收桌'):'Z 加装折叠茶桌')+'　·　E 轻摇　·　H 观景　·　C 起身',3100)},destinations.rocker)
  }
  function stand(){
   const p=layout();
@@ -132,6 +147,14 @@ const snowBay=(()=>{
    const title=status()===2?'收起茶桌':'展开茶桌';
    if(caption!==title){caption=title;flip.innerHTML=title+' <kbd>Shift E</kbd>'}
   }
+  const canDrink=shown&&serving();
+  drinkButton.hidden=!canDrink;
+  if(canDrink){
+   const left=4-drinkMod.cupSips(S),line=cupAction()+(left?' · '+left+' 口':'');
+   if(drinkButton.dataset.line!==line){
+    drinkButton.dataset.line=line;drinkButton.innerHTML=line+' <kbd>T</kbd>'
+   }
+  }
   if(access.hidden===shown){access.hidden=!shown;seatLabel()}
   if(!inMotion&&upstairs&&skyLoft.enabled&&((pos.z>1.13&&!on)||player==='rocker'&&(!on||!layout()))){
    player='walk';place(on?entry:upWalk);ui()
@@ -172,5 +195,11 @@ const snowBay=(()=>{
    cam.updateMatrixWorld()
   }
  }
- return {go,sit,stand,step,walk,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,get enabled(){return enabled()},get inside(){return inside()}}
+ return {go,sit,stand,step,walk,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,drinkHere,
+  get serving(){return serving()},
+  // The porcelain foot is 2 mm above the cup origin. Transform its contact
+  // point with the actual rocking frame, including the rail translation.
+  get coaster(){return model.chair.localToWorld(coaster.set(.131,.731,.496))},
+  get yaw(){return mount.rotation.y-pi},
+  get pitch(){return -model.chair.rotation.x},get enabled(){return enabled()},get inside(){return inside()}}
 })();

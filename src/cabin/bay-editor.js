@@ -50,6 +50,7 @@ const bayEditor=(()=>{
  }
  function open(){
   if(!snowBay.inside||inMotion||flight.active||terminal||tour.active)return;
+  if(player==='rocker'&&living.busy)return msg('等杯子放稳再布置摇椅。');
   owner=S;preview=rigPreview;draft=snowBay.layout();tray=snowBay.status();history.length=0;
   size=null;draw();modal('bayEdit');position()
  }

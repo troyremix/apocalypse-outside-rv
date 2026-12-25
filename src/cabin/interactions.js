@@ -177,29 +177,47 @@ const living=(()=>{
  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const leftInCup=()=>clamp(1-drinkMod.cupSips(S)/4,0,1);
  let sipTimer=null,fillTimer=null;
- function refill(){
+ // The first-sip bonus and the level in the cup must reach the save in
+ // one write, even when changing seats or drinking the last of a blend.
+ function commitCup(change){
+   const {sips,spirit,hunger,stamp}=S,blend=S.blend&&{...S.blend};
+   change();
+   if(storedTrip||fieldTrial||saveRoad())return true;
+   Object.assign(S,{sips,spirit,hunger,stamp,blend});
+   msg('保存失败，杯中余量和体力已保留。');return false
+ }
+ function refill(saved=false){
    sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
-   S.sips=0;tea=2;saveRoad();cue('cupPour',drinkCup.position)
+   S.sips=0;tea=2;if(!saved)saveRoad();cue('cupPour',drinkCup.position)
  }
  function sip(){
    if(sipTimer||fillTimer)return false;
    if(drinkMod.cupSips(S)>=4){
     if(S.blend?.served){
-     drinkMod.swapCup(S);saveRoad();ui();
+     if(!commitCup(()=>drinkMod.swapCup(S)))return false;
+     ui();
      msg('换回了原来的'+S.drink+'。'+(S.sips>=4?'再按 T 续杯。':'还剩 '+(4-S.sips)+' 口。'));return false
     }
-    refill();msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
+    if(!commitCup(()=>{S.sips=0}))return false;
+    refill(true);msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
    }
-   sipTimer={save:S,time:0,start:leftInCup(),seat:player,heading:atFront()?pi/2:0};cue('cuff');
-   body.classList.add('drinking');
-   drinkMod.sipCup(S);saveRoad();ui();
+   const start=leftInCup();
+   if(!commitCup(()=>{
+    drinkMod.sipCup(S);
+    if(!S.blend?.served&&S.stamp!==S.turn+1){
+     S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4)
+    }
+   }))return false;
+   sipTimer={save:S,time:0,start,seat:player,heading:snowBay.serving?snowBay.yaw:atFront()?pi/2:0};cue('cuff');
+   body.classList.add('drinking');ui();
    return true
  }
  function animateCup(dt){
-   const front=!paneTrial&&atFront(),restYaw=front?pi/2:0;
+   const rocker=snowBay.serving,front=!paneTrial&&atFront();
+   const restYaw=rocker?snowBay.yaw:front?pi/2:0,restPitch=rocker?snowBay.pitch:0;
    deskHome.y=top+.011+(S.cupHeat?.031:0);
    const upstairs=player==='winterSeat'&&winterSeat.dining&&!S.travel;
-   home.copy(upstairs?winterSeat.cupPoint:front?passengerTray.cupPoint:deskHome);
+   home.copy(rocker?snowBay.coaster:upstairs?winterSeat.cupPoint:front?passengerTray.cupPoint:deskHome);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
    cupGrip.rest();
    if(fillTimer){
@@ -207,7 +225,7 @@ const living=(()=>{
     fraction=lerp(fillTimer.start,1,ease(fillTimer.time/1.06));
     if(fillTimer.time>1.06||fillTimer.save!==S){fillTimer=null;fraction=leftInCup()}
    }
-   if(sipTimer&&(sipTimer.save!==S||sipTimer.seat!==player||inMotion||S.travel||dialog.open)){
+   if(sipTimer&&(sipTimer.save!==S||sipTimer.seat!==player||(player==='rocker'&&!rocker)||inMotion||S.travel||dialog.open)){
     sipTimer=null;body.classList.remove('drinking');renderer.shadowMap.needsUpdate=true
    }
    if(sipTimer){
@@ -217,21 +235,24 @@ const living=(()=>{
     const roll=ease((t-.624)/.428)*(1-ease((t-1.204)/.36));
     const near=ease((t-.541)/.554)*(1-ease((t-1.185)/.492));
     fraction=lerp(sipTimer.start,fraction,ease((t-.931)/.431));
-    const gripOffset=upstairs?.024*clamp((.75-cam.aspect)/.25,0,1):0;
+    const gripOffset=upstairs||rocker?.024*clamp((.75-cam.aspect)/.25,0,1):0;
     destination.set(.011-.016*near-gripOffset,-.153-.013*near,-.368+.112*near).applyQuaternion(cam.quaternion).add(cam.position);
     drinkCup.position.lerpVectors(home,destination,raise);
     drinkCup.position.y+=.132*Math.sin(pi*raise);
     const arc=.082*Math.sin(pi*raise);
     // The upstairs coaster is already near the right edge. Lift inward
     // here so the handle stays in the portrait view throughout the sip.
-    if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=upstairs?-.52*arc:arc;
+    if(rocker){
+     drinkCup.position.x+=.56*arc*Math.cos(restYaw);
+     drinkCup.position.z-=.56*arc*Math.sin(restYaw)
+    }else if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=upstairs?-.52*arc:arc;
     const nod=.192*raise+roll*(.187+.312*(1-sipTimer.start));
     // Walking accumulates whole turns. Follow the nearest equivalent yaw
     // across the ±pi seam, then rebase at full lift so a turn made while
     // drinking does not unwind through the wrist on the way down.
     const base=raise===1?restYaw:sipTimer.heading,delta=cam.rotation.y-base;
     sipTimer.heading=base+Math.atan2(Math.sin(delta),Math.cos(delta));
-    drinkCup.rotation.set((cam.rotation.x+.026)*raise+nod,lerp(restYaw,sipTimer.heading,raise),0,'YXZ');
+    drinkCup.rotation.set(lerp(restPitch,cam.rotation.x+.026,raise)+nod,lerp(restYaw,sipTimer.heading,raise),0,'YXZ');
     // Keep the tea level with gravity. The residual wave decays after lifting
     // or touching the coaster. Stop at the rolled lip and the base.
     const wave=(s,f)=>s<0?0:Math.exp(-5.4*s)*Math.sin(26*s)*f;
@@ -243,7 +264,7 @@ const living=(()=>{
      if(drinkMod.cupSips(S)>=4)msg(S.blend?.served?'特调喝完了。按 T 换回原杯，或按 Shift + T 再做一杯。':'空杯了。点杯子续满，或到咖啡机换个口味。',2920)
     }
    }else{
-    drinkCup.position.copy(home);drinkCup.rotation.set(0,restYaw,0)
+    drinkCup.position.copy(home);drinkCup.rotation.set(restPitch,restYaw,0,'YXZ');tilt=restPitch
    }
    // Free surface tips back inside the moving vessel. The changing radius follows
    // the inner wall, from a narrow foot to the fine rolled rim.
@@ -596,9 +617,9 @@ const living=(()=>{
    }
  }
  animators.push((t,dt)=>{
-   positionObjects();cabinet.tick(dt);animateCup(dt);syncCupSteam();
+   positionObjects();cabinet.tick(dt);
    if(dialog.open)preview();
    else if(viewport)leave()
  });
- return {open:edit,use,hit,sip,refill,get busy(){return !!(sipTimer||fillTimer)}};
+ return {open:edit,use,hit,sip,refill,updateCup(dt){animateCup(dt);syncCupSteam()},get busy(){return !!(sipTimer||fillTimer)}};
 })();

@@ -138,7 +138,7 @@ footer{margin:18px 2px 0}
    <svg class="mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
     <rect x="3" y="3" width="58" height="58" rx="16"/><path d="M4 39 20 21l10 11 10-15 20 25M20 43l11-13 11 13M10 49h44M35 37l9-10"/><circle cx="22" cy="14" r="3" fill="currentColor" stroke="none"/>
    </svg>
-   <div><div class="eyebrow">窗外是末日　/　雪幕 07.43.0　/　主持人工作页</div><h1>试玩复盘</h1></div>
+   <div><div class="eyebrow">窗外是末日　/　雪幕 07.44.0　/　主持人工作页</div><h1>试玩复盘</h1></div>
   </div>
   <div class="actions">
    <div class="flex">
@@ -185,14 +185,14 @@ footer{margin:18px 2px 0}
    <circle cx="115.5" cy="68" r="7"/><circle cx="179.5" cy="68" r="7"/><circle cx="115.5" cy="68" r="2"/><circle cx="179.5" cy="68" r="2"/></g>
   </svg>
   <h2></h2>
-  <p>仅接受 07.43.0 的试玩记录。在游戏的「试玩中 · 记录」里导出 JSON。每人保留一份，可一次选择多人文件。进入复测时请换一组玩家。</p>
+  <p>仅接受 07.44.0 的试玩记录。在游戏的「试玩中 · 记录」里导出 JSON。每人保留一份，可一次选择多人文件。进入复测时请换一组玩家。</p>
   <button></button>
  </div>
 </template>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const groupNames=['首测','复测'],MAX=5,format='rover-07.43.0-playtest-review-v1';
+const groupNames=['首测','复测'],MAX=5,format='rover-07.44.0-playtest-review-v1';
 const measures=[
  {id:'safe',text:'认出窗外威胁，感到车内安心',target:4},
  {id:'return',text:'建造后主动回窗，并说出变化',target:3},
@@ -251,7 +251,7 @@ function check(test){if(!test)throw new Error('invalid record')}
 function stamp(value){check(Number.isSafeInteger(value)&&value>=0);return value}
 function short(value){check(typeof value==='string'&&value.length>0&&value.length<=100);return value}
 function parseReport(data){
- check(plain(data)&&data.edition==='07.43.0'&&data.session==='local-playtest'&&plain(data.answers));
+ check(plain(data)&&data.edition==='07.44.0'&&data.session==='local-playtest'&&plain(data.answers));
  const report={edition:short(data.edition),session:'local-playtest',seconds:stamp(data.seconds),answers:{}};
  for(const [key] of questions){
   if(!Object.hasOwn(data.answers,key))continue;
@@ -308,7 +308,7 @@ function totals(group){
 function save(){
  const data={schema:format,groups:{first:groups[0],again:groups[1]},measures,marks:Object.fromEntries(marks),summary:{first:totals(groups[0]),again:totals(groups[1])}};
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
- const link=el('a');link.href=url;link.download='07.43.0-雪幕-试玩复盘-'+Date.now()+'.json';
+ const link=el('a');link.href=url;link.download='07.44.0-雪幕-试玩复盘-'+Date.now()+'.json';
  document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),10000);
  unsaved(false);notice('已请求下载汇总，请确认文件保存成功。')

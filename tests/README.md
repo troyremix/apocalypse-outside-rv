@@ -48,6 +48,7 @@
 | `npm run test:cafe` | [窗边特调](progression/cafe.cjs)的配比、原料消耗、换杯、饮用与读档。截图写入 `tests/artifacts/cafe/` |
 | `npm run test:menu` | [今日与自由探索](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
 | `npm run test:tickets` | [路票余额](progression/tickets.cjs)的车内与手册显示、试装、买卖、零余额、观景、参观及读档。截图写入 `tests/artifacts/tickets/` |
+| `node tests/cabin/rocker-drink.cjs` | 听雪舱共享杯量、特调、收折保护与写入失败回退 |
 | `node tests/cabin/rocker-tray.cjs` | 茶桌试装、缺料、制作与存储失败回退、收放、触屏、转椅与拆装 |
 | `node tests/travel/dam-arrival.cjs` | 松岭至枞林昼夜实跑、并网前后的水轮、途中跳过与快速迁营结算一致 |
 | `node tests/travel/lower-pier.cjs` | 北港两档潮位、取消吊运、手飞与自动回收互斥、存储失败、普通飞行与触屏 |

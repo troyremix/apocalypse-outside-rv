@@ -146,7 +146,7 @@ function snowBayModel(){
  // twill as the passenger blanket without touching its style or heat timer.
  const wool=new T.MeshStandardMaterial({map:lapThrow.weave(2),roughness:.98,vertexColors:true,
   normalMap:microSurface.get(lin).normalMap,normalScale:new T.Vector2(.44,.44),side:T.DoubleSide});
- const cloth=new T.PlaneGeometry(1,1,36,48),{position:p,uv}=cloth.attributes;
+ const cloth=new T.PlaneGeometry(1,1,56,64),{position:p,uv}=cloth.attributes;
  const tone=new Float32Array(p.count*3);
  const path=new T.CatmullRomCurve3([
   V(-.218,.487,0),V(-.235,.539,0),V(-.245,.646,0),V(-.255,.704,0),V(-.281,.729,0),
@@ -176,13 +176,14 @@ function snowBayModel(){
   tone.fill(shade,3*i,3*i+3)
  }
  cloth.setAttribute('color',new T.BufferAttribute(tone,3));cloth.computeVertexNormals();
- mesh(chair,cloth,wool,0,0,0);
- for(const u of [0,1])tube(chair,Array.from({length:49},(_,i)=>wrap(u,i/48)),.0024,taupe,48);
+ const fringe=new T.Group();
+ for(const u of [0,1])tube(fringe,Array.from({length:49},(_,i)=>wrap(u,i/48)),.0024,taupe,48);
  for(let j=0;j<31;j++){
   const [x,y,z]=wrap((j+.5)/31,1),drop=.029+.017*rng();
-  tube(chair,[[x,y,z],[x-.002,y-.012,z],[x-.005*rng(),y-drop,z+.005*Math.sin(j)]],.00155,taupe,4)
+  tube(fringe,[[x,y,z],[x-.002,y-.012,z],[x-.005*rng(),y-drop,z+.005*Math.sin(j)]],.00155,taupe,4)
  }
  batch(chair);batch(shell);batch(roof);
+ const blanket=makeRockerThrow(chair,cloth,wool,fringe);
  // A soft occlusion footprint keeps the runner contacts legible in fast mode.
  const ao=canvasMap(256,256,c=>{
   const shadow=c.createRadialGradient(128,128,0,128,128,128);
@@ -193,5 +194,5 @@ function snowBayModel(){
  surface(foot,0,.0025,0,1.043,1.198,shade,0,-Q);
  for(const s of [-1,1])surface(foot,.303*s,.0028,0,.109,.502,shade,0,-Q);
  seed=saved;
- return {shell,chair,roof,foot,radius}
+ return {shell,chair,roof,foot,radius,blanket}
 }

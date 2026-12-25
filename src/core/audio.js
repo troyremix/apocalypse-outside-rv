@@ -496,6 +496,13 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(random(288,331),.019,.049,.008,'wood',p,room,.002,163);
     air(1220,.066,.04,.061,p,room,1.7,.002);break
    }
+   case 'wool':{
+    // Loose wool comes off the arm in two soft strokes and settles.
+    wash(490,1210,.033,.284,0,.35,room,1.03,.19,.47);
+    wash(1010,415,.046,.579,.145,.1,room,1.24,.48,.77);
+    wash(480,218,.032,.298,.576,-.12,room,1.17,.13,.53);
+    break
+   }
    case 'cuff':{
     // Short wool-on-leather brush at the wrist. It stays in the room bus.
     wash(438,1164,.026,.209,0,.39,room,1.1,.19,.48);

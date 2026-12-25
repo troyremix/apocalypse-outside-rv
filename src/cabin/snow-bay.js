@@ -10,7 +10,27 @@ const snowBay=(()=>{
  flip.id='trayToggle';flip.className='btn';flip.hidden=true;flip.onclick=toggleTray;
  const drinkButton=document.createElement('button');
  drinkButton.id='rockerSip';drinkButton.className='btn';drinkButton.hidden=true;drinkButton.onclick=drinkHere;
- $('radioLine').append(flip,drinkButton);
+ const wrap=document.createElement('button');
+ wrap.id='rockerThrow';wrap.className='btn';wrap.hidden=true;wrap.onclick=toggleThrow;
+ $('radioLine').append(flip,drinkButton,wrap);
+ let covered=false,spread=0,owner=null;
+ function toggleThrow(){
+  if(!inside()||player!=='rocker'||inMotion||terminal||living.busy||tour.active)return;
+  covered=!covered;cue('wool')
+ }
+ function updateThrow(shown,dt){
+  // The throw follows the sitter, never the trip or the passenger heater.
+  const seated=shown&&player==='rocker'&&!inMotion&&!bayEditor.active&&!!layout();
+  if(!seated||owner!==S){owner=S;covered=false;spread=0}
+  wrap.hidden=!seated;
+  if(wrap.getAttribute('aria-pressed')!==String(covered)){
+   wrap.setAttribute('aria-pressed',String(covered));
+   wrap.innerHTML=(covered?'收好羊毛毯':'盖上羊毛毯')+' <kbd>Shift V</kbd>'
+  }
+  const instant=!seated||$('steady').checked;
+  spread=instant?+covered:clamp(spread+dt*(covered?1.06:-1.22),0,1);
+  if(model)model.blanket.pose(spread)
+ }
  function seatLabel(){
   if(player!=='walk')return;
   const local=inside();
@@ -90,6 +110,7 @@ const snowBay=(()=>{
  }
  function sit(){
   const p=layout();if(!inside()||!p||inMotion||terminal)return;
+  covered=false;spread=0;
   elapsed=8;seated=p;destinations.rocker=view(p);
   teleport('rocker',()=>{cue('rockerSit');msg((status()?(rigPreview?'Shift + E 收放茶桌':'T 热饮　·　Shift + E 收桌'):'Z 加装折叠茶桌')+'　·　E 轻摇　·　H 观景　·　C 起身',3100)},destinations.rocker)
  }
@@ -141,6 +162,7 @@ const snowBay=(()=>{
   const on=enabled(),live=upstairs&&on;
   baySeal.value=on?1:0;
   const shown=live&&inside();
+  updateThrow(shown,dt);
   const showTray=shown&&player==='rocker'&&!inMotion&&!!status();
   flip.hidden=!showTray;
   if(showTray){
@@ -195,7 +217,7 @@ const snowBay=(()=>{
    cam.updateMatrixWorld()
   }
  }
- return {go,sit,stand,step,walk,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,drinkHere,
+ return {go,sit,stand,step,walk,toggleThrow,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,drinkHere,
   get serving(){return serving()},
   // The porcelain foot is 2 mm above the cup origin. Transform its contact
   // point with the actual rocking frame, including the rail translation.

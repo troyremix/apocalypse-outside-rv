@@ -75,7 +75,7 @@ const messages=[
 ];
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
- s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.rocker=null;s.boxedDish='';
+ s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.boxedDish='';
  s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;
  s.agenda=dayRecord(s);return s
 }
@@ -103,6 +103,7 @@ function validateRoad(obj){
  };
  const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,comfortMask:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
+ if(obj.pierTaken!==undefined&&typeof obj.pierTaken!=='boolean')throw Error('无法识别北港栈桥回收记录。');
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
@@ -310,6 +311,9 @@ function targets(){
  ['八张明信片','找齐八处停车点的旅途珍藏',S.finds===255,{rep:10,cash:150},'map']
  ]
 }
+// A single sealed kit on the lower deck. It is independent of both the
+// recurring cargo route and the ordered queue of disaster recoveries.
+const pierKit={steel:3,wire:2,cloth:2};
 function transact(verb,arg){
  let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
  const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
@@ -447,6 +451,21 @@ function transact(verb,arg){
   case 'gather':{
    check(!S.event,'险情结束后才能出发');let pool=loot(+arg);
    spend({energy:8});S.haul++;gain(pool);passTime();line=excursions[+arg][1]+' · 带回 '+joinGoods(pool);tone='buy';break}
+  case 'pierFlight':case 'pierRecover':{
+   check(S.site===1&&!S.detour,'请先回到北港码头。');
+   check(!S.event,'先安顿险情，退潮后再飞。');
+   if(verb==='pierFlight'){
+    check(arg==='ebb'||arg==='half','请先选择潮位。');
+    check(S.pierTaken||S.bag.energy>=6,'带回维修箱需要 6 电量。');
+    return {effect:'flight',tide:arg}
+   }
+   check(arg==='drone'||arg==='auto','请选择回收方式。');
+   check(!S.pierTaken,'09 号维修箱已经回到车上。');
+   check(Object.entries(pierKit).every(([k,n])=>S.bag[k]<=1e8-n)&&S.haul<1e8&&S.turn<1e8,
+    '仓库或旅程记录已到上限。维修箱会留在原处。');
+   spend({energy:6});S.pierTaken=true;S.haul++;gain(pierKit);passTime(2,6,false);
+   line='北港下层栈桥 · 09 号维修箱已入库。'+joinGoods(pierKit)+'。';
+   tone='retrieve';break}
   case 'drone':{
    check(!S.event,'险情结束后才能出发');check(S.bag.energy>=6,'至少需要 6 电量');effect='flight';break}
   case 'cargo':{

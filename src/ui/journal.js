@@ -113,6 +113,7 @@ function campView(){
 function mapView(){
  const r=regions[S.site],nk=!!(S.linked&(1<<S.site));
  let txt=routePicker()+subhead('沿途补给')+roadmap()+rowBox('map',r[0]+' · '+r[2],r[1]+' 本地主产'+r[3]+'。',S.event?navTo('处理险情','danger',true):prime('放飞无人机 · 6 电量','drone'));
+ txt+=pierRoute();
  txt+=rowBox('radio',r[5]+' · '+(nk?'已接通':'静默中'),nk?r[7]:'安装长波中继器，消耗 3 元件、2 金属、8 电量点亮这座中继站。',nk?navTo('读回信','letter'):has('relay')?navTo('调谐电台','tune',true):btn('查看工坊','cat','工坊'));
  txt+=subhead('快速回收　·　每趟 2 小时 / 8 电量')+gridBox(excursions.map((a,i)=>tileBox('box',a[1],joinGoods(loot(i)),btn('派出搜寻车','gather',i),r[2]+'附近')));
  return txt+'<p>迁营花费 4 小时。手动飞行时用 WASD 操作，E 拾取，也可直接点目标。空手返航不消耗电量。</p>'
@@ -507,7 +508,13 @@ function roadAction(act,arg=''){
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
   const workshop=act==='rig'&&!storedTrip&&!fieldTrial?{rig:{...S.rig},bag:{...S.bag},log:S.log.slice()}:null;
+  // Recovery advances the clock and every attached system. Commit them
+  // together or roll them all back, including prepaid charging and gardens.
+  const pier=act==='pierRecover'&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
+  if(pier&&!saveRoad()){
+   Object.assign(S,pier);warn('回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
+  }
   if(workshop&&!saveRoad()){
    Object.assign(S,workshop);warn('改装未能保存，材料和路票已保留。请先到旅记备份。');return
   }
@@ -569,7 +576,7 @@ function roadAction(act,arg=''){
   if(result.effect==='branch'){sideVisit();return}
   if(result.effect==='discovery'){closeModal();msg(result.line,6900);return}
   if(result.effect==='flight'){
-   closeModal();release();$('hud').hidden=true;flight.start();return
+   closeModal();release();$('hud').hidden=true;flight.start(result.tide);return
   }
   if(result.effect==='roadLamps'){
    poleSequence.connect();
@@ -596,8 +603,9 @@ function roadAction(act,arg=''){
   sayRoad(result.line)
  }catch(e){warn(e.message)}
 }
-function finishFlight(goods,expedition=false,salvage=false){
+function finishFlight(goods,expedition=false,salvage=false,pier=false){
  $('hud').hidden=false;clear();canvas.focus();
+ if(pier)return roadAction('pierRecover','drone');
  if(expedition||salvage||(goods&&Object.keys(goods).length))roadAction('cargo',{goods,expedition,salvage});else msg('空舱返航，没有消耗时间和电量。按 B 查看今日目标。')
 }
 function takePhoto(){
@@ -677,6 +685,10 @@ book.addEventListener('click',async e=>{
  const a=el.dataset.do,x=el.dataset.ref;
  if(citySky&&['firstRain','snowback','sighting'].includes(a))cyberCity.exit(true);
  switch(a){
+ case 'pierQuote':
+  el.parentElement.innerHTML=btn('取消','pierCancel')+prime('确认回收 · 6 电量 / 2 小时','pierRecover','auto');break;
+ case 'pierCancel':renderBook('',false,true);break;
+ case 'pierRecover':if(e.detail<2&&x==='auto')roadAction(a,x);break;
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
  case 'usbUI':usbClick(x,el);break;

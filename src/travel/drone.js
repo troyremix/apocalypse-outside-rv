@@ -2,7 +2,12 @@
 // single sortie. The cabin scene, camera, material cache and composer stay live.
 const flight=(()=>{
  const api={active:false,start,draw,thrust:0,roll:0,cable:false,aftermath:''};
- let motions=[],pass=null;
+ let motions=[],pass=null,tide='';
+ const lane={left:-3.6,right:3.6,near:13,far:-4.3,min:3.1,max:4.8};
+ const reach=()=>tide?1.45:2.71;
+ const flyX=x=>tide?clamp(x,lane.left,lane.right):clamp(x,-W,W);
+ const flyZ=z=>tide?clamp(z,lane.far,lane.near):clamp(z,-D,D);
+ const flyY=y=>tide?clamp(y,lane.min,lane.max):clamp(y,8.69,16.75);
  let place,sitePlace,siteTitle,aftermathTitle,questSpot,salvageSpot,expedition=false,salvage=false,claw,prongs;
  let cockpit=false,flyPitch=-.53,flyYaw=0,dragEye=null,altitude=8.69,altGoal=8.69,skipTap=0,leveling=false;
  const pane=document.createElement('div');pane.id='aerial';pane.hidden=true;
@@ -79,6 +84,14 @@ const flight=(()=>{
  @media(max-height:400px){#airTask{top:calc(var(--gap) + 49px)}#airNav{display:none}#airLabel{bottom:19%}}
  @media(max-height:356px) and (pointer:coarse){#airMap{bottom:79px;width:83px}#airTask button{padding:2px 8px}}
  @media(prefers-reduced-motion:reduce){#aerial .pin.quest.mark:after{animation:none}}
+ #aerial.lower #airMap{display:none}
+ #aerial.lower #airLabel{width:max-content;max-width:90%;white-space:normal;text-align:center}
+ #aerial.lower #airView{align-self:stretch}
+ #aerial.lower.scenic>*:not(#airFoot),#aerial.lower.scenic #airFoot .hint,#aerial.lower.scenic #airHere{visibility:hidden}
+ #aerial.lower.scenic #airView{opacity:.24}
+ #aerial.lower.scenic #airView:hover,#aerial.lower.scenic #airView:focus-visible{opacity:1}
+ @media(max-width:570px){#aerial.lower #airHead .bag{display:none}#aerial.lower #airHead{justify-content:space-between}
+ #aerial.lower #airNav{display:none}#aerial.lower #airLabel{bottom:23%;font-size:12px}}
  </style><div id="airPins"></div>
  <div id="airTask">
  <button id="airQuest" hidden></button>
@@ -358,6 +371,32 @@ const flight=(()=>{
   sun.shadow.mapSize.set(high?2048:1024,high?2048:1024);sun.shadow.bias=-.00031;sun.shadow.normalBias=.025;
   world.add(hemi,sun);
   screenLight=new T.PointLight(0xffe7be,night*124+9,16,1.7);world.add(screenLight);
+  const steel=new T.MeshStandardMaterial({color:0x4a5250,roughness:.52}),
+        graphite=new T.MeshStandardMaterial({color:0x181e20}),shell=new T.MeshStandardMaterial({color:0xc6c4b3}),
+        amber=new T.MeshStandardMaterial({color:0xc17b3d}),signal=new T.MeshBasicMaterial({color:0xffcd84}),
+        pilotLight=new T.MeshBasicMaterial({color:0xaef7d0});
+  function piece(g,x,y,z,w,h,d,m,r=0){
+   const geo=r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d);
+   const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.receiveShadow=true;g.add(q);return q
+  }
+  function groupAt(x,y,z){const q=new T.Group();q.position.set(x,y,z);world.add(q);return q}
+
+  const ash=api.aftermath==='ash';
+  // Only build one district per flight. The bridge is a separate low
+  // approach under the deck, with no rooftop crates or milestone rewards.
+  if(tide){
+   screenLight.intensity=2.7+night*5.6;
+   const {box,height}=buildLowerPier({world,night,snow,high,motions,water:tide==='ebb'?0:.62,claimed:S.pierTaken});
+   if(!S.pierTaken){
+    const pin=document.createElement('button');
+    pin.className='pin salvage';pin.dataset.target='pier';pin.ariaLabel='飞往'+siteTitle;
+    pin.innerHTML='<span>'+siteTitle+'</span>';
+    const {x,y,z}=box.position;
+    questSpot={x,y,z,q:box,height,pin,text:siteTitle,special:'pier',found:false};
+    spots.push(questSpot);$('airPins').appendChild(pin);pin.onclick=()=>select(questSpot)
+   }
+  }else buildDistrict();
+  function buildDistrict(){
   // One vertex-coloured instance pass per shape. The same fine grain holds
   // the colours together across rusty sheet steel, concrete and snow.
   const fleck=canvasMap(256,256,(c,w,h)=>{
@@ -1033,7 +1072,6 @@ const flight=(()=>{
     const z=rand(-16.81,17.4);lifebuoy(-2.36,.662,z)
    }
   }
-  const ash=api.aftermath==='ash';
   if(ash)fire(-2.16,harbor?.66:.15,9.34,.71);
   if(api.aftermath==='storm'){
    // A live insulator still arcs occasionally on the downed line.
@@ -1076,15 +1114,6 @@ const flight=(()=>{
   const order=[0,1,2,3,4,5,6,7].filter(i=>i!==(dam?6:5));
   order.splice(choose([0,1,2,3]),1);
   const locations=[[0,harbor?.61:api.aftermath==='flood'?.168:.01,10.25],...order.map(i=>routes[i]),[rand(-.8,.8),harbor?.61:api.aftermath==='flood'?.17:.014,-15.86]];
-  const steel=new T.MeshStandardMaterial({color:0x4a5250,roughness:.52}),
-        graphite=new T.MeshStandardMaterial({color:0x181e20}),shell=new T.MeshStandardMaterial({color:0xc6c4b3}),
-        amber=new T.MeshStandardMaterial({color:0xc17b3d}),signal=new T.MeshBasicMaterial({color:0xffcd84}),
-        pilotLight=new T.MeshBasicMaterial({color:0xaef7d0});
-  function piece(g,x,y,z,w,h,d,m,r=0){
-   const geo=r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d);
-   const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.receiveShadow=true;g.add(q);return q
-  }
-  function groupAt(x,y,z){const q=new T.Group();q.position.set(x,y,z);world.add(q);return q}
   locations.forEach(([x,y,z],i)=>{
    const [kind,n]=choices[i],q=groupAt(x,y,z);
    q.rotation.y=rand(-.38,.38);
@@ -1168,6 +1197,7 @@ const flight=(()=>{
   const dry=harbor?.593:api.aftermath==='flood'?.192:.018;
   if(!place.found)specialCase(landmarkPoint,false);
   if(place.salvage)specialCase([harbor?1.41:dam?-.21:.91,dry,-5.19],true);
+  }
   claw=groupAt(0,0,0);claw.visible=false;
   piece(claw,0,.072,0,.42,.173,.343,steel,.039);
   piece(claw,0,.188,0,.17,.127,.22,amber,.029);
@@ -1232,7 +1262,17 @@ const flight=(()=>{
     flyPitch=clamp(-Math.atan2(altitude-focus.y-1.19,Math.hypot(cx-focus.x,cz-focus.z)),-1.18,-.233)
    }
   }
+  if(tide){
+   flyYaw=0;flyPitch=-.117;
+   $('airHint').textContent='拖动环视 · Q / R 升降 · Esc 返航';
+   scenic(false)
+  }
   vehicle.visible=!cockpit
+ }
+ function scenic(on){
+  pane.classList.toggle('scenic',on);
+  $('airView').setAttribute('aria-pressed',String(on));
+  $('airView').innerHTML=(on?'显示界面':'净景')+' <kbd>V</kbd>'
  }
  function updateCamera(dt,t){
   const aspect=innerWidth/innerHeight;
@@ -1246,7 +1286,7 @@ const flight=(()=>{
    const focus=crane?.item||aim;
    if(turn||tilt||dragEye||focus)leveling=false;
    if(leveling){
-    flyPitch=lerp(flyPitch,-.53,1-Math.exp(-dt*3.73));
+    flyPitch=lerp(flyPitch,tide?-.14:-.53,1-Math.exp(-dt*3.73));
     if(Math.abs(flyPitch+.53)<.003)leveling=false
    }
    if(!dragEye&&!turn&&!tilt&&focus?.pin){
@@ -1255,7 +1295,7 @@ const flight=(()=>{
      const offset=Math.atan2(cx-focus.x,cz-focus.z)-flyYaw;
      flyYaw+=Math.atan2(Math.sin(offset),Math.cos(offset))*f
     }
-    const down=-Math.atan2(altitude-focus.y-1.08,d);
+    const down=-Math.atan2(altitude-focus.y-(tide?.83:1.08),d);
     flyPitch=lerp(flyPitch,clamp(down,-1.516,-.08),f)
    }
    eye.fov=aspect<1?83:68;
@@ -1289,7 +1329,7 @@ const flight=(()=>{
   function task(a,id){
    if(!a)return;
    const b=$(id),d=Math.hypot(a.x-cx,a.z-cz);
-   const status=a.found?'已入舱':crane?.item===a?'吊运中':d<2.71?'可收取':(aim===a?'飞往 ':place.marked&&a===questSpot?'已标记 ':'')+Math.ceil(d)+' m';
+   const status=a.found?'已入舱':crane?.item===a?'吊运中':d<reach()?'可收取':(aim===a?'飞往 ':place.marked&&a===questSpot?'已标记 ':'')+Math.ceil(d)+' m';
    const tag=b.lastElementChild;
    if(tag.textContent!==status)tag.textContent=status;
    b.disabled=a.found||!!crane||count>=cap;
@@ -1303,7 +1343,7 @@ const flight=(()=>{
   const smooth=a=>{a=clamp(a,0,1);return a*a*(3-2*a)};
   const drop=smooth(r/.306),winchUp=smooth((r-.398)/.602),grip=smooth((r-.266)/.118);
   const shrink=smooth((r-.77)/.23);
-  const top=special?1.277:1.072;
+  const top=m.height??(special?1.277:1.072);
   const liftHeight=h-top*.51;
   const sx=(special?.109:.053)*Math.sin(r*9.3)*Math.sin(pi*winchUp);
   const x=lerp(m.x,cx,winchUp)+sx,z=lerp(m.z,cz,winchUp)-.08*Math.sin(winchUp*pi);
@@ -1314,7 +1354,7 @@ const flight=(()=>{
   if(m.floor)m.floor.material.opacity=(1-winchUp)*.82;
   if(!crane.latched&&grip>.55){crane.latched=true;if(special)cue('latch')}
   claw.visible=true;
-  const tip=hitPoint.set(x,y+top*m.q.scale.y,z-(special?.253:0)*m.q.scale.y);
+  const tip=hitPoint.set(x,y+top*m.q.scale.y,z-(special&&!tide?.253:0)*m.q.scale.y);
   const base=advancePoint.set(cx,h,cz);tip.lerp(base,1-drop);
   claw.position.copy(tip);
   claw.scale.setScalar(1-.53*shrink);
@@ -1327,13 +1367,18 @@ const flight=(()=>{
   const box=$('airLabel');box.style.opacity=1;box.textContent=s;toastEnd=performance.now()+n
  }
  function updateBag(){
+  if(tide){
+   $('airCount').textContent=S.pierTaken?'重访 · 不耗电':count?'维修箱已入舱':'回收 1 箱 · 6 电量';
+   $('airCargo').textContent=S.pierTaken?'随时返航':count?'返航后入库':'空返免费 · 带回用 2 小时';
+   return
+  }
   $('airCount').textContent='货舱　'+count+' / '+cap;
   const content=[expedition&&siteTitle,salvage&&aftermathTitle,...Object.entries(loot).map(([k,v])=>stores[k]+' '+v)].filter(Boolean);
   $('airCargo').textContent=content.join(' · ')||'尚未装载';$('airCargo').title=content.join(' · ')
  }
  function select(item){
   if(!api.active||crane||!item||item.found||count>=cap)return;
-  if(Math.hypot(item.x-cx,item.z-cz)<2.71)return pickup(item);
+  if(Math.hypot(item.x-cx,item.z-cz)<reach())return pickup(item);
   aim=item;note([392],.016);alertText('自动飞往 '+item.text+'　·　手动飞行可接管',1700)
  }
  function pickup(item){
@@ -1345,7 +1390,7 @@ const flight=(()=>{
   const a=crane.item;a.q.visible=false;a.found=true;
   if(a.special==='quest')expedition=true;
   else if(a.special==='salvage')salvage=true;
-  else loot[a.kind]=(loot[a.kind]||0)+a.n;
+  else if(!tide)loot[a.kind]=(loot[a.kind]||0)+a.n;
   if(a.floor)a.floor.visible=false;
   claw.visible=false;
   leveling=cockpit&&flyPitch<-.82;
@@ -1359,7 +1404,9 @@ const flight=(()=>{
  }
  function returnHome(){
   if(!api.active)return;
-  if(crane)stow();
+  // Esc can abort an unfinished bridge lift. A fully stowed crate is
+  // delivered exactly once, even if the player beats the auto-return timer.
+  if(crane&&!tide)stow();
   clearTimeout(homeTimer);
   api.active=false;cue('land');api.thrust=api.roll=0;api.cable=false;pane.hidden=true;$('airPins').replaceChildren();
   clearKeys();
@@ -1376,10 +1423,14 @@ const flight=(()=>{
   world=eye=vehicle=weatherMesh=rotors=crane=winch=pivot=aim=closeBy=screenLight=null;
   spots=[];renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=true;
   claw=prongs=questSpot=salvageSpot=place=null;
-  finishFlight(count?{...loot}:null,expedition,salvage)
+  const recovered=!!tide&&count===1;
+  tide='';pane.classList.remove('lower','scenic');
+  finishFlight(count?{...loot}:null,expedition,salvage,recovered)
  }
- function start(){
+ function start(route=''){
   if(api.active)return;
+  tide=route==='ebb'||route==='half'?route:'';
+  pane.classList.toggle('lower',!!tide);
   cx=0;cz=12.23;vx=vz=0;aim=closeBy=crane=null;count=0;cap=has('cargo')?5:3;loot={};spots=[];lastLabel='';
   place=S.places?.[S.site]||{};
   night=dusk();snow=!rain;harbor=S.site===1;dam=S.site===2;api.aftermath=place.trace||S.aftermath||'';
@@ -1387,14 +1438,21 @@ const flight=(()=>{
   siteTitle=['旧邮局红箱','灯船密封箱','机组工具箱'][S.site];
   sitePlace=['旧邮局 · 红箱','灯船 · 密封箱','机组 · 工具箱'][S.site];
   aftermathTitle=({horde:'疏散遗留箱',flood:'漂流回收箱',storm:'风暴回收箱',ice:'冰封补给箱',ash:'灰烬回收箱',infection:'支援站物资箱',virus:'疏散车行李箱',radiation:'旧厂配件箱'})[place.salvage]||'灾后回收箱';
+  if(tide){
+   siteTitle='09 号维修箱';sitePlace='值班室 · 维修箱';
+   cap=1;cz=12.6;altitude=altGoal=4.12;api.aftermath=''
+  }
   clearKeys();launchWorld();api.active=true;pane.hidden=false;
-  $('airName').textContent=regions[S.site][2];
-  setView(false);showTasks();
+  $('airName').textContent=tide?'北港 · 下层栈桥':regions[S.site][2];
+  setView(!!tide);showTasks();
   const residual=({flood:'积水',ice:'冰封',ash:'余烬',storm:'风灾',horde:'游荡者',infection:'隔离站',virus:'疏散点',radiation:'工业区'})[api.aftermath];
   $('airInfo').textContent=(snow?'风雪':'阵雨')+' / '+(night>.49?'夜航':'日航')+(residual?' · '+residual:'');
   updateBag();
   const goal=landmarks[S.site];
-  alertText(questSpot?'点左侧「'+sitePlace+'」取回'+goal.part+'，接通'+goal.work:place.restored?['对楼已经恢复供电','引航灯已接通','机组正在运转'][S.site]:'点物资标签回收 · V 切换机载视角',4200);
+  if(tide){
+   $('airInfo').textContent=(tide==='ebb'?'低潮':'半潮')+' · 九号码头';
+   alertText(S.pierTaken?'机位已就绪 · 沿栈桥看看潮水':touch?'左手飞行，拖动画面环视 · 点击维修箱可自动靠近':'沿灯下的航道往前飞 · 可按 E 自动靠近',3600)
+  }else alertText(questSpot?'点左侧「'+sitePlace+'」取回'+goal.part+'，接通'+goal.work:place.restored?['对楼已经恢复供电','引航灯已接通','机组正在运转'][S.site]:'点物资标签回收 · V 切换机载视角',4200);
   stamp=performance.now();lastDraw=stamp-16;cue('launch');draw()
  }
  function paintMap(){
@@ -1434,12 +1492,12 @@ const flight=(()=>{
    a.pin.classList.toggle('focus',a===aim||a===closeBy)
   }
   refreshTasks();
-  const label=count>=cap?'返航中':crane?(crane.latched?'正在吊运':'放下吊钩'):aim?'取消自动飞行':closeBy?'收取 '+closeBy.text:'搜寻最近物资';
+  const label=tide&&S.pierTaken?'回到车内':count>=cap?'返航中':crane?(crane.latched?'正在吊运':'放下吊钩'):aim?'取消自动飞行':closeBy?'收取 '+closeBy.text:tide?'飞向维修箱':'搜寻最近物资';
   if(lastLabel!==label){
    lastLabel=label;$('airHere').textContent=label;$('airHere').disabled=!!crane||count>=cap
   }
   if(performance.now()>toastEnd)$('airLabel').style.opacity=0;
-  paintMap()
+  if(!tide)paintMap()
  }
  function drive(dt,t){
   const active=(a,b)=>key[a]||key[b]?1:0;
@@ -1448,7 +1506,7 @@ const flight=(()=>{
   if(cockpit){
    const c=Math.cos(flyYaw),s=Math.sin(flyYaw);
    [x,z]=[c*x+s*z,c*z-s*x];
-   if(!crane)altGoal=clamp(altGoal+((key.KeyR?1:0)-(key.KeyQ?1:0))*dt*4.23,8.69,16.75)
+   if(!crane)altGoal=flyY(altGoal+((key.KeyR?1:0)-(key.KeyQ?1:0))*dt*(tide?1.4:4.23))
   }
   altitude=lerp(altitude,altGoal,1-Math.exp(-dt*5.1));
   if(x||z)aim=null;
@@ -1458,23 +1516,26 @@ const flight=(()=>{
    else{x=dx/Math.max(2.91,n);z=dz/Math.max(2.91,n)}
   }
   if(crane||count>=cap)x=z=0;
-  const speed=(cockpit&&!aim?7.5:12.4)/Math.max(1,Math.hypot(x,z)),decay=1-Math.exp(-dt*10.3);
+  const speed=(tide?3.95:cockpit&&!aim?7.5:12.4)/Math.max(1,Math.hypot(x,z)),decay=1-Math.exp(-dt*10.3);
   vx=lerp(vx,x*speed,decay);vz=lerp(vz,z*speed,decay);
-  cx=clamp(cx+dt*vx,-W,W);cz=clamp(cz+dt*vz,-D,D);
+  cx=flyX(cx+dt*vx);cz=flyZ(cz+dt*vz);
   vehicle.position.set(cx,altitude+.067*Math.sin(t*2.91),cz);
   vehicle.rotation.set(vz*.014,.04*Math.sin(t*1.69),-vx*.014);
   for(let i=0;i<rotors.length;i++)rotors[i].rotation.y=t*(i%2?-31:34);
-  screenLight.position.set(cx,altitude-.74,cz);
-  closeBy=null;let near=2.71;
+  // Offset the pier searchlight from the winch so a rising case never passes through it.
+  if(tide)screenLight.position.set(cx-1.03,altitude+.28,cz+.8);
+  else screenLight.position.set(cx,altitude-.74,cz);
+  closeBy=null;let near=reach();
   for(let a of spots){
    if(a.found)continue;
    const d=Math.hypot(a.x-cx,a.z-cz);
    if(d<near){closeBy=a;near=d}
   }
-  pivot.visible=!!closeBy&&!crane;
+  pivot.visible=!tide&&!!closeBy&&!crane;
   if(pivot.visible){pivot.position.set(closeBy.x,closeBy.y+.17,closeBy.z);pivot.scale.setScalar(1.62+.17*Math.sin(3*t))}
   if(crane)lift(dt,t)
  }
+ function zInsideDeck(z,x){return z>-1.5&&z<9.6&&Math.abs(x)<6.35}
  function draw(){
   if(!api.active)return;
   const ms=performance.now(),dt=Math.min(.065,(ms-lastDraw)/1000),t=(ms-stamp)/1000;
@@ -1485,6 +1546,7 @@ const flight=(()=>{
   for(let i=0;i<p.count;i++){
    let x=p.getX(i)-dt*(snow?2.23:.91),y=p.getY(i)-dt*(snow?2.89:17.1);
    if(x< -19)x+=38;if(y<0)y+=24;
+   if(tide&&y<7.55&&zInsideDeck(p.getZ(i)+cz,x+cx))y=14;
    p.setX(i,x);p.setY(i,y)
   }
   p.needsUpdate=true;
@@ -1494,6 +1556,8 @@ const flight=(()=>{
   updatePins()
  }
  function getClosest(){
+  if(tide&&pane.classList.contains('scenic')){scenic(false);return}
+  if(tide&&S.pierTaken)return returnHome();
   if(crane||count>=cap)return;
   if(aim)aim=null;
   else if(closeBy)pickup(closeBy);
@@ -1506,10 +1570,10 @@ const flight=(()=>{
  $('airHome').onclick=returnHome;
  $('airHere').onclick=getClosest;
  $('airQuest').onclick=()=>select(questSpot);$('airSalvage').onclick=()=>select(salvageSpot);
- $('airView').onclick=()=>{setView(!cockpit);note([329.63,392],.015);if(cockpit)alertText('拖动镜头转向 · WASD 飞行',1950)};
+ $('airView').onclick=()=>{if(tide)return scenic(!pane.classList.contains('scenic'));setView(!cockpit);note([329.63,392],.015);if(cockpit)alertText('拖动镜头转向 · WASD 飞行',1950)};
  pane.addEventListener('wheel',e=>{
   if(!api.active||!cockpit||crane)return;
-  e.preventDefault();altGoal=clamp(altGoal-Math.sign(e.deltaY)*1.21,8.69,16.75)
+  e.preventDefault();altGoal=flyY(altGoal-Math.sign(e.deltaY)*(tide?.43:1.21))
  },{passive:false});
  pane.addEventListener('pointerdown',e=>{
   if(!api.active||!cockpit||e.target!==pane||crane)return;
@@ -1536,7 +1600,7 @@ const flight=(()=>{
   if(e.code==='Escape'){returnHome();return}
   if(e.code==='KeyE'||e.code==='Space'){getClosest();return}
   if(e.code==='KeyM'){soundToggle();return}
-  if(e.code==='KeyV'){ $('airView').click();return}
+  if(e.code==='KeyV'||tide&&e.code==='KeyH'){ $('airView').click();return}
   key[e.code]=true
  },true);
  addEventListener('keyup',e=>{delete key[e.code]},true);
@@ -1555,6 +1619,7 @@ const flight=(()=>{
    hitPoint.set(((e.clientX-r.left)*480/r.width-240)/6.5,0,((e.clientY-r.top)*360/r.height-180)/6.5)
   }else if(e.target===pane){
    if(performance.now()<skipTap)return;
+   if(tide&&pane.classList.contains('scenic')){scenic(false);return}
    ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},eye);
    let found=null;
    for(let a of spots){
@@ -1563,6 +1628,7 @@ const flight=(()=>{
     if(p.z>0&&p.z<1&&Math.hypot((1+p.x)*.5*innerWidth-e.clientX,(1-p.y)*.5*innerHeight-e.clientY)<35){found=a;break}
    }
    if(found){select(found);return}
+   if(tide)return;
    plane.constant=-3.5;
    if(!ray.ray.intersectPlane(plane,hitPoint))return
   }else return;

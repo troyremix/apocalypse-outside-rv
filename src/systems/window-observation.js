@@ -46,6 +46,14 @@ function refreshSky(){
  tag.textContent=rainNames[rainIndex(S.shower)]+'　·　'+(S.skyHold?'停留中':'自然变化');
  for(const e of book.querySelectorAll('[data-do="rainstep"]'))if(/^[0-4]$/.test(e.dataset.ref))e.classList.toggle('main',S.wet&&!S.event&&+e.dataset.ref===rainIndex(S.shower))
 }
+function pierRoute(){
+ if(S.site!==1||S.detour)return '';
+ const title='北港 · 下层栈桥';
+ if(S.event)return rowBox('plane',title,'险情过后再进桥底。时间和潮位都由你来定。',navTo('查看险情','danger'));
+ const view=btn('低潮飞行','pierFlight','ebb')+btn('半潮飞行','pierFlight','half');
+ if(S.pierTaken)return rowBox('plane',title,'09 号维修箱已取回。桥下的值班室还亮着灯，随时可以免费重访。',view);
+ return rowBox('plane',title,'选个潮位，沿桥底飞到值班室。手飞和自动回收共用一箱。<br>'+joinGoods(pierKit)+'　·　带回用 6 电量、2 小时，空返免费。',view+btn('自动回收','pierQuote'))
+}
 function localBox(){
  if(lay())return layBox();
  const p=here(),x=landmarks[S.site],at=p.restored;
@@ -58,7 +66,7 @@ function localBox(){
  if(p.found)acts+=btn('打开回收舱','parcel',S.site)+btn(p.display?'收起纪念物':'摆上'+x.keepsake,'keep',String(S.site));
  let ret=pane(regions[S.site][0]+'　/　'+(at?'回信 · '+x.call:p.found?'货物已归舱':p.marked?'航图已标记':'窗外的线索'),at?x.effect:x.name,status,acts,at?'letter':'pin');
  if(p.salvage)ret+=rowBox('box','待回收 · '+distress[p.salvage][0],joinGoods(salvageGoods(p.salvage))+(p.backlog.length?'。另有 '+p.backlog.length+' 处在等你。':'。离开后依旧保留。'),S.event?navTo('查看险情','danger'):btn('去回收','drone'));
- return ret
+ return ret+pierRoute()
 }
 function overlook(){
  if(lay())return focusLay();

@@ -52,6 +52,7 @@
   "core/controls.js",
   "cabin/cup-grip.js",
   "cabin/interactions.js",
+  "world/lower-pier.js",
   "travel/drone.js",
   "ui/journal.js",
   "ui/departure-menu.js",

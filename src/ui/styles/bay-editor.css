@@ -11,6 +11,11 @@ body:has(#bayEdit[open]) #hud{visibility:hidden}
 #bayTrial{font-size:12px;color:#edce9b;border-radius:6px;background:#f0bb6922;padding:5px 9px}
 #bayEdit button{white-space:nowrap;background:#fff5de0b;border:1px solid #f3d8ac35;border-radius:8px;padding:7px 11px;font-size:14px;min-height:39px}
 #bayEdit button:hover:enabled{background:#ffdfa723;border-color:#ebc18b80}
+#bayEdit button[aria-pressed=true]{border-color:#efc58aa6;background:#dca96529;color:#ffdeaa}
+#bayEdit #bayTray[hidden]{display:none}
+#bayKit{min-height:39px}
+#bayOutline{position:fixed;pointer-events:none;border:1px solid #ffdc9bb5;border-radius:6px;box-shadow:0 0 0 2px #20140c59,0 0 12px #ffba5324 inset}
+#bayEdit #bayDetails{text-align:center}
 #bayEdit button:disabled{opacity:.38;cursor:default}
 #bayEdit .bayRow+.bayRow{margin-top:9px}
 #bayEdit .bayRow:nth-child(2) button{flex:1}
@@ -29,8 +34,11 @@ body:has(#bayEdit[open]) #hud{visibility:hidden}
  #bayEdit .bayRow{gap:5px}
  #bayEdit .bayRow b{font-size:16px}
  #bayEdit button{min-height:35px;padding:5px 7px;font-size:13px}
+ #bayKit{min-height:35px}
  #bayEdit kbd{display:none}
  #bayDetails,#bayHint,#bayPrice{font-size:12px}
+ #bayEdit .bayRow:first-child{min-height:36px}
+ #bayDetails{line-height:1.35;text-wrap:balance}
 }
 @media (max-height:540px) and (min-aspect-ratio:13/10){
  #bayEdit[open]{grid-template-columns:1fr min(44vw,365px);grid-template-rows:1fr 1.9fr;gap:8px}

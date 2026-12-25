@@ -4,7 +4,7 @@ const snowBay=(()=>{
  const plan=rvModsMod.bay,base=2.60,entry=[.06,4.08,1.83,-2.395,-.427,68];
  const root=group(scene,0,base),mount=group(root),target=new T.Box3(),point=V();
  const access=document.createElement('button');
- access.id='bayAccess';access.className='btn';access.hidden=true;access.innerHTML=svg('seat')+'布置摇椅 <kbd>Z</kbd>';
+ access.id='bayAccess';access.className='btn';access.hidden=true;access.innerHTML=svg('seat')+'布置听雪舱 <kbd>Z</kbd>';
  access.onclick=()=>bayEditor.open();$('radioLine').append(access);
  const flip=document.createElement('button');
  flip.id='trayToggle';flip.className='btn';flip.hidden=true;flip.onclick=toggleTray;
@@ -39,28 +39,35 @@ const snowBay=(()=>{
  const enabled=()=>!S.travel&&rigHas(activeRig(),'snowbay');
  const inside=()=>enabled()&&skyLoft.active&&pos.z>1.13&&(player==='walk'||player==='rocker');
  let tray,trialTray=0,opening=0,foldTime=0,caption='';
+ let cabinet=null,trialCabinet=null;
  let model=null,trial=null,trialSeat=null,elapsed=8,stamp='',seated=null;
  root.visible=false;
  function layout(){
-  if(rigPreview&&trial!==rigPreview){trial=rigPreview;trialSeat=S.rocker;trialTray=S.teaTray}
-  if(!rigPreview)trial=trialSeat=null;
+  if(rigPreview&&trial!==rigPreview){trial=rigPreview;trialSeat=S.rocker;trialTray=S.teaTray;trialCabinet=S.bayCabinet}
+  if(!rigPreview)trial=trialSeat=trialCabinet=null;
   return rigPreview?trialSeat:S.rocker
  }
  function status(){layout();return rigPreview?trialTray:S.teaTray}
+ function storage(){layout();return rigPreview?trialCabinet:S.bayCabinet}
  function temporary(){return !!(rigPreview||storedTrip||fieldTrial)}
- // Commit the chair position, purchase and hinge together. A failed write
- // must leave the exact same materials and seat available for a retry.
- function put(p,n){
-  if(rigPreview){trialSeat=p;trialTray=n;return true}
-  const {rocker,teaTray,bag}=S,{steel,cloth}=bag;
-  if(teaTray&&!n)return false;
-  if(n&&!teaTray&&!temporary()){
-   if(!p||!affordable(plan.trayCost))return false;
-   spend(plan.trayCost)
-  }
-  S.rocker=p;S.teaTray=n;
+ // The editor and the transaction use the same combined price. A folded
+ // cabinet ([]) remains owned, even if the chair is put away separately.
+ function quote(n,c){
+  const cost={};
+  if(n&&!status())Object.assign(cost,plan.trayCost);
+  if(c?.length&&!storage())for(const [k,v] of Object.entries(plan.cabinetCost))cost[k]=(cost[k]||0)+v;
+  return cost
+ }
+ function put(p,n,c=storage()){
+  if((status()&&!n)||(!status()&&n&&!p)||(storage()&&!c)||(!storage()&&c&&!c.length))return false;
+  if(rigPreview){trialSeat=p;trialTray=n;trialCabinet=c;return true}
+  const {rocker,teaTray,bayCabinet,bag}=S,{steel,cloth,wire}=bag;
+  const cost=quote(n,c);
+  if(!temporary()&&!affordable(cost))return false;
+  if(!temporary())spend(cost);
+  S.rocker=p;S.teaTray=n;S.bayCabinet=c;
   if(!temporary()&&!saveRoad()){
-   S.rocker=rocker;S.teaTray=teaTray;Object.assign(bag,{steel,cloth});return false
+   Object.assign(S,{rocker,teaTray,bayCabinet});Object.assign(bag,{steel,cloth,wire});return false
   }
   return true
  }
@@ -106,7 +113,7 @@ const snowBay=(()=>{
  function go(){
   if(!enabled()||inMotion||flight.active)return;
   if(terminal)closeModal();if(hiddenUI())silent(false);
-  teleport('walk',()=>msg((rigPreview?'免费试住　·　布置不写入旅程':'二层听雪舱')+'　·　Z 布置摇椅　·　5 回一楼',3550),entry)
+  teleport('walk',()=>msg((rigPreview?'免费试住　·　布置不写入旅程':'二层听雪舱')+'　·　Z 布置家具　·　5 回一楼',3550),entry)
  }
  function sit(){
   const p=layout();if(!inside()||!p||inMotion||terminal)return;
@@ -119,41 +126,47 @@ const snowBay=(()=>{
   if(!p||!enabled())return skyLoft.goDown();
   teleport('walk',null,[plan.bounds(p)[0]-.30,base+1.48,p[1]/100,-Q,-.612,69])
  }
- function hit(r){
-  if(player==='rocker')return {kind:'skyloft:rock',t:0,name:'轻轻摇一摇'};
-  const p=layout();
-  if(!p)return {kind:'skyloft:arrange',t:0,name:'摆一把胡桃木摇椅'};
-  const [l,h,b,f]=plan.bounds(p);
-  target.min.set(l+.047,base,b+.048);target.max.set(h-.047,base+1.166,f-.048);
-  if(!r.intersectBox(target,point))return null;
+ function distance(r,[l,h,b,f],height,inset){
+  target.min.set(l+inset,base,b+inset);target.max.set(h-inset,base+height,f-inset);
+  if(!r.intersectBox(target,point))return Infinity;
   const t=point.distanceTo(r.origin);
-  if(t>2.62)return null;
+  if(t>2.62)return Infinity;
   if(r.origin.z<1.52){
    const x=r.origin.x+r.direction.x*(1.52-r.origin.z)/r.direction.z;
-   if(x<-.43||x>.63)return null
+   if(x<-.43||x>.63)return Infinity
   }
-  return {kind:'skyloft:rocker',t,name:'坐进胡桃木摇椅'}
+  return t
+ }
+ function hit(r){
+  if(player==='rocker')return {kind:'skyloft:rock',t:0,name:'轻轻摇一摇'};
+  const p=layout(),c=storage();
+  if(!p&&!c?.length)return {kind:'skyloft:arrange',t:0,name:'摆一把胡桃木摇椅'};
+  const t=p?distance(r,plan.bounds(p),1.166,.047):Infinity;
+  const d=c?.length?distance(r,plan.cabinetBounds(c),.64,0):Infinity;
+  if(d<t)return {kind:'skyloft:cabinet',t:d,name:'布置胡桃木矮柜'};
+  return t<Infinity?{kind:'skyloft:rocker',t,name:'坐进胡桃木摇椅'}:null
  }
  function use(id){
   if(!inside())return;
   if(id==='arrange')return bayEditor.open();
+  if(id==='cabinet')return bayEditor.open('cabinet');
   if(id==='rocker')return sit();
   if(player!=='rocker'||elapsed<1.49)return;
   elapsed=0;cue('rockerPush')
  }
  function walk(x,z){
   if(!enabled())return false;
-  const out=plan.walk(layout(),pos.x,pos.z,x,z);
+  const out=plan.walk(layout(),pos.x,pos.z,x,z,storage());
   if(!out)return false;
   pos.set(out[0],base+1.48,out[1]);return true
  }
- function arrange(p,n=status()){
-  if(!inside()||(p&&!plan.valid(p))||!put(p,n))return false;
+ function arrange(p,n=status(),c=storage()){
+  if(!inside()||(p&&!plan.valid(p))||plan.cabinetConflict(p,c)||!put(p,n,c))return false;
   foldTime=0;
   elapsed=8;
   if(player==='rocker'&&p){
    seated=p;destinations.rocker=view(p);place(destinations.rocker)
-  }else if(player==='rocker'||plan.blocked(p,pos.x,pos.z)){
+  }else if(player==='rocker'||!plan.canExit(p,c,pos.x,pos.z)){
    player='walk';place(entry)
   }
   return true
@@ -193,12 +206,18 @@ const snowBay=(()=>{
   if(!editing&&!inMotion&&player==='rocker'&&seat&&seated!==seat){
    seated=seat;destinations.rocker=view(seat);place(destinations.rocker)
   }
-  if(!editing&&player==='walk'&&plan.blocked(seat,pos.x,pos.z))place(entry);
+  const c=editing?bayEditor.cabinet:storage();
+  if(!editing&&player==='walk'&&(plan.blocked(seat,pos.x,pos.z)||plan.cabinetBlocked(c,pos.x,pos.z)))place(entry);
   model.roof.visible=!editing;mount.visible=!!p;
   updateTray(editing,p,dt);
-  const next=(editing?'plan':'live')+String(p)+(tray?.root.visible?'tray':'');
+  const next=(editing?'plan':'live')+String(p)+'/'+String(c)+(tray?.root.visible?'tray':'');
   if(stamp!==next){
    stamp=next;renderer.shadowMap.needsUpdate=true;
+   if(c?.length){
+    if(!cabinet){cabinet=makeBayCabinet();root.add(cabinet.root)}
+    cabinet.root.position.set(c[0]/100,0,c[1]/100);cabinet.root.rotation.y=c[2]*Q
+   }
+   if(cabinet)cabinet.root.visible=!!c?.length;
    if(p){
     mount.position.set(p[0]/100,0,p[1]/100);mount.rotation.y=p[2]*Q
    }
@@ -217,7 +236,7 @@ const snowBay=(()=>{
    cam.updateMatrixWorld()
   }
  }
- return {go,sit,stand,step,walk,toggleThrow,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,drinkHere,
+ return {go,sit,stand,step,walk,toggleThrow,hit,use,layout,arrange,seatLabel,toggleTray,status,storage,quote,temporary,drinkHere,
   get serving(){return serving()},
   // The porcelain foot is 2 mm above the cup origin. Transform its contact
   // point with the actual rocking frame, including the rail translation.

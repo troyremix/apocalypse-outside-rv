@@ -6,16 +6,16 @@ function walkCode(file,end){
  const start=text.indexOf('function walk(x,z'),stop=text.indexOf(end,start);
  assert(start>0&&stop>start);return text.slice(start,stop)
 }
-function rooms(x,z,seat=true,extension=false){
+function rooms(x,z,seat=true,extension=false,cabinet=null){
  const pos={x,z,y:4.08},clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  const winterRoom={enabled:true,walk:Function('pos','clamp','winterSeat',
   'const join=-1.35,floor=2.60;'+walkCode('winter-room','return {entry')+';return walk'
  )(pos,clamp,{enabled:seat})};
  const plan=require('../../src/systems/snow-bay.mjs');
  pos.set=(x,y,z)=>Object.assign(pos,{x,y,z});
- const snowBay={enabled:extension,walk:Function('pos','plan','enabled','layout',
+ const snowBay={enabled:extension,walk:Function('pos','plan','enabled','layout','storage',
   'const base=2.60;'+walkCode('snow-bay','function arrange')+';return walk'
- )(pos,plan,()=>extension,()=>plan.windowSeat)};
+ )(pos,plan,()=>extension,()=>plan.windowSeat,()=>cabinet)};
  const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui',
   'const upstairs=true,enabled=()=>true,CX=.50,CZ=0,Y0=2.60,W=3.70,D=2.90;'+
   walkCode('sky-loft','function leaveSeat')+';return walk'
@@ -53,4 +53,12 @@ test('real loft walk reaches the bay only through the door and returns to both o
   assert.deepEqual([visitor.pos.x,visitor.pos.y,visitor.pos.z],[-.12,4.08,.46])
  }
  const wall=rooms(-.62,.46,true,true);wall.go(0,.04,66);assert(wall.pos.z<=1.13)
+});
+test('installed cabinet stops the camera but leaves the way back through the loft clear',()=>{
+ const room=rooms(.06,1.90,true,true,[125,190,3]);
+ room.go(.04,0,40);assert.equal(room.pos.x,.85);
+ room.go(-.04,0,20);room.go(0,.04,66);assert.equal(room.pos.z,3.87);
+ room.go(0,-.04,82);assert(room.pos.z<.6);
+ const bare=rooms(.06,1.90,true,true,[]);
+ bare.go(.04,0,36);assert(bare.pos.x>1.4)
 });

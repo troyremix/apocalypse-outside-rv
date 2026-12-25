@@ -282,7 +282,7 @@ const skyLoft=(()=>{
  }
  function use(id){
   if(inMotion||terminal)return;
-  if(id==='arrange'||id==='rocker'||id==='rock')return snowBay.use(id);
+  if(id==='arrange'||id==='rocker'||id==='rock'||id==='cabinet')return snowBay.use(id);
   if(id==='dine')return winterSeat.sit();
   if(id==='lamp'||id==='tray')return diningEditor.open(id);
   if(id==='meal')return winterSeat.meal();

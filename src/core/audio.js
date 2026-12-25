@@ -2133,7 +2133,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const vinylOn=active&&typeof rearVeranda!=='undefined'&&rearVeranda.vinyl&&earPoint().x>3.2;
 
   const hPan=inLoft?steer(1.82,-.94):steer(-3.64,3.28);
-  const distance=inLoft?1-.74*T.MathUtils.smoothstep(pos.z,1.15,3.5):1;
+  const distance=inLoft?1-.74*T.MathUtils.smoothstep(Math.abs(pos.z),1.15,3.5):1;
   fade(hearthBed.gain,hearthOn?.20*distance:0,.24);
   fade(hearthBed.pan,hPan,.16);
   if(hearthOn&&t>=nextCrackle){

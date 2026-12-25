@@ -121,8 +121,11 @@ const repeatMsg=narrative.relayAct(narState,'whitebird','',narCheck,narDeps)[0];
 assert.match(repeatMsg,/再次开往白鸟湾/);
 
 // 8. rv-mods.mjs: modular exterior/interior RV mods, spatial expansions, lighting mood & fabric decoupling
-assert.equal(rvMods.rigCatalog.length,13);
-assert.equal(rvMods.RIG_ALL_MASK,8191);
+assert.equal(rvMods.rigCatalog.length,14);
+assert.equal(rvMods.RIG_ALL_MASK,16383);
+assert.equal(rvMods.rigRestore({owned:8191,equipped:8191}).equipped,8191);
+assert.throws(()=>rvMods.rigRestore({owned:16384}));
+assert.throws(()=>rvMods.rigRestore({owned:128,equipped:8192}));
 assert.equal(rvMods.terraceThemes.length,3);
 for(const old of [0,128,1023,1024,1152,2047,3072,4095]){
  const rig=rvMods.rigRestore({owned:old,equipped:old});

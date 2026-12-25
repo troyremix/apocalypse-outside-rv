@@ -3,6 +3,7 @@
 const skyLoft=(()=>{
  const CX=.50,CZ=0,Y0=2.60,H=2.18,W=3.70,D=2.90;
  const root=group(scene),ladderRoot=group(decor),frontWall=group(root),sideWall=group(root);
+ const shopWall=group(root);
  root.visible=ladderRoot.visible=false;
  let ready=false,upstairs=false,scopeActive=false;
 
@@ -52,7 +53,7 @@ const skyLoft=(()=>{
 
   // Helper for full floor-to-ceiling insulated glass wall or skylight
   function glassPane(x,y,z,w,h,angle,roof=false){
-   const g=group(x===-W*.5?frontWall:z===D*.5?sideWall:shell,x,y,z,angle);if(roof)g.rotation.x=Q;
+   const g=group(x===-W*.5?frontWall:z===D*.5?sideWall:z===-D*.5?shopWall:shell,x,y,z,angle);if(roof)g.rotation.x=Q;
    const r=roof?.095:.11;
    windowPane(g,0,0,0,w+.018,h+.018,r);
    rim(g,0,0,-.014,w+.068,h+.068,r+.024,.048,.044,castIron);
@@ -68,7 +69,7 @@ const skyLoft=(()=>{
   }
   // Low oak sill & top header beams around all 4 sides (leaves 1.88m tall floor-to-ceiling glass!)
   for(const sz of [-1,1]){
-   const sill=sz===1?sideWall:shell;
+   const sill=sz===1?sideWall:shopWall;
    grainBox(sill,0,.09,sz*(hd-.03),W,.18,.11,dark,.012);
    grainBox(sill,0,.185,sz*(hd-.05),W-.14,.032,.14,oak,.008);
    grainBox(shell,0,H-.05,sz*(hd-.03),W,.12,.12,dark,.014);
@@ -145,15 +146,15 @@ const skyLoft=(()=>{
   }
 
   // 4. Brass Observatory Telescope on Walnut Tripod (front-left corner aimed out over ruins)
-  const scope=group(furn,-1.04,0,-.86,.22);
+  const scope=group(furn,-1.04,0,-.86,scopeYaw);
   for(let k=0;k<3;k++){
    const a=k*tau/3+.4;
    rod(scope,[0,1.22,0],[.34*Math.cos(a),0,.34*Math.sin(a)],.016,wood)
   }
   cyl(scope,0,1.25,0,.048,.07,bronze,.048,14);
-  const tubeG=group(scope,0,1.32,0);tubeG.rotation.x=-.12;
-  cyl(tubeG,0,0,-.12,.042,.86,brass,.052,20,Q);
-  cyl(tubeG,0,0,-.56,.056,.09,bronze,.056,20,Q);
+  const tubeG=group(scope,0,1.32,0);tubeG.rotation.x=scopePitch;
+  cyl(tubeG,0,0,-.07,.042,.76,brass,.052,20,Q);
+  cyl(tubeG,0,0,-.46,.056,.09,bronze,.056,20,Q);
   cyl(tubeG,0,0,.35,.022,.14,castIron,.026,14,Q);
   cyl(tubeG,0,.07,-.05,.014,.32,bronze,.014,12,Q);
 
@@ -165,14 +166,18 @@ const skyLoft=(()=>{
   box(hatch,0,.02,.35,.64,.008,.01,glowRim);
   cyl(hatch,.24,.028,0,.032,.012,brass,.032,14);
 
-  batch(shell);batch(furn);batch(frontWall);batch(sideWall);
+  batch(shell);batch(furn);batch(frontWall);batch(sideWall);batch(shopWall);
   root.position.set(CX,Y0,CZ);
  }
 
  const downWalk=[-.52,1.52,.52,0,-.12,65];
  const upWalk=[CX-.62,Y0+1.48,CZ+.46,-.28,-.08,68];
  const seatView=[CX+1.02,Y0+1.06,CZ+.52,.36,.08,68];
- const scopeView=[CX-1.02,Y0+1.36,CZ-.42,.22,-.04,24];
+ // Place the optical camera just past the objective, still inside the glass.
+ // The eyepiece is an opaque part of the batched brass model.
+ const scopeYaw=-.12,scopePitch=.035,reach=.535*Math.cos(scopePitch);
+ const scopeView=[CX-1.04-reach*Math.sin(scopeYaw),Y0+1.32+.535*Math.sin(scopePitch),
+  CZ-.86-reach*Math.cos(scopeYaw),scopeYaw,scopePitch,24];
 
  function enabled(){
   return rigHas(activeRig(),'skyloft')&&!S.travel
@@ -209,6 +214,8 @@ const skyLoft=(()=>{
   // While walking, collision runs before the furniture update. On removal
   // do not clamp a former window position into the middle of the daybed.
   if(!snowBay.enabled&&pos.z>1.13){place(upWalk);ui();return true}
+  if(!craftBay.enabled&&pos.z< -1.13){place(upWalk);ui();return true}
+  if(loft&&craftBay.walk(x,z))return true;
   if(loft&&snowBay.walk(x,z))return true;
   if(winter&&winterRoom.walk(x,z,loft))return true;
   const lx=clamp(x-CX,-W*.5+.32,W*.5-.32),lz=clamp(z-CZ,-D*.5+.32,D*.5-.32);
@@ -264,6 +271,7 @@ const skyLoft=(()=>{
   return item
  }
  function pickUpstairs(r){
+  if(upstairs&&craftBay.inside)return craftBay.hit(r);
   if(upstairs&&snowBay.inside)return snowBay.hit(r);
   const drawer=upstairs&&player==='walk'?snowBay.winterHit(r):null;
   if(upstairs&&winterSeat.enabled){
@@ -296,6 +304,7 @@ const skyLoft=(()=>{
  }
  function use(id){
   if(inMotion||terminal)return;
+  if(id==='bench'||id==='rack')return craftBay.use(id);
   if(id==='arrange'||id==='rocker'||id==='rock'||id==='cabinet')return snowBay.use(id);
   if(id==='dine')return winterSeat.sit();
   if(id==='lamp'||id==='tray')return diningEditor.open(id);
@@ -331,6 +340,8 @@ const skyLoft=(()=>{
   if(on&&!ready)build();
   frontWall.visible=!winter;
   sideWall.visible=!snowBay.enabled;
+  shopWall.visible=!craftBay.enabled;
+  craftBay.step(upstairs,dt);
   snowBay.step(upstairs,upWalk,dt);
   // The tray has to settle before placing the shared cup for this frame.
   living.updateCup(dt);
@@ -356,9 +367,10 @@ const skyLoft=(()=>{
   const x=preview?preview[0]/100:pos.x,z=preview?preview[1]/100:pos.z;
   const inStores=upstairs&&winter&&x<-1.35;
   const slide=winter?(on?T.MathUtils.smoothstep(-x,.77,1.945):1):0;
-  const bay=upstairs&&snowBay.enabled?T.MathUtils.smoothstep(z,.68,2.08):0;
-  loftLamp.position.set(lerp(CX,-3.51,slide)+.108*bay,Y0+1.98,2.76*bay);
-  loftLamp.intensity=upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay)*Math.max(.35,level)*dimMul:0;
+  const bay=upstairs&&!inStores&&snowBay.enabled?T.MathUtils.smoothstep(z,.68,2.08):0;
+  const shop=upstairs&&!inStores&&craftBay.enabled?T.MathUtils.smoothstep(-z,.8,1.92):0;
+  loftLamp.position.set(lerp(CX,-3.51,slide)+.108*bay,Y0+1.98,2.76*bay-2.74*shop);
+  loftLamp.intensity=upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay+2.36*shop)*Math.max(.35,level)*dimMul:0;
   // Share the loft's local light between the two rooms. Avoid another
   // permanent point light and another shader variant on lower-end devices.
   if(inStores&&winterSeat.enabled){
@@ -371,7 +383,7 @@ const skyLoft=(()=>{
   if(!on)return;
   const flick=.82+.18*Math.sin(t*14.3)+.11*Math.cos(t*23.7);
   const boost=1+stokeBoost*.55;
-  if(upstairs&&!inStores)stoveLight.intensity=2.2*flick*boost*(1-.65*bay);
+  if(upstairs&&!inStores)stoveLight.intensity=2.2*flick*boost*(1-.65*(bay+shop));
   emberMat.color.setHex(0xff6b24).multiplyScalar((.9+.35*flick)*boost);
   for(let i=0;i<flameSprites.length;i++){
    const f=flameSprites[i];

@@ -1,5 +1,5 @@
 const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
- const deckSeal={value:0},baySeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
+ const deckSeal={value:0},baySeal={value:0},craftSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
  const horizon={pall,night:{value:dusk()},surge:{value:0},arc:{value:0},rime:{value:0},cinder:{value:0},port:{value:0},dam:{value:0},swarm:{value:0},tide:{value:0},blow:{value:0}};
  function skyFlash(){return horizon.arc.value}
@@ -318,8 +318,8 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
    data.set([x,y,z],i*3)
   }
   geom.setAttribute('position',new T.BufferAttribute(data,3));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,deckSeal,baySeal,squall},vertexShader:skyParams+`
-  uniform vec4 squall;uniform float time,rain,gale,windClock,deckSeal,baySeal;varying float a;
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,deckSeal,baySeal,craftSeal,squall},vertexShader:skyParams+`
+  uniform vec4 squall;uniform float time,rain,gale,windClock,deckSeal,baySeal,craftSeal;varying float a;
   varying vec3 tint;
   void main(){
    vec3 p=position;
@@ -332,6 +332,7 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
    q.x+=cinder*.26*sin(time*2.+p.z);
    float nearCar=max(step(abs(q.z),1.989)*step(abs(q.x),5.81),step(-4.29,q.x)*step(q.x,-.64)*step(1.72,q.z)*step(q.z,1.72+3.19*deckSeal));
    nearCar=max(nearCar,baySeal*step(2.37,q.y)*step(abs(q.x-.90),1.56)*step(abs(q.z-2.8),1.47));
+   nearCar=max(nearCar,craftSeal*step(2.37,q.y)*step(abs(q.x-.50),1.97)*step(abs(q.z+2.75),1.42));
    vec4 view=modelViewMatrix*vec4(q,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp((9.+pct*10.)*(1.+.86*swarm+.51*rime)/(-view.z),1.,8.);
@@ -364,10 +365,10 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
   geom.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
   geom.setAttribute('startAt',new T.InstancedBufferAttribute(origins,3));
   geom.setAttribute('rainSeed',new T.InstancedBufferAttribute(seeds,4));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,downpour,deckSeal,baySeal,pressure:hazardWeight,surfacePx},
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...horizon,time:tm,rain:climate,gale,windClock,downpour,deckSeal,baySeal,craftSeal,pressure:hazardWeight,surfacePx},
    vertexShader:skyParams+`
    attribute vec3 startAt;attribute vec4 rainSeed;
-   uniform float time,rain,gale,windClock,downpour,deckSeal,baySeal,pressure;
+   uniform float time,rain,gale,windClock,downpour,deckSeal,baySeal,craftSeal,pressure;
    uniform vec2 surfacePx;
    varying vec2 profile;varying vec4 colour;
    void main(){
@@ -387,6 +388,7 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
     float deck=max(max(-4.29-q.x,q.x+.64)-pad.x,max(1.72-q.z,q.z-1.72-3.19*deckSeal)-pad.y);
     float clearance=min(hull,deck);
     if(baySeal>.5&&q.y>2.33)clearance=min(clearance,max(abs(q.x-.90)-1.56-pad.x,abs(q.z-2.8)-1.47-pad.y));
+    if(craftSeal>.5&&q.y>2.33)clearance=min(clearance,max(abs(q.x-.50)-1.97-pad.x,abs(q.z+2.75)-1.42-pad.y));
     vec4 c=projectionMatrix*modelViewMatrix*vec4(q,1.);
     float distanceToEye=length(q-cameraPosition);
     if(clearance<0.||c.w<.26||distanceToEye>15.4||rainSeed.w>downpour+.33){
@@ -635,7 +637,7 @@ animators.push((t,dt)=>{
     float rippled=wn(vec2(uv.x*4.,.31*time));
     if(squall.z>.0001)rippled=mix(rippled,mistNoise,smoothstep(.0,.22,squall.z));
     float radiant=heaterStrip*1.83+.115*rippled-.14;
-    float warmPane=step(wp.z,-1.76)*step(-1.6,wp.x)*step(wp.x,2.68);
+    float warmPane=step(wp.y,2.45)*step(wp.z,-1.76)*step(-1.6,wp.x)*step(wp.x,2.68);
     float deice=warmPane*smoothstep(.001,.071,heaterStrip)*(1.-smoothstep(radiant-.14,radiant+.39,uv.y));
     if(warmPane>.5&&brassHeat>.002){
      vec2 rel=wp.xy-vec2(.211+uv.y*.092,.851);
@@ -761,7 +763,7 @@ animators.push((t,dt)=>{
      offset+=wash*vec2(.031*(film-.26),.027*(mistNoise-.5));
      spray+=wash*(.65+.55*mistNoise);
     }
-    if(hitMode>.5&&wp.z<-1.72){
+    if(hitMode>.5&&wp.y<2.45&&wp.z<-1.72){
       float age=max(.0,time-tapWindow.w);
       vec2 q=wp.xy-tapWindow.xy;
       if(hitMode>1.5&&age<2.9){

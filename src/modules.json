@@ -73,6 +73,8 @@
   "cabin/bay-provisions.js",
   "cabin/snow-bay.js",
   "cabin/bay-editor.js",
+  "cabin/craft-bay-model.js",
+  "cabin/craft-bay.js",
   "cabin/sky-loft.js",
   "cabin/bay-drawer.js",
   "cabin/rear-veranda.js",

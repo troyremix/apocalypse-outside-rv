@@ -55,6 +55,8 @@
 | `node tests/cabin/bay-cabinet.cjs` | 听雪舱矮柜试摆与制作、旧档、合计缺料、写入失败重试、触屏转向、摆放冲突与整舱拆装 |
 | `node tests/cabin/bay-drawer.cjs` | 矮柜实际开合、试住与缺料、最后一锅汤、重试及连按、读档和冬储舱两餐报价 |
 | `node tests/cabin/bay-transfer.cjs` | 真实跨舱试摆、取消和中断、搬动失败重试、卸装、起身与阻挡、唯一柜体和库存 |
+| `node tests/cabin/craft-bay.cjs` | 工坊试住和报价、真实材料柜、工作台与旧入口、通行及收舱、存储失败重试、旧档 13 项升级到 14 项 |
+| `node tests/travel/departure.cjs` | 从工坊发车，温室同时展开。核对存储失败、跨日重试、同区和跨区停车、空油箱返营、充电与作物、双页冲突 |
 | `node --test tests/model/cook-save.cjs` | 烹饪的跨日结算、自动生产、保存失败与跨页冲突 |
 | `node tests/travel/dam-arrival.cjs` | 松岭至枞林昼夜实跑、并网前后的水轮、途中跳过与快速迁营结算一致 |
 | `node tests/travel/lower-pier.cjs` | 北港两档潮位、取消吊运、手飞与自动回收互斥、存储失败、普通飞行与触屏 |

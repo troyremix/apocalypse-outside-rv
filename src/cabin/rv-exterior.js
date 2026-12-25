@@ -281,6 +281,32 @@ const rvExterior=(()=>{
  rim(bayProxy,.90,3.802,4.154,2.753,1.794,.098,.055,.017,roofCap);
  for(const x of [-.18,1.98])box(bayProxy,x,2.743,4.17,.206,.022,.023,amberMarker);
  batch(bayProxy);
+ // The workshop's long window starts above the worktop, the two end
+ // windows just above the plinth. Reuse the other rooms' frosted glass
+ // and mood lighting. Build once, only when visible from another room.
+ let craftProxy=null;
+ function workshopShell(){
+  const g=new T.Group();
+  box(g,0,1.09,0,3.66,2.16,2.56,facing,.034);
+  box(g,0,-.072,0,3.714,.144,2.622,steelMat,.018);
+  box(g,0,2.145,0,3.714,.103,2.62,steelMat,.018);
+  outerGlass(g,0,1.3795,-1.298,3.425,1.287,berthGlass,pi);
+  rim(g,0,1.3795,-1.303,3.475,1.337,.131,.05,.018,roofCap);
+  box(g,0,.68,-1.306,3.6,.035,.024,bronzeTrim);
+  for(const s of [-1,1]){
+   outerGlass(g,s*1.848,1.1495,0,2.325,1.747,berthGlass,s*Q);
+   const end=group(g,s*1.853,1.1495,0,s*Q);
+   rim(end,0,0,0,2.375,1.797,.131,.05,.018,roofCap);
+   box(end,0,.93,0,2.52,.023,.027,bronzeTrim);
+   for(const z of [-1.248,1.248])box(g,s*1.794,1.09,z,.118,2.17,.11,steelMat,.014);
+   for(const z of [-.87,-.29,.29,.87])box(end,z,-1.001,0,.316,.019,.014,bronzeTrim);
+   box(g,s*1.185,-.195,-.43,.142,.101,1.66,steelMat,.01);
+   box(g,s*1.185,-.246,-.43,.092,.006,1.49,bronzeTrim);
+   box(g,s*1.66,-.057,-1.318,.17,.017,.012,amberMarker)
+  }
+  batch(g);g.position.set(.50,2.60,-2.75);root.add(g);
+  return g
+ }
  const loftProxy=group(root,.50,2.60,0);
  const LW=3.70,LD=2.90,LH=2.18,lhw=LW*.5,lhd=LD*.5;
  // Base plinth & top roof perimeter frame
@@ -293,7 +319,7 @@ const rvExterior=(()=>{
   box(loftProxy,sx*(lhw-.01),LH*.5,sz*(lhd-.01),.025,LH-.18,.025,bronzeTrim)
  }
  // Outward-facing glowing 360° glass walls & roof skylights
- outerGlass(loftProxy,0,1.12,-lhd-.01,LW-.24,1.88,loftGlassMat,pi);
+ const loftSide=outerGlass(loftProxy,0,1.12,-lhd-.01,LW-.24,1.88,loftGlassMat,pi);
  outerGlass(loftProxy,0,1.12,lhd+.01,LW-.24,1.88,loftGlassMat,0);
  outerGlass(loftProxy,-lhw-.01,1.12,0,LD-.24,1.88,loftGlassMat,-Q);
  outerGlass(loftProxy,lhw+.01,1.12,0,LD-.24,1.88,loftGlassMat,Q);
@@ -353,7 +379,13 @@ const rvExterior=(()=>{
 
   // 1. Main RV Roof Deck & Exterior Flanks (visible from outside-facing rooms, NEVER blocks 1F cabin's own windows!)
   roofDeck.visible=inLoft||inTerrace||inVeranda;
-  winterProxy.visible=winterRoom.enabled&&(!inLoft||snowBay.inside);
+  const preview=bayDrawer.destination;
+  const inStores=inLoft&&winterRoom.enabled&&(preview?preview[0]<-135:pos.x<-1.35);
+  const craft=craftBay.enabled,showCraft=craft&&(!inLoft||inStores);
+  if(showCraft&&!craftProxy)craftProxy=workshopShell();
+  if(craftProxy)craftProxy.visible=showCraft;
+  loftSide.visible=!craft;
+  winterProxy.visible=winterRoom.enabled&&(!inLoft||craftBay.inside||(preview?preview[0]>-135:snowBay.inside));
   bayProxy.visible=snowBay.enabled&&!inLoft;
   panels.visible=roofDeck.visible;panels.position.y=winterRoom.enabled?2.27:0;
   panels.position.x=winterRoom.enabled?-.052:0;

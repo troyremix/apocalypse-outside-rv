@@ -7,7 +7,7 @@ function walkCode(file,end){
  assert(start>0&&stop>start);return text.slice(start,stop)
 }
 const plan=require('../../src/systems/snow-bay.mjs');
-function rooms(x,z,seat=true,extension=false,cabinet=null,loft=true){
+function rooms(x,z,seat=true,extension=false,cabinet=null,loft=true,craftSide=null){
  const pos={x,z,y:4.08},clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
  const winter=plan.inWinter(cabinet);
  pos.set=(x,y,z)=>Object.assign(pos,{x,y,z});
@@ -17,10 +17,16 @@ function rooms(x,z,seat=true,extension=false,cabinet=null,loft=true){
  const winterRoom={enabled:true,walk:Function('pos','clamp','winterSeat','snowBay','rvModsMod',
   'const join=-1.35,floor=2.60;'+walkCode('winter-room','return {entry')+';return walk'
  )(pos,clamp,{enabled:seat},snowBay,{bay:plan})};
- const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui','enabled',
+ const craft=require('../../src/systems/craft-bay.mjs');
+ const craftBay={enabled:craftSide!==null,walk(x,z){
+  if(!this.enabled)return false;
+  const next=craft.walk(craftSide,pos.x,pos.z,x,z);if(!next)return false;
+  pos.set(next[0],4.08,next[1]);return true
+ }};
+ const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui','enabled','craftBay',
   'const upstairs=true,CX=.50,CZ=0,Y0=2.60,W=3.70,D=2.90;'+
   walkCode('sky-loft','function leaveSeat')+';return walk'
- )(pos,clamp,winterRoom,snowBay,ar=>pos.set(...ar),[-.12,4.08,.46],()=>{},()=>loft);
+ )(pos,clamp,winterRoom,snowBay,ar=>pos.set(...ar),[-.12,4.08,.46],()=>{},()=>loft,craftBay);
  return {pos,remove(){
   snowBay.enabled=false;move(pos.x,pos.z)
  },go(dx,dz,n=1){
@@ -31,6 +37,14 @@ function rooms(x,z,seat=true,extension=false,cabinet=null,loft=true){
   }
  }}
 }
+test('walk from the ladder past the tripod and through the workshop door in both layouts',()=>{
+ for(const side of [0,1])for(const snow of [false,true]){
+  const r=rooms(-.12,.46,true,snow,null,true,side);
+  r.go(0,-.025,35);r.go(.025,0,27);r.go(0,-.025,102);assert(r.pos.z< -2.94);
+  r.go(0,.025,102);r.go(-.025,0,27);r.go(0,.025,35);
+  assert(Math.abs(r.pos.x+.12)<.001&&Math.abs(r.pos.z-.46)<.001)
+ }
+});
 test('winter booth and counter stop sideways motion at the near edge',()=>{
  const r=rooms(-1.864,-1.115);r.go(-.03,0,30);assert(r.pos.x>=-2.126);
  r.go(0,.03,48);r.go(-.03,0,44);assert(r.pos.x<-3.3);

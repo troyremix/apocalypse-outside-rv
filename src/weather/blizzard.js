@@ -9,7 +9,7 @@
  // The default snowy campsite used to bypass the wind volumes completely.
  // Use a render-only state so we never start the timed snow sequence here.
  const airborne={value:new T.Vector4()};
- const weather={squall:airborne,shelterFront,rain:climate,windClock,gale,pressure:hazardWeight,time:tm,night:horizon.night,deckSeal,baySeal,surfacePx};
+ const weather={squall:airborne,shelterFront,rain:climate,windClock,gale,pressure:hazardWeight,time:tm,night:horizon.night,deckSeal,baySeal,craftSeal,surfacePx};
  // Periodic, trilinear noise. Precompute four octaves once, with a private
  // seed so a weather change never changes the rest of the world.
  const powder={value:null};
@@ -138,7 +138,7 @@
    attribute vec3 origin;
    uniform vec2 surfacePx;
    uniform vec4 squall;
-   uniform float time,windClock,gale,pressure,night,deckSeal,baySeal;
+   uniform float time,windClock,gale,pressure,night,deckSeal,baySeal,craftSeal;
    varying vec4 paint;varying vec2 uvSnow;
    void main(){
     float mass=grain.x*grain.x,run=2.7+1.6*grain.y+1.54*(1.-mass);
@@ -164,6 +164,7 @@
     float porch=max(max(-4.53-p.x,p.x+.40),max(1.52-p.z,p.z-1.91-3.19*deckSeal));
     float clear=min(car,porch);
     if(baySeal>.5&&p.y>2.20)clear=min(clear,max(abs(p.x-.90)-1.77,abs(p.z-2.8)-1.69));
+    if(craftSeal>.5&&p.y>2.20)clear=min(clear,max(abs(p.x-.50)-2.19,abs(p.z+2.75)-1.64));
     if(clip.w<.34||clear<0.||away>16.9||grain.w>.35+.66*squall.x){
      gl_Position=vec4(2.,2.,2.,1.);paint=vec4(0.);uvSnow=vec2(0.);return;
     }

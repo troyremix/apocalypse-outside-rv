@@ -60,9 +60,10 @@ const rvRig=(()=>{
   box(rackGroup,x,2.345,-2.1,.034,.11,.045,tacticalMat,.005)
  }
  // Strapped expedition fuel cans & dry box peeking from roof edge
- box(rackGroup,-1.05,2.42,-2.14,.42,.18,.18,jerryMat,.015);
- box(rackGroup,-.58,2.42,-2.14,.42,.18,.18,jerryMat,.015);
- box(rackGroup,1.92,2.41,-2.14,.74,.16,.24,tacticalMat,.016);
+ // Low-profile cases leave 16 mm under the extended workshop floor.
+ box(rackGroup,-1.05,2.38,-2.14,.42,.12,.18,jerryMat,.015);
+ box(rackGroup,-.58,2.38,-2.14,.42,.12,.18,jerryMat,.015);
+ box(rackGroup,1.92,2.38,-2.14,.74,.12,.24,tacticalMat,.016);
  // Flexible whip antenna at front-left eaves
  const whip=group(rackGroup,-1.58,2.31,-2.09);
  cyl(whip,0,.38,0,.007,.76,armorTrim,.003,8);

@@ -1,6 +1,7 @@
 // Pure ES Module: modular RV exterior/interior modifications, lighting mood & dimmer, and fabric decoupling.
 // Zero implicit globals; legacy saves without `rig` smoothly upgrade via rigRestore().
 export * as bay from './snow-bay.mjs';
+export * as craftBay from './craft-bay.mjs';
 export const rigCatalog=[
  {
   id:'searchlight',bit:1,group:'exterior',name:'车顶电动探照灯',
@@ -66,6 +67,11 @@ export const rigCatalog=[
   id:'snowbay',bit:4096,requires:'skyloft',group:'space',name:'二层听雪舱 · 胡桃木摇椅',
   tip:'从星空舱侧面再伸出 7.8 ㎡。留作空舱，或按 Z 把随舱的摇椅摆在窗前。整舱免费拆装，保留布置。',
   cash:54,parts:{steel:3,wire:2,cloth:2},armor:0,cozy:2
+ },
+ {
+  id:'craftbay',bit:8192,requires:'skyloft',group:'space',name:'二层工坊侧舱',
+  tip:'驻车时展开 9.6 ㎡ 的窗边工坊。工作台接入建造，材料柜共用全车库存，按 Z 调换两边的位置。',
+  cash:68,parts:{steel:4,wire:2,cloth:2},armor:0,cozy:1
  }
 ];
 
@@ -103,6 +109,8 @@ export function rigRestore(raw){
    throw Error('无法识别这份存档的改装数据，请使用更新的版本。')
  }
  const owned=r.owned??0;
+ if(((owned&8192)&&!(owned&128))||((r.equipped&8192)&&!(owned&8192)))
+  throw Error('工坊侧舱与星空舱的改装记录不符。');
  if(((owned&4096)&&!(owned&128))||((r.equipped&4096)&&!(owned&4096)))
   throw Error('听雪舱与星空舱的改装记录不符。');
  const equipped=Number.isSafeInteger(r.equipped)&&r.equipped>=0?(r.equipped&owned):0;

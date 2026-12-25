@@ -81,7 +81,7 @@ fs.mkdirSync(out,{recursive:true});
   await workshop();await toggle.click();await position(false,false);await go.waitFor({state:'detached'});
   const stowed=await read();assert.equal(stowed.rig.owned,room|seat);assert.equal(stowed.rig.equipped&room,0);
   await check({...second,rig:stowed.rig});
-  const summary=async n=>assert((await book.innerText()).includes('已拥有 2 / 13　·　使用中 '+n));
+  const summary=async n=>assert((await book.innerText()).includes('已拥有 2 / 14　·　使用中 '+n));
   await summary(0);await snap('stowed');
   await p.reload();await ready();await workshop();await summary(0);await check(stowed);
   await toggle.click();await go.waitFor();await check(second);await summary(2);

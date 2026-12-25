@@ -387,6 +387,9 @@ function rigView(){
  const goalButton=m=>S.rigGoal===m.id?btn('取消目标','rigGoal','','chosen'):
   btn(S.rigGoal?'改为此目标':'设为目标','rigGoal',m.id);
  const renderCard=m=>{
+  if(m.id==='craftbay'&&!rigHas(r,m.requires)){
+   return tileBox('tool',m.name,m.tip,btn('免费试住','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收拢':'需要星空舱')
+  }
   if(m.id==='snowbay'&&!rigHas(r,m.requires)){
    return tileBox('peak',m.name,'在星空舱侧面扩出 7.8 ㎡。试住时按 Z 摆好摇椅，按 E 坐下。',btn('免费试住','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要星空舱')
   }
@@ -398,17 +401,19 @@ function rigView(){
   let ops='';
   if(own){
    if(m.id==='snowbay'&&eq)ops+=prime('走进听雪舱','snowBayGo');
+   if(m.id==='craftbay'&&eq)ops+=prime('走进工坊侧舱','craftBayGo');
    if(m.id==='winterseat'&&eq)ops+=prime('坐到餐桌前','winterSeatGo');
    if(m.id==='winterroom'&&eq)ops+=prime('走进冬储舱','winterGo');
    if(m.id==='skyloft'&&eq)ops+=prime('登上车顶玻璃舱 · 5','skyloftGo');
    if(m.id==='rearveranda'&&eq)ops+=prime('步入车尾玻璃阳台 · 6','verandaGo');
    if(m.id==='bedskylight'&&eq)ops+=prime('躺下仰望星空天窗','bedSkyGo');
-   ops+=btn(eq?'临时卸下':'装上车身','rig','toggle:'+m.id,eq?'chosen':'main');
+   const toggle=m.id==='craftbay'?(eq?'收拢侧舱':'驻车展开'):(eq?'临时卸下':'装上车身');
+   ops+=btn(toggle,'rig','toggle:'+m.id,eq?'chosen':'main');
    if(m.id==='searchlight'&&eq){
     ops+=['关灯','扫射废墟','定焦照亮'].map((lbl,i)=>btn(lbl,'rig','beam:'+i,r.beam===i?'main':'')).join('')
    }
   }else{
-   const preLbl=m.id==='snowbay'?'免费试住':m.id==='winterseat'?'免费试坐':m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
+   const preLbl=m.id==='snowbay'||m.id==='craftbay'?'免费试住':m.id==='winterseat'?'免费试坐':m.id==='winterroom'?'免费试住':m.id==='skyloft'?'免费登舱试看':m.id==='rearveranda'?'免费步入试看':m.id==='bedskylight'?'免费躺看天窗':'试装预览';
    ops+=btn(preLbl,'rigPreview',m.id)+
     btn('制造安装','rig','craft:'+m.id,canCraft?'main':'',!canCraft)+
     btn('购置 · '+price+' 路票','rig','buy:'+m.id,!canCraft&&S.bag.cash>=price?'main':'',S.bag.cash<price)
@@ -513,19 +518,23 @@ function roadAction(act,arg=''){
   if(act==='cook'&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
-  const workshop=act==='rig'&&!storedTrip&&!fieldTrial?{rig:{...S.rig},bag:{...S.bag},log:S.log.slice()}:null;
-  // Cooking and recovery advance the clock, charging, gardens and workshop.
-  // Include the next day's agenda in a late meal's single save.
-  const checkpoint=(act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
-  const cooking=act==='cook'&&!!checkpoint;
+  const workshop=['rig','build','buy'].includes(act)&&!storedTrip&&!fieldTrial?
+   {rig:{...S.rig},bag:{...S.bag},log:S.log.slice(),gear:S.gear.slice(),hull:S.hull,charging:S.charging,grow:S.grow}:null;
+  // Commit the arrival, agenda, fuel and timed systems together before
+  // hiding the room or starting either driving sequence.
+  const departing=act==='go'||act==='layby';
+  const checkpoint=(departing||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
-  if(cooking)syncRoadAgenda();
+  if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
-   warn(cooking?'烹饪未能保存，食材和时间已恢复。请先到旅记备份。':'回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
+   if(departing){
+    warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');return
+   }
+   warn(act==='cook'?'烹饪未能保存，食材和时间已恢复。请先到旅记备份。':'回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
   }
   if(workshop&&!saveRoad()){
-   Object.assign(S,workshop);warn('改装未能保存，材料和路票已保留。请先到旅记备份。');return
+   Object.assign(S,workshop);warn((act==='rig'?'改装':'建造')+'未能保存，材料和路票已保留。请先到旅记备份。');return
   }
   if(act==='rig'||act==='nap'||act==='sleep')bedLook=null;
   if(meal&&!saveRoad()){
@@ -535,7 +544,7 @@ function roadAction(act,arg=''){
   }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
-  if(cooking)refreshRoad(false);else updateRoad();
+  if(checkpoint)refreshRoad(false);else updateRoad();
   if(bookTab==='start'&&book.open&&daySelection>=0&&dailyOutline().tasks[daySelection]?.done)daySelection=-1;
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();
@@ -718,6 +727,7 @@ book.addEventListener('click',async e=>{
   lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
  }
  case 'snowBayGo':snowBay.go();break;
+ case 'craftBayGo':craftBay.go();break;
  case 'winterSeatGo':closeModal();winterSeat.sit();break;
  case 'winterGo':closeModal();skyLoft.goWinter();break;
  case 'skyloftGo':closeModal();skyLoft.goUp();break;
@@ -747,6 +757,7 @@ book.addEventListener('click',async e=>{
   if(m.requires){const bit=rigById(m.requires).bit;cur.owned|=bit;cur.equipped|=bit}
   previewOwner=S;rigPreview=cur;lights();
   if(m.id==='snowbay'){snowBay.go();break}
+  if(m.id==='craftbay'){craftBay.go();break}
   if(m.id==='winterseat'){winterSeat.sit();break}
   if(m.id==='winterroom'){skyLoft.goWinter();break}
   if(m.id==='skyloft'){skyLoft.goUp();break}
@@ -867,7 +878,7 @@ function viewGuest(preview=0){
   S.warmSeat={style:0,until:0};
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,catRoam:true,stops:96,kits:96,finds:96,demister:true,defog:true});
   Object.assign(S.places[0],{marked:true,found:true,display:true});
-  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rocker:[...rvModsMod.bay.sideSeat],rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048|4096,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
+  Object.assign(S,{wet:true,shower:521,skyHold:true,charging:true,quiet:true,grow:2,prologue:true,battery:96,music:false,hour:16,visit:7,linked:7,errands:7,day:8,rocker:[...rvModsMod.bay.sideSeat],rig:{owned:RIG_ALL_MASK,equipped:1|2|16|32|64|128|256|512|1024|2048|4096|8192,beam:1,mood:0,dim:0,fabric:-1,terraceTheme:0}});
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }

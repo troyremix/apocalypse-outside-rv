@@ -29,6 +29,34 @@ body:has(#bayEdit[open]) #hud{visibility:hidden}
 #bayLane{position:absolute;padding:0 6px;writing-mode:vertical-rl;text-align:center;border-inline:1px solid #ffe3b24d;transform:translate(-50%,-50%);background:linear-gradient(transparent,#17211fb0 30%,#17211fb0 70%,transparent);color:#fff2d4;font-size:12px;pointer-events:none}
 #bayArrow{position:fixed;background:#18211ee8;color:#ffd690;border:1px solid #e6c1829c;box-shadow:0 3px 14px #21160959;pointer-events:none;width:31px;height:31px;text-align:center;font:22px/28px sans-serif;border-radius:50%}
 @media (pointer:coarse){#bayAccess kbd,#trayToggle kbd,#rockerSip kbd,#rockerThrow kbd{display:none}}
+#radioLine #craftLayout{border:1px solid #eac18355;min-height:36px;color:#ffdda5}
+body:has(#craftEdit[open]) #hud{visibility:hidden}
+#craftEdit{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;padding:12px;overflow:hidden;background:transparent;backdrop-filter:none;box-shadow:none;color:#f9ecd4}
+#craftEdit::backdrop{background:linear-gradient(transparent 49%,#09100f87);backdrop-filter:none}
+#craftEdit[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+#craftScene{width:100%}
+#craftEdit section{width:min(446px,100%);padding:18px 21px;border:1px solid #edce9966;border-radius:16px;background:linear-gradient(115deg,#2b302bfa,#111a19fc);box-shadow:0 12px 44px #140b065a}
+#craftEdit section div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#craftEdit h2{font:23px var(--serif);letter-spacing:.12em}
+#craftEdit p{font-size:13px;line-height:1.5;color:#d9cdb7}
+#craftEdit strong{font-size:15px;color:#f4d39f;font-weight:500}
+#craftEdit #craftStock{padding:9px 0;border-bottom:1px solid #ffe0ac36;margin-bottom:12px}
+#craftEdit #craftHint.warn{color:#ffbf87}
+#craftEdit section div:last-child{margin-top:10px}
+#craftEdit button{font-size:14px;min-height:38px;padding:6px 12px;color:inherit;white-space:nowrap;border:1px solid #f5d79b64;background:#ffecbd0c;border-radius:8px}
+#craftEdit button:hover{border-color:#f4d39f}
+#craftEdit #craftApply{background:#ebc990;color:#221e15;font-weight:600}
+@media(max-width:500px),(max-height:540px){
+ #craftEdit{padding:8px}
+ #craftEdit section{padding:10px 12px}
+ #craftEdit strong,#craftEdit p{font-size:12px}
+ #craftEdit button{padding:5px 8px;font-size:13px}
+ #craftEdit kbd,#craftLayout kbd{display:none}
+}
+@media(max-height:540px) and (min-aspect-ratio:13/10){
+ #craftEdit[open]{grid-template-columns:minmax(0,1fr) min(43vw,330px);grid-template-rows:auto;align-items:center}
+ #craftScene{height:100%}
+}
 @media (max-width:490px),(max-height:590px){
  #bayEdit .bayTitle,#bayEdit section{padding:8px 10px}
  #bayEdit .bayRow{gap:5px}

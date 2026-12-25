@@ -47,6 +47,12 @@ export function blocked(place,x,z){
 
 // null predates the cabinet or still needs crafting. [] owns one in storage.
 export const cabinetCost=Object.freeze({steel:2,wire:1});
+// The single winter berth uses the same world coordinates as the bay. Only
+// this exact orientation and position fit between the window and the booth.
+export const winterCabinet=Object.freeze([-180,-105,0]);
+export function inWinter(p){
+ return Array.isArray(p)&&p.length===3&&winterCabinet.every((v,i)=>p[i]===v)
+}
 function cabinetSize(t,pad=0){return t%2?[18+pad,32+pad]:[32+pad,18+pad]}
 export function cabinetBounds([x,z,t],pad=0){
  const [w,d]=cabinetSize(t,pad);
@@ -116,7 +122,8 @@ export function findCabinet(seat,byWindow=false){
 }
 export function restoreCabinet(value,rig,seat){
  if(value==null)return null;
- if(!(rig.owned&4096)||cabinetConflict(seat,value))throw Error('无法识别听雪舱矮柜位置。');
+ if(!(rig.owned&4096)||(inWinter(value)?!(rig.owned&1024):cabinetConflict(seat,value)))
+  throw Error('无法识别储物矮柜位置。');
  return [...value]
 }
 // A null result delegates to the loft's original floor. A step cannot cross

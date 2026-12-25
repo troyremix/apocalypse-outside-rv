@@ -252,13 +252,27 @@ const skyLoft=(()=>{
  const upStoveBox=new T.Box3().setFromCenterAndSize(V(CX+1.26,Y0+.42,CZ-.88),V(.62,.74,.58));
  const cross=V();
  function hit(r){
+  const item=pickUpstairs(r);
+  if(!item||!upstairs||!winterRoom.enabled||!enabled()||!r.direction.x)return item;
+  // The shelf, tripod and chair can be nearer than the ray limit while
+  // hidden behind the solid part of the shared partition.
+  const t=(-1.35-r.origin.x)/r.direction.x;
+  if(t>0&&t<item.t){
+   const z=r.origin.z+r.direction.z*t,y=r.origin.y+r.direction.y*t;
+   if(z<.076||z>1.155||y<2.612||y>4.612)return null
+  }
+  return item
+ }
+ function pickUpstairs(r){
   if(upstairs&&snowBay.inside)return snowBay.hit(r);
+  const drawer=upstairs&&player==='walk'?snowBay.winterHit(r):null;
   if(upstairs&&winterSeat.enabled){
    const table=winterSeat.hit(r);
-   if(table||player==='winterSeat')return table
+   if(player==='winterSeat'||table&&(!drawer||table.t<=drawer.t))return table
   }
   if(player!=='walk'&&player!=='loftSeat')return null;
   const pantryHit=player==='walk'&&winterRoom.enabled?winterRoom.hit(r,upstairs):null;
+  if(drawer&&(!pantryHit||drawer.t<pantryHit.t))return drawer;
   if(!enabled())return pantryHit;
   const tests=player==='loftSeat'?[
    ['stove',upStoveBox,'往壁炉添一块柴']
@@ -336,9 +350,13 @@ const skyLoft=(()=>{
   const r=activeRig()||rigRestore();
   const dimMul=[1,.68,.38][r.dim||0]||1;
   loftLamp.color.setHex(moodHex[r.mood||0]||moodHex[0]);
-  const inStores=upstairs&&winter&&pos.x<-1.35;
-  const slide=winter?(on?T.MathUtils.smoothstep(-pos.x,.77,1.945):1):0;
-  const bay=upstairs&&snowBay.enabled?T.MathUtils.smoothstep(pos.z,.68,2.08):0;
+  // The player stays put during a transfer. Light the room shown by the
+  // preview camera, without moving the walk position or the saved layout.
+  const preview=bayDrawer.destination;
+  const x=preview?preview[0]/100:pos.x,z=preview?preview[1]/100:pos.z;
+  const inStores=upstairs&&winter&&x<-1.35;
+  const slide=winter?(on?T.MathUtils.smoothstep(-x,.77,1.945):1):0;
+  const bay=upstairs&&snowBay.enabled?T.MathUtils.smoothstep(z,.68,2.08):0;
   loftLamp.position.set(lerp(CX,-3.51,slide)+.108*bay,Y0+1.98,2.76*bay);
   loftLamp.intensity=upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay)*Math.max(.35,level)*dimMul:0;
   // Share the loft's local light between the two rooms. Avoid another

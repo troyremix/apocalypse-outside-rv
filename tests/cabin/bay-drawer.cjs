@@ -103,6 +103,9 @@ const slot='weather.rover07.snowlight.v3';
   await p.locator('#bayEdit[open]').waitFor();await p.tap('#bayWindow');await p.tap('#bayTray');
   await p.tap('#bayCabinet');await p.tap('#bayWindow');await p.tap('#bayApply');await wait(650);
   await aim();await open();await stock(start,false);await snap('trial');await close();
+  await key('i');await p.locator('body.touring').waitFor({state:'attached'});await wait(850);await key('Escape');
+  await p.locator('body.touring').waitFor({state:'detached'});await wait(780);
+  await open();await stock(start,false);await snap('post-tour');await close();
   await key('2');await act('rigPreviewExit');await access.waitFor({state:'hidden'});await wait(550);await check(start);
   console.log('PASS no-charge trial drawer, cooking unavailable, no tray or cupboard carried into real journey');
 

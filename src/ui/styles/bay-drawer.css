@@ -7,6 +7,10 @@ body:has(#bayDrawer[open]) #hud{visibility:hidden}
 #bayDrawer small,#bayDrawer label,#drawerPots{font-size:13px;color:#e6c486}
 #bayDrawer small{letter-spacing:.15em}
 #bayDrawer .drawerLine{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#bayDrawer [hidden]{display:none}
+#bayDrawer #drawerMove{font-size:13px;padding:6px 11px;color:#f1d0a0;min-height:32px}
+#bayDrawer #drawerMove:disabled{padding:0;background:none;border-color:transparent;color:#cec3b1;cursor:default}
+#bayDrawer #drawerMoveApply{flex:1;background:#ebc992;color:#251e14;font-weight:600}
 #drawerTitle{font:25px/1.6 var(--serif);letter-spacing:.065em}
 #drawerStock{border-top:1px solid #dfcba541;padding-top:16px;margin-top:12px;font-size:17px;line-height:1.45;font-variant-numeric:tabular-nums}
 #bayDrawer p{font-size:14px;line-height:1.5;color:#d4cab7;margin:6px 0 0}
@@ -27,7 +31,8 @@ body:has(#bayDrawer[open]) #hud{visibility:hidden}
  #bayDrawer{padding:9px}
  #bayDrawer section{padding:12px 14px;border-radius:12px}
  #drawerTitle{font-size:20px}
- #bayDrawer small{display:none}
+ #bayDrawer small{letter-spacing:.04em;font-size:12px}
+ #bayDrawer #drawerMove{font-size:12px;min-height:30px;padding:5px 8px}
  #drawerStock{padding-top:7px;margin-top:4px;font-size:15px}
  #bayDrawer p,#bayDrawer #drawerCount,#bayDrawer #drawerNotice{font-size:12px;margin-top:4px}
  #bayDrawer #drawerCount{padding-bottom:8px;margin-bottom:6px}

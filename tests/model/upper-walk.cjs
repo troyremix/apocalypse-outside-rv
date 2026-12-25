@@ -6,20 +6,21 @@ function walkCode(file,end){
  const start=text.indexOf('function walk(x,z'),stop=text.indexOf(end,start);
  assert(start>0&&stop>start);return text.slice(start,stop)
 }
-function rooms(x,z,seat=true,extension=false,cabinet=null){
+const plan=require('../../src/systems/snow-bay.mjs');
+function rooms(x,z,seat=true,extension=false,cabinet=null,loft=true){
  const pos={x,z,y:4.08},clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
- const winterRoom={enabled:true,walk:Function('pos','clamp','winterSeat',
-  'const join=-1.35,floor=2.60;'+walkCode('winter-room','return {entry')+';return walk'
- )(pos,clamp,{enabled:seat})};
- const plan=require('../../src/systems/snow-bay.mjs');
+ const winter=plan.inWinter(cabinet);
  pos.set=(x,y,z)=>Object.assign(pos,{x,y,z});
- const snowBay={enabled:extension,walk:Function('pos','plan','enabled','layout','storage',
+ const snowBay={enabled:extension,winterPlace:()=>winter?cabinet:null,walk:Function('pos','plan','enabled','layout','storage',
   'const base=2.60;'+walkCode('snow-bay','function arrange')+';return walk'
- )(pos,plan,()=>extension,()=>plan.windowSeat,()=>cabinet)};
- const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui',
-  'const upstairs=true,enabled=()=>true,CX=.50,CZ=0,Y0=2.60,W=3.70,D=2.90;'+
+ )(pos,plan,()=>extension,()=>plan.windowSeat,()=>winter?[]:cabinet)};
+ const winterRoom={enabled:true,walk:Function('pos','clamp','winterSeat','snowBay','rvModsMod',
+  'const join=-1.35,floor=2.60;'+walkCode('winter-room','return {entry')+';return walk'
+ )(pos,clamp,{enabled:seat},snowBay,{bay:plan})};
+ const move=Function('pos','clamp','winterRoom','snowBay','place','upWalk','ui','enabled',
+  'const upstairs=true,CX=.50,CZ=0,Y0=2.60,W=3.70,D=2.90;'+
   walkCode('sky-loft','function leaveSeat')+';return walk'
- )(pos,clamp,winterRoom,snowBay,ar=>pos.set(...ar),[-.12,4.08,.46],()=>{});
+ )(pos,clamp,winterRoom,snowBay,ar=>pos.set(...ar),[-.12,4.08,.46],()=>{},()=>loft);
  return {pos,remove(){
   snowBay.enabled=false;move(pos.x,pos.z)
  },go(dx,dz,n=1){
@@ -61,4 +62,42 @@ test('installed cabinet stops the camera but leaves the way back through the lof
  room.go(0,-.04,82);assert(room.pos.z<.6);
  const bare=rooms(.06,1.90,true,true,[]);
  bare.go(.04,0,36);assert(bare.pos.x>1.4)
+});
+test('winter cabinet leaves the hatch and corridor usable with either room configuration',()=>{
+ for(const seat of [true,false])for(const loft of [true,false]){
+  const r=rooms(-1.864,.54,seat,loft,plan.winterCabinet,loft);
+  r.go(0,-.04,46);assert.equal(r.pos.z,-.65);
+  r.go(-.04,-.03,20);
+  if(seat)assert.equal(r.pos.x,-2.126);
+  else assert(r.pos.x<-2.5&&r.pos.z<-.65);
+  r.go(0,.04,Math.round((.54-r.pos.z)/.04));
+  r.go(.04,0,60);
+  if(loft)assert(r.pos.x>-.35);
+  else assert(Math.abs(r.pos.x+1.63)<1e-7);
+  r.go(-.04,0,75);assert(r.pos.x<-2.65)
+ }
+ const bay=rooms(.06,1.90,true,true,plan.winterCabinet);
+ bay.go(.04,0,36);assert(bay.pos.x>1.4);
+ for(const p of [null,[],[125,190,3]]){
+  const r=rooms(-1.864,.54,true,true,p);
+  r.go(0,-.04,50);assert.equal(r.pos.z,-1.115)
+ }
+});
+test('winter cabinet and dining booth resolve diagonal approaches without a sideways jump',()=>{
+ const side=rooms(-2.68,-1.06,false,true,plan.winterCabinet);
+ side.go(.04,0,32);assert.equal(side.pos.x,-2.34);
+ side.go(.04,.035,23);assert(side.pos.x>-2&&side.pos.z>-.65);
+ for(const seat of [true,false]){
+  const r=rooms(-1.864,.54,seat,true,plan.winterCabinet);
+  for(const x of [-2.4,-2.34,-2.28,-2.126,-2,-1.8,-1.63]){
+   for(const z of [-1.115,-.71,-.65,-.59,.234,.30,.54]){
+    if(seat&&x<-2.126&&z<.234||plan.cabinetBlocked(plan.winterCabinet,x,z))continue;
+    for(const dx of [-.061,0,.061])for(const dz of [-.061,0,.061]){
+     Object.assign(r.pos,{x,z});r.go(dx,dz);
+     assert(!plan.cabinetBlocked(plan.winterCabinet,r.pos.x,r.pos.z));
+     assert(!seat||r.pos.x>=-2.126||r.pos.z>=.234)
+    }
+   }
+  }
+ }
 });

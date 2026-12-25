@@ -25,11 +25,13 @@ const bayEditor=(()=>{
  const order=()=>snowBay.quote(draft?tray:snowBay.status(),cabinet);
  function draw(line='',warning=false){
   const p=selected(),rect=wood?plan.cabinetBounds:plan.bounds;
+  const away=wood&&snowBay.elsewhere();
+  $('bayWindow').disabled=$('baySide').disabled=away;
   $('bayChair').setAttribute('aria-pressed',String(!wood));
   $('bayCabinet').setAttribute('aria-pressed',String(wood));
   $('bayWindow').textContent=wood?'靠门试摆':'朝向大窗';
   $('baySide').textContent=wood?'窗边试摆':'朝向侧窗';
-  $('bayDetails').textContent=p?['朝大窗','朝右窗','朝舱门','朝左窗'][p[2]]+' · 距大窗 '+Math.round((4.15-rect(p)[3])*100)+' cm':wood&&!cabinet?'未制作':'已收起';
+  $('bayDetails').textContent=away?'已在冬储舱':p?['朝大窗','朝右窗','朝舱门','朝左窗'][p[2]]+' · 距大窗 '+Math.round((4.15-rect(p)[3])*100)+' cm':wood&&!cabinet?'未制作':'已收起';
   $('bayRotate').disabled=$('bayFold').disabled=!p;
   $('bayUndo').disabled=!history.length;
   const owned=snowBay.status(),purchase=!!(draft&&tray&&!owned),trial=snowBay.temporary(),cost=order();
@@ -48,7 +50,7 @@ const bayEditor=(()=>{
   $('bayApply').textContent=trial?'试试看':making?'制作并摆好':draft||cabinet?.length?'摆好了':'留空';
   $('bayTrial').hidden=!trial;
   hint.classList.toggle('warn',warning||!!missing);
-  hint.textContent=line||(missing?(wood||both?'可以先试摆，补齐材料再制作。':missing+'。'):making&&!trial?'确认后扣除 '+joinGoods(cost)+'。':
+  hint.textContent=line||(away?(winterRoom.enabled?'到冬储舱拉开抽屉，再选搬回。':'装回冬储舱后可以搬回矮柜。'):missing?(wood||both?'可以先试摆，补齐材料再制作。':missing+'。'):making&&!trial?'确认后扣除 '+joinGoods(cost)+'。':
    p?'拖动家具，方向键每次移动 5 厘米。':wood?'选个位置试摆，再拖动调整。':'选一扇窗摆下摇椅，也可以留空。');
   arrow.hidden=outline.hidden=!p;
   if(p)arrow.style.transform='translate(-50%,-50%) rotate('+(-90*p[2])+'deg)';
@@ -101,6 +103,7 @@ const bayEditor=(()=>{
   const p=draft,placed=!!cabinet?.length,hasCabinet=!!cabinet;
   leave();ui();
   if(changed)cue('latch');
+  if(wood&&snowBay.elsewhere())return msg('矮柜留在冬储舱。按 Z 重新布置。');
   if(built||wood&&hasCabinet)return msg((trying?'仅本次体验　·　':'')+(placed?(purchase?'茶桌与矮柜已装好':'矮柜已摆好'):'矮柜已收好')+'　·　Z 重新布置',2850);
   if(purchase)return msg((trying?'仅本次体验':'折叠茶桌已装好')+'　·　坐下按 Shift + E 收放，低头看桌面。',3150);
   msg((trying?'仅本次体验　·　':'')+(p?player==='rocker'?'按 E 轻轻摇一摇':'对准摇椅按 E 坐下，按 Z 重新布置。':placed?'摇椅已收好，矮柜留在原位。':'空舱已留好，按 Z 随时摆回摇椅。'),2720)

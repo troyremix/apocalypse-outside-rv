@@ -44,11 +44,38 @@ const snowBay=(()=>{
  root.visible=false;
  function layout(){
   if(rigPreview&&trial!==rigPreview){trial=rigPreview;trialSeat=S.rocker;trialTray=S.teaTray;trialCabinet=S.bayCabinet}
-  if(!rigPreview)trial=trialSeat=trialCabinet=null;
+  // Camera tours temporarily replace both S and its preview and restore
+  // the same rig on return. Keep its uncommitted furniture until then.
+  if(!rigPreview&&trial&&!tour.active)trial=trialSeat=trialCabinet=null;
   return rigPreview?trialSeat:S.rocker
  }
  function status(){layout();return rigPreview?trialTray:S.teaTray}
- function storage(){layout();return rigPreview?trialCabinet:S.bayCabinet}
+ const away=Object.freeze([]);
+ function location(){layout();return rigPreview?trialCabinet:S.bayCabinet}
+ function elsewhere(){return plan.inWinter(location())}
+ function storage(){return elsewhere()?away:location()}
+ function winterPlace(){return winterRoom.enabled&&elsewhere()?location():null}
+ function atCabinet(){
+  if(!skyLoft.active||player!=='walk'||S.travel)return false;
+  return elsewhere()?winterRoom.enabled&&pos.x< -1.43:inside()
+ }
+ function destination(){
+  if(temporary())return '试住期间保留原位';
+  const winter=elsewhere(),other=winter?'听雪舱':'冬储舱';
+  if(winter&&!rigHas(S.rig,'skyloft'))return '请先装回星空舱';
+  const id=winter?'snowbay':'winterroom';
+  if(!rigHas(S.rig,id))return (rigOwned(S.rig,id)?'请先装回':'请先安装')+other;
+  if(!winter)return [...plan.winterCabinet];
+  return plan.findCabinet(layout())||plan.findCabinet(layout(),true)||'先挪开听雪舱的摇椅'
+ }
+ function transfer(proposed){
+  if(!atCabinet()||!location()?.length||!proposed)return false;
+  const next=destination(),old=S.bayCabinet;
+  if(!Array.isArray(next)||String(proposed)!==String(next))return false;
+  S.bayCabinet=next;
+  if(saveRoad())return true;
+  S.bayCabinet=old;return false
+ }
  function temporary(){return !!(rigPreview||storedTrip||fieldTrial)}
  // The editor and the transaction use the same combined price. A folded
  // cabinet ([]) remains owned, even if the chair is put away separately.
@@ -60,6 +87,11 @@ const snowBay=(()=>{
  }
  function put(p,n,c=storage()){
   if((status()&&!n)||(!status()&&n&&!p)||(storage()&&!c)||(!storage()&&c&&!c.length))return false;
+  // Editing the rocker must not recall or duplicate a cabinet in another room.
+  if(elsewhere()){
+   if(c?.length)return false;
+   c=location()
+  }
   if(rigPreview){trialSeat=p;trialTray=n;trialCabinet=c;return true}
   const {rocker,teaTray,bayCabinet,bag}=S,{steel,cloth,wire}=bag;
   const cost=quote(n,c);
@@ -131,11 +163,17 @@ const snowBay=(()=>{
   if(!r.intersectBox(target,point))return Infinity;
   const t=point.distanceTo(r.origin);
   if(t>2.62)return Infinity;
-  if(r.origin.z<1.52){
+  if(b>=1.52&&r.origin.z<1.52){
    const x=r.origin.x+r.direction.x*(1.52-r.origin.z)/r.direction.z;
    if(x<-.43||x>.63)return Infinity
   }
   return t
+ }
+ function winterHit(ray){
+  const c=winterPlace();
+  if(!c||!atCabinet())return null;
+  const t=distance(ray,plan.cabinetBounds(c),.64,0);
+  return t<Infinity?{kind:'skyloft:cabinet',t,name:bayDrawer.reachable(c)?'打开胡桃木矮柜':'走到矮柜正面'}:null
  }
  function hit(r){
   if(player==='rocker')return {kind:'skyloft:rock',t:0,name:'轻轻摇一摇'};
@@ -147,9 +185,9 @@ const snowBay=(()=>{
   return t<Infinity?{kind:'skyloft:rocker',t,name:'坐进胡桃木摇椅'}:null
  }
  function use(id){
+  if(id==='cabinet'&&cabinet&&atCabinet())return bayDrawer.open(cabinet,location());
   if(!inside())return;
   if(id==='arrange')return bayEditor.open();
-  if(id==='cabinet'&&cabinet)return bayDrawer.open(cabinet,storage());
   if(id==='rocker')return sit();
   if(player!=='rocker'||elapsed<1.49)return;
   elapsed=0;cue('rockerPush')
@@ -170,6 +208,19 @@ const snowBay=(()=>{
    player='walk';place(entry)
   }
   return true
+ }
+ // One scene node follows a disposable preview or the committed location.
+ // The winter room can remain installed without the loft or snow bay.
+ let lastCabinet=null;
+ function showCabinet(c){
+  if(lastCabinet===c)return;
+  lastCabinet=c;
+  if(c?.length){
+   if(!cabinet){cabinet=makeBayCabinet();scene.add(cabinet.root)}
+   cabinet.root.position.set(c[0]/100,base,c[1]/100);cabinet.root.rotation.y=c[2]*Q
+  }
+  if(cabinet)cabinet.root.visible=!!c?.length;
+  renderer.shadowMap.needsUpdate=true
  }
  function step(upstairs,upWalk,dt){
   const on=enabled(),live=upstairs&&on;
@@ -195,6 +246,8 @@ const snowBay=(()=>{
    player='walk';place(on?entry:upWalk);ui()
   }
   root.visible=live;
+  const editing=bayEditor.active,c=editing?bayEditor.cabinet:live?storage():null;
+  showCabinet(upstairs?(bayDrawer.destination||winterPlace()||(live?c:null)):null);
   if(!live){
    if(stamp)renderer.shadowMap.needsUpdate=true;
    stamp='';foldTime=0;return
@@ -202,22 +255,16 @@ const snowBay=(()=>{
   if(!model){
    model=snowBayModel();root.add(model.shell,model.roof);mount.add(model.chair,model.foot)
   }
-  const editing=bayEditor.active,seat=layout(),p=editing?bayEditor.draft:seat;
+  const seat=layout(),p=editing?bayEditor.draft:seat;
   if(!editing&&!inMotion&&player==='rocker'&&seat&&seated!==seat){
    seated=seat;destinations.rocker=view(seat);place(destinations.rocker)
   }
-  const c=editing?bayEditor.cabinet:storage();
   if(!editing&&player==='walk'&&(plan.blocked(seat,pos.x,pos.z)||plan.cabinetBlocked(c,pos.x,pos.z)))place(entry);
   model.roof.visible=!editing;mount.visible=!!p;
   updateTray(editing,p,dt);
   const next=(editing?'plan':'live')+String(p)+'/'+String(c)+(tray?.root.visible?'tray':'');
   if(stamp!==next){
    stamp=next;renderer.shadowMap.needsUpdate=true;
-   if(c?.length){
-    if(!cabinet){cabinet=makeBayCabinet();root.add(cabinet.root)}
-    cabinet.root.position.set(c[0]/100,0,c[1]/100);cabinet.root.rotation.y=c[2]*Q
-   }
-   if(cabinet)cabinet.root.visible=!!c?.length;
    if(p){
     mount.position.set(p[0]/100,0,p[1]/100);mount.rotation.y=p[2]*Q
    }
@@ -237,6 +284,7 @@ const snowBay=(()=>{
   }
  }
  return {go,sit,stand,step,walk,toggleThrow,hit,use,layout,arrange,seatLabel,toggleTray,status,storage,quote,temporary,drinkHere,
+  elsewhere,location,winterPlace,winterHit,atCabinet,destination,transfer,
   get serving(){return serving()},
   // The porcelain foot is 2 mm above the cup origin. Transform its contact
   // point with the actual rocking frame, including the rail translation.

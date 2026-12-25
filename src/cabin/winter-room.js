@@ -210,7 +210,7 @@ const winterRoom=(()=>{
   if(connected&&x>=join+.32)return false;
   if(!connected||z<.30||z>.93){
    if(connected&&pos.x>=join+.32)return false;
-   if(connected&&pos.x>join-.28)z=clamp(z,.30,.93);
+   if(connected&&pos.x>join-.28&&pos.z>=.30&&pos.z<=.93)z=clamp(z,.30,.93);
    else x=Math.min(x,join-.28)
   }
   // Solid end faces stop a sideways approach. Clipping only the depth would
@@ -220,9 +220,14 @@ const winterRoom=(()=>{
    if(pos.x>=-2.126)x=Math.max(x,-2.126);
    if(pos.x<=-3.846)x=Math.min(x,-3.846)
   }
+  // This berth backs onto the sill and right partition. Slide along the
+  // left face, then resolve the front after the booth and counter clamp X.
+  const cabinet=snowBay.winterPlace();
+  const box=cabinet?rvModsMod.bay.cabinetBounds(cabinet,22):null;
+  if(box&&pos.z<box[3]&&pos.x<=box[0])x=Math.min(x,box[0]);
   if(pos.z>.703&&pos.x>=-2.463)x=Math.max(x,-2.463);
   pos.x=clamp(x,-3.90,join+.32);
-  const edge=booth&&pos.x>-3.846&&pos.x<-2.126?.234:-1.115;
+  const edge=booth&&pos.x>-3.846&&pos.x<-2.126?.234:box&&pos.x>box[0]?box[3]:-1.115;
   pos.z=clamp(z,edge,pos.x<-2.463?.703:1.115);
   pos.y=floor+1.48;return true
  }

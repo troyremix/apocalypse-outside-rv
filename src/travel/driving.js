@@ -2,15 +2,15 @@
 // Distances are in metres. Move only the landscape, so the 07's entire interior
 // and its window render targets keep their original, stationary coordinate space.
 const journey=(()=>{
- const api={active:false,sweep:0,speed:0,tunnel:0,start};
+ const api={active:false,sweep:0,speed:0,tunnel:0,hydro:0,start};
  const length=422,enter=149,leave=272,seconds=45,vmax=length/35;
  // The external assembly stays attached to the 07, never to the moving
  // road. The glass samples it through the same rain and mist as the road.
  skyScene.add(wiperBase);
  const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const bend=s=>7.6*Math.sin(.023*s+.55)+2.38*Math.sin(.041*s+.11);
- const uni={km:{value:0},bay:{value:0},alpine:{value:0},sunbreak:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
- const shade=`uniform float km,bay,alpine,sunbreak,inside,speed,clockRun,evening,heading,direction;
+ const uni={turbine:{value:0},km:{value:0},bay:{value:0},alpine:{value:0},sunbreak:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
+ const shade=`uniform float turbine,km,bay,alpine,sunbreak,inside,speed,clockRun,evening,heading,direction;
  const vec3 sodium=vec3(1.,.452,.168);
  const vec3 quartz=vec3(.644,.797,1.);
  float satr(float a){return clamp(a,0.,1.);}
@@ -120,6 +120,17 @@ const journey=(()=>{
    col=albedo*(leaf.rgb+vec3(.012,.019,.025))*ambient;
    col*=.66+.56*smoothstep(1.,11.,h);
    col=mix(col,veil(),smoothstep(22.,78.,dist)*.38);
+  }else if(k>9.5){
+   // Falling water at the spillway, trailing foam at its foot.
+   vec2 q=vec2(x*2.6,h*.4+clockRun*4.4);
+   float fall=noise2(q)+.56*noise2(q*vec2(4.8,1.7));
+   col=mix(vec3(.036,.056,.062),vec3(.61,.72,.76),satr(.49*fall+.36*exp(-max(0.,h+2.)*.8)))*ambient;
+   col=mix(vec3(.044,.059,.063)*ambient,col,turbine);
+   col+=turbine*vec3(.017,.028,.036)*fall;
+  }else if(k>8.5){
+   vec2 uv=vec2(x,h);
+   float pane=.55+.28*noise2(uv*.8)+.12*texture2D(dirt,uv*.47).x;
+   col=mix(vec3(.035,.059,.068)*ambient,albedo*pane,turbine);
   }else{
    vec3 n=abs(normalize(cross(dFdx(world),dFdy(world))));
    vec2 q=vec2(s*n.z+x*n.x+s*n.y,h+x*n.y);
@@ -128,6 +139,10 @@ const journey=(()=>{
    col*=.65+.4*stain+.25*lines;
    col=mix(col,vec3(.108,.045,.021)*light,.45*smoothstep(.66,.98,.75*lines+.37*stain));
    col+=.026*ambient*n.y;
+   if(s>426.&&alpine>.5&&direction>0.){
+    float pools=pulse((h-6.2)*.28)*(.3+.7*pulse(lamp(x+5.5,7.)*.48));
+    col+=sodium*albedo*pools*(.33+.84*turbine);
+   }
   }
   vec3 haze=mix(veil(),vec3(.036,.029,.021),inside*windTunnel);
   float f=fog(dist)*(1.-.46*windTunnel);
@@ -141,7 +156,10 @@ const journey=(()=>{
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const pick=a=>a[Math.floor(rnd()*a.length)];
   const sides=[-1,1];
-  const stage=group(skyScene),strip=group(stage),chunks=new Map(),flares=[];
+  const stage=group(skyScene),strip=group(stage),port=group(strip);
+  const batch=()=>({chunks:new Map(),flares:[]}),commonBatch=batch(),harborBatch=batch();
+  let {chunks,flares}=commonBatch;
+  function select(layer){({chunks,flares}=layer)}
   const dirt=canvasMap(512,512,(c,w,h)=>{
    const p=c.createImageData(w,h);
    for(let i=0;i<p.data.length;i+=4){
@@ -161,17 +179,20 @@ const journey=(()=>{
    ['封  闭','CLOSED','#753728'],
    ['请 减 速','SLOW    /    20','#775532'],
    ['隘 口 隧 道','PASS TUNNEL     /    1938','#303c3b'],
-   ['泊 位  09','PIER    /    09','#354043']
+   ['泊 位  09','PIER    /    09','#354043'],
+   ['枞林水电站','FIR DAM    /    03','#26423d'],
+   ['坝顶检修路','SERVICE ROAD     /    03','#434c46']
   ];
-  const labels=canvasMap(1024,1024,(c,w,h)=>{
+  const labels=canvasMap(1024,1280,(c,w,h)=>{
    signs.forEach(([cn,en,bg],i)=>{
+    const saved=seed;
     c.save();c.translate(i%2*512,Math.floor(i/2)*256);
     c.fillStyle=bg;c.fillRect(0,0,512,256);c.strokeStyle='#d5d2bb';c.lineWidth=4;c.strokeRect(11,12,490,232);
     c.textAlign='center';c.fillStyle='#f5f2dd';c.font='bold 66px Microsoft YaHei, sans-serif';c.fillText(cn,256,137,452);
     c.font='bold 28px monospace';c.fillText(en,256,201,453);
     for(let k=0;k<1650;k++){
       c.fillStyle=rnd()<.4?'#0e171743':'#77705939';c.fillRect(15+rnd()*482,16+rnd()*214,rnd()*4,rnd()*12)
-    }c.restore()
+    }c.restore();if(i>=8)seed=saved
    })
   });
   const spruce=canvasMap(1024,1024,(c,w,h)=>{
@@ -227,8 +248,8 @@ const journey=(()=>{
   }
   function sign(n,x,y,s,w,h,side=1){
    box(x,y,s,w+.055,h+.055,.105,0x403e3c);
-   const u=n%2*.5,v=.75-.25*Math.floor(n/2),z=s-side*.057,r=side*w*.5;
-   quad([x-r,y-h/2,z],[x+r,y-h/2,z],[x+r,y+h/2,z],[x-r,y+h/2,z],0xffffff,6,[u+.002,v+.002,u+.498,v+.248])
+   const u=n%2*.5,v=.8-.2*Math.floor(n/2),z=s-side*.057,r=side*w*.5;
+   quad([x-r,y-h/2,z],[x+r,y-h/2,z],[x+r,y+h/2,z],[x-r,y+h/2,z],0xffffff,6,[u+.002,v+.002,u+.498,v+.198])
   }
   const lamp=(x,y,s,size,c,blink=false)=>flares.push({x:x+bend(s),y,s,size,c,blink});
   const amber=[3.3,1.55,.52],white=[2.4,2.61,2.89],red=[3.9,.26,.045],green=[.17,3.,1.43];
@@ -243,6 +264,7 @@ const journey=(()=>{
   }
   // Two levels of roadway, with the last section carried above the harbour.
   for(let s=-120;s<length+120;s+=2){
+   if(s===436)select(harborBatch);
    quad([-5,0,s],[5,0,s],[5,0,s+2],[-5,0,s+2],ice,0);
    for(let j of sides){
     if(s<150){
@@ -262,6 +284,7 @@ const journey=(()=>{
     }
    }
   }
+  select(commonBatch);
   // Foothill forest. Each tree is a pair of crossed, alpha-tested boughs.
   for(let j of sides)for(let i=0;i<272;i++){
    const s=-97+260*rnd(),x=j*(7.2+32*rnd()**1.8);
@@ -274,6 +297,7 @@ const journey=(()=>{
    }
   }
   for(let s=-40;s<530;s+=22){
+   if(s===444)select(harborBatch);
    if(s>146&&s<274)continue;
    for(let j of sides){
     const x=j*5.12;
@@ -292,6 +316,7 @@ const journey=(()=>{
     }
    }
   }
+  select(commonBatch);
   // Closed toll lanes either side of the surviving inspection lane.
   function fence(x,y,s,w,j){
    box(x,y,s,w,.434,.28,0xb8af99);
@@ -305,6 +330,7 @@ const journey=(()=>{
    }
   }
   for(let s of [62,378]){
+   if(s===378)select(harborBatch);
    for(let j of sides){
     const x=4.23*j;
     for(let a of sides){
@@ -339,6 +365,7 @@ const journey=(()=>{
   }
   // Tunnel faces are closed rings with a shallow curved crown. Sodium
   // pools on the walls, puddles and ceiling share the same spacing.
+  select(commonBatch);
   function arch(i,s,r=0){
    const a=pi*i/18;return [-(5.25+r)*Math.cos(a),3.4+(3.43+r)*Math.sin(a),s]
   }
@@ -381,6 +408,7 @@ const journey=(()=>{
     }
    }
   }
+  select(harborBatch);
   // Gantry cranes, suspended loads, harbour breakwater and pier lights.
   for(let j of sides){
    for(let n=0;n<6;n++){
@@ -432,6 +460,7 @@ const journey=(()=>{
   }
   // Beacons flank the two safe stopping points.
   for(let [s,id,side] of [[-19,0,-1],[441,1,1]]){
+   select(s<0?commonBatch:harborBatch);
    for(let j of sides){
     box(3.71*j,2.66,s,.139,5.45,.14,iron);
     box(3.71*j,5.45,s,.63,.33,.42,amber,4);lamp(3.71*j,5.45,s,4.55,amber);
@@ -440,31 +469,57 @@ const journey=(()=>{
    }
    fence(0,.857,s+4.61*side,4.33)
   }
-  for(const b of chunks.values()){
-   const geo=new T.BufferGeometry();
-   for(let [a,key,size] of [['position','p',3],['paint','c',3],['uv','u',2],['kind','k',1],['labelUV','m',2]])geo.setAttribute(a,new T.Float32BufferAttribute(b[key],size));
-   geo.setIndex(b.i);
-   const o=new T.Mesh(geo,mat);strip.add(o)
+  let haloMaterial;
+  function upload(parent){
+   for(const b of chunks.values()){
+    const geo=new T.BufferGeometry();
+    for(let [a,key,size] of [['position','p',3],['paint','c',3],['uv','u',2],['kind','k',1],['labelUV','m',2]])geo.setAttribute(a,new T.Float32BufferAttribute(b[key],size));
+    geo.setIndex(b.i);
+    const o=new T.Mesh(geo,mat);parent.add(o)
+   }
+   chunks.clear();
+   // Halos are in world space and depth tested against portal rings and traffic.
+   if(!flares.length)return;
+   const points=new T.BufferGeometry();
+   points.setAttribute('position',new T.Float32BufferAttribute(flares.flatMap(f=>[f.x,f.y,-f.s]),3));
+   points.setAttribute('beacon',new T.Float32BufferAttribute(flares.flatMap(f=>[...f.c,f.blink?-f.size:f.size]),4));
+   haloMaterial??=new T.ShaderMaterial({uniforms:{...uni,px:surfacePx},transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:shade+`
+    attribute vec4 beacon;uniform vec2 px;varying vec3 glow;
+    void main(){
+     vec4 v=modelViewMatrix*vec4(position,1.);
+     float d=length(v.xyz);v.xyz*=max(.82,1.-.39/max(.1,d));
+     gl_Position=projectionMatrix*v;
+     gl_PointSize=clamp(px.y*abs(beacon.a)/max(.15,-v.z),2.,183.);
+     glow=beacon.rgb*(1.-smoothstep(40.,116.,d))*(beacon.a<0.?.03+pow(max(0.,sin(4.48*clockRun)),3.):1.);
+    }`,fragmentShader:`varying vec3 glow;
+    void main(){
+     vec2 q=gl_PointCoord-.5;float r=dot(q,q);
+     gl_FragColor=vec4(glow*(.065*exp(-21.*r)+.234*exp(-215.*r)+1.65*exp(-2270.*r)+.055*exp(-abs(q.y)*140.-abs(q.x)*8.)),1.);
+    }`});
+   parent.add(new T.Points(points,haloMaterial));
+   flares.length=0;
   }
-  chunks.clear();
-  // Halos are in world space and depth tested against portal rings and traffic.
-  const points=new T.BufferGeometry();
-  points.setAttribute('position',new T.Float32BufferAttribute(flares.flatMap(f=>[f.x,f.y,-f.s]),3));
-  points.setAttribute('beacon',new T.Float32BufferAttribute(flares.flatMap(f=>[...f.c,f.blink?-f.size:f.size]),4));
-  const lamps=new T.Points(points,new T.ShaderMaterial({uniforms:{...uni,px:surfacePx},transparent:true,blending:T.AdditiveBlending,depthWrite:false,vertexShader:shade+`
-   attribute vec4 beacon;uniform vec2 px;varying vec3 glow;
-   void main(){
-    vec4 v=modelViewMatrix*vec4(position,1.);
-    float d=length(v.xyz);v.xyz*=max(.82,1.-.39/max(.1,d));
-    gl_Position=projectionMatrix*v;
-    gl_PointSize=clamp(px.y*abs(beacon.a)/max(.15,-v.z),2.,183.);
-    glow=beacon.rgb*(1.-smoothstep(40.,116.,d))*(beacon.a<0.?.03+pow(max(0.,sin(4.48*clockRun)),3.):1.);
-   }`,fragmentShader:`varying vec3 glow;
-   void main(){
-    vec2 q=gl_PointCoord-.5;float r=dot(q,q);
-    gl_FragColor=vec4(glow*(.065*exp(-21.*r)+.234*exp(-215.*r)+1.65*exp(-2270.*r)+.055*exp(-abs(q.y)*140.-abs(q.x)*8.)),1.);
-   }`}));
-  strip.add(lamps);
+  upload(port);
+  select(commonBatch);upload(strip);
+  // The same road stays cached across trips. Build the inlet only on the
+  // first inbound run. No second camera, render pass or travel settlement.
+  let dam,wheel;
+  function destination(inbound){
+   port.visible=!inbound;
+   if(inbound&&!dam){
+    dam=group(strip);
+    const tools={bend,quad,box,bar,lamp,sign,amber,white,red,iron,steel,cement,oxide,ice};
+    buildDamValley(tools);
+    const rotor=buildDamStation(tools);
+    upload(dam);
+    wheel=group(dam);rotor.draw();upload(wheel);
+    wheel.position.set(rotor.x+bend(rotor.s),rotor.y,-rotor.s);
+    for(const mesh of wheel.children)mesh.position.copy(wheel.position).multiplyScalar(-1)
+   }
+   if(dam)dam.visible=inbound;
+   if(wheel)wheel.rotation.z=0
+  }
+  function spin(angle){if(wheel)wheel.rotation.z=angle}
   const dome=new T.Mesh(new T.SphereGeometry(159,48,30),new T.ShaderMaterial({uniforms:{...uni,mountain:{value:forest},pier:{value:bayPlates}},side:T.BackSide,vertexShader:geomV,fragmentShader:shade+`
    uniform sampler2D mountain,pier;varying vec3 wp;
    void main(){
@@ -502,7 +557,7 @@ const journey=(()=>{
     gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
    }`,fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.85,.9,.94,alpha);}`}));
   weather.frustumCulled=false;weather.renderOrder=3;skyScene.add(weather);
-  return {stage,strip,weather}
+  return {stage,strip,weather,destination,spin}
  }
  const panel=document.createElement('div');panel.hidden=true;panel.id='runPanel';
  panel.innerHTML=`<style>
@@ -523,7 +578,7 @@ const journey=(()=>{
  <button class="btn" id="runStill">稳定镜头 <kbd>V</kbd></button><button class="round" id="runAudio" title="环境声音 M"></button><span id="runHint">拖动环视　·　1 – 3 选座　·　H 隐藏界面</span></div>
  <div id="runProgress"></div>`;
  body.append(panel);
- let highway,from,reverse=false,alpineRoad=false,whitebirdMode=false,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='',captionText='',whitebirdShot='';
+ let highway,from,inbound=false,runningUnit=false,reverse=false,alpineRoad=false,whitebirdMode=false,runAt=0,view=0,hold=false,hidden=false,closing=false,cut=0,grip,stamp,phase='',captionText='',whitebirdShot='';
  const whitebirdLines=[
   [0,'白姨 · 山脊电台：「七号车，山上的雾散了一点。路上的热茶别凉了。」'],
   [12,'阿川 · 北港灯船：「潮水退下去了。孩子们在甲板上挥手呢，顺风。」'],
@@ -588,6 +643,10 @@ const journey=(()=>{
   from=origin;
   whitebirdMode=mode==='whitebird';
   alpineRoad=!whitebirdMode&&((origin===0&&S.site===2)||(origin===2&&S.site===0));
+  inbound=alpineRoad&&origin===0;
+  // 'unit' only installs the console. The wheel starts on grid connection.
+  runningUnit=inbound&&S.cove?.town===true;
+  uni.turbine.value=+runningUnit;
   reverse=!whitebirdMode&&(origin===1||(origin===2&&S.site===0));
   api.active=S.travel=true;closing=false;runAt=0;phase='';captionText='';whitebirdShot='';
   $('hud').hidden=true;$('toast').classList.remove('live');
@@ -600,6 +659,7 @@ const journey=(()=>{
   $('matte').classList.add('black');
   try{
    if(!highway)highway=buildRoad();
+   highway.destination(inbound);
    highway.stage.visible=highway.weather.visible=true;
    stamp=performance.now();setCabSpeed(0);audiomix()
   }catch(err){
@@ -622,7 +682,7 @@ const journey=(()=>{
   clearTimeout(cut);$('matte').classList.add('black');
   cut=setTimeout(()=>{
    if(highway)highway.stage.visible=highway.weather.visible=false;
-   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=0;whitebirdMode=false;uni.sunbreak.value=0;
+   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=api.hydro=0;whitebirdMode=false;uni.sunbreak.value=0;
    wet=climate.value=+rain;nightFade=horizon.night.value=dusk();
    for(let a of movingWipers)a.rotation.z=0;setCabSpeed(-1);
    panel.hidden=true;$('runCaption').hidden=true;$('hud').hidden=false;grip=null;release();
@@ -632,7 +692,8 @@ const journey=(()=>{
     if(!storedTrip&&whitebirdUnlocked(S))roadAction('whitebird');
     api.whitebirdShot=whitebirdShot;
     showBook('whitebird');
-   }else msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
+   }else if(inbound)msg(runningUnit?'枞林水电站　·　水轮还在转，机房的灯亮着。':'枞林水电站　·　水轮停在雪里，坝灯照着停车位。',4700);
+   else msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
   },230)
  }
  function actRun(code){
@@ -698,6 +759,8 @@ const journey=(()=>{
   far.visible=false;
   highway.stage.rotation.y=sign*Q+turn;
   highway.strip.position.set(-bend(s),-.92,s);
+  if(runningUnit)highway.spin(-runAt*.42);
+  api.hydro=runningUnit?smooth(367,420,s):0;
   uni.km.value=s;uni.bay.value=bay;uni.alpine.value=alpineRoad?1:0;uni.sunbreak.value=clearSky;uni.inside.value=api.tunnel=tunnel;uni.speed.value=api.speed=v;
   uni.clockRun.value=runAt;uni.evening.value=twilight;uni.heading.value=turn;uni.direction.value=sign;
   wet=climate.value=(alpineRoad?.14:lerp(.16,.863,bay))*(1-.924*tunnel)*(1-clearSky*.95);
@@ -719,6 +782,8 @@ const journey=(()=>{
   }
   let place;
   if(runAt<1.5)place='准备出发';
+  else if(inbound&&s>=375)place=(u>=42?'驻车 · ':'枞林 · ')+(runningUnit?'水轮运转':'水轮静候');
+  else if(inbound&&s>=302)place='坝灯引路';
   else if(u>=42)place=whitebirdMode?'白鸟湾 · 靠窗':'驻车';
   else if(u>36)place=whitebirdMode?'停靠观海':S.site===1?'减速靠岸':S.site===2?'减速进坝':'减速进站';
   else if(whitebirdMode)place=s<112?'雪线公路':s<enter?'山谷北坡':s<leave?'山腹隧道':s<328?'云隙破晓':'白鸟湾海岸';

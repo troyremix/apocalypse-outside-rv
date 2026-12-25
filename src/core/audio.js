@@ -1255,8 +1255,10 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   fade(whistle,flute*strength*(1-.34*snow)*(terrain?.[1]??1),.157);
   fade(spray,rainBed*weather*(.8+.37*windSpeed)*(terrain?.[2]??1)*(plane||travel?1:.79+.26*push),.16);
   fade(rush,airBed*(.81+.17*Math.sin(t*.917))*space);
-  fade(shore,waterBed*(.73+.25*Math.cos(t*1.23)+.12*Math.cos(t*2.46))*space);
-  fade(rumble,bass*strength,.21);
+  // The repaired spillway becomes audible through the cab as the engine idles.
+  const spill=travel&&journey.active?journey.hydro:0;
+  fade(shore,waterBed*(.73+.25*Math.cos(t*1.23)+.12*Math.cos(t*2.46))*space+spill*(.094+.014*Math.cos(t*8.4)));
+  fade(rumble,bass*strength+.048*spill,.21);
   const closed=!plane&&windowBlinds(),lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
   const pan=plane?0:steer(1.72,-4.19);
   fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);

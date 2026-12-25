@@ -83,6 +83,8 @@
   "cabin/instruments.js",
   "systems/radio.js",
   "ui/comfort-settings.js",
+  "world/dam-valley.js",
+  "world/dam-station.js",
   "travel/driving.js",
   "cabin/cinema.js",
   "diagnostics/playtest.js",

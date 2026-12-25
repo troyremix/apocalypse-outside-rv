@@ -1,4 +1,4 @@
-#radioLine #bayAccess{border:1px solid #eac18355;height:auto;min-height:36px;color:#f9deae}
+#radioLine #trayToggle,#radioLine #bayAccess{border:1px solid #eac18355;height:auto;min-height:36px;color:#f9deae}
 body:has(#bayEdit[open]) #hud{visibility:hidden}
 #bayEdit{margin:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;box-shadow:none;border-radius:0;padding:clamp(10px,2.6dvh,28px) 10px;overflow:hidden;background:radial-gradient(ellipse at center,#1a110700 25%,#0b110ed4 94%);backdrop-filter:none;color:#f8ead1}
 #bayEdit::backdrop{background:transparent}
@@ -15,7 +15,7 @@ body:has(#bayEdit[open]) #hud{visibility:hidden}
 #bayEdit .bayRow+.bayRow{margin-top:9px}
 #bayEdit .bayRow:nth-child(2) button{flex:1}
 #bayEdit .bayRow b{font:18px/1.3 var(--serif)}
-#bayDetails,#bayHint{flex:1;font-size:13px;line-height:1.45;color:#d1c8b4}
+#bayDetails,#bayHint,#bayPrice{flex:1;font-size:13px;line-height:1.45;color:#d1c8b4}
 #bayHint.warn{color:#ffc28e}
 #bayEdit #bayApply{background:#eccb95;font-weight:600;color:#201a12;min-width:91px}
 #bayPlan{touch-action:none;width:100%;cursor:grab;min-height:0;position:relative}
@@ -23,17 +23,17 @@ body:has(#bayEdit[open]) #hud{visibility:hidden}
 #bayMat{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #dec39866;box-shadow:0 0 0 200vmax #131a19f5,0 0 36px #0b0906 inset;border-radius:10px}
 #bayLane{position:absolute;padding:0 6px;writing-mode:vertical-rl;text-align:center;border-inline:1px solid #ffe3b24d;transform:translate(-50%,-50%);background:linear-gradient(transparent,#17211fb0 30%,#17211fb0 70%,transparent);color:#fff2d4;font-size:12px;pointer-events:none}
 #bayArrow{position:fixed;background:#18211ee8;color:#ffd690;border:1px solid #e6c1829c;box-shadow:0 3px 14px #21160959;pointer-events:none;width:31px;height:31px;text-align:center;font:22px/28px sans-serif;border-radius:50%}
-@media (pointer:coarse){#bayAccess kbd{display:none}}
+@media (pointer:coarse){#bayAccess kbd,#trayToggle kbd{display:none}}
 @media (max-width:490px),(max-height:590px){
  #bayEdit .bayTitle,#bayEdit section{padding:8px 10px}
  #bayEdit .bayRow{gap:5px}
  #bayEdit .bayRow b{font-size:16px}
  #bayEdit button{min-height:35px;padding:5px 7px;font-size:13px}
  #bayEdit kbd{display:none}
- #bayDetails,#bayHint{font-size:12px}
+ #bayDetails,#bayHint,#bayPrice{font-size:12px}
 }
 @media (max-height:540px) and (min-aspect-ratio:13/10){
- #bayEdit[open]{grid-template-columns:1fr min(44vw,365px);grid-template-rows:1fr 1fr;gap:8px}
+ #bayEdit[open]{grid-template-columns:1fr min(44vw,365px);grid-template-rows:1fr 1.9fr;gap:8px}
  #bayEdit .bayTitle{grid-area:1/2;align-self:end}
  #bayEdit section{grid-area:2/2;align-self:start}
  #bayPlan{grid-area:1/1/3/2}

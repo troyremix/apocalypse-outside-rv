@@ -19,6 +19,13 @@ export function restore(place,rig){
  if(!(rig.owned&4096)||!valid(place))throw Error('无法识别听雪舱摇椅位置。');
  return [...place]
 }
+// The tray belongs to the chair, including when it is in storage.
+export const trayCost=Object.freeze({steel:2,cloth:1});
+export function restoreTray(value,rig){
+ if(value===undefined||value===0)return 0;
+ if((value!==1&&value!==2)||!(rig.owned&4096))throw Error('无法识别听雪舱折叠茶桌。');
+ return value
+}
 export function snap(x,z,turn){
  return [5*Math.round(x*20),5*Math.round(z*20),turn]
 }

@@ -10,28 +10,35 @@ const bayEditor=(()=>{
   <section>
    <div class="bayRow"><b>胡桃木摇椅</b><span id="bayDetails"></span><button id="bayUndo">撤销</button></div>
    <div class="bayRow"><button id="bayWindow">朝向大窗</button><button id="baySide">朝向侧窗</button><button id="bayRotate">转向 <kbd>R</kbd></button><button id="bayFold">收起</button></div>
+   <div class="bayRow" id="bayKit"><b>折叠茶桌</b><span id="bayPrice"></span><button id="bayTray"></button></div>
    <div class="bayRow"><div id="bayHint" role="status"></div><button id="bayApply">摆好了</button></div>
   </section>`;
  body.append(dialog);
  const area=$('bayPlan'),arrow=$('bayArrow'),lane=$('bayLane'),hint=$('bayHint');
  const cast=new T.Raycaster(),floor=new T.Plane(V(0,1,0),-2.60),history=[];
- let owner,preview,draft=null,drag=null,size=null;
+ let owner,preview,draft=null,drag=null,size=null,tray=0;
  const active=()=>owner===S&&dialog.open&&rigPreview===preview;
  const same=(a,b)=>String(a)===String(b);
  function draw(line='',warning=false){
   $('bayDetails').textContent=draft?['大窗','右窗','星空舱','左窗'][draft[2]]+'　·　'+Math.round((4.15-plan.bounds(draft)[3])*100)+' cm 至大窗':'空舱';
   $('bayRotate').disabled=$('bayFold').disabled=!draft;
   $('bayUndo').disabled=!history.length;
-  $('bayApply').textContent=preview?'试试看':draft?'摆好了':'留空';
+  const owned=snowBay.status(),purchase=!!(draft&&tray&&!owned),trial=snowBay.temporary();
+  const ok=trial||owned||affordable(plan.trayCost);
+  const action=$('bayTray');
+  action.disabled=!draft||(!ok&&!purchase);
+  action.textContent=owned?(tray===2?'收桌':'展开'):purchase?'取消加装':trial?'试装':'加装';
+  $('bayPrice').textContent=!draft?(owned?'随摇椅收好':'先摆好摇椅'):owned?'Shift + E 收放':trial?'试装免费':!ok?shortOf(plan.trayCost):'金属 2 · 织物 1';
+  $('bayApply').textContent=preview?'试试看':purchase&&!trial?'制作并摆好':draft?'摆好了':'留空';
   $('bayTrial').hidden=!(preview||storedTrip||fieldTrial);
   hint.classList.toggle('warn',warning);
   hint.textContent=line||(draft?'拖动摇椅，方向键每次移动 5 厘米。':'选一扇窗摆下摇椅，也可以留空。');
   arrow.hidden=!draft;
   if(draft)arrow.style.transform='translate(-50%,-50%) rotate('+(-90*draft[2])+'deg)'
  }
- function remember(old){
-  if(same(old,draft))return;
-  history.push(old);if(history.length>32)history.shift()
+ function remember(old,prev=tray){
+  if(same(old,draft)&&prev===tray)return;
+  history.push({draft:old,tray:prev});if(history.length>32)history.shift()
  }
  function change(p){
   if(p&&!plan.valid(p)){
@@ -43,7 +50,7 @@ const bayEditor=(()=>{
  }
  function open(){
   if(!snowBay.inside||inMotion||flight.active||terminal||tour.active)return;
-  owner=S;preview=rigPreview;draft=snowBay.layout();history.length=0;
+  owner=S;preview=rigPreview;draft=snowBay.layout();tray=snowBay.status();history.length=0;
   size=null;draw();modal('bayEdit');position()
  }
  function clearView(){
@@ -55,13 +62,16 @@ const bayEditor=(()=>{
  function apply(){
   if(!active()||!snowBay.inside){leave();return}
   const trying=!!preview||storedTrip||fieldTrial;
-  const changed=!same(draft,snowBay.layout());
-  if(changed&&!snowBay.arrange(draft)){
+  const n=draft?tray:snowBay.status(),purchase=n&&!snowBay.status();
+  if(purchase&&!trying&&!affordable(plan.trayCost)){draw(shortOf(plan.trayCost),true);return}
+  const changed=!same(draft,snowBay.layout())||n!==snowBay.status();
+  if(changed&&!snowBay.arrange(draft,n)){
    draw('保存失败，原布置已保留。可重试或取消。',true);return
   }
   const p=draft;
   leave();ui();
   if(changed)cue('latch');
+  if(purchase)return msg((trying?'仅本次体验':'折叠茶桌已装好')+'　·　坐下按 Shift + E 收放，低头看桌面。',3150);
   msg((trying?'仅本次体验　·　':'')+(p?player==='rocker'?'按 E 轻轻摇一摇':'对准摇椅按 E 坐下，按 Z 重新布置。':'空舱已留好，按 Z 随时摆回摇椅。'),2720)
  }
  function position(){
@@ -113,7 +123,14 @@ const bayEditor=(()=>{
   if(drag?.id!==e.pointerId)return;
   draft=drag.old;drag=null;draw('已取消这次拖动。')
  };
- function undo(){if(history.length){draft=history.pop();draw('已撤销上一步。')}}
+ function undo(){if(history.length){({draft,tray}=history.pop());draw('已撤销上一步。')}}
+ $('bayTray').onclick=()=>{
+  if(!draft||!active())return;
+  const old=tray;
+  tray=snowBay.status()?3-tray:tray?0:2;
+  remember(draft,old);
+  draw(tray&&!snowBay.status()?(snowBay.temporary()?'试装不消耗材料。':'确认摆放时扣料，之后收放免费。'):'')
+ };
  function turn(){if(draft)change(plan.turnRight(draft))}
  $('bayWindow').onclick=()=>change([...plan.windowSeat]);
  $('baySide').onclick=()=>change([...plan.sideSeat]);
@@ -130,5 +147,5 @@ const bayEditor=(()=>{
   if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){e.preventDefault();turn()}
   if(e.code==='KeyZ'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();if(e.ctrlKey||e.metaKey)undo();else leave()}
  },true);
- return {open,get active(){return active()},get draft(){return draft}}
+ return {open,get active(){return active()},get draft(){return draft},get tray(){return tray}}
 })();

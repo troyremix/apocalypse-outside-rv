@@ -67,6 +67,7 @@
   "cabin/winter-seat.js",
   "cabin/dining-editor.js",
   "cabin/snow-bay-model.js",
+  "cabin/rocker-tray.js",
   "cabin/snow-bay.js",
   "cabin/bay-editor.js",
   "cabin/sky-loft.js",

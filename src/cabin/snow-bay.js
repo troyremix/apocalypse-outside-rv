@@ -6,6 +6,9 @@ const snowBay=(()=>{
  const access=document.createElement('button');
  access.id='bayAccess';access.className='btn';access.hidden=true;access.innerHTML=svg('seat')+'布置摇椅 <kbd>Z</kbd>';
  access.onclick=()=>bayEditor.open();$('radioLine').append(access);
+ const flip=document.createElement('button');
+ flip.id='trayToggle';flip.className='btn';flip.hidden=true;flip.onclick=toggleTray;
+ $('radioLine').append(flip);
  function seatLabel(){
   if(player!=='walk')return;
   const local=inside();
@@ -13,16 +16,57 @@ const snowBay=(()=>{
  }
  const enabled=()=>!S.travel&&rigHas(activeRig(),'snowbay');
  const inside=()=>enabled()&&skyLoft.active&&pos.z>1.13&&(player==='walk'||player==='rocker');
+ let tray,trialTray=0,opening=0,foldTime=0,caption='';
  let model=null,trial=null,trialSeat=null,elapsed=8,stamp='',seated=null;
  root.visible=false;
  function layout(){
-  if(rigPreview&&trial!==rigPreview){trial=rigPreview;trialSeat=S.rocker}
+  if(rigPreview&&trial!==rigPreview){trial=rigPreview;trialSeat=S.rocker;trialTray=S.teaTray}
   if(!rigPreview)trial=trialSeat=null;
   return rigPreview?trialSeat:S.rocker
  }
+ function status(){layout();return rigPreview?trialTray:S.teaTray}
+ function temporary(){return !!(rigPreview||storedTrip||fieldTrial)}
+ // Commit the chair position, purchase and hinge together. A failed write
+ // must leave the exact same materials and seat available for a retry.
+ function put(p,n){
+  if(rigPreview){trialSeat=p;trialTray=n;return true}
+  const {rocker,teaTray,bag}=S,{steel,cloth}=bag;
+  if(teaTray&&!n)return false;
+  if(n&&!teaTray&&!temporary()){
+   if(!p||!affordable(plan.trayCost))return false;
+   spend(plan.trayCost)
+  }
+  S.rocker=p;S.teaTray=n;
+  if(!temporary()&&!saveRoad()){
+   S.rocker=rocker;S.teaTray=teaTray;Object.assign(bag,{steel,cloth});return false
+  }
+  return true
+ }
+ function toggleTray(){
+  if(!inside()||inMotion||terminal||player!=='rocker'||foldTime>0)return;
+  const state=status();
+  if(!state){if(hiddenUI())silent(false);return bayEditor.open()}
+  if(!put(layout(),3-state)){msg('保存失败，茶桌已留在原位。');return}
+  foldTime=.66;cue('latch')
+ }
+ function updateTray(editing,p,dt){
+  const n=editing?bayEditor.tray:status();
+  if(!p||!n||editing||player!=='rocker')foldTime=0;
+  if(foldTime>0)foldTime=Math.max(0,foldTime-dt);
+  if(!tray&&p&&n)tray=makeRockerTray(model.chair);
+  if(!tray)return;
+  tray.root.visible=!!(p&&n);
+  const a=T.MathUtils.smoothstep(foldTime,0,.66);
+  opening=n===2?1-a:a;
+  const angle=(1-opening)*Q;
+  if(tray.leaf.rotation.z!==angle){
+   tray.leaf.rotation.z=angle;
+   if(!foldTime)renderer.shadowMap.needsUpdate=true
+  }
+ }
  function view([x,z,turn]){
   const a=turn*Q;
-  return [x/100+.036*Math.sin(a),base+1.157,z/100+.036*Math.cos(a),a-pi,-.129,69]
+  return [x/100+.036*Math.sin(a),base+1.157,z/100+.036*Math.cos(a),a-pi,status()===2?-.282:-.129,69]
  }
  function go(){
   if(!enabled()||inMotion||flight.active)return;
@@ -32,7 +76,7 @@ const snowBay=(()=>{
  function sit(){
   const p=layout();if(!inside()||!p||inMotion||terminal)return;
   elapsed=8;seated=p;destinations.rocker=view(p);
-  teleport('rocker',()=>{cue('rockerSit');msg('按 E 轻轻摇一摇　·　H 安静观景　·　C 起身',3100)},destinations.rocker)
+  teleport('rocker',()=>{cue('rockerSit');msg((status()?'Shift + E 收放茶桌':'Z 加装折叠茶桌')+'　·　E 轻摇　·　H 观景　·　C 起身',3100)},destinations.rocker)
  }
  function stand(){
   const p=layout();
@@ -67,14 +111,9 @@ const snowBay=(()=>{
   if(!out)return false;
   pos.set(out[0],base+1.48,out[1]);return true
  }
- function arrange(p){
-  if(!inside()||(p&&!plan.valid(p)))return false;
-  const old=layout();
-  if(rigPreview)trialSeat=p;
-  else{
-   S.rocker=p;
-   if(!storedTrip&&!fieldTrial&&!saveRoad()){S.rocker=old;return false}
-  }
+ function arrange(p,n=status()){
+  if(!inside()||(p&&!plan.valid(p))||!put(p,n))return false;
+  foldTime=0;
   elapsed=8;
   if(player==='rocker'&&p){
    seated=p;destinations.rocker=view(p);place(destinations.rocker)
@@ -87,6 +126,12 @@ const snowBay=(()=>{
   const on=enabled(),live=upstairs&&on;
   baySeal.value=on?1:0;
   const shown=live&&inside();
+  const showTray=shown&&player==='rocker'&&!inMotion&&!!status();
+  flip.hidden=!showTray;
+  if(showTray){
+   const title=status()===2?'收起茶桌':'展开茶桌';
+   if(caption!==title){caption=title;flip.innerHTML=title+' <kbd>Shift E</kbd>'}
+  }
   if(access.hidden===shown){access.hidden=!shown;seatLabel()}
   if(!inMotion&&upstairs&&skyLoft.enabled&&((pos.z>1.13&&!on)||player==='rocker'&&(!on||!layout()))){
    player='walk';place(on?entry:upWalk);ui()
@@ -94,7 +139,7 @@ const snowBay=(()=>{
   root.visible=live;
   if(!live){
    if(stamp)renderer.shadowMap.needsUpdate=true;
-   stamp='';return
+   stamp='';foldTime=0;return
   }
   if(!model){
    model=snowBayModel();root.add(model.shell,model.roof);mount.add(model.chair,model.foot)
@@ -105,7 +150,8 @@ const snowBay=(()=>{
   }
   if(!editing&&player==='walk'&&plan.blocked(seat,pos.x,pos.z))place(entry);
   model.roof.visible=!editing;mount.visible=!!p;
-  const next=(editing?'plan':'live')+String(p);
+  updateTray(editing,p,dt);
+  const next=(editing?'plan':'live')+String(p)+(tray?.root.visible?'tray':'');
   if(stamp!==next){
    stamp=next;renderer.shadowMap.needsUpdate=true;
    if(p){
@@ -126,5 +172,5 @@ const snowBay=(()=>{
    cam.updateMatrixWorld()
   }
  }
- return {go,sit,stand,step,walk,hit,use,layout,arrange,seatLabel,get enabled(){return enabled()},get inside(){return inside()}}
+ return {go,sit,stand,step,walk,hit,use,layout,arrange,seatLabel,toggleTray,status,temporary,get enabled(){return enabled()},get inside(){return inside()}}
 })();

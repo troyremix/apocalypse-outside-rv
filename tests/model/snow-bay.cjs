@@ -3,6 +3,17 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {rigStats,rigRestore,rigHas,rigPlan,bay}=require('../../src/systems/rv-mods.mjs');
 const full=rigRestore({owned:4224,equipped:4224});
+test('folding tray retains its hinge on a stored chair, and old journeys do not get a free upgrade',()=>{
+ for(const rig of [full,{...full,equipped:0}]){
+  for(const n of [0,1,2])assert.equal(bay.restoreTray(n,rig),n);
+  for(const n of [3,false,1.2,-1,'1',null])assert.throws(()=>bay.restoreTray(n,rig))
+ }
+ const older=rigRestore({owned:4095,equipped:4095});
+ assert.equal(bay.restoreTray(undefined,older),0);
+ assert.equal(bay.restoreTray(0,older),0);
+ assert.throws(()=>bay.restoreTray(1,older));
+ assert.deepEqual(bay.trayCost,{steel:2,cloth:1})
+});
 test('snow bay respects both switches and never silently unlocks when migrating an older rig',()=>{
  for(let mask=0;mask<4096;mask++){
   const rig=rigRestore({owned:mask,equipped:mask});

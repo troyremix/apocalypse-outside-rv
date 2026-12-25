@@ -92,6 +92,8 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
  #weather span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
 @media(max-width:339px){#hud nav :is(#tour,#cyberBtn,#weather){font-size:10px;padding:0 2px}#hud nav{gap:2px}}
+#renderPixels{margin-left:auto;white-space:nowrap;color:#d6cba8;font:12px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums}
+@media(max-width:420px){#help>.blockTitle{gap:6px}#renderPixels{font-size:11px}}
 </style></head><body>
 <canvas id="stage" tabindex="0" aria-label="07号房车，按问号查看操作"></canvas>
 <div id="matte"></div>
@@ -116,7 +118,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <button id="return" class="btn">显示界面</button>
 <div id="tourbar" hidden><div id="tourname"></div>
 <div><button id="tourPrev" aria-label="上一幕">‹</button><button id="tourHold">停在这里</button><button id="tourNext" aria-label="下一幕">›</button><button id="tourAudio" aria-label="开关声音"></button><button id="tourEnd">退出巡游</button></div></div>
-<dialog id="help"><div class="blockTitle"><h2>房车设置</h2><button class="round close" aria-label="返回"></button></div>
+<dialog id="help"><div class="blockTitle"><h2>房车设置</h2><span id="renderPixels" aria-label="渲染分辨率" title="实际渲染分辨率"></span><button class="round close" aria-label="返回"></button></div>
 <div id="mixPanel">
 <div class="blockTitle"><b>声音与画面</b><button class="btn" id="earMenu">随身耳机</button><button id="mixMute" class="btn">开启声音</button></div>
 <label>车外风雨<input type="range" min="0" max="100" step="1" id="vol0"><output id="num0"></output></label>

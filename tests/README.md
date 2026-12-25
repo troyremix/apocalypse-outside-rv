@@ -9,6 +9,7 @@
 | 命令 | 检查内容 |
 | --- | --- |
 | `npm test` | [离线模型](model/)的全部测试，包括经济、旧档、供暖、喝茶、天气与帧率调度。无需浏览器 |
+| `node tests/performance/render-buffer.cjs` | 用离线 Chrome 核对 1440p、4K、1080p、触控模拟、设置中的实际渲染尺寸、画质切换和存档隔离。帧率另测。 |
 | `node --test tests/model/portable-build.cjs` | 比较 LF 与 CRLF 两种源码换行下生成的单文件字节，测试在内存运行 |
 | `npm run test:day` | [今日行程](progression/day-plan.cjs)的时段预览、无人机取箱、恢复供电、用餐、建造、短信、缺料、风暴应对及跨夜行动。截图写入 `tests/artifacts/day-plan/` |
 | `npm run test:city-save` | [废都观景与存档](progression/city-save.cjs)检查三种天光下的旅程时间、开关灯存档、导出导入、刷新读档、跨日行动、百叶及雪势。截图写入 `tests/artifacts/city-save/` |

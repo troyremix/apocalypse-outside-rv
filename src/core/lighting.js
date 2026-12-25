@@ -170,10 +170,12 @@ batch(A);
  function size(){
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   const maxDpr=touch?(high?1.35:1.0):(high?1.65:1.05);
-  const maxPx=touch?(high?1650000:820000):(high?2350000:1080000);
+  // Render 1440p desktops natively and bound MSAA cost on larger displays.
+  const maxPx=touch?(high?1650000:820000):(high?2560*1440:1080000);
   const ratio=Math.min(devicePixelRatio,maxDpr,Math.sqrt(maxPx/(innerWidth*innerHeight)));
   const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
   renderer.setSize(w,h,false);target.setSize(w,h);surfacePx.value.set(w,h);realGlass.value=high?1:0;
+  $('renderPixels').textContent=gl.drawingBufferWidth+' × '+gl.drawingBufferHeight;
   scatterX.setSize(Math.max(1,w>>2),Math.max(1,h>>2));scatterY.setSize(scatterX.width,scatterX.height);
   worldRT.setSize(w,h);worldRT.samples=high&&!touch?Math.min(renderer.capabilities.maxSamples,2):0;worldRT.dispose();
   target.samples=high?Math.min(renderer.capabilities.maxSamples,touch?2:4):0;

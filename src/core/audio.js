@@ -492,6 +492,13 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     for(let j=0;j<5;j++)air(492+33*j,.052,.026,.13+.191*j,p,room,1.31,.006);
     break
    }
+   case 'caseMove':{
+    const p=source??-.27;
+    wash(1940,496,.045,.314,0,p,room,1.37,.037,.12);
+    air(428,.137,.131,.19,p,room);
+    tone(128,.026,.24,.186,'wood',p,room,.012,85);
+    tone(894,.007,.168,.233,'sine',p,room,.005);break
+   }
    case 'drawerOpen':case 'drawerClose':{
     // Wood runners slide for less than half a second. The stop carries
     // a small brass rattle in the direction of the actual drawer.

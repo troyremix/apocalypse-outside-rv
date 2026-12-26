@@ -157,6 +157,7 @@ const paths={
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
   if(k.startsWith('listen:'))return earphones.open(k.slice(7));
+  if(k==='foodCase')return foodStow.visit('bulk');
   if(k==='framePost')return showBook('rig');
   if(k==='nightToggle')return bedSwitch.toggle();
   if(k==='nightSetup')return bedSwitch.setup();
@@ -190,7 +191,7 @@ const paths={
    case 'refill':cafe.show();break;
    case 'fridge':
     fridge=!fridge;roadHUD();clear();fridgeStep=fridge?{at:pos.clone(),t:0,yaw,pitch}:null;
-    cue(fridge?'unseal':'latch');msg(fridge?'食材 '+S.bag.food+'　·　净水 '+S.bag.water+'　·　鲜蔬 '+S.bag.green+'　　点罐头备汤 · J 做饭':'关好冰箱了。',2230);break;
+    cue(fridge?'unseal':'latch');msg(fridge?'冰箱　食材 '+shelfStock().cold.food+' · 净水 '+shelfStock().cold.water+' · 鲜蔬 '+shelfStock().cold.green+'　　点罐头备汤 · J 做饭':'关好冰箱了。',2230);break;
    case 'entry':showBook('map');break;
    case 'sound':soundToggle();break;
    case 'light':turnReading();break;
@@ -241,6 +242,7 @@ const paths={
    if(t<d){d=t;result=obj}
   }
   if(S.dish&&supperHit(ray.ray)<Math.min(d,2.82))return {kind:'dish',name:'享用'+pantry[S.dish][0]};
+  const bin=foodStow.hit(ray.ray);if(bin&&bin.t<d)return bin;
   const plate=framePost.hit(ray.ray);if(plate&&plate.t<d)return plate;
   const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;
   const memoryItem=harborShelf.hit(ray.ray);if(memoryItem&&memoryItem.t<d)return memoryItem;

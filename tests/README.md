@@ -77,6 +77,8 @@
 
 `node tests/progression/chassis.cjs` 验证展开图、共用支架和灯牌、跨午夜逐次与连续备料、险情中断、失败回滚、旧档和收纳。`tests/model/chassis.cjs` 还对照两种大舱的先后顺序、折扣、混合支付和三地库存。
 
+运行 `node tests/progression/food-stow.cjs "窗外是末日·雪幕.html" 输出目录`，实测低头拉开底仓、分柜理货与存储失败恢复、预留汤料、大额旧档、冬储舱实时清架、横竖屏和返回视角。纯分配与边界检查见 `tests/model/pantry-layout.cjs`。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

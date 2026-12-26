@@ -79,7 +79,7 @@ const chiller=(()=>{
   $('stewHint').textContent=reason||'吃下后饱腹 +'+hunger+'，精力 +'+spirit+'。放回不消耗物资。';
   let slot=0;
   for(const [k,n] of Object.entries(cost)){
-   const shelf=coldStore[k],qty=Math.min(S.bag[k],shelf.length);
+   const shelf=coldStore[k],qty=shelfStock().cold[k];
    for(let i=0;i<n;i++,slot++){
     const parcel=shelf.find(p=>p.userData.ingredient.rank===qty-1-i);
     if(!parcel)continue;

@@ -52,7 +52,7 @@ const bayDrawer=(()=>{
   const {food,water,green}=S.bag,rates=winterRates();
   const {goods}=rvModsMod.stockQuote(S.bag,'menu',false,rates);
   $('drawerStock').textContent='食材 '+food+'　净水 '+water+'　鲜蔬 '+green;
-  $('drawerCount').textContent=Math.max(food,water,green)>2?'全车共用 · 抽屉内每样展示最多 2 份':'全车共用 · 与厨房和冬储舱同步';
+  $('drawerCount').textContent=Math.max(food,water,green)>2?'全车共用 · 临时取出每样最多 2 份':'全车共用 · 与厨房和冬储舱同步';
   $('drawerPots').textContent='可炖 '+winterRoom.pots()+' 锅汤';
   $('drawerMenu').textContent='炖汤与蔬菜派两餐'+(Object.keys(goods).length?'还缺 '+joinGoods(goods):'的食材已备齐');
   const [name,cost]=pantry[recipe.value],why=blocked();
@@ -150,5 +150,5 @@ const bayDrawer=(()=>{
    pose(closing.unit,closing.t);if(!closing.t)closing=null
   }
  });
- return {open,reachable,get destination(){return session?.target}}
+ return {open,reachable,get serving(){return !!(session&&!session.target||closing)},get destination(){return session?.target}}
 })();

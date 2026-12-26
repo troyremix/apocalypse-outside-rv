@@ -32,7 +32,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  assert(peeked.deskLook.at>=peeked.build.at);assert.equal(peeked.returnToWindow,null);
  await key('F8');await key('c');await wait(760);await key('c');await wait(720);
  await key('F9');await key('F8');await wait(400);await p.locator('[data-question="view"]').fill('回归测试');await snap('Results');
- const report=await record();console.log(report);assert.equal(report.edition,'07.59.0');assert(report.build&&report.sit&&report.stuck&&report.returnToWindow);
+ const report=await record();console.log(report);assert.equal(report.edition,'07.60.0');assert(report.build&&report.sit&&report.stuck&&report.returnToWindow);
  assert.equal(report.returnToWindow.source,'manual-seat');assert.equal(report.returnToWindow.where,'desk');
  assert.deepEqual(report.deskLook,peeked.deskLook);
  assert.equal(report.answers.view,'回归测试');assert.deepEqual(await st(),o);await study('end');await study('confirm');await wait(620);assert.deepEqual(await st(),o);

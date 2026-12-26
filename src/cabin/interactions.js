@@ -282,7 +282,8 @@ const living=(()=>{
    const wingBoxes=leafs.map(()=>new T.Box3());
    return {
     tick(dt){
-     if(goal&&(player!=='walk'||S.travel||inMotion||pos.distanceToSquared(bodyBox.min)>8.2)){
+     if(pantryLook==='dry')goal=true;
+     else if(goal&&(pantryLook||player!=='walk'||S.travel||inMotion||pos.distanceToSquared(bodyBox.min)>8.2)){
       goal=false;cue('latch')
      }
      const prev=n;
@@ -295,16 +296,19 @@ const living=(()=>{
       }
       if(n===0||n===1)renderer.shadowMap.needsUpdate=true
      }
-     if(n!==prev||lastFood!==S.bag.food){
-      lastFood=S.bag.food;
+     const count=shelfStock().dry.food;
+     if(n!==prev||lastFood!==count){
+      lastFood=count;
       dryStock.forEach((g,i)=>{g.visible=n>.001&&(i*7)%10<lastFood})
      }
     },
+    get isOpen(){return goal},
+    reset(restore){goal=restore},
     toggle(){
      goal=!goal;
      if(goal){
       cue('unseal');tap(205,.192,.23,.04);
-      msg('储物柜　·　食材 '+S.bag.food+' 份　　按 J 查看今天的食谱。')
+      msg('食品柜　·　食材 '+shelfStock().dry.food+' 份　/　全车 '+S.bag.food+' 份　　按 J 理货或做饭。')
      }else cue('latch')
     },
     hit(test){
@@ -621,5 +625,5 @@ const living=(()=>{
    if(dialog.open)preview();
    else if(viewport)leave()
  });
- return {open:edit,use,hit,sip,refill,updateCup(dt){animateCup(dt);syncCupSteam()},get busy(){return !!(sipTimer||fillTimer)}};
+ return {open:edit,use,hit,sip,refill,cabinet,updateCup(dt){animateCup(dt);syncCupSteam()},get busy(){return !!(sipTimer||fillTimer)}};
 })();

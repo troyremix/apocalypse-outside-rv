@@ -111,7 +111,7 @@ function worksView(){
  const on=w.mill||w.route;
  const brief=enabled?'无人机和车间可同时开工。切换或停机后保留各项进度。':'安装折叠工作台，解锁自动回收和加工。货架随时可以取用。';
  const action=!enabled?btn('前往工坊','cat','工坊','main'):on?btn('全部停机','ws_stop'):'';
- const briefLine='<div class="wsBrief"><p>'+brief+'</p>'+action+'</div>';
+ const briefLine='<div class="wsBrief"><p>'+brief+'</p>'+action+btn('分柜理货','foodStow','cold')+'</div>';
  function groupView(key){
   const air=key==='route',current=w[key],hours=air?w.airTime:w.shopTime;
   const head='<div class="wsGroup"><h3>'+svg(air?'plane':'tool')+(air?'回收航线':'加工车间')+'</h3><small>'+(air?'返航 '+w.trips+' 趟':'完成 '+w.batches+' 批')+'</small></div>';

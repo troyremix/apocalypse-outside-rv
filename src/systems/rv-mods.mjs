@@ -1,6 +1,7 @@
 // Pure ES Module: modular RV exterior/interior modifications, lighting mood & dimmer, and fabric decoupling.
 // Zero implicit globals; legacy saves without `rig` smoothly upgrade via rigRestore().
 export * as bay from './snow-bay.mjs';
+export * as provisions from './pantry-layout.mjs';
 export * as craftBay from './craft-bay.mjs';
 export {localSupplies} from './goal-supplies.mjs';
 export const rigCatalog=[

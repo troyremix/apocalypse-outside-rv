@@ -17,23 +17,24 @@ const winterRoom=(()=>{
   return Math.min(Math.floor(S.bag.food/food),Math.floor(S.bag.water/water))
  }
  function stock(){
-  const {food,water,green}=S.bag,code=food+'/'+water+'/'+green;
+  const {food,water,green}=S.bag,s=shelfStock().winter;
+  const code=food+'/'+water+'/'+green+'/'+s.food+'/'+s.water+'/'+s.green;
   if(code===stamp)return;
   stamp=code;
   for(const {key,meshes,ranks} of ranges){
-   const count=ranks.filter(i=>i<S.bag[key]).length;
+   const count=ranks.filter(i=>i<s[key]).length;
    for(const m of meshes){m.count=count;m.visible=count>0}
   }
   const c=ledger.image.getContext('2d');
   c.fillStyle='#1e302c';c.fillRect(0,0,640,676);
   c.strokeStyle='#bdab86';c.lineWidth=2;c.strokeRect(14,14,612,648);
   c.fillStyle='#edd7a8';c.textAlign='center';c.font='28px Georgia';
-  c.fillText('N° 07     /     WINTER  STORES',320,80);
+  c.fillText('07    /    冬储舱　·　本架 / 全车',320,80);
   c.textAlign='left';
   for(const [i,[name,n]] of [['食材',food],['净水',water],['鲜蔬',green]].entries()){
    const y=192+i*94;
    c.fillStyle='#e2ddd0';c.font='44px serif';c.fillText(name,68,y);
-   c.textAlign='right';c.font='52px Georgia';c.fillText(String(n).padStart(2,'0'),568,y,330);
+   c.textAlign='right';c.font='52px Georgia';c.fillText(s[rvModsMod.provisions.foods[i]]+' / '+n,568,y,330);
    c.textAlign='left';c.fillStyle='#81775f';c.fillRect(68,y+20,500,2)
   }
   c.fillStyle='#ffdda2';c.textAlign='center';c.font='bold 52px serif';c.fillText('可炖 '+pots()+' 锅汤',320,522,532);
@@ -188,7 +189,7 @@ const winterRoom=(()=>{
  }
  function step(on,connected,upstairs){
   if(on&&!made)build();
-  root.visible=on&&upstairs;hatch.visible=on&&!upstairs;
+  root.visible=on&&(upstairs||pantryLook==='winter');hatch.visible=on&&!upstairs;
   end.visible=!connected;
   if(root.visible)stock()
  }

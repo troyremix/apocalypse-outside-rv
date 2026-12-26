@@ -366,11 +366,11 @@ const skyLoft=(()=>{
   const preview=bayDrawer.destination;
   const x=preview?preview[0]/100:pos.x,z=preview?preview[1]/100:pos.z;
   const inStores=upstairs&&winter&&x<-1.35;
-  const slide=winter?(on?T.MathUtils.smoothstep(-x,.77,1.945):1):0;
+  const slide=pantryLook==='winter'?1:winter?(on?T.MathUtils.smoothstep(-x,.77,1.945):1):0;
   const bay=upstairs&&!inStores&&snowBay.enabled?T.MathUtils.smoothstep(z,.68,2.08):0;
   const shop=upstairs&&!inStores&&craftBay.enabled?T.MathUtils.smoothstep(-z,.8,1.92):0;
   loftLamp.position.set(lerp(CX,-3.51,slide)+.108*bay,Y0+1.98,2.76*bay-2.74*shop);
-  loftLamp.intensity=upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay+2.36*shop)*Math.max(.35,level)*dimMul:0;
+  loftLamp.intensity=pantryLook==='winter'?2.65:upstairs?(lerp(1.35,2.7,slide)+(1.57+.73*nightFade)*bay+2.36*shop)*Math.max(.35,level)*dimMul:0;
   // Share the loft's local light between the two rooms. Avoid another
   // permanent point light and another shader variant on lower-end devices.
   if(inStores&&winterSeat.enabled){

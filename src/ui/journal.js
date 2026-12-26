@@ -190,6 +190,7 @@ function dispatchView(){
 }
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0)+rigStats({equipped:RIG_ALL_MASK}).cozy+2)+'</div>';
+ txt+=rowBox('box','分柜理货','冰箱预留一锅汤的用料。全车现可炖 '+winterRoom.pots()+' 锅汤。',btn('看库存 · 理货','foodStow','cold')+btn('保温底仓','foodStow','bulk'));
  txt+=rowBox('leaf','窗边饮品','第一口恢复 2 精力。抽屉已存 '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH)+' 件，喝完可取用储备。',prime('拿一瓶 · 8','drinks')+btn('冰箱 · 9','chill')+btn('储备 · 0','reserve'));
  txt+=rowBox('cup','窗边特调','用冷萃或绿茶搭配牛奶。煮一杯消耗 1 车电，原来的热饮会保留。',btn('咖啡机 · Shift + T','cafe'));
  txt+=rowBox('seat','副驾暖席',S.warmSeat?
@@ -839,6 +840,7 @@ book.addEventListener('click',async e=>{
  case 'snowback':if(!S.event){S.snowTime=0;S.wet=false;S.skyHold=false;S.weatherWatch=false;updateRoad();renderBook('窗外正在转雪。',false,true)}break;
  case 'audio':await soundToggle();if(book.open)renderBook(muted?'已静音。':'正在收听车内外环境音。',false,true);break;
  case 'drinks':closeModal();drinkTray.take();break;
+ case 'foodStow':closeModal();foodStow.visit(x);break;
  case 'chill':closeModal();chiller.show();break;
  case 'reserve':closeModal();stockDrawer.show();break;
  case 'cafe':closeModal();cafe.show();break;

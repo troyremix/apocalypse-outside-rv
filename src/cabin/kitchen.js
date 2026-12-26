@@ -1,9 +1,29 @@
 // Passenger side. Local +Z faces into the room.
  const kitch=right;
+ let pantryLook='';
+ // One view across several cupboards. We compare the actual totals and
+ // placement preferences, so only a change can rebuild the display plan.
+ const shelfStock=(()=>{
+  let last=null;
+  return ()=>{
+   const {food,water,green}=S.bag,b=S.bins;
+   const winter=rigHas(activeRig(),'winterroom');
+   const serving=bayDrawer.serving;
+   if(!last||food!==last.food||water!==last.water||green!==last.green||b!==last.b||winter!==last.winter||serving!==last.serving){
+    const map=rvModsMod.provisions.arrange(S.bag,b,winter,serving);
+    last={food,water,green,b,winter,serving,map}
+   }
+   return last.map
+  }
+ })();
  // Leave a full-depth bay beneath the sink for the sliding bottle rack.
  // Keep the original wood sample sequence for the rest of the cabin.
  const caseSeed=seed;
- for(const [x,w] of [[-2.15675,1.3345],[.17625,.6635]])grainBox(kitch,x,.369,.367,w,.71,.678,dark,.012);
+ // The plinth under the oven is a separate full-width larder.
+ grainBox(kitch,-2.15675,.471,.367,1.3345,.506,.678,dark,.012);
+ grainBox(kitch,.17625,.369,.367,.6635,.71,.678,dark,.012);
+ box(kitch,-2.15675,.111,.053,1.334,.21,.024,ebony);
+ for(const side of [-1,1])box(kitch,-2.15675+side*.652,.111,.367,.028,.206,.645,dark,.004);
  grainBox(kitch,-.8225,.056,.367,1.334,.084,.678,dark,.006);
  grainBox(kitch,-.8225,.662,.367,1.334,.124,.678,dark,.006);
  box(kitch,-.8225,.348,.053,1.334,.504,.024,ebony);
@@ -11,6 +31,12 @@
  for(let j=0;j<5;j++){
   let x=-2.49+j*.667;
   for(let k=0;k<3;k++){
+   if(j<2){
+    if(!k){rng();rng();continue}
+    const y=.353+(k-1)*.303;
+    grainBox(kitch,x,y,.718,.656,.294,.048,j===0?dark:wood,.005);
+    box(kitch,x,y+.085,.761,.187,.017,.046,brass,.006);continue
+   }
    if((j===2||j===3)&&k<2){rng();rng();continue}
    grainBox(kitch,x,.223+k*.247,.718,.656,.238,.048,j===0?dark:wood,.005);
    box(kitch,x,.298+k*.247,.774,.187,.017,.015,brass,.006);
@@ -315,9 +341,10 @@
   return {slots,update}
  })();
  animators.push(()=>{
-  for(const k of ['food','water','green']){
+  const portions=shelfStock().cold;
+  for(const k of rvModsMod.provisions.foods){
     const shelf=coldStore[k];
-    for(let i=0;i<shelf.length;i++)shelf[i].visible=open>.002&&((i*5)%shelf.length)<S.bag[k]
+    for(let i=0;i<shelf.length;i++)shelf[i].visible=open>.002&&((i*5)%shelf.length)<portions[k]
   }
  });
  const door=group(decor,-(fx+.618),1.231,1.008,pi);
@@ -352,7 +379,7 @@
     c.fillRect(33+297*j/max,y+12,297/max-4,9)
    }
   });
-  c.fillStyle='#765038';c.font='28px KaiTi,SimSun,serif';c.fillText('给小满留些果汁。',33,396);
+  c.fillStyle='#765038';c.font='28px KaiTi,SimSun,serif';c.fillText('全车库存 · 含底仓',33,396);
   groceryMap.needsUpdate=true
  }
  groceryNote();animators.push(groceryNote);

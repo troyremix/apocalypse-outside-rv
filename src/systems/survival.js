@@ -76,7 +76,7 @@ const messages=[
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
- s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;
+ s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.bins=rvModsMod.provisions.choices();
  s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
@@ -111,6 +111,7 @@ function validateRoad(obj){
  if(!o.boxedDish)o.boxedDay=0;
  if(!o.gear.includes('light'))o.amberOff=false;
  if(!o.gear.includes('frame'))o.paneEcho=false;
+ o.bins=rvModsMod.provisions.choices(obj.bins);
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
@@ -330,6 +331,13 @@ const pierKit={steel:3,wire:2,cloth:2};
 function transact(verb,arg){
  let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
  const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
+ if(verb==='storeFirst'){
+  const [k,place]=String(arg).split(':');
+  check(!rigPreview,'请先退出试住。');
+  check(place!=='winter'||rigHas(S.rig,'winterroom'),'请先装上冬储舱。');
+  S.bins=k==='reset'?rvModsMod.provisions.choices():rvModsMod.provisions.choices({...S.bins,[k]:place});
+  return {line:'已重新理货，库存总数不变。',tone:'caseMove'}
+ }
  if(verb==='winterOrder'){
   const order=rvModsMod.stockOrder(S,arg,winterRates());
   line='冬储已上架 · '+joinGoods(order.goods)+' · 用去 '+order.cash+' 路票';

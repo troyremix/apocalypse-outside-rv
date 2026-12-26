@@ -111,6 +111,7 @@
   "cabin/reserve.js",
   "cabin/lunch-box.js",
   "cabin/chiller.js",
+  "cabin/food-stow.js",
   "cabin/drinks.js",
   "cabin/cafe-counter.js",
   "cabin/cafe.js",

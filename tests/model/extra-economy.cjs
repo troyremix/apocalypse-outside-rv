@@ -21,7 +21,9 @@ for(const pc of [false,true]){
    fresh();if(pc)g.s.gear.push('computer');
    for(const k of ['food','water','green','cash','steel','cloth','wire'])g.s.bag[k]=200;
    if(m.requires){unchanged('rig',method+':'+m.id);act('rig','craft:'+m.requires)}
-   const before=copy(g.s.bag),expected=method==='craft'?m.parts:{cash:g.discount(m.cash)};
+   const heavy=['skyloft','rearveranda'].includes(m.id),parts={...m.parts};
+   if(heavy){parts.steel+=9;parts.wire+=5;parts.cloth+=4}
+   const before=copy(g.s.bag),expected=method==='craft'?parts:{cash:g.discount(m.cash+(heavy?108:0))};
    act('rig',method+':'+m.id);for(const [k,d] of Object.entries(expected))before[k]-=d;
    assert.deepEqual(g.s.bag,before);roundtrip();unchanged('rig','buy:'+m.id);unchanged('rig','craft:'+m.id);
    act('rig','toggle:'+m.id);roundtrip();assert(!rvModsMod.rigHas(g.s.rig,m.id));

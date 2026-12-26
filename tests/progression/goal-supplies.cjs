@@ -45,10 +45,10 @@ fs.mkdirSync(out,{recursive:true});
   await key('2');await act('rigGoal','craftbay');await goal.waitFor();
   const s=await read();assert.equal(s.rigGoal,'craftbay');assert.equal(s.site,site);assert.deepEqual(s.bag,old.bag);
   assert.deepEqual(s.gear,old.gear);assert.equal(s.legs,0);assert.equal(s.turn,0);
-  assert.match(await compact(goal.locator('.goalParts')),/金属9.*元件5.*织物4.*156路票/);
+  assert.match(await compact(goal.locator('.goalParts')),/金属18.*元件10.*织物8.*264路票/);
   if(bench){
    assert.equal(await goal.locator('.goalKit').count(),0);assert.equal(await button('build','bench').count(),0)
-  }else assert.match(await compact(goal.locator('.goalKit')),/折叠工作台.*金属12.*元件6.*织物4.*200路票/);
+  }else assert.match(await compact(goal.locator('.goalKit')),/折叠工作台.*金属21.*元件11.*织物8.*308路票/);
   assert((await compact(supply)).includes(places[site]));
   return s
  }
@@ -91,15 +91,15 @@ fs.mkdirSync(out,{recursive:true});
     bag.cash+=(job?5:0)+(s.hunger>=32&&s.spirit>=28?5:0);bag.energy-=8
    }
    await next().click();
-   s=await check(s,bag,{hour:s.hour+2,turn:s.turn+1,haul:s.haul+Number(!power),hunger:s.hunger-5,spirit:s.spirit-(power?5:7)})
+   s=await check(s,bag,{day:s.day+Number(s.hour>=22),hour:(s.hour+2)%24,turn:s.turn+1,haul:s.haul+Number(!power),hunger:s.hunger-5,spirit:s.spirit-(power?5:7)})
   }
   assert.deepEqual(route,[]);assert.equal(await supply.count(),0);assert.equal(await goal.locator('.goalShort').count(),0);
   assert.match(await compact(goal.locator('.goalReady')),/备齐/);return s
  }
  async function finish(s){
-  for(const [id,mask,steel,wire] of [['skyloft',128,5,3],['craftbay',8320,4,2]]){
+  for(const [id,mask,steel,wire,cloth] of [['skyloft',128,14,8,6],['craftbay',8320,4,2,2]]){
    await button('rig','craft:'+id).click();
-   s=await check(s,{...s.bag,steel:s.bag.steel-steel,wire:s.bag.wire-wire,cloth:s.bag.cloth-2},{rig:{...s.rig,owned:mask,equipped:mask}})
+   s=await check(s,{...s.bag,steel:s.bag.steel-steel,wire:s.bag.wire-wire,cloth:s.bag.cloth-cloth},{rig:{...s.rig,owned:mask,equipped:mask}})
   }
   if(!s.gear.includes('bench')){
    await button('build','bench').click();
@@ -111,19 +111,19 @@ fs.mkdirSync(out,{recursive:true});
  try{
   await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('b');await book.waitFor();
   const base=await read();assert.equal(base.rig.owned,0);
-  const ridge=await load(base,0);assert.match(await compact(goal.locator('.goalShort')),/金属5.*元件1/);
+  const ridge=await load(base,0);assert.match(await compact(goal.locator('.goalShort')),/金属14.*元件6.*织物3/);
   await layout(1600,900,'forecast');await layout(320,740,'portrait');await layout(844,390,'landscape');
   await p.setViewportSize({width:1600,height:900});await wait(300);
   await refused(button('stock','steel'),ridge);await refused(next(),ridge);await snap('rollback');
-  const first=await collect(ridge,[0,0],0,56);await finish(first);
+  const first=await collect(ridge,[0,0,0,0,0,0],0,143);await finish(first);
   const harbor=await load(base,1,{steel:0,wire:0,cloth:0,energy:0,cash:0});
-  assert.match(await compact(goal.locator('.goalShort')),/金属12.*元件6.*织物4/);
-  await snap('empty');await refused(next(),harbor);await finish(await collect(harbor,[0,0,0,1],1,140));
-  const dam=await load(base,2,{energy:8});const done=await finish(await collect(dam,[0,0],1,56));
+  assert.match(await compact(goal.locator('.goalShort')),/金属21.*元件11.*织物8/);
+  await snap('empty');await refused(next(),harbor);await finish(await collect(harbor,[0,0,0,0,0,1,1],2,249));
+  const dam=await load(base,2,{energy:8});const done=await finish(await collect(dam,[0,0,0,0,0],1,143));
   await button('craftBayGo','').click();await p.locator('#craftLayout').waitFor();await snap('installed');
   await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),done,'cold reload');
-  const existing=await load(base,0,{},true);assert.match(await compact(goal.locator('.goalShort')),/金属2/);
-  await snap('existing');await finish(await collect(existing,[0],0,17));
+  const existing=await load(base,0,{},true);assert.match(await compact(goal.locator('.goalShort')),/金属11/);
+  await snap('existing');await finish(await collect(existing,[0,0,0,0,0],0,126));
   assert.deepEqual(errors,[]);console.log('PASS no duplicate bench, no relocation, power and salvage retries, mobile widths and offline console')
  }catch(e){console.error(errors);await snap('failure').catch(()=>{});throw e}
  finally{await browser.close()}

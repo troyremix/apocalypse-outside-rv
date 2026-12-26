@@ -93,7 +93,7 @@ test('old journeys, boxed parents and overnight travel retain exactly one cabine
  const old=saved();delete old.bayCabinet;
  for(const v of [2,3])assert.equal(g.validateRoad({...old,v}).bayCabinet,null);
  assert.throws(()=>g.validateRoad({...old,bayCabinet:[]}));
- Object.assign(g.s.bag,{steel:14,wire:10,cloth:8});
+ Object.assign(g.s.bag,{steel:23,wire:15,cloth:12});
  act('rig','craft:skyloft');act('rig','craft:snowbay');
  g.s.rocker=chair;g.s.teaTray=2;g.s.bayCabinet=door;g.updateRoad();roundtrip();
  assert.throws(()=>g.validateRoad({...saved(),bayCabinet:chair}));

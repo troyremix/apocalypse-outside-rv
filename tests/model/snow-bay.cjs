@@ -80,7 +80,7 @@ test('an empty purchase, chair, boxed parent, reinstall and overnight trip all r
  const old=saved();delete old.rocker;
  for(const v of [2,3])assert.equal(g.validateRoad({...old,v}).rocker,null);
  assert.throws(()=>g.validateRoad({...old,rocker:bay.windowSeat}));
- Object.assign(g.s.bag,{steel:14,wire:10,cloth:8});
+ Object.assign(g.s.bag,{steel:23,wire:15,cloth:12});
  act('rig','craft:skyloft');act('rig','craft:snowbay');roundtrip();assert.equal(g.s.rocker,null);
  g.s.rocker=[135,260,3];g.updateRoad();roundtrip();
  const before=saved();

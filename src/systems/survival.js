@@ -335,6 +335,7 @@ function transact(verb,arg){
   line='冬储已上架 · '+joinGoods(order.goods)+' · 用去 '+order.cash+' 路票';
   logLine(line);return {line,tone:'buy',effect:''}
  }
+ if(verb==='kitOrder'||verb==='kitRuns')return prepareModules(verb,arg,check);
  if(verb==='rig'){
   const [line,tone]=rigAction(arg,check);
   if(String(arg).startsWith('buy:')||String(arg).startsWith('craft:'))logLine(line);

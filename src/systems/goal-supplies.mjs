@@ -12,11 +12,11 @@ export function localSupplies(missing,bag,loot,offers,discount,energyCap){
   cash+=cost;
   if(key==='green')greenCash=cost
  }
- // Four warehouse visits and one repair shop cover even an empty workshop
- // kit (12/6/4). Two station trips can fund a full pack of greens. The
+ // The heaviest empty kit with an initial frame needs 21/11/8. Seven
+ // warehouses and two repair shops cover that even without local items. The
  // supermarket never beats the warehouse on any of these materials.
  const needCash=Math.max(0,greenCash-bag.cash);
- for(let runs=0;runs<=7;runs++){
+ for(let runs=0;runs<=9;runs++){
   // Prefer fewer station detours, then warehouses before repair shops.
   for(let station=0;station<=runs;station++)for(let repair=0;repair<=runs-station;repair++){
    const tickets=8*station+5*repair; // An early meal bonus may expire en route.

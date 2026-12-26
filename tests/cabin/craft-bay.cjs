@@ -88,14 +88,14 @@ fs.mkdirSync(out,{recursive:true});
   await edit();await p.tap('#craftSwap');await snap('trial-layout');await apply();await check(fresh);
   await shop();await act('rigPreviewExit');await floor(false);await access.waitFor({state:'hidden'});await check(fresh);
   await act('rigGoal','craftbay');await target.waitFor();assert.match(await target.innerText(),/先装星空舱/);
-  assert.match(await target.locator('.goalParts').innerText(),/金属\s*9.*元件\s*5.*织物\s*4.*156\s*路票/);
-  assert.match(await target.locator('.goalKit').innerText(),/金属\s*12.*元件\s*6.*织物\s*4.*200\s*路票/);
-  assert.match(await target.locator('.goalShort').innerText(),/金属\s*5.*元件\s*1/);await snap('price');
+  assert.match(await target.locator('.goalParts').innerText(),/金属\s*18.*元件\s*10.*织物\s*8.*264\s*路票/);
+  assert.match(await target.locator('.goalKit').innerText(),/金属\s*21.*元件\s*11.*织物\s*8.*308\s*路票/);
+  assert.match(await target.locator('.goalShort').innerText(),/金属\s*14.*元件\s*6.*织物\s*3/);await snap('price');
   await check(fresh,{rigGoal:'craftbay'});
   console.log('PASS isolated free trial, temporary swap, parent requirement, combined quote and shortage');
 
   const old=structuredClone(fresh);delete old.craftSide;
-  Object.assign(old.bag,{steel:12,wire:6,cloth:4});old.pierTaken=true;
+  Object.assign(old.bag,{steel:21,wire:11,cloth:8});old.pierTaken=true;
   const before=await load(old);await shop();await rig('craft:skyloft');await count(1,1);
   const loft=await installation(before,{bag:{...before.bag,steel:7,wire:3,cloth:2},rig:{...before.rig,owned:128,equipped:128}},/星空舱/);
   await quota(true);await rig('craft:craftbay');await book.locator('.bookfoot.err').waitFor();await check(loft);

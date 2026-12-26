@@ -75,6 +75,8 @@
 
 `node tests/cabin/window-seal.cjs` 对比雪夜夹层玻璃、灯影、物理窗扣和三个室外声路的截止频率，回归取消、配额失败、旧档、相框和百叶。配合 `tests/cabin/glass-trial.cjs` 覆盖原有购置、制造、横竖屏和重开。
 
+`node tests/progression/chassis.cjs` 验证展开图、共用支架和灯牌、跨午夜逐次与连续备料、险情中断、失败回滚、旧档和收纳。`tests/model/chassis.cjs` 还对照两种大舱的先后顺序、折扣、混合支付和三地库存。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

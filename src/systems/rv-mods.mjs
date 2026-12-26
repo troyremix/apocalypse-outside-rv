@@ -137,6 +137,25 @@ export function rigOwned(rig,id){
  return !!(m&&((rig?.owned||0)&m.bit))
 }
 
+// The winter pantry fits the existing light roof rack. The cantilevered
+// library and full-height loft share one load path through the coach. Using
+// ownership, not installation, includes older and currently folded builds.
+export const chassis={cash:108,parts:{steel:9,wire:5,cloth:4}};
+export const carriesFrame=rig=>rigOwned(rig,'skyloft')||rigOwned(rig,'rearveranda');
+export function mountQuote(rig,m){
+ const first=(m.id==='skyloft'||m.id==='rearveranda')&&!carriesFrame(rig);
+ if(!first)return m;
+ const parts={...m.parts};
+ for(const [k,n] of Object.entries(chassis.parts))parts[k]=(parts[k]||0)+n;
+ return {...m,parts,cash:m.cash+chassis.cash,frame:true}
+}
+export function upperFloor(rig){
+ const rooms=['winterroom','skyloft','snowbay','craftbay'];
+ const size=[96,107,78,96];
+ const active=rooms.filter(id=>rigHas(rig,id));
+ const area=active.reduce((n,id)=>n+size[rooms.indexOf(id)],0);
+ return {active,area:area/10,frame:carriesFrame(rig)}
+}
 // Quotes only. Actual acquisition stays in rigAct; a stored child keeps
 // its own switch when its parent is reinstalled.
 export function rigPlan(s,discount){
@@ -144,7 +163,8 @@ export function rigPlan(s,discount){
  if(!item)return null;
  const steps=item.requires?[rigById(item.requires),item]:[item];
  const parts={},missing={};let cash=0,next=null;
- for(const m of steps){
+ for(const part of steps){
+  const m=mountQuote(s.rig,part);
   if(!(s.rig.equipped&m.bit))next??=m;
   if(rigOwned(s.rig,m.id))continue;
   cash+=discount(m.cash);
@@ -207,12 +227,13 @@ export function rigAct(S,arg,check,{discount,spend}){
   check(m,'未找到这个改装件。');
   if(m.requires)check(rigHas(S.rig,m.requires),m.requires==='skyloft'?'请先装上星空舱。':'请先装上冬储舱。');
   check(!(S.rig.owned&m.bit),'已经拥有这项改装。');
-  if(cmd==='buy')spend({cash:discount(m.cash)});
-  else spend(m.parts);
+  const bill=mountQuote(S.rig,m);
+  if(cmd==='buy')spend({cash:discount(bill.cash)});
+  else spend(bill.parts);
   S.rig.owned|=m.bit;
   S.rig.equipped|=m.bit;
   if(m.id==='searchlight'&&!S.rig.beam)S.rig.beam=1;
-  return [m.name+'已安装完成。','build']
+  return [(bill.frame?'共用承重架已锁紧。':'')+m.name+'已安装完成。',bill.frame?'chassisLock':'build']
  }
  if(cmd==='toggle'){
   const m=rigById(val);

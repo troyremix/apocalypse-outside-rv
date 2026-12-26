@@ -377,15 +377,17 @@ function otherView(){
 }
 function rigView(){
  const r=S.rig||rigRestore(),st=rigStats(r),ownedCnt=rigCatalog.filter(m=>rigOwned(r,m.id)).length,activeCnt=rigCatalog.filter(m=>rigHas(r,m.id)).length;
- let txt=pane('07 号房车改装工坊　/　已拥有 '+ownedCnt+' / '+rigCatalog.length+'　·　使用中 '+activeCnt,'落地玻璃空间扩建 · 外挂装甲 · 灯光色温',
-  '先试住，再用材料或路票安装。冬储舱、星空舱和听雪舱全连通后，二层约 28.1 ㎡。当前加成：防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
-  prime('木饰面与沙发格局','suite')+btn('回窗边看实车','watch')+btn('车窗动向 · Q','tab','window'),'tool');
+ let txt=pane('07 号房车改装工坊　/　已拥有 '+ownedCnt+' / '+rigCatalog.length+'　·　使用中 '+activeCnt,'从窗边的一盏灯，到楼上的四间房',
+  '各舱可免费试住。冬储舱、星空舱和两间侧舱全展开后，二层约 37.7 ㎡。防护 +'+st.armor+' · 舒适 +'+st.cozy+'。',
+  btn('回窗边看实车','watch')+btn('车窗动向 · Q','tab','window'),'tool');
+ if(!rigPreview)txt+=parkedPlan();
  if(rigPreview){
   txt+=rowBox('eye','正在 3D 试装预览（未扣费）','可收起手册在车内或玻璃舱环视效果，确认后再建造或购置。',prime('收起看实车','watch')+btn('退出预览','rigPreviewExit'))
  }
  const goalButton=m=>S.rigGoal===m.id?btn('取消目标','rigGoal','','chosen'):
   btn(S.rigGoal?'改为此目标':'设为目标','rigGoal',m.id);
- const renderCard=m=>{
+ const renderCard=part=>{
+  const m=rvModsMod.mountQuote(r,part);
   if(m.id==='craftbay'&&!rigHas(r,m.requires)){
    return tileBox('tool',m.name,m.tip,btn('免费试住','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收拢':'需要星空舱')
   }
@@ -396,7 +398,7 @@ function rigView(){
    return tileBox('seat',m.name,'先装上二层冬储舱，餐座就能布置在落地窗前。',btn('免费试坐','rigPreview',m.id)+goalButton(m),rigOwned(r,m.id)?'已拥有 · 随舱收纳':'需要冬储舱')
   }
   const own=!!(r.owned&m.bit),eq=!!(r.equipped&m.bit),price=discount(m.cash),canCraft=affordable(m.parts);
-  const foot=(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
+  const foot=(m.frame?'已含共用承重架 · ':'')+(m.armor?'防护 +'+m.armor:'')+(m.armor&&m.cozy?' · ':'')+(m.cozy?'舒适 +'+m.cozy:'')+(own?(eq?' · 已装车':' · 已收纳'):' · '+funds(m.parts)+' 或 '+price+' 路票');
   let ops='';
   if(own){
    if(m.id==='snowbay'&&eq)ops+=prime('走进听雪舱','snowBayGo');
@@ -529,7 +531,7 @@ function roadAction(act,arg=''){
   // Commit the arrival, agenda, fuel and timed systems together before
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const supply=['gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
+  const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
   const homeAction=['dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
@@ -718,7 +720,7 @@ function roadTick(dt){
 book.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
  if(e.detail>1&&el.closest('.goalSupply,.homeDay,.daySwitch'))return;
- const a=el.dataset.do,x=el.dataset.ref;
+ const x=el.dataset.ref,a=el.dataset.do==='planRoom'?roomDoor(x):el.dataset.do;
  if(citySky&&['firstRain','snowback','sighting'].includes(a))cyberCity.exit(true);
  switch(a){
  case 'pierQuote':
@@ -760,6 +762,7 @@ book.addEventListener('click',async e=>{
  case 'nightSetup':bedSwitch.setup();break;
  case 'bedSkyGo':closeModal();teleport('bed',()=>{bedSwitch.lookSky();msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
+ case 'framePost':framePost.visit();break;
  case 'rigGoal':{
   if(x&&!rigById(x))break;
   const previous=S.rigGoal;
@@ -789,6 +792,7 @@ book.addEventListener('click',async e=>{
   msg('正在 3D 试装预览「'+m.name+'」（未扣费）· 按 2 返回改装工坊确认安装或退出',5400);break
  }
  case 'rigPreviewExit':rigPreview=null;lights();ui();renderBook('已退出改装预览。',false,true);break;
+ case 'kitOrder':case 'kitRuns':if(e.detail<=1)roadAction(a,x);break;
  case 'rig':if(e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':

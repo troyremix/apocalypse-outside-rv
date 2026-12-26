@@ -394,6 +394,17 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(314,918,.09,1.08,0,.46,room,1,.36,.57);
     wash(112,201,.143,1.33,.063,-.39,room,.92,.31,.66);
     tone(132,.021,1.06,.27,'wood',.48,room,.25,89);break;
+   case 'chassisLock':{
+    const side=steer(2.966,-1.008);
+    wash(117,308,.109,.96,.001,side,room,.87,.079,.23);
+    tone(88,.044,.8,.015,'motor',side,room,.052,154);
+    for(const [a,pan] of [[.45,-.41],[.745,side]]){
+     air(841,.24,.083,a,pan,room,1.3,.002);
+     tone(183,.066,.332,a+.05,'wood',pan,room,.003,89);
+     air(1884,.12,.061,a+.067,pan,room,2.56,.003)
+    }
+    break
+   }
    case 'latch':
     air(865,.24,.147,0,-.29);air(217,.61,.39,.103,-.29);
     tone(273,.052,.29,.099,'wood',-.29,room,.006,116);break;

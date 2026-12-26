@@ -157,6 +157,7 @@ const paths={
   if(k.startsWith('skyloft:'))return skyLoft.use(k.slice(8));
   if(k.startsWith('veranda:'))return rearVeranda.use(k.slice(8));
   if(k.startsWith('listen:'))return earphones.open(k.slice(7));
+  if(k==='framePost')return showBook('rig');
   if(k==='nightToggle')return bedSwitch.toggle();
   if(k==='nightSetup')return bedSwitch.setup();
   if(k==='snowSwitch')return roadAction('snowSwitch');
@@ -240,6 +241,7 @@ const paths={
    if(t<d){d=t;result=obj}
   }
   if(S.dish&&supperHit(ray.ray)<Math.min(d,2.82))return {kind:'dish',name:'享用'+pantry[S.dish][0]};
+  const plate=framePost.hit(ray.ray);if(plate&&plate.t<d)return plate;
   const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;
   const memoryItem=harborShelf.hit(ray.ray);if(memoryItem&&memoryItem.t<d)return memoryItem;
   const glassItem=objectByGlass(ray.ray);if(glassItem&&glassItem.t<d)return glassItem;

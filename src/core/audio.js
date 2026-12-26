@@ -17,7 +17,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   if(set){set.add(src);src.onended=()=>set.delete(src)}
  }
  const random=(a,b)=>a+(b-a)*Math.random(),pick=a=>a[Math.floor(Math.random()*a.length)];
- const playing=()=>ctx&&!muted&&!document.hidden;
+ const playing=()=>ctx&&!muted&&!document.hidden&&!pauseActive;
  const g=v=>{const n=ctx.createGain();n.gain.value=v;return n};
  const hasPart=k=>k==='frame'&&paneTrial?paneTrial.fitted:!!S.gear?.includes(k);
  const aircraft=()=>typeof flight!=='undefined'&&flight.active?flight:null;
@@ -2353,7 +2353,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   try{
    if(!ctx)setup();
    muted=!muted;audiomix();ui();
-   if(!muted){
+   if(!muted&&!pauseActive){
     if(ctx.state!=='running')await ctx.resume();
     if(!muted)msg(S.music?'车里的电台还在播放。':rain?'雨落在车顶。':'能听见车窗外的风。',1780)
    }

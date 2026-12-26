@@ -104,6 +104,19 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
  </div>
  <div id="homeEdge"><span>雪幕　/　v/*EDITION*/</span><button id="homeSound" aria-pressed="false"></button></div>
 </main>
+<dialog id="pausePanel" aria-labelledby="pauseTitle">
+ <h2 id="pauseTitle">窗外是末日</h2>
+ <p id="pauseDetail"></p>
+ <div id="pauseActions">
+  <button id="pauseResume">继续游戏</button>
+  <button id="pauseSave">保存游戏</button>
+  <button id="pauseSlots">存档管理</button>
+  <button id="pauseSettings">游戏设置</button>
+  <button id="pauseHome">保存并返回主菜单</button>
+  <button id="pauseExport" hidden>导出本页进度</button>
+ </div>
+ <div id="pauseStatus" role="status"></div>
+</dialog>
 <dialog id="settingsPanel" aria-labelledby="prefsTitle">
  <div class="prefTop"><h2 id="prefsTitle">游戏设置</h2><button id="settingsBack">返回　×</button></div>
  <label>画面质量<select id="prefQuality"><option value="high">精细</option><option value="fast">流畅</option></select></label>
@@ -124,6 +137,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <header>
 <div class="brand"><div><h1>窗外是末日</h1><p id="location">07 号房车　/　松岭隘口</p></div></div>
 <nav>
+<button class="round" id="pauseBtn" title="暂停菜单 (Esc)" aria-label="暂停菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.3" d="M8 5v14M16 5v14"/></svg></button>
 <button id="tour" class="btn" title="风暴巡游 · 开启声音并体验 6 幕天气，不改动存档 (I)">风暴巡游 <small>I</small></button>
 <button id="cyberBtn" class="btn" title="2049 末日巨构废都 · 陆家嘴 × 黄浦江 × 曼哈顿 (7)">2049 废都 <small>7</small></button>
 <button class="btn" id="weather" title="切换天气 (R)"></button><button class="round" id="lamp" title="开关灯光 (L)" aria-label="开关灯光"></button><button class="round" id="sound" title="开启环境音 (M)" aria-label="环境音"></button>
@@ -171,7 +185,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div><dt>窗边阅读灯高低档</dt><dd>Shift + L</dd></div>
 <div><dt>隐藏界面 / 全屏</dt><dd>H　/　F</dd></div>
 <div><dt>回到过道 / 帮助</dt><dd>Home　/　?</dd></div></dl>
-<p>按 Q 查看窗外的地标、驻地工程与雨势。按 Z 移动摆件。O 选沿途驻车点，U 展开或收起温室，到「起居」挑选内饰。仓库自动作业只在主动行动时推进。松岭和北港间可以从车里看完整旅途，按 Esc 跳过。按 B 查看今日行程，点任意时段查看材料与回报。自由探索可开车、体验末日、加固房车或添置装备，Y 参观满配车，J 料理与用餐，G 出动无人机，X 查看险情，N 打开手机，K 拍照，V 操作百叶，数字 1 开合听雨帘。仅在外出、工作和休息时推进时间。按 P 打开电脑，选「窗边翻牌」。空格抬头，拖动环视。翻牌时 Z 放大牌面，抬头后 Z 靠近玻璃。也可按 Q 望向地标，按住 Shift 拖动擦窗。桌前按 T 喝茶或续杯，翻牌和观景时也可以喝。驾驶座可选择迁营路线。游戏自动保存在本机，换文件前请在手册「旅记」中导出存档。</p>
+<p>按 Esc 或点暂停按钮可保存游戏、管理存档和返回主菜单。按 Q 查看窗外的地标、驻地工程与雨势。按 Z 移动摆件。O 选沿途驻车点，U 展开或收起温室，到「起居」挑选内饰。仓库自动作业只在主动行动时推进。松岭和北港间可以从车里看完整旅途，按 Esc 跳过。按 B 查看今日行程，点任意时段查看材料与回报。自由探索可开车、体验末日、加固房车或添置装备，Y 参观满配车，J 料理与用餐，G 出动无人机，X 查看险情，N 打开手机，K 拍照，V 操作百叶，数字 1 开合听雨帘。仅在外出、工作和休息时推进时间。按 P 打开电脑，选「窗边翻牌」。空格抬头，拖动环视。翻牌时 Z 放大牌面，抬头后 Z 靠近玻璃。也可按 Q 望向地标，按住 Shift 拖动擦窗。桌前按 T 喝茶或续杯，翻牌和观景时也可以喝。驾驶座可选择迁营路线。游戏自动保存在本机，换文件前请在手册「旅记」中导出存档。</p>
 </dialog>
 <dialog id="pc"><div class="blockTitle"><h2>ROVER 07　/　驻车终端</h2><button class="round close" aria-label="合上电脑"></button></div>
 <div id="flags"></div><div id="homepc"><h3 id="station">松岭隘口 · 驻车中</h3><p id="forecast"></p><p id="stock"></p>

@@ -138,6 +138,7 @@ const obstacles=[
   if(inMotion)return;
   keys[e.code]=true;
   switch(e.code){
+   case 'Escape':if(!locked()&&!document.fullscreenElement){e.preventDefault();pauseMenu.open()}break;
    case 'KeyB':showBook();break;
    case 'KeyX':showBook('danger');break;
    case 'KeyQ':showBook('window');break;
@@ -184,7 +185,7 @@ const obstacles=[
  let mark=0,count=0,lowCount=0;
  document.addEventListener('visibilitychange',()=>{framePace.reset();mark=performance.now()});
  function loop(ms){
-  if(document.hidden){requestAnimationFrame(loop);mark=ms;return}
+  if(document.hidden||pauseActive){requestAnimationFrame(loop);mark=ms;return}
   const delta=Math.max(1,ms-mark);
   if(!framePace.ready(ms,delta,benchmark.active||count<2)){requestAnimationFrame(loop);return}
   const dt=Math.min(.065,delta/1000);mark=ms;awakeTime+=dt;tm.value=awakeTime;

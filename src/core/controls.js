@@ -281,19 +281,22 @@ const paths={
  if(!document.fullscreenEnabled)$('fs').hidden=true;
  $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('请使用浏览器的全屏功能。')}};
  document.querySelectorAll('.close').forEach(b=>{b.innerHTML=svg('close');b.onclick=closeModal});
- for(let d of document.querySelectorAll('dialog:not(#journeys,#settingsPanel)')){
+ for(let d of document.querySelectorAll('dialog:not(#journeys,#settingsPanel,#pausePanel)')){
   d.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
   d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()}})
  }
  // Both the physical computer and the magnified board use these same accessible buttons.
- let deck=[],matches=0,pair=-1,swap=false,flipT;
+ let deck=[],matches=0,pair=-1,swap=null;
+ animators.push(()=>{
+  if(swap&&cabinNow()>=swap.until){swap.close();swap=null}
+ });
  function storeCards(){
   let solved=0;
   for(let j=0;j<12;j++)if($('tiles').children[j]?.disabled)solved|=1<<j;
   S.table={order:deck.slice(),solved,up:pair+1};saveRoad()
  }
  function shuffle(fresh=false){
-  clearTimeout(flipT);swap=false;matches=0;pair=-1;
+  swap=null;matches=0;pair=-1;
   const saved=resumeCards(fresh?null:S.table);
   if(saved.order.length){deck=saved.order;pair=saved.up-1}
   else{
@@ -318,7 +321,7 @@ const paths={
      turn(i,'match');turn(a,'match');note([523,659],.04);matches++;
      storeCards();score.textContent=matches===6?('全找到了。'+settleMatch()):'已经找到 '+matches+' / 6 对。'
     }else{
-     swap=true;storeCards();flipT=setTimeout(()=>{for(let j of [i,a])turn(j,'');swap=false},1030)
+     swap={until:cabinNow()+1030,close(){turn(i,'');turn(a,'')}};storeCards()
     }
    }
   });

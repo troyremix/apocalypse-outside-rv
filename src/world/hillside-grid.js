@@ -482,7 +482,7 @@ function buildFirGrid(pack,glowMap,stencil,barrier,damSegments){
   if(!active){restore(c);active=true;previousTime=0}
   const view=typeof coveView!=='undefined'&&coveView?.active?coveView:null;
   const pause=S.travel||(view?view.paused:terminal);
-  const point=performance.now(),real=previousTime?(point-previousTime)*.001:dt;
+  const point=cabinNow(),real=previousTime?(point-previousTime)*.001:dt;
   previousTime=point;
   const d=pause?0:Math.min(.25,Math.max(0,real));
   clocks.value+=d;

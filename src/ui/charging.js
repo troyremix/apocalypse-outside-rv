@@ -224,9 +224,9 @@ function usbStepBack(moving,dt){
 let usbLast=0;
 // The render loop sleeps in a background tab. Discard the wall-clock gap,
 // preserving only the fraction already earned in the foreground.
-document.addEventListener('visibilitychange',()=>{usbLast=performance.now()});
+document.addEventListener('visibilitychange',()=>{usbLast=cabinNow()});
 animators.push(()=>{
- const now=performance.now(),dt=Math.min(1,(now-usbLast)/1000);
+ const now=cabinNow(),dt=Math.min(1,(now-usbLast)/1000);
  usbLast=now;
  const u=S.usb,visible=book.open&&bookTab==='usb';
  if(usbDesk.saved!==u){usbDesk.saved=u;usbDesk.elapsed=0;return}

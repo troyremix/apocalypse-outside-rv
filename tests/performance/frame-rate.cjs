@@ -12,7 +12,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const action=s=>click('#probePanel [data-bench="'+s+'"]'),fast=fid.startsWith('fast');
  await click('#guide');
  if((await read('#quality')).includes('流畅')!==fast){
-  await click('#quality');orig.fast=fast;assert.deepEqual(await st(),orig)
+  await click('#quality');assert.equal(await p.evaluate(()=>localStorage.getItem('weather.rover07.atmos.v1.quality')),fast?'fast':'high');assert.deepEqual(await st(),orig)
  }
  await click('#profileGo');
  await action('begin');await wait(1750);await key('Escape');await wait(650);assert(await p.locator('#probePanel').isVisible());assert.deepEqual(await st(),orig);
@@ -20,7 +20,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await p.waitForSelector('#probePanel .testGrid',{timeout:62000});
  const [file]=await Promise.all([p.waitForEvent('download'),action('export')]);await file.saveAs('gpu-'+fid+'.json');
  const report=JSON.parse(require('fs').readFileSync('gpu-'+fid+'.json','utf8'));console.log(report);
- assert.equal(report.edition,'07.54.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
+ assert.equal(report.edition,'07.55.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
  for(const r of report.results){
   assert(r.mean>0&&r.slowest>0&&r.frames>0);
   assert.equal(r.skipped,0);assert.equal(r.draws,r.frames);

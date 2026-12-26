@@ -510,7 +510,7 @@ const northPier=(()=>{
   })
  }
  function step(time,dt,Y,force){
-  const now=performance.now(),a=state(),first=last!==a;
+  const now=cabinNow(),a=state(),first=last!==a;
   const viewing=typeof coveView!=='undefined'&&coveView.active;
   const enabled=dock.visible&&!S.travel;
   const paused=!enabled||!!S.event||flight.active||document.hidden||(viewing?coveView.paused:terminal);

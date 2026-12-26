@@ -10,7 +10,9 @@ const target=()=>({
  dispose(){}
 });
 const uniform=()=>({value:{set(){}}});
+let draws=0;
 const scene={
+ pauseActive:false,draw(){draws++},
  gl:{},$:()=>({}),
  cam:{updateProjectionMatrix(){}},renderer:{...target(),capabilities:{maxSamples:4}},
  target:target(),worldRT:target(),ao:target(),scatterX:target(),scatterY:target(),
@@ -42,4 +44,5 @@ for(const [w,h,dpr,touch,high,width,height] of [
  assert.equal(scene.realGlass.value,Number(high),label);
  assert.equal(scene.post.material.uniforms.aoOn.value,Number(high),label);
 }
+assert.equal(draws,0);scene.pauseActive=true;scene.size();assert.equal(draws,1);
 console.log('PASS – render size, 1440p cap, DPR, touch, low quality and target alignment');

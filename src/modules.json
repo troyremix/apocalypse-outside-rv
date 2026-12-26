@@ -114,5 +114,6 @@
   "cabin/lap-throw.js",
   "cabin/passenger-tray.js",
   "cabin/passenger.js",
+  "ui/pause.js",
   "core/game-loop.js"
 ]

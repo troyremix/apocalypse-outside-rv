@@ -65,7 +65,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('Shift+l');await check(night,false);await shot('night-high');
   await key('Shift+l');await check(night,true);
   await key('Escape');await p.click('#guide');await p.click('#quality');await key('Escape');
-  assert.equal((await read()).fast,true);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('weather.rover07.atmos.v1.quality')),'fast');
   await play();await clean(true);await check(night,true);await shot('fast-low');
   await key('Shift+l');await check(night,false);await shot('fast-high');
   assert.deepEqual(errors,[]);

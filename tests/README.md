@@ -149,3 +149,5 @@ node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 运行 `node tests/progression/journey-slots.cjs` 检查六个旅程位置、图片备份、名称和跨页写入保护。请使用含 v07.27.0、v07.52.0 标签的完整仓库。
 
 运行 `node tests/progression/title-screen.cjs` 验证首页、双页停留五分钟、设置、存档保护和 WebGL 不可用时的导出。普通离线测试使用 `tests/helpers/enter-game.cjs` 点击可见的新旅程或继续按钮。
+
+运行 `node tests/progression/pause-menu.cjs` 检查设备计时、画面冻结、嵌套菜单、保存失败与跨页写入保护，覆盖横竖屏模拟触控。

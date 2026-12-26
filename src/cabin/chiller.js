@@ -129,7 +129,7 @@ const chiller=(()=>{
   $('coolNow').disabled=!canCool(S);
   $('coolStatus').textContent=note||(!power?'断电后缓慢回温，补电后继续制冷。':
    !count?'选饮品放入，随旅程时间降温。':canCool(S)?'随旅程时间降温。点实物拿起。':'已冷透。点实物拿起，或取回托盘。');
-  changedAt=note?performance.now():0;cache=power
+  changedAt=note?cabinNow():0;cache=power
  }
  function show(){
   if(visit||terminal||inMotion||S.travel||flight.active||tour.active||benchmark.active||hiddenUI())return;
@@ -232,7 +232,7 @@ const chiller=(()=>{
   }
   if(boxView&&!looking&&!preparing)lunchBox.focus(cam);
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  if(panel.open&&(cache!==S.bag.energy||changedAt&&performance.now()-changedAt>2400))paint()
+  if(panel.open&&(cache!==S.bag.energy||changedAt&&cabinNow()-changedAt>2400))paint()
  });
  return {show,back,reserves,prepare,findTin,showBox,exit,mealNotice:line=>paint('',line),get active(){return !!visit}}
 })();

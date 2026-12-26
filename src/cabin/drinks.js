@@ -40,7 +40,7 @@ const drinkTray=(()=>{
  const buttons=[...dialog.querySelectorAll('[data-id]')],destinations=[...dialog.querySelectorAll('[data-spot]')];
  const actions=dialog.querySelector('.bottleActions'),locations=dialog.querySelector('.bottleSpots');
  let owner=null,hour=-1,held=-1,last=0,began=0,spin=0,nod=0,grip=null,motion=null,leaving=0,placed='';
- const time=()=>performance.now()/1000;
+ const time=()=>cabinNow()/1000;
  const ease=v=>T.MathUtils.smoothstep(v,0,1);
  const pitchAxis=V(1,0,0),up=V(0,1,0),rot=new T.Quaternion(),target=V(),offset=V(),intersect=V();
  function layout(i){

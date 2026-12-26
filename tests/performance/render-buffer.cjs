@@ -52,17 +52,18 @@ async function check(browser,touch){
    await quality.click();
    await expectSize('流畅',1207,679);
   }else{
+   const before=await saved();
    await expectSize('精细',2560,1440);
    await quality.click();
    await expectSize('流畅',1386,779);
    const low=await saved();
-   assert.equal(low.fast,true);
+   assert.equal(await p.evaluate(()=>localStorage.getItem('weather.rover07.atmos.v1.quality')),'fast');assert.deepEqual(low,before);
    await p.reload();await enterGame(p);await openSettings();
    await expectSize('流畅',1386,779);
    assert.deepEqual(await saved(),low);
    await quality.click();
    await expectSize('精细',2560,1440);
-   const fine={...low,fast:false};
+   assert.equal(await p.evaluate(()=>localStorage.getItem('weather.rover07.atmos.v1.quality')),'high');const fine=low;
    assert.deepEqual(await saved(),fine);
    await p.setViewportSize({width:3840,height:2160});
    await expectSize('精细',2560,1440);

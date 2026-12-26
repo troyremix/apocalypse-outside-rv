@@ -56,7 +56,7 @@ const cafe=(()=>{
  function make(){
   if(owner!==S||started!==null||!prepareBlend(S,base,milk))return;
   tea=2;saveRoad();drinkTray.refresh();ui();
-  milkFoam.map(base,milk);started=performance.now();paint();cue('cafeStart')
+  milkFoam.map(base,milk);started=cabinNow();paint();cue('cafeStart')
  }
  function toDesk(){
   if(started!==null)return;
@@ -98,7 +98,7 @@ const cafe=(()=>{
  },true);
  animators.push(()=>{
   if(owner&&(owner!==S||!panel.open))exit();
-  let t=started===null?-1:(performance.now()-started)/1000;
+  let t=started===null?-1:(cabinNow()-started)/1000;
   if(started!==null){
    const next=t>=4.32?4:t>=3.32?3:t>.52+2.7*(1-milk/200)?2:t>.4?1:0;
    if(stage!==next){

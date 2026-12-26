@@ -1,0 +1,20 @@
+body.paused :is(#hud,#fpsBadge,#stick,#return){visibility:hidden}
+#pausePanel{width:min(418px,92vw);max-height:94dvh;padding:clamp(20px,4.4vh,46px) 34px 24px;background:linear-gradient(155deg,#1d2324ed,#0c1418f5);border:1px solid #ead0a744;border-radius:7px;box-shadow:0 28px 90px #05090980;color:#f5ead5;text-align:center;touch-action:pan-y}
+#pausePanel::backdrop{background:#080e125e;backdrop-filter:blur(7px) saturate(.8)}
+#pausePanel h2{font:normal clamp(29px,4.6vh,42px)/1.35 var(--serif);letter-spacing:.11em;margin:0}
+#pauseDetail,#pauseStatus{font:13px/1.68 "Microsoft YaHei",sans-serif;letter-spacing:.05em;color:#cec4b2}
+#pauseDetail{margin:10px auto 23px}
+#pauseActions{display:grid;gap:3px;border-block:1px solid #efdbbb32;padding:14px 0}
+#pauseActions button{position:relative;width:100%;display:flex;padding:11px 0;font:normal 19px/1.35 var(--serif);letter-spacing:.12em;border-radius:3px}
+#pauseActions button:is(:focus-visible,:hover){background:linear-gradient(90deg,transparent,#e6c89119,transparent);color:#ffcf87;outline:none}
+#pauseActions button:is(:focus-visible,:hover)::before{content:"";position:absolute;left:12%;width:6px;height:6px;rotate:45deg;background:#efb768}
+#pauseActions #pauseExport,#pausePanel .error{color:#ffbf94}
+#pauseStatus{margin-top:17px;color:#d5bd94;min-height:1.6em}
+@media(max-height:575px){
+ #pausePanel{padding:14px 18px}
+ #pausePanel h2{font-size:24px}
+ #pauseDetail,#pauseStatus{margin:6px 0;font-size:12px}
+ #pauseActions{padding:6px 0;gap:0}
+ #pauseActions button{font-size:16px;padding:7px 0}
+}
+@media(max-width:520px){#hud #fs{display:none}#hud nav{gap:3px}#hud #pauseBtn{flex:none}}

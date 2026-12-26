@@ -94,7 +94,7 @@ const reserveRack=(()=>{
  }
  function load(before){
   contents=[];let seq=0;
-  started=performance.now();
+  started=cabinNow();
   extension=before&&before.rows<S.reserve.rows?before.rows:-1;
   for(const [j,g] of rails.entries()){
    g.visible=j<S.reserve.rows;
@@ -153,7 +153,7 @@ const reserveRack=(()=>{
   counterLamp.intensity*=1+.38*light;
   trim.color.setHex(0xffdeb1).multiplyScalar(.10+counterLamp.intensity*.39);
   if(started&&tray.visible){
-   const t=performance.now()-started;arrange(t);if(t>560)started=0
+   const t=cabinNow()-started;arrange(t);if(t>560)started=0
   }
  }
  frame(0);

@@ -41,13 +41,13 @@ const stockDrawer=(()=>{
   $('stockTake').innerHTML='取用储备<small>'+drinks[selected].label+' · 23 °C</small>';
   $('stockNote').hidden=ready;
   $('stockNote').textContent=note||hint;
-  noticeUntil=note?performance.now()+2300:0
+  noticeUntil=note?cabinNow()+2300:0
  }
  function show(back=null,i=selected){
   if(owner||terminal||inMotion||S.travel||tour.active||flight.active||benchmark.active||hiddenUI())return;
   if(living.busy){msg('等茶杯放稳再拉开抽屉。');return}
   owner=S;after=back;selected=i;
-  reserveRack.load();stamp=performance.now();body.classList.add('atReserve');
+  reserveRack.load();stamp=cabinNow();body.classList.add('atReserve');
   modal('reserve');panel.focus({preventScroll:true});paint();cue('reserveOpen')
  }
  function exit(){
@@ -56,7 +56,7 @@ const stockDrawer=(()=>{
   owner=null;after=null;
   body.classList.remove('atReserve');
   if(panel.open)closeModal();
-  stamp=performance.now();cue('reserveClose');
+  stamp=cabinNow();cue('reserveClose');
   if(back&&!terminal)back()
  }
  function choose(i){
@@ -104,7 +104,7 @@ const stockDrawer=(()=>{
  animators.push(()=>{
   if(!owner&&slide===0)return;
   if(owner&&(owner!==S||!panel.open))exit();
-  const now=performance.now(),dt=Math.max(0,now-stamp);stamp=now;
+  const now=cabinNow(),dt=Math.max(0,now-stamp);stamp=now;
   slide=clamp(slide+(owner?dt/560:-dt/390),0,1);
   reserveRack.frame(slide);
   if(!owner)return;

@@ -13,7 +13,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const logPath=process.argv[3]||'pcIdle.jsonl',line=d=>fs.appendFileSync(logPath,JSON.stringify({...d,utc:new Date().toISOString()})+'\n');assert(!fs.existsSync(logPath),'use a new log file');
  await p.goto(uri);await enterGame(p);await ready();await wait(1100);await click('#guide');await click('#quality');await key('Escape');await wait(370);
  await key('m');await key('x');await act('warn','storm');await wait(1730);await key('p');await p.waitForSelector('#startGame');await click('#startGame');await wait(1150);await p.locator('#tiles button').nth(11).click();await key('t');await wait(4180);
- const before=await st();assert.equal(before.table.up,12);assert.equal(before.sips,1);assert.equal(before.event.kind,'storm');assert.equal(before.fast,true);
+ const before=await st();assert.equal(before.table.up,12);assert.equal(before.sips,1);assert.equal(before.event.kind,'storm');assert.equal(await p.evaluate(()=>localStorage.getItem('weather.rover07.atmos.v1.quality')),'fast');
  await p.evaluate(()=>{window.statsIdle={count:0,switched:0};document.addEventListener('visibilitychange',()=>statsIdle.switched++);function measure(){statsIdle.count++;requestAnimationFrame(measure)}requestAnimationFrame(measure)});
  const start=Date.now();line({stage:'start',sha,minutes,bag:before.bag,up:before.table.up,sips:before.sips,event:before.event.kind});let count=0;
  for(let n=1;n<=minutes;n++){

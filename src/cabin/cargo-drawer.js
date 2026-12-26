@@ -261,7 +261,7 @@ const parcel=(()=>{
  }
  function choose(i){
   selected=i;coating.color.setHex(hues[i]);logo.map=emblems[i];waybill.map=print[i].map;
-  opened=true;closeup=false;alpha=0;start=performance.now();total=0;delta=0;
+  opened=true;closeup=false;alpha=0;start=cabinNow();total=0;delta=0;
   refresh();cue('latch')
  }
  function inspect(i){
@@ -298,7 +298,7 @@ const parcel=(()=>{
  stage.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag[0])<5)lid();drag=null};
  stage.onpointercancel=()=>drag=null;
  function preview(dt){
-  const time=(performance.now()-start)/1000;
+  const time=(cabinNow()-start)/1000;
   const slide=T.MathUtils.smootherstep(time,0,.68);
   tray.position.z=-.341+.902*slide;
   front.position.z=tray.position.z+.341;

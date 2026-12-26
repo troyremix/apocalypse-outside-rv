@@ -181,7 +181,9 @@ batch(A);
   target.samples=high?Math.min(renderer.capabilities.maxSamples,touch?2:4):0;
   target.dispose();
   ao.setSize(Math.max(2,w*.68|0),Math.max(2,h*.68|0));
-  post.material.uniforms.res.value.set(w,h);post.material.uniforms.aoOn.value=high?1:0
+  post.material.uniforms.res.value.set(w,h);post.material.uniforms.aoOn.value=high?1:0;
+  // Resizing clears the drawing buffer. Repaint just this frame without ticking the world.
+  if(pauseActive)draw()
  }
  addEventListener('resize',size);size();
  function draw(){

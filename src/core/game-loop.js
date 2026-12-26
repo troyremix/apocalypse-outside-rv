@@ -49,7 +49,7 @@ const obstacles=[
    }
   }
   if(earphones.frame())return;
-  if(player==='bed'&&bedSwitch.preview())return;
+  if(bedBook.frame(dt)||player==='bed'&&bedSwitch.preview())return;
   // A slight turn toward the mug keeps both targets in reach on narrow screens.
   const narrow=player==='winterSeat'||player==='rocker'?clamp((.79-cam.aspect)/.33,0,1):0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:-.17)*narrow,0,'YXZ');
@@ -114,8 +114,10 @@ const obstacles=[
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyM'&&e.shiftKey&&!inMotion){earphones.open();return}
+  if(e.code==='KeyR'&&e.shiftKey&&!inMotion&&player==='bed'&&has('books')){bedBook.open();return}
   if(e.code==='KeyB'&&e.shiftKey&&!inMotion){bedSwitch.toggle();return}
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
+  if(e.code==='KeyV'&&e.shiftKey&&player==='bed'){bedTuck.toggle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='rocker'){snowBay.toggleThrow();return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
   if(e.code==='KeyE'&&e.shiftKey&&player==='rocker'){snowBay.toggleTray();return}

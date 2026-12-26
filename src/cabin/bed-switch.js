@@ -58,7 +58,7 @@ const bedSwitch=(()=>{
 
  const bar=document.createElement('div'),dialog=document.createElement('dialog');
  bar.id='nightBar';bar.hidden=true;
- bar.innerHTML='<button class="btn" id="nightToggle">'+svg('moon')+'<span></span><kbd>Shift + B</kbd></button><button class="btn" id="nightSetup">调节</button>';
+ bar.innerHTML='<button class="btn" id="nightToggle">'+svg('moon')+'<span></span><kbd>Shift + B</kbd></button><button class="btn" id="nightSetup">调节</button><button class="btn" id="nightRead">靠窗读书</button><button class="btn" id="nightTuck">盖冬被</button>';
  $('hud').append(bar);
  dialog.id='nightPanel';dialog.setAttribute('aria-labelledby','nightTitle');body.append(dialog);
  const pair=(key,items)=>items.map((name,i)=>'<button data-bed="'+key+'" data-val="'+i+'">'+name+'</button>').join('');
@@ -76,6 +76,7 @@ const bedSwitch=(()=>{
  function hud(){
   bar.hidden=player!=='bed'||!!rigPreview;
   if(bar.hidden)return;
+  $('nightRead').hidden=!has('books');$('nightTuck').hidden=!has('quilt');
   const active=!!bedView();
   $('nightToggle').querySelector('span').textContent=active?'恢复原状':'床边看雪';
   $('nightToggle').setAttribute('aria-pressed',String(active))
@@ -193,5 +194,7 @@ const bedSwitch=(()=>{
   if(near)frame(dt);
   if(plate)plate.visible=near
  });
- return {hud,hit,toggle,setup,lookSky,preview}
+ $('nightRead').onclick=()=>bedBook.open();
+ $('nightTuck').onclick=()=>bedTuck.toggle();
+ return {hud,hit,toggle,setup,lookSky,preview,ready}
 })();

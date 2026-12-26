@@ -45,9 +45,9 @@ plan('photo','电子相框','数码','记录窗景，按 K 拍摄。相册保存
 plan('light','琥珀氛围灯','起居','纸罩吊灯和书桌上的琥珀小灯。轻点桌灯，单独开关。',35,{wire:1,steel:1,cloth:1},'',0,2);
 plan('oven','嵌入式烤箱','起居','烤黄油面包、蔬菜派和补给干粮。',48,{steel:3,wire:2},'bench',0,2);
 plan('plant','常绿盆栽','起居','把一点绿意带进来。',24,null,'',0,2);
-plan('books','旅途藏书','起居','解锁三则山路短篇。读完恢复精力。',33,null,'',0,2);
+plan('books','旅途藏书','起居','六则插画短篇，可躺在床头读。翻页不耗时间。',33,null,'',0,2);
 plan('rug','羊毛长毯','起居','在车厢过道铺一层厚实的软毯。',48,{cloth:4},'',0,3);
-plan('quilt','雪绒冬被','卧室','睡醒后不再消耗饱腹，解锁被褥配色。',64,{cloth:6},'',0,4);
+plan('quilt','雪绒冬被','卧室','躺下可盖冬被。睡醒后不再额外消耗饱腹，解锁被褥配色。',64,{cloth:6},'',0,4);
 plan('pillow','羽棉软枕','卧室','小憩恢复量提升 20，解锁织物换色。',26,{cloth:2},'',0,2);
 plan('relay','长波中继器','工坊','在三处营地修复民用广播网络，寻找其他亮着灯的窗。',96,{wire:5,steel:4},'bench',0,0,3);
 plan('insulate','静音保温层','卧室','休息时多恢复 15 电量。',80,{cloth:5,steel:2},'quilt',1,3);
@@ -74,11 +74,21 @@ const messages=[
  ['旧货行 · 梁','新到了几卷遮雨布，给这边的车队留了一半，另一半捎给你了。',{cloth:3,steel:3}],
  ['小满 · 4 号船','今天画的画是一座有轮子的家。我把它停在一朵云下面。',{cash:24}]
 ];
+// The desk and the bedside lectern share a single bookmark. The first
+// three stories keep the old order for trips saved between chapters.
+const roadTales=[
+  ['雪线','十八岁那年，我在这条公路上看见有人把一只旧冰箱搬到了路旁。冰箱没有接电，里面是书。','今天我又开到了这里。书架上多了一本地图集，蓝色圆珠笔圈着山顶，旁边写着“能看见海”。'],
+  ['轮班','港务局最后一个值班员下班前把灯调暗了一档。他说，雾天里太亮的灯反而看不见。','后来住在港口的人，每晚轮流去擦一遍灯罩。他们把这件事叫作上班。'],
+  ['一个人的饭桌','小满问我，为什么一个人要带两把椅子。','我把第二把椅子拉出来，挪到她面前。她坐了上去。锅里的汤刚好够分两碗。'],
+  ['雪停了','夜里醒来，听见水槽里有滴答声。以为哪根管子冻裂了，拧亮小灯，赤着脚过去摸。','窗台上，白天捡来的那截松枝暖和过来。枝头最后一点雪，正往搪瓷杯里落。'],
+  ['晒被子','一月里难得有太阳。我把被子搭在驾驶座上，挪开遮光板，任那两尺宽的日光慢慢爬过去。','傍晚抱回床上，里面有一块是热的。伸脚找了三回，才找到。'],
+  ['试灯','断桥最后一盏路灯灭了。我把餐桌挪到窗边，想省下那一点白天。','入夜以后，玻璃上映出一排小小的黄灯。原来挂在书架上的灯串，从这儿看，恰好接上了对岸的路。']
+];
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
- s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
+ s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
@@ -105,7 +115,7 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),freight:0,boxedDay:0,errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),bookLeaf:natural(obj.read)?obj.read%3:0,freight:0,boxedDay:0,errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
  if(obj.pierTaken!==undefined&&typeof obj.pierTaken!=='boolean')throw Error('无法识别北港栈桥回收记录。');
  if(!['','home','route'].includes(o.dayView)||o.boxedDay>o.day)throw Error('无法识别驻车生活记录。');
@@ -120,7 +130,8 @@ function validateRoad(obj){
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
- if(o.comfortMask>15)throw Error('无法识别车内休息记录。');
+ if(o.bookLeaf>=roadTales.length)throw Error('无法识别藏书书签。');
+ if(o.comfortMask>31)throw Error('无法识别车内休息记录。');
  o.usb=usbRestore(obj.usb);
  o.rig=rigRestore(obj.rig);
  o.rocker=rvModsMod.bay.restore(obj.rocker,o.rig);
@@ -601,10 +612,19 @@ function transact(verb,arg){
   case 'claim':{let i=+arg,[name,,ok,bonus]=targets()[i];check(ok&&!S.claimed.includes(i),'暂不可领取');S.claimed.push(i);gain(bonus);tone='safe';line=name+' · '+joinGoods(bonus);break}
   case 'phone':{check(has('phone'),'请先购买卫星手机');check(S.battery>=15,'请先给手机充电');check(S.mail<messages.length&&S.mail<=S.bag.rep,'新邮件还在路上');const m=messages[S.mail++];S.battery-=15;gain(m[2]);tone='phone';line=m[0]+' 捎来了 '+joinGoods(m[2]);break}
   case 'charge':check(has('phone'),'请先购买手机');if(has('charger')){S.charging=!S.charging;line=S.charging?'已接通桌面充电座。':'已移开充电器。'}else{check(S.battery<100,'电量已满');spend({energy:8});S.battery=Math.min(100,S.battery+25);line='用行车电源临时充电 +25%'}tone='power';break;
-  case 'style':check(has('quilt')||has('pillow'),'先添置寝具');S.style=+arg;line='换上'+['栗棕','雾蓝','冷杉绿'][S.style]+'色织物。';tone='plant';break;
+  case 'style':check(has('quilt')||has('pillow'),'先添置寝具');check(['0','1','2'].includes(String(arg)),'请重新选择配色。');S.style=+arg;line='换上'+['栗棕','雾蓝','冷杉绿'][S.style]+'色织物。';tone='plant';break;
   case 'music':check(has('radio'),'请先添置胡桃木音响');S.music=!S.music;line=S.music?'音响开启。':'音响关闭。';tone='phone';break;
   case 'blinds':check(has('shutter'),'在「建造」里装好风暴百叶就能开合了。');S.shadeBack=false;S.blinds=!S.blinds;line=S.blinds?'风暴百叶已降下。':'重新看见远处的天空。';tone='shutter';break;
-  case 'read':check(has('books'),'请先购买藏书');S.read++;fed(0,11);passTime(1,0);line='读完一章，精力 +11。';tone='plant';break;
+  case 'read':{
+   check(has('books'),'请先购买藏书');
+   check(arg==null||arg===''||arg==='back','请选择上一页或下一页。');
+   const forward=arg!=='back',n=roadTales.length;
+   S.bookLeaf=(S.bookLeaf+n+(forward?1:-1))%n;
+   const fresh=forward&&!(S.comfortMask&16);
+   if(forward)S.read=Math.min(1e8,S.read+1);
+   if(fresh){S.comfortMask|=16;fed(0,11)}
+   return {line:'翻到《'+roadTales[S.bookLeaf][0]+'》'+(fresh?' · 精力 +11':''),tone:'leafTurn'}
+  }
   case 'quiet':S.quiet=!S.quiet;line=S.quiet?'暂停随机险情，仍可主动追踪预警。':'恢复随机险情。';if(!S.quiet){S.next=S.turn+3;if(S.skyHold||S.weatherWatch)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
   case 'match':S.wins++;if(S.wonDay!==S.day){S.wonDay=S.day;let n=has('computer')?24:12;gain({cash:n});line='今日翻牌首胜 · 路票 +'+n}else line='又完成了一盘。明天还有首胜奖励。';tone='safe';break;
   default:throw Error('未知操作')

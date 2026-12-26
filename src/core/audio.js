@@ -386,6 +386,15 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    case 'echo':
     tone(196,.027,2.9,0,'felt',pan);tone(293.66,.025,3.03,.28,'felt',-pan);
     wash(637,218,.116,2.6,0,pan,room,3.1,.37,.56);break;
+   case 'bedCloth':
+    wash(380,922,.101,.71,.02,-.12,room,.8,.2,.54);
+    wash(1458,554,.077,.55,.12,.17,room,.83,.1,.31);
+    air(215,.14,.31,.54,-.02,room,.96);break;
+   case 'leafTurn':
+    wash(2444,1581,.059,.37,.03,.19,room,.91,.05,.31);
+    wash(1651,3372,.054,.31,.31,-.13,room,.83,.09,.16);
+    air(1080,.085,.091,.56,-.21,room,.94);
+    tone(187,.011,.14,.57,'wood',-.24,room,.012,104);break;
    case 'letter':
     wash(786,2159,.068,.57,0,-.23,room,.9,.26,.55);
     wash(1912,688,.041,.41,.259,.23,room,.82,.41,.58);

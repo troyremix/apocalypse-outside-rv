@@ -30,9 +30,10 @@ act('seatHeat');assert.equal(g.s.bag.energy,0);assert.equal(g.s.spirit,100);
 assert.equal(g.s.warmSeat.until,25);
 g.s=g.validateRoad(saved());assert.equal(g.seatHours(),2);
 g.s.bag.energy=4;refuse('seatHeat');
-g.s.gear.push('books');act('read');assert.equal(g.s.day,2);assert.equal(g.s.hour,0);
+g.s.gear.push('books');act('read');assert.equal(g.seatHours(),2);assert.equal(g.s.hour,23);
+act('cook','stew');act('eat');assert.equal(g.s.day,2);assert.equal(g.s.hour,0);
 g.s=g.validateRoad(saved());assert.equal(g.seatHours(),1);
-refuse('seatHeat');act('read');
+refuse('seatHeat');act('cook','stew');
 assert.equal(g.seatHours(),0);assert.equal(g.s.warmSeat.until,0);assert.equal(g.s.bag.energy,4);
 g.s.spirit=58;act('seatHeat');assert.equal(g.s.spirit,64);assert.equal(g.s.bag.energy,3);
 for(const invalid of [false,'off',{},-1,{style:3},{style:1.5},{style:'2'}])

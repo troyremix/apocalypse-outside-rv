@@ -85,6 +85,8 @@
 
 - 运行 `node --test tests/model/supply.cjs` 检查清单保护、同一小时多台设备竞争余料、旧排班、温室收放和连续 100 天两餐。运行 `node tests/progression/supply.cjs` 检查实际铜柄、界面、旧存档、写入失败、水电不足、补货续工、声效与两餐。
 
+- `node --test tests/model/bed-book.cjs` 检查旧书签、倒翻、跨页恢复限制和险情。用 `node tests/cabin/bed-book.cjs` 实测购买与缝制、冬被、收书起身、六幅插画、翻页、双击、窄屏、保存失败和重读。用 `node tests/cabin/bed-touch.cjs` 补测 375 × 812 下模拟触控点按。相邻测试为 `tests/cabin/bed-switch.cjs` 和 `tests/cabin/passenger.cjs`。另行单独运行 `node tests/performance/bedtime.cjs`，以 2560 × 1440 记录拉被和翻书时的浏览器回调间隔、长帧和最慢 1% 的均值。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

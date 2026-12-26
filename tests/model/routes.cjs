@@ -46,7 +46,7 @@ const report={};
 fresh();
 const older=copy(g.s);delete older.comfortMask;
 assert.equal(g.validateRoad(older).comfortMask,0);
-for(const comfortMask of [-1,.5,16])assert.throws(()=>g.validateRoad({...older,comfortMask}));
+for(const comfortMask of [-1,.5,32])assert.throws(()=>g.validateRoad({...older,comfortMask}));
 assert.equal(g.cabinRest('coffee'),false);assert.equal(g.cabinRest('stove'),false);
 assert.equal(g.s.comfortMask,0);assert.equal(g.s.spirit,89);
 g.s.rig.owned=g.s.rig.equipped=rvModsMod.RIG_ALL_MASK;

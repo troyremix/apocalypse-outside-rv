@@ -227,7 +227,7 @@ function homeView(){
   prime('享用','eat')+btn('收入餐盒','packMeal','','',!!S.boxedDish)+btn('去窗边','watch')+(rigHas(S.rig,'winterseat')?btn('带去二层餐座','winterSeatGo'):''));
  if(S.boxedDish)ready+=rowBox('box','冰箱餐盒 · '+pantry[S.boxedDish][0],S.dish?'先享用桌上的餐点，再把这份取出来。':'随时可以取出。无需再花材料，也不会过期。',
   btn('取出上桌','unpackMeal','','main',!!S.dish)+btn('查看冰箱 · 9','chill'));
- txt+=rowBox('moon','床边看雪','靠在床头调灯、看风雪。看多久都不消耗旅程时间。',prime(player==='bed'?'床边开关':'去床边','bedWatch')+btn('设置夜灯','nightSetup'));
+ txt+=rowBox('moon','床边看雪','靠在床头调灯、看风雪。看多久都不消耗旅程时间。',prime(player==='bed'?'床边开关':'去床边','bedWatch')+btn('设置夜灯','nightSetup')+(has('books')?btn('靠在床头读','bedBook'):''));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
  txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':'')+btn(S.works.tender?'采收设置':'安装采收器','tab','works'):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
@@ -372,12 +372,8 @@ function endingEpilogue(){
 function otherView(){
  if(bookTab==='busNote')return dispatchView();
  if(bookTab==='reading'){
-  const tales=[
-  ['雪线','十八岁那年，我在这条公路上看见有人把一只旧冰箱搬到了路旁。冰箱没有接电，里面是书。','今天我又开到了这里。书架上多了一本地图集，蓝色圆珠笔圈着山顶，旁边写着“能看见海”。'],
-  ['轮班','港务局最后一个值班员下班前把灯调暗了一档。他说，雾天里太亮的灯反而看不见。','后来住在港口的人，每晚轮流去擦一遍灯罩。他们把这件事叫作上班。'],
-  ['一个人的饭桌','小满问我，为什么一个人要带两把椅子。','我把第二把椅子拉出来，挪到她面前。她坐了上去。锅里的汤刚好够分两碗。']
-  ][S.read%3];
-  return pane('旅途藏书　 /　'+(1+S.read%3)+'　·　3',tales[0],'<span class="journalText">'+tales.slice(1).join('<br><br>')+'</span>',prime('读下一章 · 1 小时','read')+navTo('放回书架','home'),'diary')
+  const tales=roadTales[S.bookLeaf];
+  return pane('旅途藏书　 /　'+(1+S.bookLeaf)+'　·　'+roadTales.length,tales[0],'<span class="journalText">'+tales.slice(1).join('<br><br>')+'</span>',btn('上一章','read','back')+btn('下一章','read')+prime('靠在床头读','bedBook')+navTo('放回书架','home'),'diary')
  }
  if(bookTab==='album'){
   if(!has('photo'))return pane('窗景相册','收藏一片窗外的风景','添置电子相框后，按 K 拍摄当前画面。拍下的窗景可一键导出复古胶片明信片。',btn('选购相框','cat','数码'),'camera');
@@ -556,7 +552,7 @@ function roadAction(act,arg=''){
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
-  const homeAction=['braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
+  const homeAction=['read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
@@ -582,6 +578,8 @@ function roadAction(act,arg=''){
   }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
+  // The bookmark does not change the route, weather or dashboard texture.
+  if(act==='read'&&bedBook.active){cue(result.tone);return}
   if(checkpoint)refreshRoad(false);else updateRoad();
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(bite)supperHit.bite(bite);
@@ -592,7 +590,7 @@ function roadAction(act,arg=''){
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();
   const burst=!was&&S.event;
-  const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({read:'letter',snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
+  const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
   if(act==='floodLine'){
    if(book.open||player!=='desk')lookWindow();
    msg(result.line,3400);return
@@ -789,6 +787,7 @@ book.addEventListener('click',async e=>{
  case 'cyberExit':if(typeof cyberCity!=='undefined')cyberCity.exit();if(book.open)renderBook('',false,true);break;
  case 'bedWatch':closeModal();bedSwitch.toggle();break;
  case 'nightSetup':bedSwitch.setup();break;
+ case 'bedBook':bedBook.open();break;
  case 'bedSkyGo':closeModal();teleport('bed',()=>{bedSwitch.lookSky();msg('抬头仰望卧室全景玻璃天窗 · 对准天窗按 E 可开合遮光帘',3800)});break;
  case 'terraceVisit':closeModal();terrace.visit();break;
  case 'framePost':framePost.visit();break;

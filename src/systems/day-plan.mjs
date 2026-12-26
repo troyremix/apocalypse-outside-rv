@@ -3,6 +3,7 @@
 export * as album from './home-prints.mjs';
 export * as magnets from './fridge-magnets.mjs';
 export * as pier from './harbour-days.mjs';
+export * as alpine from './alpine-days.mjs';
 export function dayTopic(s){
  const owned=id=>s.gear.includes(id);
  if(s.detour)return 'layby';

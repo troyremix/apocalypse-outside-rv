@@ -89,7 +89,7 @@ const instancedWorld=(()=>{
 
  // Shared instanced rusted steel / industrial silhouette material (cranes, water towers, antennas, pylons)
  const steelMat=new T.ShaderMaterial({
-  uniforms:{...horizon,rain:climate},
+  uniforms:{...horizon,rain:climate,firSnow},
   vertexShader:`
    varying vec3 wp,wNorm,vCol;
    void main(){
@@ -107,7 +107,7 @@ const instancedWorld=(()=>{
     gl_Position=projectionMatrix*viewMatrix*w;
    }`,
   fragmentShader:skyParams+`
-   uniform float rain;varying vec3 wp,wNorm,vCol;
+   uniform float rain,firSnow;varying vec3 wp,wNorm,vCol;
    void main(){
     float up=smoothstep(.4,.85,wNorm.y);
     float ndl=dot(wNorm,normalize(vec3(-.3,.8,-.5)))*.4+.6;
@@ -117,10 +117,11 @@ const instancedWorld=(()=>{
      float wear=.61*wn(uv*vec2(11.2,1.13))+.39*wn(uv*vec2(4.3,.51));
      base=mix(base,vec3(.111,.039,.015)*ndl,smoothstep(.61,.83,wear)*.68)*(.78+wear*.39);
     }
-    base=mix(base,vec3(.70,.76,.82),up*(1.-rain)*(1.-cinder)*.75);
+    base=mix(base,vec3(.70,.76,.82),up*(1.-rain)*(1.-cinder)*mix(.75,.076+.188*firSnow,dam));
+    base*=mix(vec3(1.),vec3(.46,.52,.57),dam);
     vec3 c=noct(base*mix(vec3(1.),vec3(.35,.22,.18),cinder))+arc*vec3(.14,.20,.28);
     float d=length(wp-cameraPosition);
-    float fogAmt=clamp(1.-exp(-.00024*d*d)-.04,0.,.93);
+    float fogAmt=clamp(1.-exp(-mix(.00024,.000061,dam)*d*d)-.04,0.,.93);
     vec3 fogCol=noct(mix(mix(vec3(.52,.60,.69),vec3(.12,.16,.19),rain),vec3(.26,.13,.07),cinder))+arc*vec3(.12,.16,.21);
     gl_FragColor=vec4(mix(c,fogCol,fogAmt),1.);
    }`
@@ -128,9 +129,9 @@ const instancedWorld=(()=>{
 
  // Shared instanced snow-dusted alpine conifer material (wind sway + snow caps)
  const pineMat=new T.ShaderMaterial({
-  uniforms:{...horizon,rain:climate,time:tm,gale},
+  uniforms:{...horizon,rain:climate,time:tm,gale,firSnow},
   vertexShader:`
-   uniform float time,gale;varying vec3 wp,wNorm,vCol;varying float hNorm;
+   uniform float time,gale,dam;varying vec3 wp,wNorm,vCol;varying float hNorm;uniform float firSnow;
    void main(){
     hNorm=clamp(position.y+.5,0.,1.);
     #ifdef USE_INSTANCING_COLOR
@@ -144,7 +145,7 @@ const instancedWorld=(()=>{
     #endif
     vec3 p=position;
     float sway=sin(time*1.6+im[3].x*.35+im[3].z*.28)*(.06+.18*gale)*hNorm*hNorm;
-    p.x+=sway;
+    p.x+=sway*(dam>.5?.136-.074*firSnow:1.);
     vec4 w=modelMatrix*im*vec4(p,1.);
     wp=w.xyz;
     // The crowns are scaled much more in height than in width.
@@ -153,15 +154,21 @@ const instancedWorld=(()=>{
     gl_Position=projectionMatrix*viewMatrix*w;
    }`,
   fragmentShader:skyParams+`
-   uniform float rain;varying vec3 wp,wNorm,vCol;varying float hNorm;
+   uniform float rain;varying vec3 wp,wNorm,vCol;varying float hNorm;uniform float firSnow;
    void main(){
     float needle=wn(wp.xz*2.6+wp.y*1.9)*.65+wn(wp.xz*6.4-wp.y*3.2)*.35;
     float up=smoothstep(.09,.55,wNorm.y)*smoothstep(.25,.77,needle);
     float snow=up*(.38+.62*hNorm)*(1.-rain)*(1.-cinder)*(1.-pall.z);
     vec3 base=mix(vCol*(.45+.55*needle)*(.55+.45*hNorm),vec3(.62,.70,.78),snow*.78);
+    if(dam>.5){
+     float bough=wn(wp.xz*2.4-wp.y*1.62);
+     float winter=(1.-cinder)*(.24*firSnow+(1.-rain)*(.85-.21*firSnow));
+     float frost=smoothstep(.4-.14*firSnow,.69,bough*.28+needle*.39+max(0.,wNorm.y)*.44);
+     base=mix(vCol*(.37+needle*.66),vec3(.448,.52,.568)*(.38+.57*needle),winter*(.11+.82*frost));
+    }
     vec3 c=noct(base*mix(vec3(1.),vec3(.38,.25,.20),cinder))+arc*vec3(.12,.17,.24);
     float d=length(wp-cameraPosition);
-    float fogAmt=clamp(1.-exp(-.00032*d*d)+.06,0.,.95);
+    float fogAmt=clamp(1.-exp(-mix(.00032,.000126,dam)*d*d)+.06,0.,.95);
     vec3 fogCol=noct(mix(mix(vec3(.50,.58,.67),vec3(.11,.15,.18),rain),vec3(.26,.13,.07),cinder))+arc*vec3(.12,.16,.21);
     gl_FragColor=vec4(mix(c,fogCol,fogAmt),1.);
    }`
@@ -394,7 +401,7 @@ const instancedWorld=(()=>{
 
  // --- SITE 2 (枞林水电站): dense layered 360° 3D alpine conifer mountain ridge & steel transmission pylons ---
  {
-  const pines=[],trunks=[],pylons=[];
+  const pines=[],trunks=[];
   for(let i=0;i<210;i++){
    const rearArc=i>=165;
    const ang=rearArc?(-.95+rand()*1.90):(-1.55+rand()*3.1),dist=26+rand()*36;
@@ -402,23 +409,18 @@ const instancedWorld=(()=>{
    const z=rearArc?(Math.sin(ang)*dist):(-Math.cos(ang)*dist);
    if(!rearArc&&Math.abs(x)<14&&z>-36)continue;
    const slope=Math.max(0,(dist-24)*.14);
-   const by=-2.2+slope,h=6.5+rand()*9.5,r=2.1+rand()*1.6;
-   trunks.push([x,by+h*.2,z,.38,h*.4, .38,0,0x3d332a]);
-   pines.push([x,by+h*.36,z,r*2.1,h*.50,r*2.1,rand()*6,0x1d2b25]);
-   pines.push([x,by+h*.67,z,r*1.5,h*.45,r*1.5,rand()*6,0x24342c]);
-   pines.push([x,by+h*.93,z,r*.92,h*.35,r*.92,rand()*6,0x2b3d34])
+   const by=-2.2+slope,height=6.5+rand()*9.5,r=2.1+rand()*1.6;
+   // Keep the old line's cut visible. It runs well behind the cable cars.
+   const cut=z< -34&&x<9&&x> -42;
+   const h=cut?Math.min(height,7.97-by+1.73*Math.sin(x+z)):height;
+   const width=r*1.54*Math.min(1,h/8);
+   trunks.push([x,by+h*.2,z,.294,h*.43,.294,0,0x3d332a]);
+   const spin=rand()*6;rand();rand();
+   pines.push([x,by+h*.5,z,width,h,width,spin,0x213530])
   }
-  // 6 receding high-voltage lattice pylons along the ridge
-  for(let j=0;j<6;j++){
-   const px=-32+j*13.5,pz=-42-Math.abs(j-2.5)*4.5,by=1.2+Math.abs(j-2.5)*.9;
-   pylons.push([px,by+8.5,pz,1.2,17,1.2,0,0x495256]);
-   pylons.push([px,by+12.8,pz,8.4,.42,.55,0,0x555f63]);
-   pylons.push([px,by+15.6,pz,6.2,.38,.5,0,0x555f63]);
-   beacons.push({g:siteGroups[2],x:px,y:by+17.4,z:pz,ph:j*1.1})
-  }
+  buildAlpineLine(siteGroups[2],steelMat,beacons);
   makeInst(siteGroups[2],cylGeo,steelMat,trunks);
-  makeInst(siteGroups[2],coneGeo,pineMat,pines);
-  makeInst(siteGroups[2],boxGeo,steelMat,pylons)
+  makeInst(siteGroups[2],firCrown(),pineMat,pines)
  }
 
  // Blinking red aviation warning beacons atop the tallest masts/cranes/pylons

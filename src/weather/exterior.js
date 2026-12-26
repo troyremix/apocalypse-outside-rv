@@ -46,6 +46,13 @@ animators.push(()=>{
  if(portAge.day===day)return;
  portAge=dayPlanMod.pier.harbour(day);quaySalt.value=portAge.rust
 });
+let firAge=dayPlanMod.alpine.valley(0);
+const sluiceIce={value:new T.Vector4(0,0,0,0)},firSnow={value:0};
+animators.push(()=>{
+ const day=S.site===2&&!S.detour&&!S.travel&&!tour.active&&!citySky?S.day:0;
+ if(firAge.day===day)return;
+ firAge=dayPlanMod.alpine.valley(day);sluiceIce.value.fromArray(firAge.gates);firSnow.value=firAge.ridge
+});
 let lastPassDay=-1;
 animators.push(()=>{
  const day=S.site===0&&!S.detour&&!S.travel&&!tour.active&&!citySky?S.day:0;

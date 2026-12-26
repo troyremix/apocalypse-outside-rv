@@ -89,6 +89,23 @@ function fieldPick(r){
  if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
  return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
 }
+function alpineLedger(){
+ if(S.site!==2||S.detour||citySky||storedTrip)return '';
+ const local=S.cove?.town?'山腰的机组还在，泵房和避难所都有电。':here().restored?'你修好的坝顶检修灯还亮着。':'';
+ return rowBox('peak','枞林水电站 · 第 '+S.day+' 天',dayPlanMod.alpine.valley(S.day).note+local,
+  btn('看 W02 西闸','alpineView','gate')+btn('看山脊旧线','alpineView','ridge')+btn('回到书桌','deskHome'))
+}
+function alpineView(which){
+ if(S.site!==2||S.detour||citySky||inMotion)return;
+ if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
+ if(terminal)closeModal();
+ const ridge=which==='ridge',eye=ridge?V(.16,1.334,-.807):V(-.837,1.524,-1.483);
+ const v=(ridge?V(-13.29,12.57,-48.2):V(-13.63,-.394,-19.69)).sub(eye);
+ teleport('desk',()=>{
+  cue('alpineView',ridge);
+  msg('枞林 · 第 '+S.day+' 天　'+dayPlanMod.alpine.valley(S.day).note+'　Q 返回手记',4600)
+ },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),ridge?23.9:18.9])
+}
 function harbourLedger(){
  if(S.site!==1||S.detour||citySky||storedTrip)return '';
  const ship=S.cove?.home?'N09 就泊在近处。':here().restored?'你接通的引航灯还亮着。':'';
@@ -133,7 +150,7 @@ function windowPage(){
   lined?'转动桌灯左边的黄铜窗扣，调整窗框传来的风声。两档都保持密封。':'夹层玻璃能减轻内侧霜雾。坐到茶杯旁，听听同一阵风穿过两种车窗。',
   (lined?btn(S.paneEcho?'压紧 · 隔音':'松一档 · 听雪','paneEcho'):btn('试装听风','tryFrame','frame'))+
   btn('靠近窗扣','paneSeat')+(has('light')?btn(S.amberOff?'打开琥珀灯':'关掉琥珀灯','amber'):'')
- )+harbourLedger()+winterLedger()+snowMail()+coveNote();
+ )+alpineLedger()+harbourLedger()+winterLedger()+snowMail()+coveNote();
  if(post.found)html+=rowBox('bolt',S.demister?'窗底除雾条 · '+(S.defog?'加热中':'已关闭'):'从红箱里找到了密封材料','装在窗框底下，能让水汽慢慢散开。反复使用不收费。',S.demister?btn(S.defog?'关掉除雾':'加热除雾','misttoggle'):prime('装上除雾条','mistkit'));
  html+=subhead('车窗外　/　天气和天光');
  html+=rowBox('eye','车窗内侧','按住 Shift 拖动，或拿起绒布，在玻璃上擦出一块清楚的地方。',btn('拿起绒布','cloth'));

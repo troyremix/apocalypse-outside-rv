@@ -477,6 +477,34 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'alpineView':{
+    const {day,gates,ridge}=dayPlanMod.alpine.valley(S.day);
+    if(source){
+     const p=steer(-13.36,-49.8);
+     if(day<12){
+      // Two frequencies from the line, with ice changing the second span.
+      for(const hz of [141,148-ridge*19])tone(hz,.048,2.69,.08,'sine',p,farField,.47,hz*.91);
+      wash(721,554,.184,1.863,.16,p,farField,4.3)
+     }else{
+      wash(438,611,.142,1.84,.036,p,farField,2.2);
+      for(const i of [0,1]){
+       const pan=i?steer(4,-46):p;
+       tone(i?782:547,.032,.778,.4+i*.411,'sine',pan,farField,.018);
+       air(893,.176,.15,.4+i*.411,pan,farField,2.3,.004)
+      }
+     }
+    }else{
+     const p=steer(-13.12,-19.52),frozen=gates[0];
+     wash(123,352,.53-.41*frozen,2.51,.053,p,farField,.79,.18,.61);
+     wash(756,482,.281-.193*frozen,1.61,.194,p,farField,1.31,.33,.72);
+     for(const [j,t] of [.253,.349,.64,1.276].entries()){
+      air(1275,.228*frozen,.21,t,p,farField,2.9,.012);
+      tone([902,1247,742,623][j],.049*frozen,.691,t,'sine',p,farField,.009);
+      if(j===3)wash(667,189,.242*frozen,.42,t+.17,p,farField,1.61,.036,.29)
+     }
+    }
+    break
+   }
    case 'harbourView':{
     const p=source?steer(14.65,-31.6):steer(-8,-20),age=dayPlanMod.pier.harbour(S.day);
     const crane=age.cranes[source?1:0];

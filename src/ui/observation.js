@@ -115,7 +115,12 @@ const coveView=(()=>{
  }
  function film(replay){
   const before=S.bag.cash;
-  if(!replay)coveWork('final');
+  if(!replay){
+   if(mode!=='ready')return;
+   try{coveWork('final')}catch(e){
+    deck.querySelector('.cvEnding p').textContent=e.message;return
+   }
+  }
   payout=S.bag.cash-before;
   status('film');bar.style.transform='scaleX(0)';if(replay)driver.replay();else driver.arrive();coveSound(c.end)
  }

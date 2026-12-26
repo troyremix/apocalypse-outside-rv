@@ -586,7 +586,7 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix'].includes(act);
+  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const result=transact(act,arg);
@@ -897,6 +897,7 @@ book.addEventListener('click',async e=>{
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
  case 'passView':passView(x);break;
  case 'harbourView':harbourView(x);break;
+ case 'alpineView':alpineView(x);break;
  case 'observe':overlook();break;
  case 'cloth':paneCloth.start();break;
  case 'coveBuild':installCove();break;

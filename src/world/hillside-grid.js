@@ -234,7 +234,17 @@ function buildFirGrid(pack,glowMap,stencil,barrier,damSegments){
   geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(n,3));
   mesh(fixed,geo,r()>.5?0x203131:0x2b3935,0,0,0)
  }
- // Two ribbons of rocky terrain, with terraces cut into a sloping face.
+ // Sandstone faces share a warped silhouette at every coincident vertex.
+ function outcrop(){
+  const geo=new T.DodecahedronGeometry(1,1),v=geo.attributes.position;
+  for(let i=0;i<v.count;i++){
+   const x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+   const r=1.+.086*Math.sin(9.31*x+4.1*z)*Math.cos(7.26*y)+.063*Math.sin(x*3.54+y*3.19+z*4.43);
+   v.setXYZ(i,x*r,y*r,z*r)
+  }
+  geo.computeVertexNormals();return geo
+ }
+ // Three ribbons of rocky terrain, with terraces cut into a sloping face.
  function ridge(points,back){
   const shape=new T.Shape();shape.moveTo(points[0][0],-3);
   for(const q of points)shape.lineTo(...q);
@@ -245,7 +255,7 @@ function buildFirGrid(pack,glowMap,stencil,barrier,damSegments){
    const [x0,y0]=points[i-1],[x1,y1]=points[i];
    for(let j=0;j<(x1-x0)*1.38;j++){
     const f=r(),x=lerp(x0,x1,f),y=lerp(y0,y1,f);
-    const b=mesh(fixed,new T.DodecahedronGeometry(1),r()>.5?0x424a46:0x585c56,x,y-.68,back+r()*.34);
+    const b=mesh(fixed,outcrop(),r()>.5?0x424a46:0x585c56,x,y-.68,back+r()*.34);
     b.scale.set(.71+r()*.614,.619+r()*.68,.472+r()*.619);b.rotation.z=r()*.51
    }
   }
@@ -310,7 +320,7 @@ function buildFirGrid(pack,glowMap,stencil,barrier,damSegments){
  for(let j=0;j<72;j++){
   const x=7+r()*14;
   const high=Math.min(3.25,Math.max(0,(x-7)*.764)),level=r()*high;
-  const b=mesh(fixed,new T.DodecahedronGeometry(1),[0x515752,0x535c59,0x6a6761][j%3],x,-1.95+level,-18.95-level*.54-r()*.71);
+  const b=mesh(fixed,outcrop(),[0x515752,0x535c59,0x6a6761][j%3],x,-1.95+level,-18.95-level*.54-r()*.71);
   b.scale.set(.43+r()*1.022,.27+r()*.76,.78+r()*.841);b.rotation.set(.146+r()*.28,.39-r()*.818,.274-r()*.518)
  }
  for(const [x,y,z,h] of [[7.22,-.6,-20.004,3.419],[8.218,-.2,-19.891,2.479],[12.312,-.46,-19.497,2.21],[13.87,.541,-20.074,2.731],[15.128,1.32,-20.082,3.104],[15.977,1.03,-20.013,4.203],[16.663,1.7,-20.364,3.29]])fir(x,y,z,h);

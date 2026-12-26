@@ -119,6 +119,13 @@
 
 单独运行 `node tests/performance/harbour-days.cjs "窗外是末日·雪幕.html" tests/artifacts/harbour-perf`。在离线测试页装入前用 `scene-sample.watch` 记录 WebGL 2 默认帧缓冲的全屏三角形提交时间。输出含 `source: webgl2-canvas` 时，mean 与 slowest 按提交间隔计算，callbacks 另记浏览器回调。一般场景脚本未启用此项时沿用回调间隔。两种方法都无法测量实际显示器刷新。
 
+## 枞林覆冰、旧线路及两处支线的保存
+
+- `node --test tests/model/alpine-days.cjs` 检查 100 天的闸口、塔基、绝缘子、断线时点及弧长。断线后不得因两塔靠近再次相连。
+- `node tests/weather/alpine-days.cjs "窗外是末日·雪幕.html" tests/artifacts/alpine-days` 记录第 1、11、12、21、100 天的车窗和回访。用已保存的同机位照片检查西闸及塔身亮度差，另比较同一天重载后的位置。仍要人工看水帘、线缆、灯罩、门窗和坝体接缝。
+- `node tests/travel/protected-grid.cjs "窗外是末日·雪幕.html" tests/artifacts/protected-grid` 对枞林、北港各做六处存储写满与重试，核对材料、奖励、回放、重开及机组充电。再跑 travel/dam-arrival、travel/side-trips 和 weather/harbour-days。
+- 单独运行 `node tests/performance/alpine-days.cjs "窗外是末日·雪幕.html" tests/artifacts/valley-perf`，记录 1440p 西闸早晚、山脊和亮灯时的画布提交间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

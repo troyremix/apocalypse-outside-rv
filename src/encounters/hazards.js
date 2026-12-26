@@ -10,7 +10,7 @@
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  let impactTime=-1e4,hazardTime=0,nextImpact=2.28,tapper=0,echo=false;
  const windNow={value:.41},burst={value:0},washCenter={value:.24},seaLevel={value:-1.31};
- const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,quaySalt,
+ const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,quaySalt,sluiceIce,firSnow,
   floatWake:floatLine.wake,floatGlow:floatLine.light,
   berth:northPier.wake,wharfGlow:northPier.lamplight,craneLight:northPier.worklamp,parcels:northPier.drift};
  function pulse(kind,x,y,t){
@@ -22,7 +22,7 @@
    void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;base=color;local=position;norm=normalize(mat3(modelMatrix)*normal);
    gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
-   uniform float time,rain,seaLevel,wharfGlow,quaySalt;
+   uniform float time,rain,seaLevel,wharfGlow,quaySalt,firSnow;
    uniform vec4 berth,craneLight,floatGlow;
    void main(){
     vec3 view=cameraPosition-world;
@@ -46,6 +46,17 @@
     float stone=smoothstep(.04,.167,length(base));
     float freeze=(1.-rain)*(1.-pall.z)*(.64+.33*rime)*(1.-cinder);
     float accumulation=smoothstep(.57,.99,n.y+.51*(weathering-.39));
+    if(dam>.5&&world.z< -13.){
+     float pine=step(base.r*1.36,base.g)*(1.-smoothstep(.032,.049,base.r));
+     float silt=smoothstep(.33,.65,.38*streak+.46*weathering+.16*trunk);
+     float rift=1.-smoothstep(.01,.054,abs(wn(world.xy*vec2(1.4,.86)+world.z*.19)-.49));
+     float granite=smoothstep(.085,.14,base.r)*(1.-smoothstep(.035,.061,abs(base.r-base.b)));
+     tint*=1.-granite*.42*rift*silt;
+     float clump=wn(world.xz*2.16+world.y*2.62);
+     accumulation*=mix(1.,.27+.62*smoothstep(.33,.68,.51*clump+.49*streak),pine);
+     freeze=max(freeze,firSnow*.42*(1.-cinder));
+     accumulation=max(accumulation,firSnow*silt*(.21+.45*max(0.,n.y)));
+    }
     tint=mix(tint,vec3(.67,.71,.729)*(.68+.43*trunk),freeze*accumulation);
     tint*=.77+.23*smoothstep(.08,.72,world.y-seaLevel);
     float line=smoothstep(.001,.043,abs(fract(uv.y*.79)-.51));
@@ -423,20 +434,42 @@
  corona(lightship,-.54,1.47,.701,1.03);
  northPier.init({dock,ship:lightship,pack,stencil,glow:glowMap,lines:shipLines});
  // A stepped concrete spillway with turbines, warning beacons and overhead conductors.
- const spill=new T.ShaderMaterial({uniforms:{...h,time:tm,rain:climate},vertexShader:geomV,fragmentShader:skyParams+`
-  varying vec2 v;varying vec3 wp;uniform float time,rain;
+ const spill=new T.ShaderMaterial({uniforms:{...h,time:tm,rain:climate,sluiceIce,seaLevel},vertexShader:sluiceGLSL+`
+  varying vec2 v;varying vec3 wp;uniform float time;
   void main(){
-   float k=wp.x+wp.z*.01;
-   vec2 u=vec2(k*7.,(v.y+time*1.41)*3.7);
-   u.x+=.21*sin(u.y*.8+wp.x*1.53)+.31*wn(u*.37);
-   float flow=wn(u)*.41+wn(u*3.5)*.32+.21*wn(u*12.13);
-   float wake=1.-smoothstep(.22,.55,v.y+.29*flow);
-   vec3 col=mix(vec3(.048,.08,.093),vec3(.64,.66,.677),flow*flow+.32*wake);
-   col*=.74+.13*sin(v.x*45.);
-   col+=.27*smoothstep(.38,.82,wake*.25+flow)*smoothstep(.01,.13,min(v.x,1.-v.x));
+   float f=1.-uv.y;
+   vec3 p=vec3(position.x,4.252-3.887*f,planeDepth(f));
+   float x=(modelMatrix*vec4(p,1.)).x;
+   float liquid=1.-smoothstep(1.-.831*gateFrost(x),1.09-.831*gateFrost(x),abs(uv.x-.5)*2.);
+   float move=19.14*(sqrt(f+.012)-time*1.12);
+   float soft=f*(.64+.36*sin(7.13*p.x+move));
+   p.z=mix(2.473+f*1.037,p.z,liquid)+liquid*soft*(.072*sin(30.41*p.x+move)+.081*sin(p.x*13.1+move*.47));
+   p.x+=liquid*f*(.047*sin(5.69*p.x+move*.71)+p.x*.038);
+   v=uv;vec4 point=modelMatrix*vec4(p,1.);wp=point.xyz;
+   gl_Position=projectionMatrix*viewMatrix*point;
+  }`,fragmentShader:skyParams+sluiceGLSL+`
+  varying vec2 v;varying vec3 wp;uniform float time,rain,seaLevel;
+  void main(){
+   float k=v.x*4.92;
+   float fall=sqrt(1.-v.y+.012);
+   vec2 u=vec2(k*5.1,(time*1.12-fall)*4.69);
+   u.x+=.383*sin(u.y*1.7+k*13.73)*fall+.42*wn(u*.51);
+   float flow=wn(u)*.34+wn(u*vec2(3.7,4.1))*.33+.19*wn(u*12.13)+.14*wn(vec2(k*12.3,0.));
+   float wake=1.-smoothstep(.0,.78,wp.y-seaLevel-.18*flow);
+   float churn=.63*flow+.37*wn(u*vec2(1.1,4.2));
+   vec3 col=mix(vec3(.035,.065,.087),vec3(.478,.543,.552),flow*flow+.39*wake);
+   col+=.24*smoothstep(.38,.85,wake*.24+churn)*smoothstep(.0,.052,min(v.x,1.-v.x));
+   float ice=gateFrost(wp.x);
+   if(ice>.001){
+    float seam=wn(vec2(k*44.,wp.y*1.71))*.34+.66*wn(vec2(k*14.99,wp.y*.53));
+    float zone=abs(v.x-.5)*2.+.142*(seam-.53);
+    float cap=smoothstep(.998-.803*ice,1.079-.777*ice,zone);
+    vec3 crust=mix(vec3(.119,.196,.225),vec3(.641,.7,.758),seam*seam);
+    col=mix(col,crust,cap);
+   }
    gl_FragColor=vec4(noct(col*(1.-.52*rain))+vec3(.16,.24,.32)*arc,1.);
   }`});
- const damSegments=[];
+ const damSegments=[],damMasts=[];
  barrier.position.set(5.45,-.66,-4.81);
  barrier.rotation.y=.032;
  for(let i=-4;i<=4;i++){
@@ -453,7 +486,8 @@
   box(g,0,2.64,2.03,5.68,4.91,.41,steel);
   for(let k=0;k<10;k++)box(g,0,.724+k*.42,2.27,5.36,.098,.11,0x566066);
   if(i%2){
-   surface(group(g),0,2.31,2.946,4.92,4.02,spill,0,-.259);
+   const falls=mesh(group(g),new T.PlaneGeometry(4.92,4.02,76,29),spill,0,0,0);
+   falls.frustumCulled=false;falls.castShadow=false;
    box(g,0,4.268,2.45,5.17,.21,.38,stone);
   }
   if(i!==-1)box(g,0,6.67,2.44,6.61,.057,.065,steel);
@@ -476,7 +510,7 @@
   stencil(g,0,5.66,2.796,1.61,.417,'W  0'+(5+i),'#393b35');
   ladder(g,-3.023,1.453,2.911,4.74,.356);
   if(i!==-1){
-   for(const s of [-1,1])rod(g,[s*2.39,3.12,2.433],[0,4.853,2.456],.081,0x666a6a)
+   for(const s of [-1,1])rod(g,[s*2.39,3.12,2.392],[0,4.853,2.313],.081,0x666a6a)
   }
   if(tall){
    box(g,0,8.59,.12,3.71,5.5,2.65,stone);
@@ -490,9 +524,12 @@
    }
    for(const x0 of [-.397,.397])box(g,x0,7.32,1.62,.048,3.63,.069,steel);
    for(let k=0;k<12;k++)box(g,0,5.62+k*.305,1.61,.826,.051,.072,steel);
-   beacon(g,-.62,13.88,0,.115,true)
+   const beaconCase=group(g);
+   beacon(beaconCase,-.62,13.88,0,.115,true);
+   cyl(g,-.62,13.819,0,.116,.121,steel,.116,8);
    if(i===0)beam(g,.297,9.12,1.932,21.83,1.327);
-   pennant(g,-.62,13.051,0,1.811,.522);
+   const rip=pennant(g,-.62,13.051,0,1.811,.522);
+   damMasts.push({rip,beaconCase,i})
    for(let k=-3;k<=3;k++)box(g,k*.61,9.861,1.925,.044,1.336,.059,liningSteel);
    for(let k=-3;k<=3;k++)box(g,k*.61,9.57,2.268,.041,.652,.041,steel);
    box(g,0,9.837,2.268,4.133,.059,.061,steel);
@@ -506,24 +543,29 @@
   pack(g);
   beacon(g,2.74,6.44,2.53,.094)
  }
- for(let index=-2;index<=2;index++){
-  const g=group(barrier,index*17,-2,-42);
-  for(const s of [-1,1]){
-   rod(g,[2*s,0,0],[.43*s,17,0],.097,steel);
-   for(let j=0;j<11;j++){
-    rod(g,[s*(2-j*.14),j*1.5,0],[-s*(2-(j+1)*.14),(j+1)*1.5,0],.049,steel)
-   }
+ buildSluiceIce(barrier,damSegments);
+ animators.push(()=>{
+  if(!barrier.visible)return;
+  for(const {rip,beaconCase,i} of damMasts){
+   rip.value=firAge.ridge*(i?.88:.49);
+   beaconCase.visible=!i||firAge.day<(i<0?8:42)
   }
-  for(const y of [12,14,16]){
-   box(g,0,y,0,5.71,.21,.34,steel);
-   if(index<2)for(let s of [-1,1])tube(g,[[2.65*s,y,0],[2.65*s+8.5,y-1.59,0],[2.65*s+17,y,0]],.025,steel,9)
-  }
-  pack(g)
- }
+ });
  // Broken tiers of firs frame each end of the dam.
  crosslights(pack,glowMap,stencil,lightship,damSegments);
  if(typeof buildFirGrid==='function')buildFirGrid(pack,glowMap,stencil,barrier,damSegments);
  const firs=group(barrier);
+ // The outer spans of the curved crest are farther apart than the centre.
+ // Fill each gap behind the ladder, leaving the spillway face unobstructed.
+ for(let j=1;j<damSegments.length;j++){
+  const left=damSegments[j-1],right=damSegments[j];
+  left.updateMatrix();right.updateMatrix();
+  const a=V(3.06,2.62,.814).applyMatrix4(left.matrix),b=V(-3.06,2.62,.814).applyMatrix4(right.matrix);
+  const m=a.clone().lerp(b,.5),w=a.distanceTo(b)+.62,turn=-Math.atan2(b.z-a.z,b.x-a.x);
+  box(firs,m.x,m.y,m.z,w,6.49,2.083,0x555955).rotation.y=turn;
+  box(firs,m.x,m.y+3.293,m.z,w+.1,.145,2.18,stone).rotation.y=turn;
+  for(const h of [-.519,1.521])box(firs,m.x,m.y+h,m.z,w,.074,2.142,0x444c4a).rotation.y=turn
+ }
  for(let i=0;i<56;i++){
   const x=(i%2?-1:1)*(10+rand()*21)-5.2,z=-28-rand()*9,height=4.2+rand()*7.21;
   cyl(firs,x,.21,z,.126,height*.52,0x3e3b32,.075,6);
@@ -577,7 +619,7 @@
  // submerged meniscus, share the same displacement field, in world metres.
  const floodset=group(weatherLayer),debrisLayer=group(floodset);
  const driftCase=floatLine.install(debrisLayer,pack,glowMap,stencil);
- const waveParams=skyParams+`
+ const waveParams=skyParams+sluiceGLSL+`
   uniform float time,rain,windNow,burst,washCenter,seaLevel,deckSeal;
   float swell(vec2 p){
    return .546*wn(p)+.277*wn(p*2.8+time*.69)+.135*wn(p*6.87-time*1.05)+.042*wn(p*16.34);
@@ -619,7 +661,17 @@
   float bow=exp(-abs(band)*3.46)*smoothstep(.18,1.11,track)*(1.-smoothstep(4.,11.32,track));
   float churn=smoothstep(2.5,3.84,-q.x)*(1.-smoothstep(3.9,12.71,-q.x))*exp(-abs(q.y)*.76);
   float wake=port*(ring+berth.w*(1.42*bow+.93*churn));
-  float sluice=dam*smoothstep(16.,21.,-a.y)*(.55+.32*cos(a.x*.972));
+  float sluice=0.;
+  if(dam>.5&&a.y< -12.){
+   float n=a.x< -7.8?-3.:(a.x<4.6?-1.:(a.x<16.75?1.:3.));
+   vec4 gate=outfall(n,seaLevel);
+   float front=dot(a-gate.xy,gate.zw),side=dot(a-gate.xy,vec2(gate.w,-gate.z));
+   float ice=gateFrost(a.x);
+   float shock=exp(-2.46*abs(front-.29-.076*sin(9.36*side+time*6.711)));
+   float trail=pow(.64,abs(front));
+   float width=2.54*(1.-.75*ice);
+   sluice=(1.-smoothstep(width,width+.66*trail+.2,abs(side)))*(.48*trail+1.01*shock)*(1.-.45*ice);
+  }
   float cargo=0.;
   if(port>.5&&a.y> -9.8&&a.y< -2.2){
    for(int i=0;i<3;i++){
@@ -663,6 +715,12 @@
    vec3 result=mix(body,vec3(.251,.307,.31),fr)+vec3(.29,.34,.36)*(foam+sheen*.69);
    result*=mix(.873,1.122,pores);
    result=mix(result,vec3(.158,.173,.182),smoothstep(4.,36.,d)*.53);
+   if(dam>.5&&p.z< -12.){
+    float shelf=gateFrost(uv.x)*smoothstep(12.1,21.1,-p.z);
+    float bank=wn(uv*.42)*.39+.32*wn(uv*1.87)+.29*wn(uv*5.411);
+    float frost=smoothstep(.891-.42*shelf,.97-.365*shelf,bank)*shelf;
+    result=mix(result,vec3(.407,.468,.49)*(.67+.51*wn(uv*9.81))*(1.-.54*rain),frost);
+   }
    result=noct(result)+vec3(.004,.008,.011)*night+vec3(.31,.207,.106)*(sheen*exp(-.021*d*d)+ship*.74+tower*.51)*night;
    if(port>.5){
     vec2 q=uv-berth.xy;
@@ -752,12 +810,13 @@
     alpha=tide*(.041+.58*burst)*(1.-smoothstep(.13,1.85,abs(spread)))*(.91-.49*mist);
    }else if(k.x<.844){
     float n=floor((k.x-.437)*9.827)*2.-3.;
-    float x=5.45+n*6.52;
-    q.x=x+(k.y-.5)*5.46-age*(.39+windNow*1.45);
-    q.y=arch*(.24+1.85*k.z)*(.66+.34*windNow)*vigour;
-    q.z=-24.51+.59*n*n+age*3.55;
-    size=mix(28.,658.,mist)*(.44+.97*k.y);
-    alpha=dam*(.48-.29*mist);
+    vec4 gate=outfall(n,seaLevel);
+    float frozen=gateFrost(gate.x);
+    q.xz=gate.xy+gate.zw*age*(.62+mist*1.29)+vec2(gate.w,-gate.z)*(k.y-.5)*5.13*(1.-frozen*.78);
+    q.x-=age*(.19+windNow*.71);
+    q.y=arch*(.187+1.41*k.z)*(.67+.34*windNow)*vigour*(1.-frozen*.53);
+    size=mix(43.,859.,mist)*(.52+.79*k.y);
+    alpha=dam*(.57-.38*mist)*(1.-.58*frozen);
    }else{
     vec2 axis=vec2(cos(berth.z),-sin(berth.z));
     float side=sign(k.y-.5);

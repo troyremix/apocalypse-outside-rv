@@ -530,12 +530,14 @@ function roadAction(act,arg=''){
   // Commit the arrival, agenda, fuel and timed systems together before
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const checkpoint=(departing||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const supply=['gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
+  const checkpoint=(departing||supply||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
    if(act==='whitebird')return;
+   if(supply){warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');return}
    if(departing){
     warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');return
    }
@@ -708,6 +710,7 @@ function roadTick(dt){
 
 book.addEventListener('click',async e=>{
  const el=e.target.closest('button[data-do]');if(!el||el.disabled)return;
+ if(e.detail>1&&el.closest('.goalSupply'))return;
  const a=el.dataset.do,x=el.dataset.ref;
  if(citySky&&['firstRain','snowback','sighting'].includes(a))cyberCity.exit(true);
  switch(a){

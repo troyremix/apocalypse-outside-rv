@@ -89,7 +89,8 @@ const slot='weather.rover07.snowlight.v3';
   await shop();await act('rigPreviewExit');await floor(false);await access.waitFor({state:'hidden'});await check(fresh);
   await act('rigGoal','craftbay');await target.waitFor();assert.match(await target.innerText(),/先装星空舱/);
   assert.match(await target.locator('.goalParts').innerText(),/金属\s*9.*元件\s*5.*织物\s*4.*156\s*路票/);
-  assert.match(await target.locator('.goalShort').innerText(),/金属\s*2/);await snap('price');
+  assert.match(await target.locator('.goalKit').innerText(),/金属\s*12.*元件\s*6.*织物\s*4.*200\s*路票/);
+  assert.match(await target.locator('.goalShort').innerText(),/金属\s*5.*元件\s*1/);await snap('price');
   await check(fresh,{rigGoal:'craftbay'});
   console.log('PASS isolated free trial, temporary swap, parent requirement, combined quote and shortage');
 

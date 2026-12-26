@@ -113,28 +113,97 @@ function dayStatus(plan){
  if(target?.[2])extras.push(navTo('领取里程奖励','story'));
  return '<div class="dayStatus"><span>'+stock+'</span><div class="flex">'+extras.join('')+'</div></div>'
 }
+// Only suggest jobs that can start now and won't use the parts reserved
+// for the selected build. Switching a job is always a warehouse decision.
+function goalProduction(missing,parts){
+ if(!has('bench'))return '';
+ const orders=worksOrders(),w=S.works;
+ for(const kind of ['mill','route']){
+  for(const [i,j] of orders[kind].entries()){
+   if(worksBlock(j)||!Object.keys(j.yield).some(k=>missing[k]))continue;
+   if(Object.entries(j.cost).some(([k,n])=>k!=='energy'&&S.bag[k]-n<(parts[k]||0)))continue;
+   const hours=j.hours-(kind==='route'?w.airTime:w.shopTime)[i];
+   const name=(w[kind]===i+1?'正在运行':'可排班')+' · '+j.title;
+   return '<p>'+name+'　'+joinGoods(j.cost)+' → '+joinGoods(j.yield)+'，还需 '+hours+' 个工作小时。'+
+    (kind==='mill'?'车间会连续加工，够用后可暂停。':'')+
+    '</p><div class="flex">'+navTo('查看仓库排班','works')+'</div>'
+  }
+ }
+ return ''
+}
+function goalMillWarning(parts){
+ if(!S.works.mill||!has('bench')||rigPreview)return '';
+ const job=worksOrders().mill[S.works.mill-1];
+ if(worksBlock(job))return '';
+ const input=Object.keys(job.cost).find(k=>parts[k]&&S.bag[k]-job.cost[k]<parts[k]);
+ if(!input)return '';
+ return '<div class="goalCaution">'+job.title+'还在运行。下一批将用掉 '+job.cost[input]+' '+stores[input]+
+  '，可能影响这次改装。'+navTo('调整排班','works')+'</div>'
+}
+function goalSources(missing,parts){
+ if(!Object.keys(missing).length)return '';
+ if(rigPreview)return '<div class="goalSupply">试住期间只看报价。'+btn('退出试住再备料','rigPreviewExit')+'</div>';
+ const q=rvModsMod.localSupplies(missing,S.bag,excursions.map((_,i)=>loot(i)),offers,discount,powerMax());
+ const runs=q.picks.map((n,i)=>n?excursions[i][1]+' × '+n:'').filter(Boolean);
+ const first=q.picks.findIndex(n=>n>0);
+ const extra=S.charging||S.works.route||S.works.mill||has('solar');
+ let plan='',action='';
+ if(q.runs>0){
+  if(S.event){
+   plan='<p>外出回收暂停，安顿险情后可以继续。</p>';
+   action=navTo('查看险情','danger')
+  }
+  else{
+   const crank=q.cranks?'手摇发电 × '+q.cranks+'　':'';
+   plan='<p class="goalTrip">'+crank+runs.join('　')+'</p><p>可带回 '+joinGoods(q.goods)+'</p><p>预计 '+q.hours+' 小时 · 回收耗电 '+q.energy+
+    (q.greenCash?' · 鲜蔬另购 '+q.greenCash+' 路票':'')+(extra?'。充电和自动作业另计。':'')+'</p>';
+   action=S.bag.energy<8?prime('先发电 +36 · 2 小时','power'):
+    prime('回收一次 · '+excursions[first][1]+' · 8 电量 / 2 小时','gather',first)
+  }
+ }
+ if(missing.green){
+  if(S.deck&&S.expanded&&S.crop===4)action+=btn('温室采收 · 鲜蔬 +6','gardenPick');
+  else if(has('garden')&&S.grow===3&&S.bag.water)action+=btn('收获 5 鲜蔬 · 1 净水','plant')
+ }
+ const orders=q.orders.map(({key,packs})=>stores[key]+' × '+packs+' 包').join('、');
+ const buy=q.orders.map(({key})=>{
+  const [n,price]=offers[key],cost=discount(price);
+  return cost<=S.bag.cash?btn('买 '+n+' '+stores[key]+' · '+cost+' 路票','stock',key):''
+ }).join('');
+ return '<div class="goalSupply"><strong>'+regions[S.site][0]+' · 原地备料</strong>'+plan+
+  (action?'<div class="flex">'+action+'</div>':'')+
+  '<p>商队买齐 '+q.cash+' 路票'+(q.cash>S.bag.cash?'（差 '+(q.cash-S.bag.cash)+'）':'')+' · '+orders+'</p>'+(buy?'<div class="flex">'+buy+'</div>':'')+
+  goalProduction(missing,parts)+'</div>'
+}
 function goalView(){
  const plan=rvModsMod.rigPlan(S,discount);
  if(!plan)return '';
- const {item,next,parts,missing,cash}=plan,seat=item.id==='winterseat';
+ const {item,next,parts,cash}=plan,seat=item.id==='winterseat';
  const title=seat?'在二楼吃晚餐':item.name;
  const intro=seat?'窗边餐座装在冬储舱里。坐下按 J 做饭，也能带上楼下已经做好的餐点。':item.tip;
- const stored=next&&rigOwned(S.rig,next.id),lack=Object.keys(missing);
+ const stored=next&&rigOwned(S.rig,next.id);
+ // The shell itself has no workbench requirement. Quote the optional first
+ // piece of equipment separately and count it once in the ready-to-use kit.
+ const bench=item.id==='craftbay'&&!has('bench')&&(!stored||!rigOwned(S.rig,item.id))?blueprints.bench:null;
+ const kit={...parts},missing={};
+ if(bench)for(const [k,n] of Object.entries(bench.parts))kit[k]=(kit[k]||0)+n;
+ for(const [k,n] of Object.entries(kit))if(n>S.bag[k])missing[k]=n-S.bag[k];
  const label=next?(stored?'已拥有 · 免费复装':next!==item?(next.id==='skyloft'?'先装星空舱':'先装冬储舱'):'待安装'):'已装好';
- const actions={snowbay:['走进听雪舱','snowBayGo'],winterseat:['坐到餐桌前','winterSeatGo'],winterroom:['走进冬储舱','winterGo'],skyloft:['上楼观星','skyloftGo'],
+ const actions={craftbay:['走进工坊侧舱','craftBayGo'],snowbay:['走进听雪舱','snowBayGo'],winterseat:['坐到餐桌前','winterSeatGo'],winterroom:['走进冬储舱','winterGo'],skyloft:['上楼观星','skyloftGo'],
   rearveranda:['去书房','verandaGo'],bedskylight:['躺下看天窗','bedSkyGo']};
- const goalName=({winterroom:'冬储舱',winterseat:'餐座',skyloft:'星空舱',snowbay:'听雪舱'})[next?.id]||'';
+ const goalName=({craftbay:'工坊侧舱',winterroom:'冬储舱',winterseat:'餐座',skyloft:'星空舱',snowbay:'听雪舱'})[next?.id]||next?.name||'';
  let ops=!next?prime(...(actions[item.id]||['回车内看看','close'])):
   stored?prime('免费装回'+goalName,'rig','toggle:'+next.id):
   btn('制造'+(goalName||'安装'),'rig','craft:'+next.id,'main',!affordable(next.parts))+
   btn('购置'+goalName+' · '+discount(next.cash)+' 路票','rig','buy:'+next.id,'',S.bag.cash<discount(next.cash));
- const needs=cash?'<div class="goalParts">还需投入　'+funds(parts)+'　或 '+cash+' 路票</div>':'';
+ if(bench&&!rigPreview)ops+=btn('制作折叠工作台','build','bench','',!affordable(bench.parts));
+ const needs=(cash?'<div class="goalParts">'+(bench?'仅舱体':'还需投入')+'　'+funds(parts)+'　或 '+cash+' 路票</div>':'')+
+  (bench?'<div class="goalKit">'+(cash?'含选配折叠工作台共需':'选配折叠工作台')+'　'+funds(kit)+'　或 '+(cash+discount(bench.price))+' 路票</div>':'');
  const stepPrice=next&&next!==item&&!stored?'<p>本次制造'+goalName+'　'+funds(next.parts)+'</p>':'';
- const sources=lack.length?'<div class="goalShort">还差 '+joinGoods(missing)+'</div>'+
-  lack.map(k=>'<p>'+daySource(k)+'</p>').join('')+'<div class="flex">'+daySupply(lack[0])+'</div>':
-  cash?'<div class="goalReady">材料已备齐</div>':'';
+ const sources=Object.keys(missing).length?'<div class="goalShort">'+(bench?'配齐还差 ':'还差 ')+joinGoods(missing)+'</div>'+
+  goalSources(missing,kit):cash||bench?'<div class="goalReady">材料已备齐</div>':'';
  return '<section class="rigGoal"><div class="dayKicker">我想改造的家　/　'+label+'<span>'+btn('取消目标','rigGoal')+'</span></div>'+
-  '<h3>'+title+'</h3><p>'+intro+'</p>'+needs+sources+stepPrice+'<div class="flex">'+ops+navTo('换个目标','rig')+'</div></section>'
+  '<h3>'+title+'</h3><p>'+intro+'</p>'+needs+sources+goalMillWarning(kit)+stepPrice+'<div class="flex">'+ops+navTo('换个目标','rig')+'</div></section>'
 }
 function todayPage(){
  const plan=dailyOutline();

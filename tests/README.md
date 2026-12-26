@@ -59,6 +59,7 @@
 | `node tests/travel/departure.cjs` | 从工坊发车，温室同时展开。核对存储失败、跨日重试、同区和跨区停车、空油箱返营、充电与作物、双页冲突 |
 | `node tests/travel/paired-bays.cjs` | 双侧收放、单侧开合失败回退、快速迁营和停车返回的登舱入口、布局与开合记忆 |
 | `node tests/travel/whitebird-visit.cjs` | 白鸟湾独立参观、途中刷新、写入失败、跳过与自然抵达，核对正式存档与旅程费用 |
+| `node tests/progression/goal-supplies.cjs` | 三地改装目标就地备料、手摇补电、存储失败回退、折叠工作台和前置舱室计价 |
 | `node --test tests/model/cook-save.cjs` | 烹饪的跨日结算、自动生产、保存失败与跨页冲突 |
 | `node tests/travel/dam-arrival.cjs` | 松岭至枞林昼夜实跑、并网前后的水轮、途中跳过与快速迁营结算一致 |
 | `node tests/travel/lower-pier.cjs` | 北港两档潮位、取消吊运、手飞与自动回收互斥、存储失败、普通飞行与触屏 |

@@ -2,6 +2,7 @@
 // Zero implicit globals; legacy saves without `rig` smoothly upgrade via rigRestore().
 export * as bay from './snow-bay.mjs';
 export * as craftBay from './craft-bay.mjs';
+export {localSupplies} from './goal-supplies.mjs';
 export const rigCatalog=[
  {
   id:'searchlight',bit:1,group:'exterior',name:'车顶电动探照灯',

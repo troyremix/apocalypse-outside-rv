@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -9,9 +10,9 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  
  const old=JSON.parse(require('fs').readFileSync(require('node:path').join(__dirname,'../fixtures/legacy-save.json'),'utf8'));
  await p.addInitScript(v=>{if(!sessionStorage.migrated){localStorage.setItem('weather.rover07.snowlight.v2',JSON.stringify(v));sessionStorage.migrated='1'}},old);
- await p.goto(uri);await ready();await wait(1550);await key('b');await tab('notes');await act('close');await wait(550);await key('l');await wait(300);await key('l');
+ await p.goto(uri);await enterGame(p);await ready();await wait(1550);await key('b');await tab('notes');await act('close');await wait(550);await key('l');await wait(300);await key('l');
  const n=await st();for(let k of ['bag','drink','day','hour','hull','rescues','gear','event','mail','visit','turn'])assert.deepEqual(n[k],old[k]);
- assert.equal(n.v,3);assert.equal(n.places.length,3);assert.deepEqual(n.works.airTime,[0,0,0]);assert.equal(n.detour,0);assert.equal(n.catHome,false);await p.reload();await ready();await wait(860);
+ assert.equal(n.v,3);assert.equal(n.places.length,3);assert.deepEqual(n.works.airTime,[0,0,0]);assert.equal(n.detour,0);assert.equal(n.catHome,false);await p.reload();await enterGame(p);await ready();await wait(860);
  const now=await st();assert.deepEqual(now.bag,n.bag);assert.deepEqual(now.places,n.places);console.log('migration ok',old.gear,now.turn)
 console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}

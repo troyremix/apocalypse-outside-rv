@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(3100);await key('l');await key('l');const orig=await st();const fid=process.argv[3]||'fine';
+ await p.goto(uri);await enterGame(p);await ready();await wait(3100);await key('l');await key('l');const orig=await st();const fid=process.argv[3]||'fine';
  const action=s=>click('#probePanel [data-bench="'+s+'"]'),fast=fid.startsWith('fast');
  await click('#guide');
  if((await read('#quality')).includes('流畅')!==fast){
@@ -19,7 +20,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await p.waitForSelector('#probePanel .testGrid',{timeout:62000});
  const [file]=await Promise.all([p.waitForEvent('download'),action('export')]);await file.saveAs('gpu-'+fid+'.json');
  const report=JSON.parse(require('fs').readFileSync('gpu-'+fid+'.json','utf8'));console.log(report);
- assert.equal(report.edition,'07.53.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
+ assert.equal(report.edition,'07.54.0');assert.equal(report.quality,fast?'流畅':'精细');assert.equal(report.pacing,'native-rAF');assert.equal(report.results.length,3);
  for(const r of report.results){
   assert(r.mean>0&&r.slowest>0&&r.frames>0);
   assert.equal(r.skipped,0);assert.equal(r.draws,r.frames);

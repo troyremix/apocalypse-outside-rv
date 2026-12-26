@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -10,7 +11,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await p.setViewportSize({width:1080,height:675});const fs=require('node:fs'),sha=require('node:crypto').createHash('sha256').update(fs.readFileSync(require('url').fileURLToPath(uri))).digest('hex');
  const minutes=Number(process.argv[4]||30);assert([30,60].includes(minutes));
  const logPath=process.argv[3]||'pcIdle.jsonl',line=d=>fs.appendFileSync(logPath,JSON.stringify({...d,utc:new Date().toISOString()})+'\n');assert(!fs.existsSync(logPath),'use a new log file');
- await p.goto(uri);await ready();await wait(1100);await click('#guide');await click('#quality');await key('Escape');await wait(370);
+ await p.goto(uri);await enterGame(p);await ready();await wait(1100);await click('#guide');await click('#quality');await key('Escape');await wait(370);
  await key('m');await key('x');await act('warn','storm');await wait(1730);await key('p');await p.waitForSelector('#startGame');await click('#startGame');await wait(1150);await p.locator('#tiles button').nth(11).click();await key('t');await wait(4180);
  const before=await st();assert.equal(before.table.up,12);assert.equal(before.sips,1);assert.equal(before.event.kind,'storm');assert.equal(before.fast,true);
  await p.evaluate(()=>{window.statsIdle={count:0,switched:0};document.addEventListener('visibilitychange',()=>statsIdle.switched++);function measure(){statsIdle.count++;requestAnimationFrame(measure)}requestAnimationFrame(measure)});
@@ -23,7 +24,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
   if([1,15,30,45,60].includes(n))await snap('idleCard'+n,1)
  }
  await key('Escape');await wait(360);await key('b');await tab('notes');let [f]=await Promise.all([p.waitForEvent('download'),act('export')]);const live=JSON.parse(fs.readFileSync(await f.path(),'utf8'));assert.deepEqual(live,before);fs.writeFileSync(logPath+'.export.json',JSON.stringify(live,null,2));
- await p.reload();await ready();await wait(840);assert.deepEqual(await st(),before);await key('p');await click('#startGame');await wait(1010);assert.equal(await p.locator('#tiles .open').count(),1);await snap('idleRestore');line({stage:'pass',elapsed:(Date.now()-start)/1000,sha,errors:errors.length});console.log('passed',sha)
+ await p.reload();await enterGame(p);await ready();await wait(840);assert.deepEqual(await st(),before);await key('p');await click('#startGame');await wait(1010);assert.equal(await p.locator('#tiles .open').count(),1);await snap('idleRestore');line({stage:'pass',elapsed:(Date.now()-start)/1000,sha,errors:errors.length});console.log('passed',sha)
  
 console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}

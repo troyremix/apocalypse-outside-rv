@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
 
- await p.setViewportSize({width:1440,height:810});await p.goto(uri);await ready();await wait(850);
+ await p.setViewportSize({width:1440,height:810});await p.goto(uri);await enterGame(p);await ready();await wait(850);
  const esc=async()=>{await key('Escape');await wait(630)},watch=async()=>{await key('p');await p.waitForSelector('#pc[open]');if(await p.locator('#startGame').isVisible())await click('#startGame');await wait(1050)};
  const pane=()=>p.locator('#pc').evaluate(el=>el.classList.contains('byGlass'));
  const swipe=async(x=742,y=430)=>{await p.mouse.move(x-193,y-30);await p.mouse.down();await p.mouse.move(x+154,y+44,{steps:20});await p.mouse.move(x-38,y+83,{steps:13});await p.mouse.up()};
@@ -24,7 +25,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  assert(!(await p.locator('#pcPower').isVisible()));await click('#pcHeat');await wait(690);assert(!(await st()).defog);
  await key('h');await wait(500);assert.equal(await p.locator('#pcHeat').isVisible(),false);if(!await p.locator('#pcHeat').isVisible())await key('h');
  await click('#pcHeat');await key('t');await wait(3850);assert.equal((await st()).sips,1);assert(!await pane());await key('Space');await wait(1190);await snap('Again');
- await esc();await p.reload();await ready();await wait(1150);let back=await st();assert.deepEqual(back.places,done.places);assert.deepEqual(back.table,done.table);assert.deepEqual(back.bag,done.bag);assert(back.defog);
+ await esc();await p.reload();await enterGame(p);await ready();await wait(1150);let back=await st();assert.deepEqual(back.places,done.places);assert.deepEqual(back.table,done.table);assert.deepEqual(back.bag,done.bag);assert(back.defog);
  await watch();await key('q');await wait(1330);assert(!(await p.locator('#pcPower').isVisible()));await snap('Back');console.log('Retained chapter+table',back.bag,back.places[0]);
  
 console.log('ERRORS',errors);assert.equal(errors.length,0)

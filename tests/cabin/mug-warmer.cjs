@@ -1,6 +1,7 @@
 // node tests/cabin/mug-warmer.cjs "offline-game.html" "../warmer-proof"
 // Fresh offline session. Only read the save, exercise all controls through the game.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -34,7 +35,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
  const same=async(expected,label)=>{assert.deepEqual(await state(),expected,label);report.checks.push(label)};
  const noBuild=async()=>assert.equal(await button('warmBuild').count(),0);
  try{
-  await p.goto(pathToFileURL(game).href);await seat();await open('x');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await seat();await open('x');
   const initial=await state();assert.equal(initial.event,null);assert.equal(initial.turn,0);
   assert(!initial.gear.includes('bench'));assert.equal(initial.cupHeat,undefined);
   await act('warn','ice');await shot('01-frost',5000);
@@ -55,13 +56,13 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   await key('t');await shot('04-sip',950);await wait(1850);
   const sip=await state();assert.equal(sip.sips,1);assert.equal(sip.cupHeat,2);
   assert.deepEqual(sip.bag,built.bag);assert.equal(sip.turn,initial.turn);
-  await p.reload();await seat();await same(sip,'One sip, active warning and warm setting survive reload');
+  await p.reload();await enterGame(p);await seat();await same(sip,'One sip, active warning and warm setting survive reload');
   await shot('05-restored',3900);
   await p.mouse.click(664,212);await wait(490);
   const called=structuredClone(sip);called.event.called=true;
   await same(called,'Click the fan through the glass for a free radio call');
   await shot('05a-reply',5700);
-  await p.reload();await seat();await same(called,'Restored radio call without a second charge');
+  await p.reload();await enterGame(p);await seat();await same(called,'Restored radio call without a second charge');
   await open('x');assert.equal(await button('heatCall').count(),0);await key('Escape');
   await open('x');await noBuild();await act('respond','wait');
   const settled=await state();assert.equal(settled.event,null);assert.equal(settled.turn,1);
@@ -69,7 +70,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   if(await book.count())await key('Escape');
   await open('b');await act('tab','home');await noBuild();await act('warmToggle');
   await same({...settled,cupHeat:1},'Free living-room switch after the ice warning');
-  await p.reload();await seat();await same({...settled,cupHeat:1},'Off state survives a second reload');
+  await p.reload();await enterGame(p);await seat();await same({...settled,cupHeat:1},'Off state survives a second reload');
   await open('b');await act('tab','home');await noBuild();await act('warmToggle');
   await same(settled,'Reheating from the living-room panel does not charge for installation again');
   await shot('06-settled',2800);

@@ -1,6 +1,7 @@
 // Usage: node tests/travel/windshield.cjs path/to/build.html path/to/new-report-directory [baseline] [both]
 // Chrome + Playwright. Only observes WebGL / Web Audio calls and rendered frames.
 // No clock, game state, asset or shader modification. Captures actual WebGL frames.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
 const file=path.resolve(process.argv[2]),url=pathToFileURL(file).href;
@@ -86,7 +87,7 @@ function monitor(){
   const act=(name,ref='')=>click('#book button[data-do="'+name+'"][data-ref="'+ref+'"]'),tab=x=>act('tab',x);
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
   const shot=name=>p.screenshot({path:out(name+'.jpg'),quality:96});
-  await p.addInitScript(monitor);await p.goto(url);await p.waitForSelector('#load.done',{state:'attached'});await wait(420);
+  await p.addInitScript(monitor);await p.goto(url);await enterGame(p);await p.waitForSelector('#load.done',{state:'attached'});await wait(420);
   await key('m');await key('b');await tab('danger');if(!(await state()).quiet)await act('quiet');
   await tab('map');if((await state()).express)await act('routeLength');
   async function trip(to,skip,name){

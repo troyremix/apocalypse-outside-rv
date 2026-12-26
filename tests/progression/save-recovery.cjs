@@ -9,9 +9,37 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  try{
  
  const broken={v:2,site:0,bag:{cash:987}},raw=JSON.stringify(broken);
- await p.addInitScript(str=>{if(!sessionStorage.checking){sessionStorage.checking='1';localStorage.setItem('weather.rover07.snowlight.v3',str)}},raw);await p.goto(uri);await ready();await wait(940);await key('r');await key('l');await key('b');await tab('notes');await snap('Quarantine');
- const [file]=await Promise.all([p.waitForEvent('download'),act('recover')]);assert.equal(require('fs').readFileSync(await file.path(),'utf8'),raw);await key('Escape');await p.reload();await ready();await wait(790);assert.deepEqual(await st(),broken);
- await key('b');await tab('notes');await journey.newTrip(p);await p.waitForSelector('#matte:not(.black)',{state:'attached'});await wait(650);assert.equal((await st()).bag.cash,70);assert.equal(await p.evaluate(k=>localStorage.getItem(k),journey.keys[0]),raw);let v=await st();await key('y');await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('满配参观　·　按 X'));await key('j');await p.waitForSelector('#book[open]');console.log((await read('#book')).slice(0,250));assert((await read('#book')).includes('已展开'));await act('walkin');await wait(810);await key('h');await snap('Guestgarden',1850);await key('h');await key('y');await wait(980);assert.deepEqual(await st(),v);console.log('Raw data safe and guest restored')
-console.log('ERRORS',errors);assert.equal(errors.length,0)
+ const original=()=>p.evaluate(k=>localStorage.getItem(k),journey.keys[0]);
+ await p.addInitScript(([key,str])=>{
+  if(!sessionStorage.checking){sessionStorage.checking='1';localStorage.setItem(key,str)}
+ },[journey.keys[0],raw]);
+ await p.goto(uri);
+ if(await p.locator('#homeScreen').count()){
+  const slots=async()=>{await click('#homeSlots');await p.locator('#journeys[open]').waitFor()};
+  await slots();await snap('Quarantine');
+  const bad=p.locator('#tripList [data-slot="0"]');
+  assert.equal(await bad.locator('[data-trip="load"]').count(),0);
+  const [file]=await Promise.all([p.waitForEvent('download'),bad.locator('[data-trip="export"]').click()]);
+  assert.equal(require('fs').readFileSync(await file.path(),'utf8'),raw);
+  await p.reload();await slots();assert.equal(await original(),raw);
+  await click('#tripNew');await click('#tripConfirm');await ready();await wait(1000);
+  if(await p.isVisible('#soundLater'))await click('#soundLater')
+ }else{
+  // v07.53 offers the raw download inside the journal.
+  await ready();await wait(940);await key('r');await key('l');await key('b');await tab('notes');await snap('Quarantine');
+  const [file]=await Promise.all([p.waitForEvent('download'),act('recover')]);
+  assert.equal(require('fs').readFileSync(await file.path(),'utf8'),raw);
+  await key('Escape');await p.reload();await ready();await wait(790);assert.deepEqual(await st(),broken);
+  await key('b');await tab('notes');await journey.newTrip(p)
+ }
+ await p.waitForSelector('#matte:not(.black)',{state:'attached'});await wait(650);
+ assert.equal((await st()).bag.cash,70);assert.equal(await original(),raw);
+ assert.notEqual(await journey.key(p),journey.keys[0]);
+ const v=await st();await key('y');
+ await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('满配参观　·　按 X'));
+ await key('j');await p.waitForSelector('#book[open]');assert((await read('#book')).includes('已展开'));
+ await act('walkin');await wait(810);await key('h');await snap('Guestgarden',1850);await key('h');await key('y');await wait(980);
+ assert.deepEqual(await st(),v);assert.equal(await original(),raw);console.log('Raw data safe and guest restored');
+ console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
 })()

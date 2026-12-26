@@ -1,5 +1,6 @@
 // Offline Chrome with a fresh profile. Drive the lamp at the real card-table camera.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -40,7 +41,7 @@ fs.mkdirSync(out,{recursive:true});
   assert(await first.evaluate(el=>el.classList.contains('open')&&!el.disabled),'first card should stay open')
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await play();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await play();
   await first.click();await p.mouse.move(1420,790);
   const start=await read();assert.equal(start.table.up,1);await check(start,false);
   await clean(true);await shot('high');
@@ -51,7 +52,7 @@ fs.mkdirSync(out,{recursive:true});
   // The brass base must respond in the standard 1440 x 810 view with controls visible.
   await p.mouse.click(55,545);await check(start,false);
   await p.mouse.click(55,545);await check(start,true);
-  await p.reload();await ready();await play();await check(start,true);
+  await p.reload();await enterGame(p);await ready();await play();await check(start,true);
 
   // Advancing to night is an explicit journal action. Compare the lamp against
   // a new baseline only after that action has completed on this temporary trip.

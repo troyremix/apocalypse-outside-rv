@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -12,11 +13,11 @@ const result=[],errors=[];
   const key=k=>p.keyboard.press(k),read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey);
   const ready=async()=>{await p.waitForSelector('#load.done',{state:'attached',timeout:60000});await p.waitForTimeout(900)};
   const act=(a,x='')=>p.locator('#book button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
-  await p.goto(pathToFileURL(game).href);await ready();await key('l');const clean=await read();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('l');const clean=await read();
   for(const [name,snowTime,watch] of [['snow-ended',1800,false],['rain-playing',0,true]]){
    await p.goto('about:blank');
    await p.addInitScript(({key,s})=>{if(location.protocol==='file:'&&s.snowTime===Number(location.hash.slice(1)))localStorage.setItem(key,JSON.stringify(s))},{key:saveKey,s:{...clean,snowTime}});
-   await p.goto(pathToFileURL(game).href+'#'+snowTime);await ready();
+   await p.goto(pathToFileURL(game).href+'#'+snowTime);await enterGame(p);await ready();
    if(!snowTime){await key('q');await act('firstRain');await p.waitForTimeout(900)}
    assert.equal((await read()).weatherWatch,watch);
    await key('x');await act('quiet');assert.equal((await read()).quiet,true);

@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),url=require('url'),{chromium}=require('playwright');
 const file=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),dest=path.resolve(process.argv[3]||'cloth-images');fs.mkdirSync(dest,{recursive:true});
 (async()=>{
@@ -6,7 +7,7 @@ const file=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),dest
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,400))});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,480))}});
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>p.screenshot({path:path.join(dest,n+'.jpg'),quality:96}),click=s=>p.locator(s).first().click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
  try{
- await p.goto(url.pathToFileURL(file).href);await p.waitForSelector('#load.done',{state:'attached',timeout:25000});await wait(1700);
+ await p.goto(url.pathToFileURL(file).href);await enterGame(p);await p.waitForSelector('#load.done',{state:'attached',timeout:25000});await wait(1700);
  if(process.argv.includes('--curtains')){
   await key('1');await click('#book button[data-do="hangDrape"]');await wait(1550);
   await key('1');await wait(1260);assert.equal((await st()).drape,100);

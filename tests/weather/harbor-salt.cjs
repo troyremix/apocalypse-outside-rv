@@ -1,6 +1,7 @@
 // Start with a flood at a different stop. Resolve both Northport warnings
 // through the real handbook and capture the same seated, unobstructed view.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -62,13 +63,13 @@ fs.mkdirSync(out,{recursive:true});
   await book.waitFor({state:'hidden'});await wait(700)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await visit();await inspect('before');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await visit();await inspect('before');
   await settle('flood');await inspect('after');
   await settle('storm');await inspect('storm');
   await settle('flood',true);
   const saved=await read();
   assert.deepEqual(saved.places[1].settled,['flood','storm']);assert.equal(saved.places[1].trace,'storm');
-  await p.reload();await ready();assert.deepEqual(await read(),saved);
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),saved);
   await inspect('reload');
   await key('p');await p.locator('#pc[open]').waitFor();
   await key('q');await p.locator('#pc[open].byGlass').waitFor();await wait(1400);

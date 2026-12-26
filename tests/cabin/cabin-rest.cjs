@@ -1,5 +1,6 @@
 'use strict';
 // Offline Chrome, unmodified new game, aim at the actual brewer and stove.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -29,7 +30,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.screenshot({path:path.join(out,name+'.jpg')});return s
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   const gather=async()=>{await key('b');await act('tab','map').first().click();await act('gather','0').first().click();await key('Escape');await book.waitFor({state:'hidden'})};
   await gather();
   const start=await read();console.log('after one supply run',start.spirit,start.turn,start.owned);
@@ -38,7 +39,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('2');await act('rigPreviewExit').click();await act('rig','craft:rearveranda').click();
   await act('verandaGo').click();const first=await aim('rearveranda','coffee-first');
   await key('e');await wait(250);const again=await read();
-  await p.reload();await ready();await key('6');const reload=await aim('rearveranda','coffee-reload');
+  await p.reload();await enterGame(p);await ready();await key('6');const reload=await aim('rearveranda','coffee-reload');
   await gather();const next=await read();await key('e');await wait(250);const restored=await read();
   console.log('next turn',next.spirit,restored.spirit);
   assert.deepEqual(stove,start);assert.deepEqual(coffee,start);assert.equal(first.spirit,start.spirit+6);

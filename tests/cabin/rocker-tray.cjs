@@ -1,6 +1,7 @@
 // The only save used here belongs to a fresh offline Playwright context.
 // Older journeys are imported from memory through the game's own journal.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -62,7 +63,7 @@ fs.mkdirSync(out,{recursive:true});
   for(const b of boxes)assert(b.left>=-1&&b.top>=-1&&b.right<=width+1&&b.bottom<=height+1&&b.right>b.left,b.id+' clips at '+width)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await enter(true);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await enter(true);
   const first=await read();assert.equal(first.teaTray,0);assert.equal(first.rig.owned,0);
   await edit();await p.tap('#bayWindow');await p.tap('#bayTray');await snap('preview');
   await apply();await seated();await flip();assert.match(await tray.innerText(),/展开/);
@@ -94,7 +95,7 @@ fs.mkdirSync(out,{recursive:true});
   await flip();await check(built);await key('e');await wait(170);await snap('rock');
   assert(await p.locator('body.silent').count());await check(built);await key('h');
   await resize(390,844,'#trayToggle,#bayAccess');await flip(true);await check(built,{teaTray:1});await snap('mobile');
-  await p.reload();await ready();await check(built,{teaTray:1});
+  await p.reload();await enterGame(p);await ready();await check(built,{teaTray:1});
   await p.setViewportSize({width:1600,height:900});await enter();await seated();
   assert.match(await tray.innerText(),/展开/);await flip(true);await check(built);
   console.log('PASS seated failed write, quiet Shift+E, E, touch toggle, persisted fold and no new cost');

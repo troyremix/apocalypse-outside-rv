@@ -1,5 +1,6 @@
 // node tests/weather/audio.cjs path/to/offline-build.html
 // Requires Playwright and local Chrome. No real profile or system sound is used.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const path=require('node:path'),{pathToFileURL}=require('node:url');
 const file=process.argv[2]||'../窗外是末日·雪幕.html';
@@ -100,7 +101,7 @@ function monitor({saveKey,fixture}){
  p.on('pageerror',e=>errors.push(e.message));
  try{
   await p.addInitScript(monitor,{saveKey,fixture:require('../fixtures/legacy-save.json')});
-  await p.goto(uri,{timeout:68000});await p.waitForSelector('#load.done',{state:'attached',timeout:60000});await wait(1050);
+  await p.goto(uri,{timeout:68000});await enterGame(p);await p.waitForSelector('#load.done',{state:'attached',timeout:60000});await wait(1050);
   await key('m');await wait(1650);
   if(process.argv.includes('--refuge')){
    const capture=async(name,kind,count=1)=>{

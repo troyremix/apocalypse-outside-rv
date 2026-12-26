@@ -1,6 +1,7 @@
 // Offline Chrome, synthetic preferences and a fresh trip. Listen only to
 // Web Audio nodes in this tab. No recording device or speaker is accessed.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -71,7 +72,7 @@ function monitor(prefs){
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href,{timeout:120000});await ready();
+  await p.goto(pathToFileURL(game).href,{timeout:120000});await enterGame(p);await ready();
   await key('4');const before=await data(save),levels=await data(prefs);
   await act('listen');await panel.waitFor();await selected('fit','off');await snap('desk');
   await fit('open');await fit('hush');await pair('buds');await snap('case');await fit('off');
@@ -109,7 +110,7 @@ function monitor(prefs){
   await pair('max');await fit('hush');await selected('fit','hush');await key('Escape');
   const after=await data(save);assert(after.usb.battery.max>0);assert.equal(after.usb.links[0].device,'max');
   assert.equal(after.hour,before.hour);assert.equal(after.turn,before.turn);assert.deepEqual(await data(prefs),levels);
-  await p.reload({timeout:110000});await ready();await key('Shift+m');await panel.waitFor();await selected('fit','off');
+  await p.reload({timeout:110000});await enterGame(p);await ready();await key('Shift+m');await panel.waitFor();await selected('fit','off');
   assert.deepEqual(await data(save),after);assert.deepEqual(await data(prefs),levels);
   assert.equal(await sound(),null);
   await pair('max');await fit('hush');await key('Escape');

@@ -1,4 +1,5 @@
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -34,7 +35,7 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
  }
  try{
   console.log('file',file,digest,browser.version());
-  await p.goto(pathToFileURL(file).href);await ready();await key('b');await book.waitFor();
+  await p.goto(pathToFileURL(file).href);await enterGame(p);await ready();await key('b');await book.waitFor();
   const q=await state();assert.equal(q.rig.owned,0);assert.equal(q.site,0);
   Object.assign(q.rig,{owned:8320,equipped:8320});Object.assign(q,{craftSide:1,quiet:true,express:false,deck:true,expanded:true,crop:1,
     gear:['bench','garden','charger'],charging:true,battery:20,grow:1,hour:21});
@@ -99,14 +100,14 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
   };
   const near=await stop(first,3,1,1,1),far=await stop(near,2,4,2,2);
   assert.equal(far.bag.fuel,0);const home=await stop(far,0,1,0,2);
-  await p.reload();await ready();assert.deepEqual(await state(),home);await enter();
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await state(),home);await enter();
   console.log('PASS stop rejected, same region, across regions, empty-tank return, reload and layout');
   // A separate page saves a valid, newer revision before this page departs.
   await map();await act('tab','notes');
   const full={...home,bag:{...home.bag,fuel:10}};
   await journey.importRoad(p,full,'filled.json');
   await map();const current=await state(),other=await context.newPage();
-  await other.goto(pathToFileURL(file).href,{timeout:100000});
+  await other.goto(pathToFileURL(file).href,{timeout:100000});await enterGame(other);
   const updated={...current,bag:{...current.bag,fuel:8}};
   await other.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[await journey.key(p),updated]);
   await book.locator('.bookfoot.err').filter({hasText:'其他页面'}).waitFor();

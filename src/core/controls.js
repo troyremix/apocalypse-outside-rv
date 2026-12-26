@@ -28,9 +28,7 @@ const paths={
  function msg(t,n=2680){
   clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('live');timer=setTimeout(()=>$('toast').classList.remove('live'),n)
  }
- function dismissSoundInvite(){const el=$('soundInvite');if(el)el.hidden=true}
  function ui(){
-  if(!muted)dismissSoundInvite();
   const climateName=currentWeather();
   roadHUD();
   const litNow=bedView()?.lights??lit;
@@ -96,7 +94,6 @@ const paths={
  const locked=()=>document.pointerLockElement===canvas;
  function release(){if(locked())document.exitPointerLock();clear()}
  function silent(mode){
-  if(mode)dismissSoundInvite();
   body.classList.toggle('silent',mode);$('return').classList.remove('wake');if(mode){release();wake()}
   if(!mode)canvas.focus()
  }
@@ -135,7 +132,7 @@ const paths={
   if(player==='walk'&&!inMotion)recordSeat('desk');
   teleport(player==='walk'?'desk':'walk')
  }
- function modal(id){dismissSoundInvite();if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
+ function modal(id){if(id==='pc')picturehouse.sync();release();$('toast').classList.remove('live');terminal=true;$(id).showModal();if(id==='pc')windowDesk.enter()}
  function closeModal(){if(paneTrial)glassTrial.leave(false);if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
  function cupAction(){return drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink}
@@ -279,12 +276,12 @@ const paths={
  if($('loftBtn'))$('loftBtn').onclick=()=>{if(typeof skyLoft!=='undefined')skyLoft.toggleFloor()};
  if($('verandaBtn'))$('verandaBtn').onclick=()=>{if(typeof rearVeranda!=='undefined')rearVeranda.toggleVisit()};
  if($('cyberBtn'))$('cyberBtn').onclick=()=>{if(typeof cyberCity!=='undefined')cyberCity.toggle()};
- $('quality').onclick=()=>{high=!high;S.fast=!high;saveRoad();size();ui()};
+ $('quality').onclick=()=>{high=!high;if(typeof titlePrefs!=='undefined'&&!storedTrip&&!fieldTrial&&!previewEntry)titlePrefs.quality(high);size();ui()};
  $('reset').onclick=()=>{closeModal();fridge=false;player='walk';teleport('walk')};
  if(!document.fullscreenEnabled)$('fs').hidden=true;
  $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('请使用浏览器的全屏功能。')}};
  document.querySelectorAll('.close').forEach(b=>{b.innerHTML=svg('close');b.onclick=closeModal});
- for(let d of document.querySelectorAll('dialog:not(#journeys)')){
+ for(let d of document.querySelectorAll('dialog:not(#journeys,#settingsPanel)')){
   d.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
   d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()}})
  }

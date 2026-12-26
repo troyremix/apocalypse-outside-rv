@@ -1,6 +1,7 @@
 // Isolated offline journey. The second route starts from a journal import
 // of the first trip just before the recovery, minus the new save field.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
 const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
@@ -53,7 +54,7 @@ fs.mkdirSync(out,{recursive:true});
   for(const k of ['places','cove','rig','site','day','legs','works'])assert.deepEqual(now[k],base[k],k)
  };
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await key('q');await book.waitFor();assert.equal(await button('pierFlight','ebb').count(),0);
   await tab('danger');await act('quiet');await tab('map');await act('go','1');
   await p.locator('#runSkip').waitFor();await wait(2000);await key('Escape');
@@ -71,7 +72,7 @@ fs.mkdirSync(out,{recursive:true});
   await resize(390,844);await snap('portrait');await p.tap('#airView');await p.locator('#aerial.scenic').waitFor();
   await p.tap('#airView');await resize(844,390);await snap('landscape');await target.tap();
   await target.filter({hasText:'已入舱'}).waitFor();await home();await check(initial,true);
-  await p.setViewportSize({width:1600,height:900});await p.reload();await ready();await check(initial,true);
+  await p.setViewportSize({width:1600,height:900});await p.reload();await enterGame(p);await ready();await check(initial,true);
   await key('q');await button('pierFlight','ebb').waitFor();assert.equal(await button('pierQuote').count(),0);
   await tide('ebb');assert(await target.isHidden());await snap('revisit');
   await p.click('#airHome');await home();await check(initial,true);
@@ -93,7 +94,7 @@ fs.mkdirSync(out,{recursive:true});
   await accept.dispatchEvent('click',{detail:2});await check(initial);await accept.click();await check(initial,true);
   await button('pierFlight','half').scrollIntoViewIfNeeded();await snap('delivered');
   assert.equal(await button('pierQuote').count(),0);await tide('half');assert(await target.isHidden());
-  await key('Escape');await home();await p.reload();await ready();await check(initial,true);
+  await key('Escape');await home();await p.reload();await enterGame(p);await ready();await check(initial,true);
   console.log('PASS older import, cancel, quota failure, second-click guard, automatic recovery and empty revisit');
   assert.deepEqual(errors,[]);console.log('PASS no page errors or outbound requests')
  }catch(error){await snap('failure').catch(()=>{});console.error(errors);throw error}

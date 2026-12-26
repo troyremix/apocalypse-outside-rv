@@ -1,5 +1,6 @@
 // Real offline game, fresh Chrome profile. Only use player controls to change funds.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -34,7 +35,7 @@ fs.mkdirSync(out,{recursive:true});
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await check(hud,70);await snap('cabin');
   await key('h');await hud.waitFor({state:'hidden'});await key('h');await hud.waitFor();
   for(const [w,h] of [[820,890],[844,390],[390,844]]){
@@ -79,7 +80,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.locator('#toast').filter({hasText:'满配参观'}).waitFor();
   await key('y');await check(hud,0);
   await p.locator('#toast').filter({hasText:'回到了自己的房车'}).waitFor();
-  await p.reload();await ready();await check(hud,0);await key('b');await check(balance,0);
+  await p.reload();await enterGame(p);await ready();await check(hud,0);await key('b');await check(balance,0);
   await act('tab','trade');await act('stock','steel');await check(balance,0);
   assert(await book.locator('.bookfoot.err').isVisible());
   assert.deepEqual(errors,[]);

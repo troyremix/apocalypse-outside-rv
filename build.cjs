@@ -47,12 +47,14 @@ const photos = ['drive', 'apocalypse', 'reinforcement', 'equipment', ...camps].m
   const card = i<4 ? ',#book .tripCard:nth-child(' + (i + 1) + ')::before' : '';
   return '#book .dayCover.' + name + card + '{background-image:url(' + image('menu/' + name + '.jpg', 'jpeg') + ')}';
 }).join('');
-const styles = ['journal', 'journeys', 'side-stories', 'window-desk', 'charging', 'day-plan', 'drinks', 'chiller', 'reserve', 'cafe', 'passenger', 'glass-trial', 'winter-order', 'dining-editor', 'bed-switch', 'earphones', 'bay-editor', 'bay-drawer']
+const styles = ['journal', 'journeys', 'title', 'side-stories', 'window-desk', 'charging', 'day-plan', 'drinks', 'chiller', 'reserve', 'cafe', 'passenger', 'glass-trial', 'winter-order', 'dining-editor', 'bed-switch', 'earphones', 'bay-editor', 'bay-drawer']
   .map(name => read('src/ui/styles/' + name + '.css')).join('\n');
 const license = read(path.resolve(path.dirname(require.resolve('three')), '../LICENSE'));
 const html = read('src/ui/index.html')
   .replace('/*BOOK*/', () => styles)
   .replace('<!--THREE-->', '<!--\n' + license + '\n-->')
+  .replace('/*SHELTER*/', () => image('menu/shelter.webp','webp'))
+  .replace('/*EDITION*/', () => source.match(/const coachEdition='([^']+)'/)[1])
   .replace('/*BG*/', () => JSON.stringify(textures))
   .replace('/*MAIN*/', () => code)
   .replace('/*TRIP_PHOTOS*/', () => photos);

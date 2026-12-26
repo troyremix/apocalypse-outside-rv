@@ -30,9 +30,9 @@ const one=key+'.slot1',two=key+'.slot2',uri=pathToFileURL(file).href;
   if(await home.count()){
    if(migration)assert.equal(await raw(key,tab),null,'v2 migrated before Continue');
    if(damaged)return;
-   const resume=tab.locator('#homeContinue');
-   if(await resume.isVisible()&&await resume.isEnabled())await resume.click();
-   else await tab.click('#homeNew')
+   if(await raw(key,tab)!==null||await raw(legacy,tab)!==null)await tab.click('#homeContinue');
+   else await tab.click('#homeNew');
+   await home.waitFor({state:'hidden',timeout:93000})
   }
   await loaded.waitFor({state:'attached',timeout:93000});
   await tab.waitForTimeout(1000);if(await tab.isVisible('#soundLater'))await tab.click('#soundLater')
@@ -130,7 +130,7 @@ const one=key+'.slot1',two=key+'.slot2',uri=pathToFileURL(file).href;
    await open(current,{seed,damaged:true});
    let backup;
    if(await p.isVisible('#homeScreen')){
-    if(!await p.isVisible('#journeys[open]'))await p.click('#homeJourneys');
+    if(!await p.isVisible('#journeys[open]'))await p.click('#homeSlots');
     backup=await download(card(0,'export'))
    }else{
     await press('l');await press('b');await act('tab','notes').click();backup=await download(act('recover'))

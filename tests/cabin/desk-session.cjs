@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.setViewportSize({width:1440,height:810});await p.goto(uri);await ready();await wait(660);
+ await p.setViewportSize({width:1440,height:810});await p.goto(uri);await enterGame(p);await ready();await wait(660);
  const game=async()=>{await key('p');await p.waitForSelector('#pc[open]');if(await p.locator('#startGame').isVisible())await click('#startGame');await wait(1240)};
  const tapCard=async i=>p.locator('#tiles button').nth(i).click(),leave=async()=>{await key('Escape');await wait(500)};
  const hasSky=()=>p.locator('#pc').evaluate(el=>el.classList.contains('deskSky'));
@@ -20,7 +21,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await tapCard(order.findIndex((k,i)=>k===order[3]&&i!==3));
  const first=await st();assert(first.table.solved!==0);await key('Space');await wait(940);assert(await hasSky());
  await p.mouse.move(780,433);await p.mouse.down();await p.mouse.move(975,424,{steps:10});await p.mouse.up();await wait(750);assert(await hasSky());await key('t');await wait(3110);assert(await hasSky());assert.equal((await st()).sips,2);await key('Space');await wait(880);
- const idx=order.findIndex(k=>k!==order[3]);await tapCard(idx);const partial=(await st()).table;assert.equal(partial.up,idx+1);await p.reload();await ready();await wait(760);assert.deepEqual((await st()).table,partial);
+ const idx=order.findIndex(k=>k!==order[3]);await tapCard(idx);const partial=(await st()).table;assert.equal(partial.up,idx+1);await p.reload();await enterGame(p);await ready();await wait(760);assert.deepEqual((await st()).table,partial);
  await game();assert.equal(await p.locator('#tiles .match').count(),2);assert.equal(await p.locator('#tiles .open').count(),1);assert.equal((await st()).table.up,idx+1);
  const solve=async()=>{const {order,solved,up}=(await st()).table;for(const i of [up-1,...Array.from(new Set(order)).map(k=>order.indexOf(k))]){
   if(i===-1||solved&(1<<i))continue;const j=order.findIndex((k,z)=>k===order[i]&&z!==i);

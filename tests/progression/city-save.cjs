@@ -1,5 +1,6 @@
 // Exercise the temporary city skies through the offline UI, without editing the save.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -42,7 +43,7 @@ fs.mkdirSync(out,{recursive:true});
    assert.equal(s[k],original[k],k)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await today(8);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await today(8);
   original=await read();await close();
   const lit=original.lights;
   await key('7');await city(true);await key('l');check(await read(),1,8,0,!lit);
@@ -53,7 +54,7 @@ fs.mkdirSync(out,{recursive:true});
   const [file]=await Promise.all([p.waitForEvent('download'),button('export').click()]);
   check(JSON.parse(fs.readFileSync(await file.path(),'utf8')),1,8,0,!lit);
   await close();await city(true);
-  await p.reload();await ready();await today(8);check(await read(),1,8,0,!lit);await close();
+  await p.reload();await enterGame(p);await ready();await today(8);check(await read(),1,8,0,!lit);await close();
 
   // Real progress must survive the city, including a different exit hour from the entry hour.
   await key('7');await city(true);await sky(2);await today(8);
@@ -91,7 +92,7 @@ fs.mkdirSync(out,{recursive:true});
   await journey.importRoad(p,fs.readFileSync(await file.path()),'morning.json');await city(false);
   await p.waitForTimeout(1300);await today(8);check(await read(),1,8,0,!lit);
   // Reproduce the original defect without a manual save between entering and refreshing.
-  await close();await key('7');await city(true);await p.reload();await ready();
+  await close();await key('7');await city(true);await p.reload();await enterGame(p);await ready();
   await today(8);check(await read(),1,8,0,!lit);
   assert.deepEqual(errors,[]);
   console.log('PASS city skies, light saves, export, reload, daily progress, shutters, snow, exit and import')

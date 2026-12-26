@@ -1,6 +1,7 @@
 // node tests/cabin/lunch-box.cjs [offline HTML] [screenshot directory]
 // Start a new trip in an isolated, temporary Chrome context. Import synthetic fixtures only.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
@@ -41,7 +42,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('b');await tab('notes');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('b');await tab('notes');
   const start=await read();
   async function load(id,food=12){
    const s={...start,quiet:true,boxedDish:id,bag:{...start.bag,food,energy:0,green:8,water:12}};

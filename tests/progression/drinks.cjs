@@ -1,6 +1,7 @@
 // Exercise the shipped, offline HTML in a disposable browser profile.
 // No debug scene API, time acceleration or direct storage writes.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -54,7 +55,7 @@ fs.mkdirSync(out,{recursive:true});
   await journey.importRoad(p,data);
  };
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('b');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('b');
   const original=await read();await key('b');await book.waitFor({state:'hidden'});
   assert.deepEqual(original.drinks.map(a=>a.ml),[550,1500,330,500,250,300]);
   await key('m');await p.waitForTimeout(600);
@@ -74,7 +75,7 @@ fs.mkdirSync(out,{recursive:true});
   await check(0,475,'closed',2);await check(2,275,'open',1);
   const heard=await p.evaluate(()=>window.drinkFrequencies);
   for(const hz of [3280,5840,3610,920,1610,915,478,620,1170])assert(heard.includes(hz),'missing drink audio filter '+hz);
-  await p.reload();await ready();assert.deepEqual((await read()).drinks,saved.drinks);await snap('placed');
+  await p.reload();await enterGame(p);await ready();assert.deepEqual((await read()).drinks,saved.drinks);await snap('placed');
   await key('b');await btn('tab','notes').click();
   const [file]=await Promise.all([p.waitForEvent('download'),btn('export').click()]);
   const backup=JSON.parse(fs.readFileSync(await file.path(),'utf8'));assert.deepEqual(backup.drinks,saved.drinks);

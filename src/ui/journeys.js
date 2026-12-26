@@ -3,7 +3,7 @@ const journeys=(()=>{
  const dialog=$('journeys'),ids=[0,1,2,3,4,5],recentKey=saveKey+'.recent',tabKey=saveKey+'.active',nextKey=saveKey+'.enter';
  const invalid='无法读取这个存档。原旅程已保留。',failed='未能保存。请检查浏览器存储空间，或先导出备份。';
  const label=i=>'旅程 '+String(i+1).padStart(2,'0'),metaKey=i=>tripKey(i)+'.info';
- let cards=[],prompt=null,generation=0,change=null;
+ let recoveryOnly=false,cards=[],prompt=null,generation=0,change=null;
  function pick(tab=false){
   try{
    const v=tab?sessionStorage.getItem(tabKey):localStorage.getItem(recentKey);
@@ -62,7 +62,7 @@ const journeys=(()=>{
    el.querySelector('small').textContent=c.detail||'无法读取 · 可导出原件';
    el.querySelector('time').textContent=(active?'当前旅程　':'')+(c.when?new Date(c.when).toLocaleString('zh-CN',{hour12:false}):'');
    for(const [op,text] of [['load','载入'],['rename','改名'],['export','导出'],['delete','删除']]){
-    if(active&&(op==='delete'||op==='load')||!c.valid&&op==='load')continue;
+    if(recoveryOnly&&op!=='export'||active&&(op==='delete'||op==='load')||!c.valid&&op==='load')continue;
     const button=document.createElement('button');
     button.type='button';button.dataset.trip=op;button.textContent=text;
     button.onclick=()=>action(c,op);el.lastChild.append(button)
@@ -71,7 +71,9 @@ const journeys=(()=>{
   }
   requestAnimationFrame(()=>{if(dialog.open)$('tripScroll').hidden=holder.scrollHeight<=holder.clientHeight})
  }
- function open(){
+ function open(recover=false){
+  recoveryOnly=recover;
+  $('tripNew').hidden=$('tripImport').hidden=recover;
   render();if(!dialog.open)dialog.showModal()
  }
  function edit(op,title,detail,c=null,data=null){
@@ -112,6 +114,9 @@ const journeys=(()=>{
   sessionStorage.setItem(nextKey,String(c.i));
   mark(c.i);leavingTrip=true;location.reload()
  }
+ function start(){
+  open();create();if(!cards.length)confirm()
+ }
  function confirm(){
   if(!prompt||leavingTrip)return;
   const {op,c,data}=prompt,name=$('tripName').value.trim();
@@ -149,7 +154,7 @@ const journeys=(()=>{
  $('tripImport').onclick=()=>$('tripFile').click();
  $('tripFile').onchange=async e=>{
   const file=e.target.files[0],request=++generation;e.target.value='';
-  if(!file)return;
+  if(!file||recoveryOnly)return;
   try{
    if(file.size>3000000)throw Error();
    const data=validateRoad(JSON.parse(await file.text()));
@@ -163,7 +168,5 @@ const journeys=(()=>{
   }catch{}
   return null
  }
- return {open,create,consume,mark,pick,read,list,summary,download,touch,onSelect:fn=>change=fn}
+ return {open,create,start,consume,mark,pick,read,list,summary,download,touch,onSelect:fn=>change=fn}
 })();
-activateJourney(journeys.consume()?.i??journeys.pick(true));
-if(protectedRoad===null){journeys.mark(activeTrip);if(roadRevision!==null)journeys.touch(activeTrip)}

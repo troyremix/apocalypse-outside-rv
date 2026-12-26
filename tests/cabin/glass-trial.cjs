@@ -1,5 +1,6 @@
 // Offline Chrome. All trial changes and purchases go through the normal journal.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -57,7 +58,7 @@ async function run(browser,portrait){
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await shop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await shop();
   const fresh=await read();assert.deepEqual(fresh.gear,[]);
   await enter();await wait(950);await fits();
   if(!portrait){
@@ -87,7 +88,7 @@ async function run(browser,portrait){
   const expected={...fresh,bag,gear:['frame'],hull:Math.min(100,fresh.hull+12)};
   assert.deepEqual(await read(),expected,'charge exactly once without moving time');
   await snap(portrait?'purchased':'installed');
-  await p.reload();await ready();await shop();await returned(true);
+  await p.reload();await enterGame(p);await ready();await shop();await returned(true);
   assert.deepEqual(await read(),expected,'installation must survive reload without charging again');
   assert.deepEqual(errors,[])
  }catch(e){await snap(portrait?'failure-portrait':'failure');throw e}finally{await p.close()}

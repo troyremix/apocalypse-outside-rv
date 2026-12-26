@@ -19,7 +19,7 @@
   }
   function update(){apply();try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
   apply();
-  for(let i=0;i<3;i++)$('vol'+i).oninput=e=>{prefs.levels[i]=Number(e.target.value);update();if(muted)soundToggle()};
+  for(let i=0;i<3;i++)$('vol'+i).oninput=e=>{prefs.levels[i]=Number(e.target.value);update()};
   for(const k of ['lowFlash','steady','showFps'])if($(k))$(k).onchange=e=>{prefs[k]=e.target.checked;update()};
   animators.push(()=>{
    if(!prefs.showFps||!fpsEl)return;
@@ -121,5 +121,5 @@
    showPanel()
   },true);
   animators.push((t,dt)=>{if(back&&!held&&(total+=dt)>17)change(index+1)});
-  return {prepare(){start();hold()},jump:change,exit:end,get active(){return !!back},get lowFlash(){return prefs.lowFlash},showPanel}
+  return {refresh(next){Object.assign(prefs,next);apply()},prepare(){start();hold()},jump:change,exit:end,get active(){return !!back},get lowFlash(){return prefs.lowFlash},showPanel}
  })();

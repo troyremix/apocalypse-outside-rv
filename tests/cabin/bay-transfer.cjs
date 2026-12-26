@@ -1,6 +1,7 @@
 // Move one cabinet over the real loft threshold using an isolated offline WebGL context.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -93,7 +94,7 @@ fs.mkdirSync(out,{recursive:true});
   await wait(420);await check(before)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await shop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await shop();
   const legacy=await read();assert.equal(legacy.rig.owned,0);delete legacy.bayCabinet;
   Object.assign(legacy.rig,{owned:4224,equipped:4224});
   Object.assign(legacy,{rocker:seat,teaTray:2,pierTaken:true});Object.assign(legacy.bag,{food:5,water:2,green:1});
@@ -105,19 +106,19 @@ fs.mkdirSync(out,{recursive:true});
   const start=await importFixture({...cabin,rig:{...cabin.rig,owned:all,equipped:all}});
   await inspect(start);await preview(start);await snap('preview');
   await p.tap('#drawerMoveCancel');await stock(start,false);
-  await preview(start);await p.reload();await ready();await check(start);
+  await preview(start);await p.reload();await enterGame(p);await ready();await check(start);
   await inspect(start);await preview(start);await quota(true);await confirm.tap();
   await dialog.locator('#drawerNotice.warn').filter({hasText:'保存'}).waitFor();await check(start);await snap('rollback');
   await quota(false);await key('Escape');await stock(start,false);
   await preview(start);const moved=await apply(start,winter);await snap('vacated');
-  await p.reload();await ready();await check(moved);
+  await p.reload();await enterGame(p);await ready();await check(moved);
   console.log('PASS cancel, reload before commit, failed write, Escape and successful retry');
 
   await inspect(moved,true);await snap('winter');await close();
   await shop();await act('winterSeatGo');await p.locator('#seat').filter({hasText:'起身'}).waitFor();await wait(650);
   await snap('booth');await check(moved);await elsewhere(moved);
   await shop();await toggle('winterroom');const packed=await check(moved,{rig:{...moved.rig,equipped:all^1024}});
-  await elsewhere(packed,true);await p.reload();await ready();await check(packed);
+  await elsewhere(packed,true);await p.reload();await enterGame(p);await ready();await check(packed);
   await shop();await toggle('winterroom');await check(moved);await toggle('skyloft');
   const noLoft=await check(moved,{rig:{...moved.rig,equipped:all^128}});
   await inspect(noLoft,true);assert(await drawer.isDisabled());assert.match(await drawer.innerText(),/装回星空舱/);await snap('no-loft');await close();
@@ -138,7 +139,7 @@ fs.mkdirSync(out,{recursive:true});
   await preview(moved,true);
   await p.setViewportSize({width:390,height:844});await wait(360);await snap('return-mobile');
   assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  await apply(moved,home);await p.setViewportSize({width:1600,height:900});await p.reload();await ready();await check(start);
+  await apply(moved,home);await p.setViewportSize({width:1600,height:900});await p.reload();await enterGame(p);await ready();await check(start);
   await enter(true);await aim(true);assert(await use.isHidden());await snap('winter-empty');
   await inspect(start);await snap('returned');await close();await check(start);
   assert.deepEqual(errors,[]);console.log('PASS transfer home with seat installed, original inventory and single cabinet after reload')

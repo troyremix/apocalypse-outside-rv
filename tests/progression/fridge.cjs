@@ -1,5 +1,6 @@
 // Test only the public controls of the offline game, in a disposable profile.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -29,7 +30,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('b');await book.waitFor({state:'hidden'});await wait(600)
  };
  try{
-  await page.goto(pathToFileURL(game).href);await ready();await key('b');
+  await page.goto(pathToFileURL(game).href);await enterGame(page);await ready();await key('b');
   const original=await read();await key('b');await book.waitFor({state:'hidden'});
   await key('8');await tray.waitFor();
   for(let i=0;i<2;i++){await page.click('#bottleUse');await tray.locator('#bottleUse:enabled').waitFor()}
@@ -78,7 +79,7 @@ fs.mkdirSync(out,{recursive:true});
   await slot(0).click();
   const packed=await read();assert.deepEqual([packed.drinks[0].spot,packed.drinks[0].temp],[0,4]);
   await key('Escape');await shelf.waitFor({state:'hidden'});
-  await page.reload();await ready();assert.deepEqual((await read()).drinks,packed.drinks);
+  await page.reload();await enterGame(page);await ready();assert.deepEqual((await read()).drinks,packed.drinks);
   console.log('Verified passive cooling, one-unit rapid cooling, inspection and reload.');
 
   await key('b');await btn('tab','notes').click();

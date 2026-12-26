@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(1420);await key('l');let orig=await st();
+ await p.goto(uri);await enterGame(p);await ready();await wait(1420);await key('l');let orig=await st();
  const touch=sel=>p.locator(sel).first().tap(),data=id=>touch('[data-study="'+id+'"]');
  await touch('#guide');await touch('#testMenu');await data('start');await wait(800);await snap('SmallTest');await touch('#trialBanner');
  await data('stuck');await data('close');await wait(570);await touch('#trialBanner');assert.equal(await p.locator('[data-study="stuck"]').count(),0);

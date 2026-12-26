@@ -1,6 +1,7 @@
 // Select one target, collect each delivery and build through the normal offline journal.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -108,7 +109,7 @@ fs.mkdirSync(out,{recursive:true});
   await button('craftBayGo','').waitFor();console.log('PASS',places[s.site],s.hour+'h',s.haul+' runs',s.bag);return s
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('b');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('b');await book.waitFor();
   const base=await read();assert.equal(base.rig.owned,0);
   const ridge=await load(base,0);assert.match(await compact(goal.locator('.goalShort')),/金属5.*元件1/);
   await layout(1600,900,'forecast');await layout(320,740,'portrait');await layout(844,390,'landscape');
@@ -120,7 +121,7 @@ fs.mkdirSync(out,{recursive:true});
   await snap('empty');await refused(next(),harbor);await finish(await collect(harbor,[0,0,0,1],1,140));
   const dam=await load(base,2,{energy:8});const done=await finish(await collect(dam,[0,0],1,56));
   await button('craftBayGo','').click();await p.locator('#craftLayout').waitFor();await snap('installed');
-  await p.reload();await ready();assert.deepEqual(await read(),done,'cold reload');
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),done,'cold reload');
   const existing=await load(base,0,{},true);assert.match(await compact(goal.locator('.goalShort')),/金属2/);
   await snap('existing');await finish(await collect(existing,[0],0,17));
   assert.deepEqual(errors,[]);console.log('PASS no duplicate bench, no relocation, power and salvage retries, mobile widths and offline console')

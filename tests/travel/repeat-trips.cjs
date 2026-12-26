@@ -2,6 +2,7 @@
 // Exercise the normal game UI offline. No injected game code, timer changes,
 // localStorage writes, URL flags, or altered asset paths. The two references
 // are save files exported by the game, loaded again via its import dialog.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -129,7 +130,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
  try{
    stats.file=path.basename(file);stats.sha256=require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
    stats.start=new Date().toISOString();stats.unlocks=[];stats.checks=[];stats.profiles={};
-   await p.goto(uri);await ready();await page('danger');if(!(await st()).quiet)await act('quiet');
+   await p.goto(uri);await enterGame(p);await ready();await page('danger');if(!(await st()).quiet)await act('quiet');
    await tab('map');if(!(await st()).express)await act('routeLength');
    for(const n of [3,3,3,0,0])await act('gather',n);
    let assets=await st();assert.equal(assets.bag.energy,42);assert.equal(assets.bag.fuel,14);
@@ -141,12 +142,12 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
    await trip(0,'short','fir-to-pine');await verifyBoth('pine',0);
    await trip(1,'short','pine-to-port');await verifyBoth('home',1);
    await page('map');await act('routeLength');const home=await checkpoint('home');assert(!home.express&&!home.gear.includes('engine'));
-   assert(home.cove.home&&home.cove.town);await p.reload();await ready();assert.deepEqual(await st(),home);await verifyBoth('reloaded',1);
+   assert(home.cove.home&&home.cove.town);await p.reload();await enterGame(p);await ready();assert.deepEqual(await st(),home);await verifyBoth('reloaded',1);
    const full=await trip(0,'full','harbor-to-pine');
    await load('home',home);const skip=await trip(0,'button','quick-skip');assert.deepEqual(skip,full);stats.profiles.button=true;
    await load('home',home);const still=await trip(0,'seats','view-skip');assert.deepEqual(still,full);stats.profiles.seats=true;
    await load('home',home);await page('map');await act('go',0);await p.waitForSelector('#runPanel:visible');await wait(2260);
-   await snap('mid-journey');assert.deepEqual(await st(),full);await p.reload();await ready();
+   await snap('mid-journey');assert.deepEqual(await st(),full);await p.reload();await enterGame(p);await ready();
    assert.deepEqual(await st(),full);assert.equal(await p.isVisible('#runPanel'),false);stats.profiles.reloadDuringDrive=true;
    await verifyBoth('travelreload',0);await load('home',home);await page('map');await act('routeLength');
    const short=await trip(0,'short','fast-transfer');
@@ -155,7 +156,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
    await page('shop');await act('build','bench');await act('cat','工坊');await act('build','engine');assert((await st()).gear.includes('engine'));
    await trip(2,'short','engine-with-bonus');await verifyBoth('engine',2);
    const done=await checkpoint('done');
-   await p.reload();await ready();assert.deepEqual(await st(),done);const reloaded=await checkpoint('reloaded');assert.deepEqual(reloaded,done);
+   await p.reload();await enterGame(p);await ready();assert.deepEqual(await st(),done);const reloaded=await checkpoint('reloaded');assert.deepEqual(reloaded,done);
    await load('done',done);await verifyBoth('imported',2);stats.profiles.finalImport=true;
    assert.deepEqual(stats.issues,[]);stats.passed=true;stats.end=new Date().toISOString();save();
    console.log('PASS: gameplay unlocks, power, fuel, mementos, rewards, reimport, mid-drive reload and arrival equivalence');

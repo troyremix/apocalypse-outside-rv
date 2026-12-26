@@ -1,5 +1,6 @@
 // Rear study. Use the normal tour, camera drags and crosshair, without game hooks.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -26,7 +27,7 @@ fs.mkdirSync(out,{recursive:true});
   else assert.doesNotMatch(prompt,/咖啡/,name+' / '+prompt)
  }
  try{
-  await page.goto(pathToFileURL(game).href,{timeout:90000});
+  await page.goto(pathToFileURL(game).href,{timeout:90000});await enterGame(page);
   await page.locator('#load.done').waitFor({state:'attached',timeout:60000});
   await wait(850);if(await page.isVisible('#soundLater'))await page.click('#soundLater');
   await key('y');await toast('满配参观');

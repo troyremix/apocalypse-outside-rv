@@ -1,13 +1,3 @@
-import * as T from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
-const $=id=>document.getElementById(id),pi=Math.PI,tau=2*pi,Q=pi/2, V=(...a)=>new T.Vector3(...a),clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp;
-let seed=512951;
-const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-const canvas=$('stage'),touch=matchMedia('(pointer:coarse)').matches;
-async function awake(){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:"high-performance",preserveDrawingBuffer:false});
  if(!gl)throw Error("请在开启硬件加速的 Chrome 或 Edge 中打开此文件。");
  const renderer=new T.WebGLRenderer({canvas,context:gl,powerPreference:'high-performance'});
@@ -17,7 +7,6 @@ async function awake(){
  scene.background=new T.Color(0x999a98);
  const ray=new T.Raycaster(),clock=new T.Clock(),forward=V();
  const mats=new Map(),cache=new Map(),items=[],panels=[],shines=[],lamps=[],emit=[],fogs=[],animators=[];
- let high=!touch,muted=true,rain=false,lit=true,awakeTime=0,wet=0,level=1,tea=1,fridge=false,open=0,lightSet=true,player='walk',poseTime=0,terminal=false;
  const sk=new T.TextureLoader(),[sheet,forest,citySnow,cityRain,bayPlates,firPlates,ashPlates,...stopMaps]=await Promise.all(window.PLATES.map(x=>sk.loadAsync(x)));
  const ice=citySnow,flood=cityRain;
  for(const tex of [sheet,forest,citySnow,cityRain,bayPlates,firPlates,ashPlates,...stopMaps]){tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4}

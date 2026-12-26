@@ -1,5 +1,6 @@
 // Fresh offline game. Build both cabins, traverse the corridor on foot,
 // take dinner upstairs, stow and refit, drive and import an exported backup.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const path=require('node:path');
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),url=require('node:url');
@@ -28,7 +29,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.keyboard.up(key);await wait(600)
  };
  try{
-  await p.goto(url.pathToFileURL(game).href);await ready();await key('2');await check('new');
+  await p.goto(url.pathToFileURL(game).href);await enterGame(p);await ready();await key('2');await check('new');
   await rig('buy:winterroom');await rig('craft:winterseat');await rig('craft:skyloft');await check('built',{owned:3200,equipped:3200,cash:22,steel:1,cloth:1,wire:1});
   await act('winterGo');const shelf=p.locator('#use').filter({hasText:'库存'});await shelf.waitFor();await wait(650);
   await p.mouse.move(710,345);await p.mouse.down();await p.mouse.move(644,345,{steps:4});await p.mouse.up();
@@ -43,6 +44,6 @@ fs.mkdirSync(out,{recursive:true});
   await key('b');await tab('notes');const [f]=await Promise.all([p.waitForEvent('download'),act('export')]);const raw=fs.readFileSync(await f.path());
   assert.deepEqual(JSON.parse(raw).bag,end.bag);await journey.newTrip(p);assert.equal((await state()).rig.owned,0);
   await key('b');await tab('notes');await journey.importRoad(p,raw,'backup.json');
-  await p.reload();await ready();await check('reload');assert.deepEqual(errors,[]);console.log('PASS')
+  await p.reload();await enterGame(p);await ready();await check('reload');assert.deepEqual(errors,[]);console.log('PASS')
  }catch(e){await snap('fail');throw e}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

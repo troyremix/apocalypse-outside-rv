@@ -839,7 +839,7 @@ book.addEventListener('click',async e=>{
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([roadSnapshot()],{type:'application/json'}));
   link.download='07号房车-第'+S.day+'天-'+S.turn+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),20000);break
  }
- case 'slots':if(!fieldTrial&&!storedTrip)journeys.open();break;
+ case 'slots':if(!fieldTrial&&!storedTrip)journeys.open(previewEntry);break;
  default:roadAction(a,x)
  }
 });

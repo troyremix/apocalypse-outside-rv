@@ -1,6 +1,7 @@
 // Offline WebGL smoke + interaction test. The temporary context never sees
 // an installed browser profile. Only the normal controls alter game state.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -59,7 +60,7 @@ const slot='weather.rover07.snowlight.v3';
   await touch('touchEnd',[]);await cdp.detach()
  };
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await shop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await shop();
   const start=await read();
   assert.equal(start.rig.owned,0);assert.equal(start.rocker,null);assert.equal(await btn('rig','buy:snowbay').count(),0);
   await act('rigPreview','snowbay');await bay();await view('empty');
@@ -104,7 +105,7 @@ const slot='weather.rover07.snowlight.v3';
   assert.match(await book.innerText(),/已拥有 2 \/ 14　·　使用中 0/);
   await btn('rigPreview','snowbay').scrollIntoViewIfNeeded();await snap('stored');
   const folded=await same(placed,{rig:{...placed.rig,equipped:4096}});
-  await p.reload();await ready();await same(folded);await shop();
+  await p.reload();await enterGame(p);await ready();await same(folded);await shop();
   await rig('toggle:skyloft');await same(placed);await key('Escape');await key('5');await floor(true);
   // Turn from the loft entrance to the real threshold and walk both ways.
   await p.mouse.move(195,440);await p.mouse.down();await p.mouse.move(1268,440,{steps:19});await p.mouse.up();

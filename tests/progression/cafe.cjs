@@ -1,5 +1,6 @@
 // Exercise only the public controls and save import of the offline HTML.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -34,7 +35,7 @@ fs.mkdirSync(out,{recursive:true});
   await page.locator('body.drinking').waitFor({state:'detached',timeout:45000})
  };
  try{
-  await page.goto(pathToFileURL(game).href);await ready();await key('b');await book.waitFor();
+  await page.goto(pathToFileURL(game).href);await enterGame(page);await ready();await key('b');await book.waitFor();
   const initial=await read();assert.equal(initial.blend,null);
   await key('b');await book.waitFor({state:'hidden'});await key('m');await wait(500);
   await key('t');await cafe.waitFor();await wait(850);await snap('machine');
@@ -60,7 +61,7 @@ fs.mkdirSync(out,{recursive:true});
    await key(mode);await page.locator(mode==='h'?'body.silent':'#pc[open]').waitFor({state:'attached'});
    await show();await close();assert.deepEqual((await read()).blend,half.blend)
   }
-  await page.reload();await ready();assert.deepEqual((await read()).blend,half.blend);
+  await page.reload();await enterGame(page);await ready();assert.deepEqual((await read()).blend,half.blend);
   await show();await page.click('#cafeSwap');
   assert.deepEqual((await read()).blend,{...half.blend,served:false});
   await show();await page.click('#cafePlain');await cafe.waitFor({state:'hidden'});

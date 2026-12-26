@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html')),uri=require('node:url').pathToFileURL(file).href,base=path.resolve(process.argv[3]||'nightline');
@@ -9,8 +10,8 @@ fs.mkdirSync(base,{recursive:true});
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,570))});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('err',m.text().slice(0,900))}});p.on('request',r=>{if(/^https?:/i.test(r.url()))online.push(r.url())});
  p.setDefaultTimeout(27000);
  const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click(),read=s=>p.locator(s).first().innerText(),btn=(a,x='')=>'#book button[data-do="'+a+'"][data-ref="'+x+'"]',act=(a,x)=>click(btn(a,x)),st=()=>journey.read(p),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:60000}),shot=async(n,t=320)=>{await wait(t);await p.screenshot({path:path.join(base,n+'.jpg'),quality:93})};
- try{await p.goto(uri);await ready();await wait(1170);
- const result={sha,version:'07.53.0',notes:[],frames:[]};
+ try{await p.goto(uri);await enterGame(p);await ready();await wait(1170);
+ const result={sha,version:'07.54.0',notes:[],frames:[]};
 const note=s=>{console.log(s);result.notes.push(s)};
 const snapshot=async(name)=>{
  const [dl]=await Promise.all([p.waitForEvent('download'),act('export')]);
@@ -18,7 +19,7 @@ const snapshot=async(name)=>{
  fs.writeFileSync(path.join(base,name+'.json'),bytes);return state
 };
 const restore=async saved=>{await journey.importRoad(p,saved,'qa.json');assert.deepEqual(await st(),saved)};
-const reboot=async()=>{await p.reload();await ready();await wait(1050)};
+const reboot=async()=>{await p.reload();await enterGame(p);await ready();await wait(1050)};
 const close=async()=>{await key('Escape');await wait(430)};
 await key('m');await key('q');await act('snowstep',2);await wait(450);
 const before=await st();assert.equal(before.snowTime,886);assert(before.weatherWatch&&before.skyHold&&!before.wet);
@@ -47,7 +48,7 @@ await key('q');await act('winterVisit');await p.waitForSelector('#pc.byGlass');a
 await close();await key('y');await wait(1530);assert.deepEqual(await st(),home);note('guest signal sequence leaves home unchanged');
 await p.goto('about:blank');await p.goto(uri+'#snow');await ready();await p.waitForSelector('#pc.byGlass');await wait(1430);await shot('preview');await click('#pcShort');await click('#pcLong');await click('#pcShort');assert.deepEqual(await st(),home);
 await close();await key('y');await wait(1290);assert.deepEqual(await st(),home);note('direct preview can be left and preserves the player slot');
-await p.goto('about:blank');await p.goto(uri);await ready();await wait(1050);
+await p.goto('about:blank');await p.goto(uri);await enterGame(p);await ready();await wait(1050);
 await key('b');await act('tab','notes');const short={...empty,prologue:true,bag:{...empty.bag,wire:0}};
 await restore(short);await key('q');await act('snowLamp');assert.match(await read('#book .bookfoot'),/元件/);assert.deepEqual(await st(),short);
 note('shortage cannot change state');result.errors=errors;result.online=online;result.ended=Date.now();fs.writeFileSync(path.join(base,'verdict.json'),JSON.stringify(result,null,1));

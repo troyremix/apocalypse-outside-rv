@@ -1,6 +1,7 @@
 // node tests/cabin/dining-layout.cjs [offline HTML] [screenshot directory]
 // Import a synthetic rain-night trip in an isolated, offline Chrome context.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -56,7 +57,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('h');await p.locator('body.silent').waitFor({state:'detached'});await wait(500)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('2');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('2');await book.waitFor();
   const start=await read();assert.deepEqual(start.diningLayout,home);
   await sit(true);await key('z');await wait(450);
   assert(!await panel.isVisible()&&!await p.isVisible('#arrange[open]'),'editing during trial seating');
@@ -90,7 +91,7 @@ fs.mkdirSync(out,{recursive:true});
   if(await panel.isVisible())await close(true);
   await key('2');await act('rig','toggle:winterroom');
   const stowed=await read();assert.equal(stowed.rig.equipped&1024,0);assert.deepEqual(stowed.diningLayout,both);
-  await p.reload();await ready();await check(stowed,both);
+  await p.reload();await enterGame(p);await ready();await check(stowed,both);
   await key('2');await act('rig','toggle:winterroom');await sit();await check(meal,both);
   console.log('PASS failed storage, room stow, reload and reinstallation');
 

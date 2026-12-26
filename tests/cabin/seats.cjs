@@ -1,5 +1,6 @@
 require('fs').mkdirSync(require('path').join(__dirname,'..','seats'),{recursive:true});
 process.chdir(require('node:path').join(__dirname,'..'));
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -8,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const p=await b.newPage({viewport:{width:1440,height:900},offline:true}),errors=[];
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('pageerror',e=>{errors.push(e.message)});p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(40000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async n=>{await p.screenshot({path:"seats/seats"+n+'.jpg',quality:92})},read=sel=>p.locator(sel).innerText();
- await p.goto(uri);await p.waitForSelector('#load.done',{state:'attached',timeout:30000});await wait(800);
+ await p.goto(uri);await enterGame(p);await p.waitForSelector('#load.done',{state:'attached',timeout:30000});await wait(800);
  let yaw,pitch;
  async function aim(y,t){
   const dx=(yaw-y)*375,dy=(pitch-t)*375,x=dx>0?162:1285;

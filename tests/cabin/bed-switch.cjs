@@ -1,6 +1,7 @@
 // node tests/cabin/bed-switch.cjs [offline HTML] [images]
 // Fresh profile only. The trip is created in-game and edited via the file import UI.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -62,7 +63,7 @@ fs.mkdirSync(out,{recursive:true});
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await key('Shift+b');await active(true);await snap('starter');
   await p.mouse.click(1240,335);await active(false);
   await p.mouse.click(1240,480);await panel.waitFor();
@@ -115,7 +116,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(await pressed('sound'),false);
   console.log('PASS restore on standing, no game or inventory change, quota error and retry');
   await key('Shift+b');await active(true);await key('v');
-  await p.reload();await ready();assert(await p.isHidden('#nightBar'));await check(s,personal);
+  await p.reload();await enterGame(p);await ready();assert(await p.isHidden('#nightBar'));await check(s,personal);
   assert.equal(await pressed('lamp'),false);
   await key('2');await act('bedSkyGo');await prompt(sky);await wait(680);await key('Shift+b');await prompt(closed);
   await key('Shift+b');await prompt(sky);await key('e');await prompt(closed);

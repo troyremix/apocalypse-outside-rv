@@ -34,11 +34,6 @@ kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex
 #use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
 #toast{position:absolute;bottom:17%;left:50%;transform:translate(-50%,5px);max-width:88%;width:max-content;padding:10px 18px;background:#141816da;backdrop-filter:blur(13px);border:1px solid #e9dcc635;font-size:14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .38s,transform .38s}
 #toast.live{opacity:1;transform:translate(-50%,0)}
-#soundInvite{position:absolute;bottom:clamp(84px,12.5vh,124px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;pointer-events:auto;z-index:2;animation:inviteIn .48s ease}
-#soundInvite #soundEnter{background:#191f1de8;border-color:#edce9b8c;color:#f9edd7;padding:0 16px;box-shadow:0 8px 28px #06090888}
-#soundInvite #soundEnter:hover{background:#2d342ff2;border-color:#f4ddb4}
-#soundInvite #soundEnter svg{color:var(--copper)}
-#soundInvite #soundLater{width:34px;height:34px;background:#171a19c4;border-color:#efdfc033;font-size:16px;color:#cfc7b8}
 @keyframes inviteIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 body.silent #hud{visibility:hidden;opacity:0}body.silent #stage{cursor:none}
 #return{position:absolute;top:16px;right:16px;opacity:0;pointer-events:none}.silent #return.wake{opacity:1;pointer-events:auto}
@@ -68,7 +63,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 @media(max-width:1030px){.helpbar span:nth-child(n+3){display:none}.actions .btn kbd{display:none}}
 @media(pointer:coarse){#stick{display:block}.helpbar,#use kbd,nav small,.actions .btn kbd{display:none}footer{justify-content:end}.helpOnly{display:block}#use{min-height:44px;padding:0 18px;font-size:14px;top:calc(50% + 30px)}nav .round{min-width:40px;min-height:40px}.actions{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 142px)}.actions .btn{min-height:40px}}
 @media(max-width:750px),(max-height:510px){.brand>svg{display:none}header{top:max(11px,env(safe-area-inset-top));align-items:flex-start}header,footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}.brand p{font-size:10px;letter-spacing:.08em}.brand h1{font-size:17px;letter-spacing:.1em}nav{gap:4px}.round{width:36px;height:36px}.round svg{width:17px}.btn{padding:0 11px;height:36px;font-size:12px}.actions .btn{height:38px}.actions .btn svg{width:16px}nav small{display:none}#pc{margin:auto 0 auto 3vw}#pc .blockTitle{margin-bottom:8px}#tiles button{height:37px}#pc h3{margin-top:6px}#pc{padding:11px 16px}#tiles{margin-top:7px}#flags{padding:6px 0}#toast{bottom:max(20%,138px)}#pc .actions{margin-top:7px}#pc p{font-size:12px}}
-@media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:max(24%,144px)}#soundInvite{bottom:max(134px,16vh)}}
+@media(max-width:590px){.brand{display:none}header{justify-content:center}#pc{margin:auto}.actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.actions .btn svg{display:none}.helpbar{display:none}footer{justify-content:end}#weather small{display:none}#toast{font-size:12px;bottom:max(24%,144px)}}
 /*BOOK*/
 #tour{color:#efdab7}#cyberBtn{color:#e6bc8a;border-color:#c98a4b55;background:#201914cc}#cyberBtn:hover{background:#33261de6;border-color:#e2a86caa}#cyberBtn[aria-pressed=true]{background:linear-gradient(125deg,#5a351c,#2c2420);color:#fae7ce;border-color:#e6aa6ca8;box-shadow:0 0 14px #c97a3830}#help{margin:auto;width:min(466px,93vw)}
 #mixPanel{border-block:1px solid #ebe3cb23;margin:0 0 14px;padding:10px 0}
@@ -95,6 +90,34 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 #renderPixels{margin-left:auto;white-space:nowrap;color:#d6cba8;font:12px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums}
 @media(max-width:420px){#help>.blockTitle{gap:6px}#renderPixels{font-size:11px}}
 </style></head><body>
+<main id="homeScreen" hidden aria-labelledby="homeTitle">
+ <div id="homePlate" aria-hidden="true"></div><canvas id="homeSnow" aria-hidden="true"></canvas>
+ <div class="homeContent">
+  <h1 id="homeTitle">窗外是末日</h1>
+  <div id="homeActions">
+   <button id="homeContinue" hidden>继续游戏<small id="homeDetail"></small></button>
+   <button id="homeNew">新旅程</button>
+   <button id="homeSlots">存档管理</button>
+   <button id="homeSettings">设置</button>
+  </div>
+  <div role="status" id="homeNotice"></div>
+ </div>
+ <div id="homeEdge"><span>雪幕　/　v/*EDITION*/</span><button id="homeSound" aria-pressed="false"></button></div>
+</main>
+<dialog id="settingsPanel" aria-labelledby="prefsTitle">
+ <div class="prefTop"><h2 id="prefsTitle">游戏设置</h2><button id="settingsBack">返回　×</button></div>
+ <label>画面质量<select id="prefQuality"><option value="high">精细</option><option value="fast">流畅</option></select></label>
+ <label>环境与音乐<input id="prefSound" type="checkbox"></label>
+ <label>车外风雨<input id="prefVol0" type="range" min="0" max="100"><output for="prefVol0"></output></label>
+ <label>车内活动<input id="prefVol1" type="range" min="0" max="100"><output for="prefVol1"></output></label>
+ <label>电台音乐<input id="prefVol2" type="range" min="0" max="100"><output for="prefVol2"></output></label>
+ <label>减弱闪电<input id="prefLowFlash" type="checkbox"></label>
+ <label>关闭车身震动<input id="prefSteady" type="checkbox"></label>
+ <label>显示游戏帧率<input id="prefFps" type="checkbox"></label>
+ <p id="prefNote" role="status">设置保存在此浏览器，所有旅程共用。</p>
+</dialog>
+<button id="previewWarning" hidden>临时体验 · 不保存　 /　 返回主菜单</button>
+<div id="bootError" hidden><button id="bootTrips">存档管理</button><button id="bootReturn">返回主菜单</button></div>
 <canvas id="stage" tabindex="0" aria-label="07号房车，按问号查看操作"></canvas>
 <div id="matte"></div>
 <div id="hud">
@@ -107,7 +130,6 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
 </nav></header>
 <div id="dot"></div><button id="use" hidden></button><div id="toast" role="status" aria-live="polite"></div>
-<div id="soundInvite" hidden><button id="soundEnter" class="btn">推门上车 · 开启窗外风雨声</button><button id="soundLater" class="round" aria-label="静音继续" title="静音继续">×</button></div>
 <div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button></div>
 <footer>
 <div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><button id="drinkOpen"><kbd>8</kbd>饮品</button></div>

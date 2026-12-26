@@ -1,5 +1,6 @@
 // Lifecycle regression in an isolated offline Chrome test context.
 // Browser freeze and page reload are exercised here, not physical OS sleep.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),url=require('node:url'),{chromium}=require('playwright');
 const file=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),dest=path.resolve(process.argv[3]||'page-freeze');
 fs.mkdirSync(dest,{recursive:true});
@@ -58,7 +59,7 @@ async function nativeTest(){
  };
  try{
   await p.addInitScript(()=>{const o=window.watchInfo={events:[],n:0};for(const name of ['freeze','resume','visibilitychange'])document.addEventListener(name,()=>o.events.push({name,at:Date.now(),hidden:document.hidden,frames:o.n}));function tick(){o.n++;requestAnimationFrame(tick)}requestAnimationFrame(tick)});
-  await p.goto(url.pathToFileURL(file).href);await ready();await wait(1800);await key('m');await key('x');await click('#book button[data-do="quiet"]');await key('Escape');await wait(550);
+  await p.goto(url.pathToFileURL(file).href);await enterGame(p);await ready();await wait(1800);await key('m');await key('x');await click('#book button[data-do="quiet"]');await key('Escape');await wait(550);
   await key('x');await click('#book button[data-do="warn"][data-ref="storm"]');await wait(2040);
   const desk=async()=>{await key('p');await click('#startGame');await wait(1390)};
   await desk();await p.locator('#tiles button').nth(3).click();await key('t');await wait(537);
@@ -67,7 +68,7 @@ async function nativeTest(){
   await key('q');await wait(1750);await click('#pcCloth');const m=p.mouse;
   await m.move(401,357);await m.down();await m.move(818,427,{steps:16});await pause('glass',6);
   await m.up();await wait(450);await snap('lifted');await key('Escape');await wait(860);
-  const before=await st();await p.reload();await ready();await wait(1260);assert.deepEqual(await st(),before);assert.equal(before.table.up,4);assert.equal(before.event.kind,'storm');
+  const before=await st();await p.reload();await enterGame(p);await ready();await wait(1260);assert.deepEqual(await st(),before);assert.equal(before.table.up,4);assert.equal(before.event.kind,'storm');
   await key('x');await click('#book button[data-do="respond"][data-ref="wait"]');await wait(700);
   await click('#book button[data-do="tab"][data-ref="map"]');
   const prior=await st();if(prior.express)await click('#book button[data-do="routeLength"]');
@@ -80,7 +81,7 @@ async function nativeTest(){
   // pagehide writes that current phase. Compare the reload with the actual
   // post-pagehide snapshot, in addition to checking every non-clock field.
   await p.addInitScript(()=>{window.__beforeGameLoaded=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))});
-  await p.reload();await ready();await wait(1250);
+  await p.reload();await enterGame(p);await ready();await wait(1250);
   const written=await p.evaluate(()=>window.__beforeGameLoaded);
   assert(written);assert.deepEqual(await st(),written);
   assert(there.wet&&!there.skyHold);const elapsedRain=(1800+written.shower-there.shower)%1800;

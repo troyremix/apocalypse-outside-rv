@@ -1,5 +1,6 @@
 // Import isolated trip fixtures through the journal, then use the real desk camera.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -55,13 +56,13 @@ fs.mkdirSync(out,{recursive:true});
   }
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await key('b');await book.waitFor();await key('Escape');await book.waitFor({state:'hidden'});
   const base=await read();assert.equal(base.site,0);
   await loadTrip(base,15,false,false);await inspect('unpowered');
   await loadTrip(base,15,false,true);await inspect('afternoon',true);
   await loadTrip(base,21,false,true);await inspect('night');
-  const saved=await read();await p.reload();await ready();assert.deepEqual(await read(),saved);
+  const saved=await read();await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),saved);
   await inspect('revisit');
   await loadTrip(base,21,true,true);await inspect('rain');
   assert.deepEqual(errors,[]);

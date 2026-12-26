@@ -1,5 +1,6 @@
 // Exercise both entrances to the existing recipe, using only a disposable trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -44,7 +45,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.deepEqual(await read(),start,'blocked preparation must not change the trip')
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await key('b');await book.waitFor();await key('Escape');await book.waitFor({state:'hidden'});
   const start=await read();assert.equal(start.dish,'');
   await open();await pull();assert(await cook.isEnabled());await snap('tray');
@@ -63,7 +64,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(served.hour,start.hour+1);assert.equal(served.turn,start.turn+1);assert.equal(served.day,start.day);
   assert.deepEqual(served.bag,{...start.bag,food:start.bag.food-2,water:start.bag.water-1});
   await p.setViewportSize({width:1440,height:810});await wait(600);await key('h');await snap('served');await key('h');
-  await p.reload();await ready();
+  await p.reload();await enterGame(p);await ready();
   assert.deepEqual(await read(),served,'a served meal must survive reload without double payment');
   await blocked(/山野炖汤.*吃完/);
   await loadTrip({...start,bag:{...start.bag,food:1}});await blocked(/缺.*1.*食材/);

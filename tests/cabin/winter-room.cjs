@@ -1,5 +1,6 @@
 // Build a winter room, then import the same trip with a second upstairs cabin.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -45,7 +46,7 @@ fs.mkdirSync(out,{recursive:true});
   await journey.importRoad(p,s,'upstairs.json');
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await workshop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await workshop();
   const start=await read();assert.equal(start.rig.owned,0);
   await enter(action('rigPreview','winterroom'));await check(start);
   await workshop();await action('rigPreviewExit').click();
@@ -59,7 +60,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('e');await p.locator('#winterStock[open]').waitFor();
   for(const word of ['食材','净水','锅'])assert((await p.innerText('#winterStock')).includes(word));
   await floor(true);await snap('stock');await check(built);await p.click('#winterBack');await down();
-  await p.reload();await ready();await check(built);
+  await p.reload();await enterGame(p);await ready();await check(built);
   await workshop();await action('rig','toggle:winterroom').click();
   await action('winterGo').waitFor({state:'detached'});
   await check({...built,rig:{...built.rig,equipped:0}});

@@ -2,6 +2,7 @@
 // Exercise the normal game UI offline. No injected game code, timer changes,
 // localStorage writes, URL flags, or altered asset paths. The two references
 // are save files exported by the game, loaded again via its import dialog.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -90,7 +91,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
   console.log(JSON.stringify(result));stats.routes.push(result);save();return q
  }
  try{
-  await p.goto(uri);await ready();await page('danger');if(!(await st()).quiet)await act('quiet');
+  await p.goto(uri);await enterGame(p);await ready();await page('danger');if(!(await st()).quiet)await act('quiet');
   await tab('window');await act('mark');
   await tab('map');if((await st()).express)await act('routeLength');
   await act('gather',3); // 15:00 + 2 + 4 h = 21:00, harbour lights are on.
@@ -119,7 +120,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
   const finish=await checkpoint('final');
   assert.equal(finish.legs,start.legs+legs.length);assert.equal(finish.visit,7);
   assert(finish.places.every(x=>x.marked));assert.deepEqual(finish.places.slice(0,2),port.places.slice(0,2));
-  await p.reload();await ready();assert.deepEqual(await st(),finish);
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await st(),finish);
   await page('map');assert((await read('#book')).includes('北港码头'));await snap('restored-map');
   const fresh=await checkpoint('reloaded');assert.deepEqual(fresh,finish);
   stats.verifiedSave=true;stats.repeated=legs.length;assert.deepEqual(stats.issues,[]);stats.passed=true;

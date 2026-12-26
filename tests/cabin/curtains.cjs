@@ -1,6 +1,7 @@
 // node tests/cabin/curtains.cjs "offline-game.html" "../curtain-proof"
 // Fresh offline session. Only read the save, exercise all controls through the game.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -47,7 +48,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
     return orig.call(this,v,...args)
    }
   });
-  await p.goto(pathToFileURL(game).href);await seat();await open('x');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await seat();await open('x');
   await act('warn','ash');await shot('01-arrival',5100);
   const active=await state(),level=()=>p.evaluate(()=>window.ear.hz);
   assert.equal(active.event.kind,'ash');assert.equal(active.drape,undefined);
@@ -61,7 +62,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   await shot('03-hand',1600);const custom=await state();
   assert(custom.drape>30&&custom.drape<60,'Drag left hem in physical space, got '+custom.drape);
   await same({...made,drape:custom.drape},'No extra supplies or turn for a drag');
-  await p.reload();await seat();await same(custom,'Custom drape and ash warning survive reload');
+  await p.reload();await enterGame(p);await seat();await same(custom,'Custom drape and ash warning survive reload');
   await wait(5000);await key('h');await key('1');await wait(1800);await key('h');
   if(custom.drape<40){await key('1');await wait(1600)}
   await shot('04-narrow',850);await same({...base,drape:100},'Narrow opening with the interface hidden');

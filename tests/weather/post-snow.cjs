@@ -1,5 +1,6 @@
 // Exercise the real snow clock and the saved milestone from an offline, fresh trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -38,7 +39,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.locator('#pc[open].byGlass.deskClean').waitFor()
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await snow('3');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await snow('3');
   const held=await read();assert.equal(held.snowTime,1318);
   assert(held.skyHold&&held.weatherWatch&&!held.wet&&held.site===0);
   await wait(950);
@@ -68,7 +69,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('Escape');await pc.waitFor({state:'hidden'});await snow('hold');
   const stopped=await read();assert(stopped.skyHold&&stopped.weatherWatch&&stopped.snowTime>1336);
   assert.deepEqual(trip(stopped),trip(held));
-  await p.reload();await ready();await wait(1200);
+  await p.reload();await enterGame(p);await ready();await wait(1200);
   assert.deepEqual(await read(),stopped,'reload must preserve the paused weather and the entire trip');
   assert.deepEqual(errors,[]);
   console.log('PASS post office snow, hold, natural fall, unchanged supplies and trip time, paused reload.')

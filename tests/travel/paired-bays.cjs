@@ -1,6 +1,7 @@
 // node tests/travel/paired-bays.cjs "game.html" "fresh-evidence-directory"
 // Play the offline build using its own controls and a disposable Chrome profile.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -85,7 +86,7 @@ function check(actual,base,changes={}){
  }
  try{
   console.log('file',file,createHash('sha256').update(fs.readFileSync(file)).digest('hex'),browser.version());
-  await p.goto(pathToFileURL(file).href);await ready();await key('b');await book.waitFor();
+  await p.goto(pathToFileURL(file).href);await enterGame(p);await ready();await key('b');await book.waitFor();
   const q=await read();assert.equal(q.rig.owned,0);assert.equal(q.site,0);
   Object.assign(q.rig,{owned:both,equipped:both});
   Object.assign(q,{craftSide:1,quiet:true,express:true,deck:true,expanded:true,crop:1,gear:['bench'],hour:21});
@@ -120,7 +121,7 @@ function check(actual,base,changes={}){
   await layout.waitFor({state:'hidden'});await key('u');await wait(600);
   const greenhouse=check(await read(),airport,{rig:folded.rig,expanded:true});
   const home=await travel(greenhouse,'layby',0,1,0,0,'back-to-port');
-  await p.reload();await ready();check(await read(),home);
+  await p.reload();await enterGame(p);await ready();check(await read(),home);
   await key('2');await book.waitFor();assert(!await button('craftBayGo').count());
   await act('terraceVisit');await book.waitFor({state:'hidden'});await wait(1300);
   await capture('greenhouse-only');check(await read(),home);

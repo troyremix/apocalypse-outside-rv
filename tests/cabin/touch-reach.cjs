@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
@@ -9,7 +10,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  try{
 
  const tap=s=>p.locator(s).first().tap(),nav=(a,x='')=>tap('#book button[data-do="'+a+'"][data-ref="'+x+'"]');
- await p.goto(uri);await ready();await wait(1040);assert.equal(errors.length,0);
+ await p.goto(uri);await enterGame(p);await ready();await wait(1040);assert.equal(errors.length,0);
  await tap('#bookOpen');await nav('tab','danger');await nav('quiet');await nav('tab','window');await nav('rainstep',1);await nav('tab','home');await nav('play');await wait(1420);
  await tap('#tiles button');await tap('#deskLook');await wait(1160);await tap('#deskZoom');await wait(1200);
  await tap('#pcFocus');await snap('PhoneFocus',1790);

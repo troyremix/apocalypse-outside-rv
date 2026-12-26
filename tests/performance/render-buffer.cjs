@@ -1,5 +1,6 @@
 // Real, offline WebGL resize checks. No persistent browser profile is used.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const file=process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html');
@@ -42,7 +43,7 @@ async function check(browser,touch){
    assert.deepEqual(info.buffer,info.canvas);
    assert.equal(info.label,info.buffer.join(' × '));
   }
-  await p.goto(url);
+  await p.goto(url);await enterGame(p);
   await openSettings();
   if(touch){
    await expectSize('流畅',1207,679);
@@ -56,7 +57,7 @@ async function check(browser,touch){
    await expectSize('流畅',1386,779);
    const low=await saved();
    assert.equal(low.fast,true);
-   await p.reload();await openSettings();
+   await p.reload();await enterGame(p);await openSettings();
    await expectSize('流畅',1386,779);
    assert.deepEqual(await saved(),low);
    await quality.click();
@@ -68,7 +69,7 @@ async function check(browser,touch){
    await p.setViewportSize({width:1920,height:1080});
    await expectSize('精细',1920,1080);
    await p.setViewportSize(viewport);
-   await p.reload();await openSettings();
+   await p.reload();await enterGame(p);await openSettings();
    await expectSize('精细',2560,1440);
    assert.deepEqual(await saved(),fine);
   }

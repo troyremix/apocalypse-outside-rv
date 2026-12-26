@@ -1,6 +1,7 @@
 // Exercise the real editor, journal and localStorage from a temporary offline Chrome profile.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -83,7 +84,7 @@ fs.mkdirSync(out,{recursive:true});
   await touch('touchEnd',[]);await cdp.detach()
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('2');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('2');await book.waitFor();
   const start=await read();assert.equal(start.rig.owned,0);assert.equal(start.bayCabinet,null);
   await trial(start);
   const old=structuredClone(start);delete old.bayCabinet;
@@ -126,7 +127,7 @@ fs.mkdirSync(out,{recursive:true});
 
   await edit();await select();await tap('Fold');await apply();
   const stored=await check(built,{bayCabinet:[]});
-  await p.reload();await ready();await check(stored);await enter();await edit();await select();await tap('Side');
+  await p.reload();await enterGame(p);await ready();await check(stored);await enter();await edit();await select();await tap('Side');
   await resize(390,844);await snap('portrait-restored');await apply();await p.setViewportSize({width:1600,height:900});
   const pos=(await read()).bayCabinet;assert.equal(pos.length,3);assert(pos[1]>300);
   const placed=await check(built,{bayCabinet:pos});
@@ -145,7 +146,7 @@ fs.mkdirSync(out,{recursive:true});
   await act('rig','toggle:snowbay');await check(placed);
   await act('rig','toggle:skyloft');await p.locator('#loftBtn[aria-pressed="false"]').waitFor({state:'attached'});
   const detached=await check(placed,{rig:{...placed.rig,equipped:4096}});
-  await p.reload();await ready();await check(detached);await key('2');await act('rig','toggle:skyloft');
+  await p.reload();await enterGame(p);await ready();await check(detached);await key('2');await act('rig','toggle:skyloft');
   await check(placed);await enter();await edit();await select();assert(await p.isEnabled('#bayFold'));
   await snap('reinstalled');await tap('Cancel');await check(placed);
   await importFile({...placed,bayCabinet:[140,280,3]});

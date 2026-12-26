@@ -1,4 +1,5 @@
 // Offline browser regression. Read the real save, change it only through game controls.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -24,7 +25,7 @@ fs.mkdirSync(out,{recursive:true});
  const outputs=()=>book.locator('[data-usb-w]').allTextContents();
  p.setDefaultTimeout(11000);
  try{
-  await p.goto(pathToFileURL(game).href,{timeout:80000});await ready();
+  await p.goto(pathToFileURL(game).href,{timeout:80000});await enterGame(p);await ready();
   await key('b');await book.waitFor();assert.equal(await book.getAttribute('data-page'),'start');
   await book.locator('button[data-do="tab"][data-ref="explore"]').first().click();
   await book.locator('.tripCard').filter({hasText:'添置装备'}).click();
@@ -50,7 +51,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.deepEqual(await outputs(),Array(5).fill('0 W'));
   await resize(390,844);await snap('mobile-bench');await resize(844,390);
   await resize(1280,720);await snap('limited');
-  await p.reload({timeout:80000});await ready();await key('4');await book.waitFor();
+  await p.reload({timeout:80000});await enterGame(p);await ready();await key('4');await book.waitFor();
   assert.deepEqual((await read()).usb,saved.usb,'reload restores exact charging state');
   await act('unlink:0');await act('wire:pro');await act('plug:mac');
   assert.equal((await read()).usb.priority,'');

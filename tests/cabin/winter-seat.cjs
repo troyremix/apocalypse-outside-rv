@@ -1,5 +1,6 @@
 // The upstairs table and the downstairs desk must share one persistent meal.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -57,7 +58,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(s.spirit,Math.min(100,before.spirit+12));return s
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await workshop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await workshop();
   const start=await read();assert.equal(start.rig.owned,0);
   assert.equal(await seatCraft.count(),0,'a dining seat needs a winter room');
   await sit(action('rigPreview','winterseat'));await key('j');await toast(/试坐.*安装/);
@@ -83,9 +84,9 @@ fs.mkdirSync(out,{recursive:true});
   await check({...second,rig:stowed.rig});
   const summary=async n=>assert((await book.innerText()).includes('已拥有 2 / 14　·　使用中 '+n));
   await summary(0);await snap('stowed');
-  await p.reload();await ready();await workshop();await summary(0);await check(stowed);
+  await p.reload();await enterGame(p);await ready();await workshop();await summary(0);await check(stowed);
   await toggle.click();await go.waitFor();await check(second);await summary(2);
-  await p.reload();await ready();await check(second);
+  await p.reload();await enterGame(p);await ready();await check(second);
   await p.setViewportSize({width:390,height:844});await wait(500);
   await workshop();await sit();await view('portrait');await check(second);await eat(second,true);
   assert.deepEqual(errors,[]);

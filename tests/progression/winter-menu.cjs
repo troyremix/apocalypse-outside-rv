@@ -1,5 +1,6 @@
 // Disposable offline journey. Edge cases use synthetic copies through the real import dialog.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
@@ -83,7 +84,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/winter
  }
  const all={food:3,water:1,green:2};
  try{
-  await p.goto(pathToFileURL(html).href);await ready();await key('2');await book.waitFor();
+  await p.goto(pathToFileURL(html).href);await enterGame(p);await ready();await key('2');await book.waitFor();
   const fresh=await read();assert.equal(fresh.rig.owned,0);
   await enter(true);await open();await selectMenu();await checkQuote({green:2},12,false);
   assert.match(await text(status),/试住|预览|试装/);await back.click();await closed(fresh);
@@ -117,7 +118,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/winter
   assert.match(await text(panel.locator('#winterCash')),/70/);await checkQuote(all,23,true);await snap('failed-save');
   await buy.evaluate(btn=>{btn.click();btn.click()});
   const filled=await closed(empty,{...all,cash:47});assert.equal(filled.log.length,empty.log.length+1);
-  await p.reload();await ready();await key('2');await enter();await check(filled);
+  await p.reload();await enterGame(p);await ready();await key('2');await enter();await check(filled);
   await open();await selectMenu();await checkQuote({},0,false);await snap('enough');
   await back.click();await closed(filled);
   console.log('PASS empty stock, no oven or power auto-purchase, quota rollback, two immediate clicks, reload and adequate stock');

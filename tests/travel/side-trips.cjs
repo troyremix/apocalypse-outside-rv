@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
@@ -8,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>journey.read(p),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(700);await key('q');await p.waitForSelector('#book[open]');const original=await st();await act('coveSample',1);await p.waitForSelector('#cvRange');
+ await p.goto(uri);await enterGame(p);await ready();await wait(700);await key('q');await p.waitForSelector('#book[open]');const original=await st();await act('coveSample',1);await p.waitForSelector('#cvRange');
  await click('#cvSound');await p.setViewportSize({width:390,height:844});await snap('guestPort',1750);await click('#cvAssist');await click('#cvConfirm');await p.waitForSelector('#cvRange',{timeout:13000});await click('#cvExit');await key('q');await act('coveSample',2);await p.waitForSelector('#cvRange');await snap('guestFir',1320);
  for(const shape of [[390,844],[844,390],[1280,720],[360,640]]){
   await p.setViewportSize({width:shape[0],height:shape[1]});await wait(430);

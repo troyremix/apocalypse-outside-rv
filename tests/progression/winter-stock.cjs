@@ -1,5 +1,6 @@
 // Quote and order from the physical upstairs shelves in a fresh offline trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -46,7 +47,7 @@ fs.mkdirSync(out,{recursive:true});
   return s
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('2');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('2');await book.waitFor();
   const start=await read(),seven=/食材\s*7.*净水\s*1.*\b23\s*路票/;
   assert.deepEqual([start.bag.food,start.bag.water,start.bag.cash],[7,6,70]);
   await enter(true);await open();await choose(7,seven,false);
@@ -75,7 +76,7 @@ fs.mkdirSync(out,{recursive:true});
   await shelf.filter({hasText:/7\s*锅/}).waitFor();
   await open();await choose(7,/备足.*7\s*锅/,false);await snap('full');
   await back.click();await closed(filled);
-  await p.reload();await ready();await key('2');await enter();await closed(filled);
+  await p.reload();await enterGame(p);await ready();await key('2');await enter();await closed(filled);
   await open();await choose(7,/备足/,false);
   await choose(10,/食材\s*6.*净水\s*3.*\b24\s*路票/);
   await p.setViewportSize({width:390,height:844});await wait(450);

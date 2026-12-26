@@ -1,6 +1,7 @@
 // node tests/progression/departure-menu.cjs "offline-game.html" "../guide-proof"
 // Fresh offline session. Only read the save, exercise all controls through the game.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -33,7 +34,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   assert(overflow<2,label+' overflows by '+overflow);report.checks.push(label);console.log(label)
  };
  try{
-  await p.goto(pathToFileURL(game).href);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);
   await p.locator('#load.done').waitFor({state:'attached',timeout:65000});await wait(900);
   assert.equal(await book.count(),0);await p.locator('#bookOpen').click();await book.waitFor();
   const fresh=await state();assert.equal(fresh.turn,0);assert.equal(fresh.day,1);assert.equal(fresh.hour,8);

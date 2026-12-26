@@ -1,6 +1,7 @@
 // node tests/progression/rig-goal.cjs [game] [output directory]
 // Normal controls in a disposable offline browser. The quota check rejects one write.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -40,7 +41,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
  const room=1024,seat=2048,both=room|seat;
  const craft=(s,owned,equipped=owned)=>({...s.rig,owned,equipped});
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await today();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await today();
   const fresh=await read();assert.equal(fresh.rig.owned,0);assert.equal(fresh.rigGoal,'');
   assert.equal(await goal.count(),0);const ordinary=await plan.locator('.dayCover h3').innerText();
   if(!fresh.quiet){await tab('danger');await act('quiet')}
@@ -85,7 +86,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
   console.log('PASS quota rollback and live shortage updates via shop and salvage');
   await plan.locator('.dayStep').nth(4).click();await btn(plan,'linger','day').click();await book.waitFor({state:'hidden'});await wait(1650);
   await today();await goal.waitFor();const tomorrow=await check(full,{day:2,hour:8,turn:2});
-  await snap('tomorrow');await p.reload();await ready();await today();await goal.waitFor();await check(tomorrow);
+  await snap('tomorrow');await p.reload();await enterGame(p);await ready();await today();await goal.waitFor();await check(tomorrow);
   await doGoal('rig','craft:winterroom');
   const cabin=await check(tomorrow,{rig:craft(tomorrow,room)},{steel:-3,wire:-1,cloth:-2});
   assert.match(await goal.locator('.goalParts').innerText(),/金属\s*1.*元件\s*1.*织物\s*2.*32\s*路票/);
@@ -103,14 +104,14 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
   console.log('PASS next day, reload, one craft per step, seat, stand and shared meal');
   await workshop();await act('rig','toggle:winterroom');await pos(false,false);
   const stowed=await check(eaten,{rig:craft(eaten,both,seat)});
-  await p.reload();await ready();await today();await goal.waitFor();await check(stowed);
+  await p.reload();await enterGame(p);await ready();await today();await goal.waitFor();await check(stowed);
   assert.match(await goal.innerText(),/免费/);assert.equal(await goal.locator('.goalParts').count(),0);
   assert.equal(await btn(goal,'winterSeatGo').count(),0);await snap('stowed');
   await doGoal('rig','toggle:winterroom');await btn(goal,'winterSeatGo').waitFor();
   await check(eaten);await doGoal('rigGoal');await goal.waitFor({state:'detached'});await check(eaten,{rigGoal:''});
   await tab('rig');await act('rigGoal','fairy');await doGoal('rig','buy:fairy');
   const bought=await check(eaten,{rigGoal:'fairy',rig:craft(eaten,both|16)},{cash:-28});
-  await doGoal('rigGoal');await p.reload();await ready();await today();await check(bought,{rigGoal:''});
+  await doGoal('rigGoal');await p.reload();await enterGame(p);await ready();await today();await check(bought,{rigGoal:''});
   assert.equal(await goal.count(),0);assert.equal(await plan.locator('.dayCover h3').innerText(),ordinary);
   assert.deepEqual(errors,[]);console.log('PASS free reinstall, paid alternative, cancellation persisted and offline console clean')
  }catch(e){await snap('failure').catch(()=>{});console.error(errors.slice(0,4));throw e}finally{await b.close()}

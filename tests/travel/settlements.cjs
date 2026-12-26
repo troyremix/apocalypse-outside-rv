@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(900);await key('m');await p.setViewportSize({width:1460,height:867});
+ await p.goto(uri);await enterGame(p);await ready();await wait(900);await key('m');await p.setViewportSize({width:1460,height:867});
  const fly=async()=>{
   await key('g');await wait(800);await click('#airView');await click('#airQuest');
   await p.waitForFunction(()=>document.querySelector('#airQuest')?.textContent.includes('已入舱'),null,{timeout:34000});
@@ -29,7 +30,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
   assert((await st()).places[i].restored);console.log('ok',i)
  }
  await key('b');await tab('notes');for(const k of ['白姨','阿川','林工'])assert((await read('#book')).includes(k));await tab('works');await act('parcel','0');await wait(670);await quit();
- const old=await st();await p.reload();await ready();await wait(920);assert.deepEqual(await st(),old);console.log('three stations verified')
+ const old=await st();await p.reload();await enterGame(p);await ready();await wait(920);assert.deepEqual(await st(),old);console.log('three stations verified')
 console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
 })()

@@ -81,7 +81,7 @@ function newRoad(){
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
-let activeTrip=-1,slotKey='',leavingTrip=false;
+let previewEntry=false,activeTrip=-1,slotKey='',leavingTrip=false;
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy+(S.warmSeat?2:0),dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
@@ -169,7 +169,7 @@ function loadRoad(){
   if(item!==null){
    const trip=validateRoad(JSON.parse(item));
    // Copy on first open, even if the player makes no moves. Never write v2.
-   if(roadRevision===null)writeRoad(JSON.stringify(trip));
+   if(!previewEntry&&roadRevision===null)writeRoad(JSON.stringify(trip));
    return trip
   }
  }catch{savedOK=false;protectedRoad=item}
@@ -190,7 +190,7 @@ function checkRoadRevision(){
  savedOK=false;return false
 }
 function saveRoad(){
- if(leavingTrip||storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
+ if(previewEntry||leavingTrip||storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
  return writeRoad(roadSnapshot())
 }
 function writeRoad(next){

@@ -1,4 +1,5 @@
 // Offline browser regression. Read the real save, change it only through game controls.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -32,7 +33,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(balance(z),balance(a));assert.equal(z.turn,0);assert.equal(z.hour,8)
  };
  try{
-  await p.goto(pathToFileURL(game).href,{timeout:90000});await ready();
+  await p.goto(pathToFileURL(game).href,{timeout:90000});await enterGame(p);await ready();
   if(await p.isVisible('#soundLater'))await p.click('#soundLater');
   await key('4');await act('buy:mini');await act('plug:mac');
   await key('Escape');await key('p');await p.locator('#pc[open]').waitFor();await wait(650);
@@ -50,7 +51,7 @@ fs.mkdirSync(out,{recursive:true});
   if(await p.isVisible('#startGame'))await p.click('#startGame');
   await idle('paused even during cards');
   const paused=await read();assert(paused.usb.paused);
-  await p.reload();await ready();assert.deepEqual((await read()).usb,paused.usb);
+  await p.reload();await enterGame(p);await ready();assert.deepEqual((await read()).usb,paused.usb);
   assert.deepEqual((await read()).table,first.table);assert.deepEqual(errors,[]);
   console.log('PASS real charge, saved card, paused, no time or extra billing on reload')
  }catch(e){await snap('failure');throw e}finally{await b.close()}

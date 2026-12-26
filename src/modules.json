@@ -1,6 +1,5 @@
 [
-  "core/init.js",
-  "core/materials.js",
+  "core/prelude.js",
   "travel/roadside-stops.js",
   "systems/side-stories.js",
   "systems/narrative.js",
@@ -11,6 +10,9 @@
   "systems/day-plan.js",
   "systems/survival.js",
   "ui/journeys.js",
+  "ui/title.js",
+  "core/init.js",
+  "core/materials.js",
   "weather/weather-clock.js",
   "weather/exterior.js",
   "weather/post-snow.js",

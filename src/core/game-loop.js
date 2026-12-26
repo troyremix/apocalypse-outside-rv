@@ -199,18 +199,12 @@ const obstacles=[
   if(snapshotWanted)savePicture();
   if(phoneShot)savePhoneShot();
   if(count===1){$('load').classList.add('done');canvas.focus();
-   const invite=$('soundInvite'),enterBtn=$('soundEnter'),laterBtn=$('soundLater');
    const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;
-   if(enterBtn&&typeof svg==='function'){
-    enterBtn.innerHTML=svg('sound')+'推门上车 · 开启窗外风雨声';
-    enterBtn.onclick=async()=>{dismissSoundInvite();if(muted)await soundToggle();msg(rain?'窗外正在落雨。按 B 打开今日行程，按 C 坐到书桌前。':'窗外正在落雪。按 B 打开今日行程，按 C 坐到书桌前。',5200)};
-    laterBtn.onclick=()=>{dismissSoundInvite();canvas.focus();if(freshHint)msg('按 B 打开今日行程，查看下一步要做什么。',5200)}
-   }
    // A local test invitation only opens the information sheet. Start remains a separate choice.
    if(location.hash==='#playtest')studyPanel.show();
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
-   else if(typeof muted!=='undefined'&&muted&&invite)invite.hidden=false;
+   else if(titlePrefs.sound&&muted)soundToggle();
    else if(freshHint)msg('按 B 打开今日行程，查看下一步要做什么。',6500)
   }
   if(count>14&&count<106&&high&&delta>49)lowCount++;
@@ -220,4 +214,4 @@ const obstacles=[
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('load').classList.remove('done');$('msg').textContent='图形上下文中断。请刷新页面重新载入。'});
  requestAnimationFrame(loop)
 }
-awake().catch(err=>{console.error(err);$('msg').textContent=err.message||'请使用支持 WebGL 2 的浏览器打开。'})
+awake().catch(err=>{console.error(err);showBootFailure(err)})

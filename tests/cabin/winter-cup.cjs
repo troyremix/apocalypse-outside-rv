@@ -1,6 +1,7 @@
 // One real cup across the desk, the winter room and the heated passenger seat.
 // New offline browser context, public controls only. Never import a player's save.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -49,7 +50,7 @@ const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末
   await key('h');await p.locator('body.silent').waitFor({state:on?'attached':'detached'})
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await workshop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await workshop();
   const initial=await read();assert.equal(initial.sips,0);assert.equal(initial.rig.owned,0);
   await upstairs(true);await key('t');await toast(/试坐/);
   assert.equal(await drinking.count(),0);await check(initial,0);
@@ -82,7 +83,7 @@ const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末
   await key('c');await position(true,false);await check(hot,3);
   console.log('PASS desk 2/4 to upstairs 1/4, hidden HUD sip and stand');
 
-  await p.reload();await ready();await check(hot,3);
+  await p.reload();await enterGame(p);await ready();await check(hot,3);
   await key('Shift+c');await heat.waitFor();await wait(500);
   assert(await heat.isDisabled());assert.match(await passengerSip.innerText(),/1\/4/);
   await sip();await check(hot,4);assert.match(await passengerSip.innerText(),/续/);
@@ -109,7 +110,7 @@ const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末
   await sip();await sip();const half=await read();
   assert.deepEqual(half.blend,{...made.blend,sips:2});assert.equal(half.sips,1);
   assert.equal(half.spirit,Math.min(100,made.spirit+4));assert.equal(half.hunger,Math.min(100,made.hunger+4));
-  await p.reload();await ready();await workshop();await upstairs();await check(half,1);
+  await p.reload();await enterGame(p);await ready();await workshop();await upstairs();await check(half,1);
   await sip();await sip();assert.match(await hints.innerText(),/换回/);
   await key('t');await toast(/换回了原来/);
   await check({...half,blend:null},1);assert.match(await hints.innerText(),/余\s*3\s*口/);

@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(1330);await key('l');
+ await p.goto(uri);await enterGame(p);await ready();await wait(1330);await key('l');
  const o=await st(),study=s=>click('button[data-study="'+s+'"]');
  assert(o,'正式旅程必须有独立存档');
  const buildBench=async()=>{await key('b');await tab('shop');await act('build','bench');await key('Escape');await wait(310)};
@@ -31,7 +32,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  assert(peeked.deskLook.at>=peeked.build.at);assert.equal(peeked.returnToWindow,null);
  await key('F8');await key('c');await wait(760);await key('c');await wait(720);
  await key('F9');await key('F8');await wait(400);await p.locator('[data-question="view"]').fill('回归测试');await snap('Results');
- const report=await record();console.log(report);assert.equal(report.edition,'07.53.0');assert(report.build&&report.sit&&report.stuck&&report.returnToWindow);
+ const report=await record();console.log(report);assert.equal(report.edition,'07.54.0');assert(report.build&&report.sit&&report.stuck&&report.returnToWindow);
  assert.equal(report.returnToWindow.source,'manual-seat');assert.equal(report.returnToWindow.where,'desk');
  assert.deepEqual(report.deskLook,peeked.deskLook);
  assert.equal(report.answers.view,'回归测试');assert.deepEqual(await st(),o);await study('end');await study('confirm');await wait(620);assert.deepEqual(await st(),o);
@@ -52,7 +53,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
   await study('end');await study('confirm');assert.deepEqual(await st(),o);
   console.log('manual-board',action,'isolated')
  }
- await p.reload();await ready();await wait(720);assert.deepEqual(await st(),o);await snap('Resumed')
+ await p.reload();await enterGame(p);await ready();await wait(720);assert.deepEqual(await st(),o);await snap('Resumed')
 console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
 })()

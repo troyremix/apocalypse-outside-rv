@@ -1,6 +1,7 @@
 // Operate the actual 3D drawer and compare both cabins against a single disposable inventory.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -96,7 +97,7 @@ fs.mkdirSync(out,{recursive:true});
   await snap(name)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('2');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('2');await book.waitFor();
   const start=await read();assert.equal(start.rig.owned,0);
   await act('rigPreview','snowbay');await access.waitFor();await wait(900);await key('z');
   await p.locator('#bayEdit[open]').waitFor();await p.tap('#bayWindow');await p.tap('#bayTray');
@@ -143,7 +144,7 @@ fs.mkdirSync(out,{recursive:true});
   await snap('served');await winter(served,[3,1,2]);await enter();await aim();await open();await stock(served,false);
   console.log('PASS last pot, rollback and retry, double confirmation, same winter menu before and after');
 
-  await p.reload();await ready();await check(served);await enter();await aim();await open();
+  await p.reload();await enterGame(p);await ready();await check(served);await enter();await aim();await open();
   await stock(served,false);await snap('reloaded');await close();await check(served);
   await key('c');await p.locator('#trayToggle').waitFor();await wait(600);
   await key('Shift+e');await wait(1050);await check(served,{teaTray:1});

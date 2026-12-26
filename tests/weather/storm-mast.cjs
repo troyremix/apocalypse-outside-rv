@@ -2,6 +2,7 @@
 // Native game controls in a fresh offline context. Timed frames are for visual
 // review. A change in the weather alone cannot prove the pole has moved.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto'),{chromium}=require('playwright');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -62,7 +63,7 @@ async function run(){
     await same(expected,prefix+'-'+frame+' save unchanged')
    }
   };
-  await p.goto(pathToFileURL(game).href);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);
   await seat();await danger();await storm.waitFor({state:'attached'});
   assert.equal(await replay.count(),0,'A fresh vehicle has no storm to replay');
   assert.equal(await relight.count(),0,'Lights require a resolved storm');
@@ -87,7 +88,7 @@ async function run(){
   assert.deepEqual(place.settled,['storm']);
   if(await book.count())await key('Escape');
   await shot('03-settled',performance.now(),1750);
-  await p.reload();await seat();
+  await p.reload();await enterGame(p);await seat();
   await same(settled,'Reload keeps the storm trace, pending salvage and complete save');
   await shot('04-reloaded',performance.now(),950);
   await danger();await checkSequence('05-memory',await start(replay),settled);
@@ -111,7 +112,7 @@ async function run(){
   paid.log.unshift(receipt);
   await same(paid,'Connect once, exactly one part and six energy, no turn');
   await shot('08-three-lights',lightTime,3180);
-  await p.reload();await seat();
+  await p.reload();await enterGame(p);await seat();
   await same(paid,'Lights survive a second reload');
   await danger();
   assert.equal(await relight.count(),0,'No duplicate purchase after reload');

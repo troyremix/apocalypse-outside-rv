@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(700);
+ await p.goto(uri);await enterGame(p);await ready();await wait(700);
  const until=async (sel,exp)=>p.waitForFunction(([s,x])=>document.querySelector(s)?.textContent.includes(x),[sel,exp],{timeout:28000});
  const esc=async()=>{await key('Escape');await wait(260)};
  const notebook=async ()=>{await key('q');await wait(195);assert.ok(await p.locator('#book').isVisible())};
@@ -28,7 +29,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await notebook();await act('keep','0');await act('mistkit');await act('restore');await act('rainstep','2');await snap('Done');await esc();
  await key('Home');await wait(770);await hideSnap('Restored',3350);
  await key('j');await act('linger','night');await wait(860);await key('Home');await wait(900);await hideSnap('Night',2230);
- const before=await st();await p.reload();await ready();await wait(1100);assert.deepEqual((await st()).places,before.places);assert((await st()).defog);
+ const before=await st();await p.reload();await enterGame(p);await ready();await wait(1100);assert.deepEqual((await st()).places,before.places);assert((await st()).defog);
  await key('z');await wait(470);await snap('Decor');await click('[data-prop="0"]');await click('[data-op="store"]');assert.equal((await st()).layout[0],0);await click('[data-op="undo"]');assert.equal((await st()).layout[0],1);
  await click('[data-zone="2"]');await click('[data-slot="1"]');await click('.finish[data-op=done]');await wait(660);console.log('layout',(await st()).layout);
  await key('b');await tab('map');await act('go','1');await wait(1350);await click('#runView');await wait(1000);await click('#runSkip');await wait(1010);

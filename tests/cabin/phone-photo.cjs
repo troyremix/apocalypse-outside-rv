@@ -1,5 +1,6 @@
 // Offline browser regression. Exercise the journal and physical phone on a disposable trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -66,7 +67,7 @@ fs.mkdirSync(out,{recursive:true});
   await inspect(before.usb.wallpaper)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();
   await key('4');await act('buy:mini');await act('pause');await act('plug:iphone');
   const legacy=await read();assert.equal(legacy.usb.battery.iphone,28);
   assert(legacy.usb.paused&&legacy.usb.links[0].device==='iphone');
@@ -75,18 +76,18 @@ fs.mkdirSync(out,{recursive:true});
   await p.addInitScript(([k,s])=>{
    if(!sessionStorage.phoneFixture){localStorage.setItem(k,JSON.stringify(s));sessionStorage.phoneFixture='1'}
   },[slot,legacy]);
-  await p.reload();await ready();await key('c');await wait(1800);await key('4');await book.waitFor();
+  await p.reload();await enterGame(p);await ready();await key('c');await wait(1800);await key('4');await book.waitFor();
   assert.equal(await wall.count(),0);
   const first=await take();await snap('bench');
   await wall.click();await snap('preview');await wall.click();
   await failShot(false);await failShot(true);
-  await p.reload();await ready();await key('4');await inspect(first);
+  await p.reload();await enterGame(p);await ready();await key('4');await inspect(first);
   assert.equal((await read()).usb.battery.iphone,8);
   await act('view');await wait(1900);await key('h');await snap('phone');await key('h');
   await key('c');await wait(1900);await key('r');await wait(1600);await key('4');
   const second=await take();assert(second!==first,'new weather must replace the first photo');
   assert.equal(await wall.count(),1);assert.equal((await read()).usb.battery.iphone,0);
-  await p.reload();await ready();await key('4');await inspect(second);
+  await p.reload();await enterGame(p);await ready();await key('4');await inspect(second);
   const saved=await read();assert.equal(saved.usb.battery.iphone,0);assert.deepEqual(saved.photos,legacy.photos);
   assert.deepEqual(errors,[]);
   console.log('PASS phone wallpaper, legacy restore, charge, encode and save rollback, physical display, replacement and reload.')

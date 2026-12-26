@@ -1,5 +1,6 @@
 require('fs').mkdirSync(require('path').join(__dirname,'..','guest'),{recursive:true});
 process.chdir(require('node:path').join(__dirname,'..'));
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -8,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,400))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,500))});p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(40000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:"guest/rd"+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:30000});
  try{
- await p.goto(uri);await ready();await wait(750);
+ await p.goto(uri);await enterGame(p);await ready();await wait(750);
 
  await key('b');await tab('shop');await act('build','bench');await act('cat','加固');await act('build','frame');
  const org=await st();assert.deepEqual(org.gear,['bench','frame']);
@@ -18,7 +19,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await key('x');await act('warn','flood');await wait(800);await key('h');await snap('highwater',3800);await key('h');
  await key('k');await wait(450);await key('y');await wait(1100);assert.deepEqual(await st(),org);assert.equal(await p.locator('#warning').isVisible(),false);
  await key('b');await tab('story');assert((await read('#book')).includes('0 / 15'));await key('Escape');
- await p.reload();await ready();await wait(600);assert.deepEqual(await st(),org);console.log('Visit did not touch save');
+ await p.reload();await enterGame(p);await ready();await wait(600);assert.deepEqual(await st(),org);console.log('Visit did not touch save');
  await key('x');await act('warn','ice');await wait(800);await key('x');await act('respond','wait');assert.equal((await st()).hull,89);
  await key('Escape');await key('b');await act('repair');assert.equal((await st()).hull,100);await key('Escape');
  await key('g');await wait(900);await key('e');await wait(1450);await click('#airHome');await wait(600);

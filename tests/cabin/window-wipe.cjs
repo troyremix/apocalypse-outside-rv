@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -8,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  try{
  
 await p.setViewportSize({width:1440,height:900});
- await p.goto(uri);await ready();await wait(420);await key('m');await key('q');await act('rainstep','1');
+ await p.goto(uri);await enterGame(p);await ready();await wait(420);await key('m');await key('q');await act('rainstep','1');
  await act('cloth');await wait(2100);assert(await p.locator('#clothDone').isVisible());
  const before=await st();await snap('Cloud');
  await p.mouse.move(70,560);await p.mouse.down();await p.mouse.move(800,540,{steps:33});await p.mouse.move(72,428,{steps:23});await p.mouse.move(166,293,{steps:8});await p.mouse.up();await snap('Swipe');

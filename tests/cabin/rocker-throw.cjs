@@ -1,6 +1,7 @@
 // A fresh, offline Chrome context and two in-memory fixtures via the journal.
 // The rocker throw is a physical gesture, independent of the passenger heater.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -49,7 +50,7 @@ fs.mkdirSync(out,{recursive:true});
   await wait(1450);await pressed(on)
  };
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await enter(true);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await enter(true);
   const first=await read();assert.equal(first.rig.owned,0);
   await edit();await p.tap('#bayWindow');await apply();await sit();
   await toggle(true);await still(first);
@@ -92,7 +93,7 @@ fs.mkdirSync(out,{recursive:true});
   const hot=await read();assert.equal(hot.sips,full.sips+1);
   for(const k of ['warmSeat','teaTray','bag','rocker','day','hour','turn'])assert.deepEqual(hot[k],full[k],k);
   await toggle(false);await still(hot);await silent(false);await toggle(true);
-  await p.reload();await ready();await enter();await sit();await still(hot);
+  await p.reload();await enterGame(p);await ready();await enter();await sit();await still(hot);
   assert.deepEqual(errors,[]);
   console.log('PASS touch, tray, no change during sip, one real sip, fresh lap on reload and no network or runtime errors')
  }catch(e){console.error(errors);await snap('failure').catch(()=>{});throw e}

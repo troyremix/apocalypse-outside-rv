@@ -1,5 +1,6 @@
 require('fs').mkdirSync(require('path').join(__dirname,'..','campaign'),{recursive:true});
 process.chdir(require('node:path').join(__dirname,'..'));
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -8,7 +9,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,400))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,500))});p.setDefaultTimeout(45000);p.setDefaultNavigationTimeout(40000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:"campaign/rd"+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:30000});
  try{
- await p.goto(uri);await ready();await wait(750);
+ await p.goto(uri);await enterGame(p);await ready();await wait(750);
 
  // Play from an empty browser profile. Navigation and inventory go through the game's UI.
  await key('b');await tab('danger');await act('quiet');
@@ -72,7 +73,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await key('h');await snap('achieved',1820);await key('h');
  await key('b');await tab('danger');await act('quiet');await tab('notes');
  let d=p.waitForEvent('download');await act('export');d=await d;await d.saveAs('campaign/earned.json');
- const last=await st();await p.reload();await ready();((now,prev)=>{assert(Math.min((now.shower-prev.shower+1800)%1800,(prev.shower-now.shower+1800)%1800)<80,'weather phase discontinuity');assert.deepEqual({...now,shower:prev.shower},prev)})(await st(),last);
+ const last=await st();await p.reload();await enterGame(p);await ready();((now,prev)=>{assert(Math.min((now.shower-prev.shower+1800)%1800,(prev.shower-now.shower+1800)%1800)<80,'weather phase discontinuity');assert.deepEqual({...now,shower:prev.shower},prev)})(await st(),last);
  console.log('ALL COMPLETE',last.gear.length,last.turn,last.day,last.claimed.length,last.tier,last.mail,last.linked);
   console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Exception');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}

@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -9,7 +10,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  
  const fs=require('fs'),log=(...v)=>{console.log(...v);fs.appendFileSync('dwell.log',JSON.stringify([new Date().toISOString(),...v])+'\n')};
  log('sha',require('crypto').createHash('sha256').update(fs.readFileSync(process.argv[2]||'../窗外是末日·雪幕.html')).digest('hex'));
- await p.goto(uri);await ready();await wait(1050);
+ await p.goto(uri);await enterGame(p);await ready();await wait(1050);
  await key('q');await wait(500);await act('firstRain');await wait(800);await key('m');await wait(450);
  const initial=await st(),started=Date.now();log('start',initial.bag);
  const budget=Number(process.argv[3]||1805),step=Number(process.argv[4]||15);

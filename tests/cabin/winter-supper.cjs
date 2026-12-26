@@ -1,6 +1,7 @@
 // Tap the actual mug and the actual dish, in a rainy Northport evening.
 // The test works offline and imports only its own synthetic trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -25,7 +26,7 @@ fs.mkdirSync(out,{recursive:true});
   return s
  }
  try{
-  await p.goto(pathToFileURL(game).href);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);
   await p.locator('#load.done').waitFor({state:'attached',timeout:80000});
   await wait(1000);if(await p.isVisible('#soundLater'))await p.click('#soundLater');
   await key('2');await act('rig','craft:winterroom');await act('rig','craft:winterseat');

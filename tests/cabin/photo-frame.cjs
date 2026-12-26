@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,7 +8,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
 
-await p.goto(uri);await ready();await wait(950);
+await p.goto(uri);await enterGame(p);await ready();await wait(950);
  const menu=async()=>{await key('q');await wait(170)};
  await key('l');await key('l');const ref=await st();
  await key('y');await p.locator('#toast').filter({hasText:'满配参观'}).waitFor({state:'attached'});await key('Home');await wait(900);
@@ -23,8 +24,8 @@ await p.goto(uri);await ready();await wait(950);
    delete r.framePlace;Object.assign(r.places[0],{found:true,display:true,marked:true});
    Object.assign(r,{quiet:true,demister:true,defog:true,wet:true,skyHold:true,shower:497});localStorage.setItem(key,JSON.stringify(r))
  });
- await p.reload();await ready();await wait(810);await key('l');await key('l');assert.equal((await st()).framePlace,0);
- const cost=await st();await place(2);await p.reload();await ready();await wait(1120);assert.equal((await st()).framePlace,2);
+ await p.reload();await enterGame(p);await ready();await wait(810);await key('l');await key('l');assert.equal((await st()).framePlace,0);
+ const cost=await st();await place(2);await p.reload();await enterGame(p);await ready();await wait(1120);assert.equal((await st()).framePlace,2);
  await p.mouse.click(1471,537);await wait(470);assert.equal((await st()).framePlace,0);
  // The headphone stand leaves the keepsake on the same raised shelf with or without USB.
  await snap('slotStand');await p.mouse.click(452,505);await wait(470);assert.equal((await st()).framePlace,1);

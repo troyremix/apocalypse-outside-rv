@@ -1,6 +1,7 @@
 // node tests/progression/usb-guard.cjs [offline HTML] [screenshot directory]
 // The only imported fixtures are copies of this temporary browser's own new trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
@@ -73,7 +74,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   await tab('camp');await book.locator('[data-do="power"]').first().click();await tab('usb')
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await open();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await open();
   const fresh=await read();assert.equal(fresh.usb.hub,'');assert.equal(fresh.usb.floor,0);assert.equal(await guard.count(),0);
   const old=structuredClone(fresh);old.bag.energy=25;old.quiet=true;delete old.usb.floor;
   await load(old);assert.equal((await read()).usb.floor,0);assert.equal(await guard.count(),0);
@@ -109,7 +110,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   await fit(1440,810,'desktop');await fit(1280,720,'compact');await fit(390,844,'portrait');await fit(844,390,'landscape');
   await p.setViewportSize({width:1440,height:810});await wait(1150);
   assert.deepEqual((await read()).usb,stopped.usb);
-  await p.reload();await ready();await open();
+  await p.reload();await enterGame(p);await ready();await open();
   const reopened=await state(24,'留电待机',0);assert.deepEqual(reopened.usb,stopped.usb);assert.deepEqual(reopened.bag,stopped.bag);
   console.log('PASS one vehicle point for five 5 Wh boosts, prepaid reserve, standby, persistence and three layouts');
   const [lowered,boosted,paused]=await steps(['floor:12','boost','pause']);

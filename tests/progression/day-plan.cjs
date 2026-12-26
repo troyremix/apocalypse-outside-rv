@@ -1,5 +1,6 @@
 // Play three days through the offline UI. No edits to the game state or save.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -34,7 +35,7 @@ fs.mkdirSync(out,{recursive:true});
   await open();await check({day,hour:8},changes);await snap('morning'+day)
  }
  try{
-  await p.goto(pathToFileURL(game).href);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);
   await p.locator('#load.done').waitFor({state:'attached',timeout:60000});await wait(850);
   await open();await tab('danger');if(!(await read()).quiet)await button(book,'quiet').click();await tab('start');
   const fresh=await check({day:1,hour:8,turn:0,site:0,quiet:true});

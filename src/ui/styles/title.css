@@ -1,0 +1,58 @@
+#homeScreen{position:fixed;inset:0;z-index:500;isolation:isolate;background:#0a1017;color:#f7efde;overflow:hidden;font-family:var(--serif)}
+#homePlate,#homeSnow,#homeScreen::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#homePlate{background:url("/*SHELTER*/") 94% center/cover no-repeat}
+#homeScreen::after{content:"";background:linear-gradient(90deg,#02050761,transparent 56%),linear-gradient(0deg,#030608a8,transparent 16%);z-index:1}
+.homeContent,#homeEdge{position:absolute;z-index:2;left:6.5vw}
+.homeContent{top:47%;transform:translateY(-50%);text-shadow:0 2px 10px #06090b}
+#homeTitle{font:normal clamp(40px,min(5.55vw,10.5vh),126px)/1.25 var(--serif);letter-spacing:.074em;margin:0 0 6.2vh -0.04em;color:#f4e8d5;text-shadow:0 3px 15px #07090b}
+#homeActions{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(2px,1.5vh,28px)}
+#homeActions button{position:relative;display:flex;align-items:flex-start;flex-direction:column;gap:.3em;padding:.25em 1em .25em 1.2em;min-height:40px;font:normal clamp(21px,min(2vw,3.55vh),45px)/1.4 var(--serif);letter-spacing:.14em;text-shadow:0 2px 8px #000;color:#f3e8d6;transition:color .18s}
+#homeActions button:before{content:"";position:absolute;left:.07em;top:.71em;height:.38em;width:.38em;transform:rotate(45deg);background:#efb768;opacity:0;box-shadow:0 0 14px #eeaa5770}
+#homeActions button.chosen:before{opacity:1}
+#homeActions button.chosen{color:#ffcf87}
+#homeActions button:focus-visible{outline:none}
+#homeActions button:focus-visible:not(.chosen){text-decoration:underline;text-underline-offset:.25em}
+#homeDetail,#homeNotice,#homeEdge{font:normal clamp(12px,1vw,18px)/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.08em;color:#e0dacf;text-shadow:0 2px 7px #000}
+#homeDetail{white-space:normal;max-width:31vw;overflow-wrap:anywhere;line-height:1.55}
+#homeNotice{position:absolute;margin-top:1.4vh;color:#fcce90;max-width:33vw}
+#homeEdge{bottom:4vh;right:4.8vw;display:flex;justify-content:space-between;align-items:center;color:#c8c5bb}
+#homeSound{border:1px solid #ffffff38;border-radius:30px;background:#0a10156e;padding:10px 15px;color:#eee8d9}
+#homeSound:hover,#homeSound[aria-pressed=true]{color:#ffd59a;border-color:#ffd59a8a}
+#settingsPanel{width:min(470px,94vw);border-radius:9px;background:linear-gradient(135deg,#212a2cfa,#0e161bf5);padding:24px 30px;color:#ede2cf;touch-action:pan-y}
+#settingsPanel::backdrop{background:#01070980;backdrop-filter:blur(7px)}
+#settingsPanel label,.prefTop,#bootError{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#settingsPanel h2{font:normal 26px/1.45 var(--serif);letter-spacing:.08em;margin:0}
+#settingsPanel label{padding:12px 0;border-bottom:1px solid #ead4ac24;accent-color:#e7be86}
+#settingsPanel input[type=range]{margin-left:auto;width:42%;touch-action:none}
+#settingsPanel input[type=checkbox]{width:19px;height:19px}
+#settingsPanel output{width:43px;text-align:right}
+#settingsPanel select,#settingsBack,#bootError button{font:inherit;background:#1c2527;color:inherit;border:1px solid #ffffff44;border-radius:5px;padding:8px 14px}
+#settingsPanel p{font-size:13px;margin:20px 0 0;color:#c9c4b9}
+#bootError{position:fixed;z-index:600;top:70%;left:50%;transform:translateX(-50%)}
+#journeys,#tripList{touch-action:pan-y}
+@media(max-aspect-ratio:13/10){
+ #homePlate{background-position:82% center}
+ #homeScreen::after{background:linear-gradient(90deg,#030609dc,transparent 67%),linear-gradient(0deg,#030608b8,transparent 16%)}
+ .homeContent,#homeEdge{left:5vw}
+}
+@media(max-aspect-ratio:4/5){
+ #homePlate{background-size:auto 60%;background-position:94% 0}
+ #homeScreen::after{background:linear-gradient(0deg,#090f15 40%,transparent 60%,#11182008 80%,#030609bd)}
+ .homeContent{inset:0;transform:none}
+ #homeTitle{position:absolute;top:6%;left:7%;font-size:9vw}
+ #homeActions{position:absolute;top:53%;left:7%;gap:0}
+ #homeActions button{font-size:clamp(17px,2.6vh,26px);min-height:7vh}
+ #homeDetail{max-width:81vw;line-height:1.25}
+ #homeEdge{bottom:2vh}
+ #homeNotice{top:81%;left:7%;max-width:80vw}
+}
+@media(max-height:535px) and (orientation:landscape){
+ #homeTitle{font-size:9vh;margin-bottom:3vh}
+ #homeActions{gap:0}
+ #homeActions button{font-size:5vh;min-height:10vh}
+ #homeDetail{max-width:42vw;font-size:11px}
+ #homeEdge{bottom:2vh}
+ #homeSound{padding:7px 12px}
+}
+
+#previewWarning{position:fixed;bottom:2%;left:50%;translate:-50% 0;padding:8px 12px;z-index:60;font-size:12px;color:#edce9b;background:#09121bea;border:1px solid #f3e5c638;border-radius:6px}

@@ -1,6 +1,7 @@
 // Isolated, real-time final approach from Pine Pass. Import in-memory fixtures
 // through the journal. No browser profile, localStorage writes or timer edits.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -72,7 +73,7 @@ fs.mkdirSync(out,{recursive:true});
   return outcome(after)
  }
  try{
-  await p.goto(pathToFileURL(game).href);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);
   await p.locator('#load.done').waitFor({state:'attached',timeout:75000});await wait(1000);
   if(await p.isVisible('#soundLater'))await p.click('#soundLater');
   await p.keyboard.press('m');

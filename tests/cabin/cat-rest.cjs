@@ -1,5 +1,6 @@
 // Offline real WebGL and Web Audio, a fresh browser context and synthetic saves.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -65,7 +66,7 @@ function monitor(keys){
  }
  const count=()=>p.evaluate(()=>catTest.writes.length);
  try{
-  await p.goto(pathToFileURL(game).href,{timeout:120000});await ready();await key('b');await act('tab','home');
+  await p.goto(pathToFileURL(game).href,{timeout:120000});await enterGame(p);await ready();await key('b');await act('tab','home');
   assert.equal(await btn('catloc',4).count(),0);const first=await state();await key('b');
   const base={...first,catHome:true,kits:32,finds:32,stops:32,catRoam:true,catSpot:1,quiet:true,prologue:true,
    blinds:true,hour:12,gear:['shutter','pillow','quilt'],furnOwned:7};
@@ -98,7 +99,7 @@ function monitor(keys){
   await home();await act('catloc',2);await at(2,false);await visit();await snap('passenger');
   await key('Shift+c');await wait(1180);await snap('front-seated');await at(2,false);await stand();await at(2,false);
   await home();await act('catloc',3);await at(3,false);assert.equal(await btn('catVisit').count(),0);
-  await snap('hidden');await key('b');await p.reload({timeout:120000});await ready();await at(3,false);
+  await snap('hidden');await key('b');await p.reload({timeout:120000});await enterGame(p);await ready();await at(3,false);
   console.log('PASS manual takes priority, front seat, hidden on reload');
   const old={...base,hour:22,catSpot:0,gear:['shutter'],blinds:false};delete old.catRoam;
   await load(old);await home();assert.match(await btn('catloc',0).getAttribute('class'),/chosen/);

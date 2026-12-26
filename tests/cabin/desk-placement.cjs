@@ -1,5 +1,6 @@
 // Use the journal importer and physical layout controls in an offline, disposable trip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -38,7 +39,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.deepEqual(await pose(),home,'an older trip restores its slots at zero offset')
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await loadLegacy();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await loadLegacy();
   const base=await read();assert.deepEqual(base.layout,[1,2,4,5,7,8]);
   await key('z');await panel.waitFor();await prop(0);await fine(true);
   const frame=await panel.locator('.focusView').boundingBox();
@@ -74,7 +75,7 @@ fs.mkdirSync(out,{recursive:true});
   await snap('portrait');await op('ccw');assert.deepEqual(await pose(),turned);
   await op('cw');await fine(false);await panel.locator('.finish[data-op="done"]').click();
   await panel.waitFor({state:'hidden'});
-  await p.reload();await ready();assert.deepEqual(await pose(),both,'both individual poses survive reload');
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await pose(),both,'both individual poses survive reload');
   const end=await read();
   for(const k of ['layout','bag','gear','day','hour','turn','table','sips','photos'])assert.deepEqual(end[k],base[k],k);
   await p.setViewportSize({width:1440,height:810});await key('z');await panel.waitFor();

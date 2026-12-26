@@ -1,6 +1,7 @@
 // node tests/weather/flood.cjs "<offline game>" "../flood-proof"
 // A fresh offline profile. Check both the crate on the actual canvas and the radio controls.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -33,7 +34,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
  };
  const same=async(expected,label)=>{assert.deepEqual(await state(),expected,label);report.checks.push(label)};
  try{
-  await p.goto(pathToFileURL(game).href);await seat();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await seat();
   if(process.argv.includes('--curtains')){
    await key('1');await button('hangDrape').first().click();await wait(1490);
    await key('1');await wait(1610);assert.equal((await state()).drape,100)
@@ -52,7 +53,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
    return state()
   };
   const cast=await crate(1,active);await shot('02-cast',1200);
-  await p.reload();await seat();await same(cast,'The cast line survives reload');
+  await p.reload();await enterGame(p);await seat();await same(cast,'The cast line survives reload');
   await shot('03-restored',2600);
   const reeled=await crate(2,cast);await shot('04-reeled',3640);
   await same(reeled,'No reward until the response');
@@ -65,7 +66,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   assert.deepEqual(at.settled,['flood']);assert.deepEqual(at.backlog,[]);
   await act('floatView');await shot('05-lamp',1250);
   await same(settled,'Viewing the lamp is free');
-  await p.reload();await seat();await same(settled,'The lamp survives reload');
+  await p.reload();await enterGame(p);await seat();await same(settled,'The lamp survives reload');
   await act('floatView');await shot('06-revisit',1200);
   await act('warn','flood');await act('floodLine','cast');
   assert.equal((await state()).event.haul,1);

@@ -1,6 +1,7 @@
 // Exercise the actual 3D targets at a fixed desktop resolution, offline.
 // After switching the lamp, compare light on the napkin and the bare wood.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -33,7 +34,7 @@ fs.mkdirSync(out,{recursive:true});
   },shot.toString('base64'))
  }
  try{
-  await p.goto(pathToFileURL(file).href);await p.locator('#load.done').waitFor({state:'attached',timeout:90000});
+  await p.goto(pathToFileURL(file).href);await enterGame(p);await p.locator('#load.done').waitFor({state:'attached',timeout:90000});
   await wait(950);if(await p.isVisible('#soundLater'))await p.click('#soundLater');
   await key('2');await act('rig','craft:winterroom');await act('rig','craft:winterseat');await act('winterSeatGo');
   await book.waitFor({state:'hidden'});await wait(1500);const start=await read();

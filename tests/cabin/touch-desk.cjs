@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
@@ -9,7 +10,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  try{
  
 
- await p.goto(uri);await ready();await wait(800);
+ await p.goto(uri);await enterGame(p);await ready();await wait(800);
  const tap=sel=>p.locator(sel).first().tap(),go=(a,x='')=>tap('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),open=()=>tap('#bookOpen'),hand=()=>p.locator('#pc').evaluate(e=>[e.open,e.classList.contains('deskSky')]);
  await open();await go('tab','home');await go('play');await p.waitForSelector('#pc[open] #deskAudio');await wait(1190);
  await tap('#deskAudio');await wait(500);assert.equal(await read('#deskAudio'),'静音');await tap('#deskZoom');await wait(1050);

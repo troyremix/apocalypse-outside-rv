@@ -1,5 +1,6 @@
 // Drive the shipped offline game without test hooks or writes to browser storage.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -38,7 +39,7 @@ fs.mkdirSync(out,{recursive:true});
   for(const id of ['stockOne','stockCase','stockMix'])assert(await drawer.locator('#'+id).isDisabled(),id)
  };
  try{
-  await page.goto(pathToFileURL(game).href);await ready();await key('b');
+  await page.goto(pathToFileURL(game).href);await enterGame(page);await ready();await key('b');
   const original=await check(1,[0,0,0,0,0,0],70);
   await key('b');await book.waitFor({state:'hidden'});
   await key('m');await wait(500);
@@ -63,7 +64,7 @@ fs.mkdirSync(out,{recursive:true});
   for(const k of ['day','hour','turn','drinks','agenda'])assert.deepEqual(full[k],original[k],k);
   await wait(1050);await snap('expanded');
   await page.click('#stockExit');await shelf.waitFor();await page.click('#coolExit');
-  await page.reload();await ready();assert.deepEqual((await read()).reserve,full.reserve);
+  await page.reload();await enterGame(page);await ready();assert.deepEqual((await read()).reserve,full.reserve);
   console.log('Installed two rows, bought a single bottle, checked capacity and funds, returned to the fridge and reloaded.');
 
   await key('b');await btn('tab','notes').click();

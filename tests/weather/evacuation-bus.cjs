@@ -1,6 +1,7 @@
 // node tests/weather/evacuation-bus.cjs "offline-game.html" "../coach-proof"
 // Fresh offline session. Only read the save, exercise all controls through the game.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const path=require('node:path'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -33,7 +34,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
  };
  const same=async(expected,label)=>{assert.deepEqual(await state(),expected,label);report.checks.push(label)};
  try{
-  await p.goto(pathToFileURL(game).href);await seat();await open('x');await act('warn','virus');
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await seat();await open('x');await act('warn','virus');
   await shot('01-fog',2600);const active=await state();
   const listen=p.locator('#coachSet[open]'),answer=p.locator('#coachAnswer'),dial=p.locator('#coachBand');
   await p.mouse.click(706,249);await listen.waitFor();
@@ -44,7 +45,7 @@ const report={sha:digest(),pass:false,frames:[],checks:[],errors:[],network:[]};
   await shot('04-answer',1870);await shot('05-lit',4600);
   const inProgress={...active,event:{kind:'virus',answered:true}};
   await same(inProgress,'Reply changes only the event');
-  await p.reload();await seat();await open('x');await act('coachRadio');await listen.waitFor();
+  await p.reload();await enterGame(p);await seat();await open('x');await act('coachRadio');await listen.waitFor();
   assert.match(await p.locator('#coachWords').innerText(),/车门/);
   await answer.click();await same(inProgress,'Saved reply plays back without cost');
   await open('x');await act('respond','wait');const settled=await state();

@@ -1,6 +1,7 @@
 // The only save used here belongs to a fresh offline Playwright context.
 // Use only the journal import for fixtures and game controls for each sip.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -72,7 +73,7 @@ fs.mkdirSync(out,{recursive:true});
  const turn=async()=>{await edit();await p.tap('#bayRotate');await apply();await sip.waitFor()};
  const down=async()=>{await p.mouse.move(800,405);await p.mouse.down();await p.mouse.move(704,585,{steps:12});await p.mouse.up()};
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await enter(true);
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await enter(true);
   const first=await read();assert.equal(first.rig.owned,0);assert.equal(first.sips,0);
   await edit();await p.tap('#bayWindow');await p.tap('#bayTray');await apply();await seated();
   await dry(/试住/);await check(first);
@@ -110,7 +111,7 @@ fs.mkdirSync(out,{recursive:true});
   await load(special);await enter();await seated();await sip.waitFor();await snap('special');
   await quota(true);await dry(/保存失败/);await quota(false);await check(special);
   await drink();const firstBonus=await check(special,{blend:{...special.blend,sips:1},spirit:special.spirit+4,hunger:special.hunger+4});
-  await p.reload();await ready();await check(firstBonus);
+  await p.reload();await enterGame(p);await ready();await check(firstBonus);
   await enter();await seated();await sip.waitFor();await drink();await check(firstBonus,{blend:{...special.blend,sips:2}});
   await desk();await drink();await check(firstBonus,{blend:{...special.blend,sips:3}});
   await enter();await seated();await sip.waitFor();await drink();await check(firstBonus,{blend:{...special.blend,sips:4}});

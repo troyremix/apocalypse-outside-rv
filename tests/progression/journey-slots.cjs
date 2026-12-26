@@ -3,6 +3,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {execFileSync}=require('node:child_process'),{createHash}=require('node:crypto');
+const {enterGame}=require('../helpers/enter-game.cjs');
 const repo=path.resolve(__dirname,'../..'),game='窗外是末日·雪幕.html';
 const out=path.resolve(process.argv[3]||path.join(repo,'tests/artifacts/journey-slots'));
 const current=fs.readFileSync(process.argv[2]||path.join(repo,game));
@@ -27,10 +28,8 @@ async function download(p,button){
  return fs.readFileSync(await file.path(),'utf8')
 }
 async function ready(p){
- const loaded=p.locator('#load.done'),home=p.locator('#homeScreen:visible');
- await loaded.or(home).first().waitFor({state:'attached',timeout:90000});
- if(await home.count())await p.click('#homeContinue');
- await loaded.waitFor({state:'attached',timeout:90000});
+ await enterGame(p);
+ await p.locator('#load.done').waitFor({state:'attached',timeout:90000});
  if(await p.isVisible('#soundLater'))await p.click('#soundLater')
 }
 async function slots(p){
@@ -40,7 +39,10 @@ async function slots(p){
  await p.locator('#journeys[open]').waitFor()
 }
 async function change(p,button){
- await Promise.all([p.waitForEvent('domcontentloaded',{timeout:90000}),button.click()]);
+ if(await p.isVisible('#homeScreen')){
+  await button.click();
+  await p.locator('#homeScreen').waitFor({state:'hidden'})
+ }else await Promise.all([p.waitForEvent('domcontentloaded',{timeout:90000}),button.click()]);
  await ready(p)
 }
 async function rename(p,i,name){
@@ -135,6 +137,16 @@ async function seedOld(p){
   assert.match(await card(p,0).innerText(),/北港夜航/);
   assert.match(await card(p,1).innerText(),/松岭清晨/);
   await shot(p,'two-journeys');
+  if(await p.locator('#homeScreen').count()){
+   const before=await all(p);
+   await p.reload();await p.locator('#homeScreen:visible').waitFor();
+   assert.deepEqual(await all(p),before,'returning to the title changed a trip');
+   await p.click('#homeSlots');await p.locator('#journeys[open]').waitFor();
+   assert.match(await card(p,0).innerText(),/北港夜航/);
+   assert.match(await card(p,1).innerText(),/松岭清晨/);
+   assert.deepEqual(await all(p),before,'browsing the title list changed a trip');
+   await shot(p,'title-trips')
+  }
   await change(p,act(p,0,'load'));await loc(p,/北港.*9/);
   assert.equal(await read(p,1),savedB);
   assert.deepEqual(signature(await trip(p,0)),signature(v3));

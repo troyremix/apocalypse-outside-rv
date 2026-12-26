@@ -1,4 +1,5 @@
 // One local, isolated Playwright browser with two tabs on the same file.
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const filename=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),uri=require('node:url').pathToFileURL(filename).href;
@@ -7,7 +8,7 @@ const report={sha256:require('node:crypto').createHash('sha256').update(fs.readF
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const context=await b.newContext({viewport:{width:880,height:620},acceptDownloads:true,offline:true});
  const ready=async p=>{await p.waitForSelector('#load.done',{state:'attached',timeout:55000});await p.waitForTimeout(1200)};
- const open=async()=>{const p=await context.newPage();p.setDefaultTimeout(19000);p.setDefaultNavigationTimeout(90000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',e=>{if(e.type()==='error')report.errors.push(e.text().slice(0,260))});await p.goto(uri);await ready(p);return p};
+ const open=async()=>{const p=await context.newPage();p.setDefaultTimeout(19000);p.setDefaultNavigationTimeout(90000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',e=>{if(e.type()==='error')report.errors.push(e.text().slice(0,260))});await p.goto(uri);await enterGame(p);await ready(p);return p};
  const st=p=>journey.read(p),key=(p,c)=>p.keyboard.press(c),act=(p,name,n='')=>p.locator('#book [data-do="'+name+'"][data-ref="'+n+'"]').first().click(),tab=(p,n)=>act(p,'tab',n);
  const wait=ms=>new Promise(res=>setTimeout(res,ms));
  const snap=(p,name)=>p.screenshot({path:name+'.jpg',quality:88});
@@ -36,7 +37,7 @@ const report={sha256:require('node:crypto').createHash('sha256').update(fs.readF
  test.table={order:['snow','snow','moon','rain','leaf','cup','peak','moon','rain','leaf','cup','peak'],up:3,solved:3};
  await upload(a,test);assert.equal(await a.locator('#quality').textContent(),switched);assert.deepEqual((await st(a)).table,test.table);assert.equal((await st(a)).blinds,true);
  await book(a,'q');await act(a,'coveView');await a.click('#cvAssist');await a.click('#cvConfirm');await wait(380);const working=await st(a);assert.equal(working.blinds,true);assert.equal(working.cove.nets,1);
- await a.reload();await ready(a);assert.deepEqual(await st(a),working);await book(a,'x');await check(a,'#book',/升起百叶/);await snap(a,'blindsIntact');
+ await a.reload();await enterGame(a);await ready(a);assert.deepEqual(await st(a),working);await book(a,'x');await check(a,'#book',/升起百叶/);await snap(a,'blindsIntact');
  add('reload',{blinds:working.blinds,firstHaul:working.cove.nets,table:working.table.solved,quality:await a.locator('#quality').textContent()});await close(a);
  await book(a,'q');await act(a,'coveView');await a.click('#cvAssist');await a.click('#cvConfirm');await wait(420);await close(a);assert.equal((await st(a)).blinds,true);assert.equal((await st(a)).cove.nets,3);
  assert.deepEqual(report.errors,[]);add('passed',true);

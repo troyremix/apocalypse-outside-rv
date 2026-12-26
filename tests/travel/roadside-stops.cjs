@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
@@ -7,10 +8,10 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
  
- await p.goto(uri);await ready();await wait(1060);await p.setViewportSize({width:1280,height:800});
+ await p.goto(uri);await enterGame(p);await ready();await wait(1060);await p.setViewportSize({width:1280,height:800});
  await key("l");await wait(130);await key("l");await wait(220);let state=await st();console.log("new",state?.detour,state?.works);
  await p.addInitScript(()=>{if(sessionStorage.extra)return;sessionStorage.extra='y';let n='weather.rover07.snowlight.v3',o=JSON.parse(localStorage.getItem(n));Object.assign(o.bag,{steel:75,cloth:45,wire:50,food:99,fuel:40,energy:100});Object.assign(o,{gear:['bench'],quiet:true,hour:7});localStorage.setItem(n,JSON.stringify(o))});
- await p.reload();await ready();await wait(740);await key('o');await snap('Atlas');
+ await p.reload();await enterGame(p);await ready();await wait(740);await key('o');await snap('Atlas');
  for(let n=1;n<=8;n++){
   await act('layby',n);await wait(3040);assert.equal((await st()).detour,n);await snap('Site'+n,25);
   await key('q');await act('layKit',n);await act('focusLay');await wait(1060);console.log(n,await read('#use'));
@@ -19,7 +20,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
   if(n!==8)await key('o')
  }
  console.log('state', (await st()).finds,(await st()).catHome);
- assert.equal((await st()).finds,255);await p.reload();await ready();await wait(680);assert.equal((await st()).finds,255);await key('o');await act('layby',0);await wait(2950);assert.equal((await st()).detour,0);assert.equal(errors.length,0)
+ assert.equal((await st()).finds,255);await p.reload();await enterGame(p);await ready();await wait(680);assert.equal((await st()).finds,255);await key('o');await act('layby',0);await wait(2950);assert.equal((await st()).detour,0);assert.equal(errors.length,0)
  console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
 })()

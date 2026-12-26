@@ -1,6 +1,7 @@
 // Build and enter the craft bay using the shipping controls in a disposable offline profile.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -79,7 +80,7 @@ fs.mkdirSync(out,{recursive:true});
   await snap(name)
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await shop();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await shop();
   const fresh=await read();assert.equal(fresh.rig.owned,0);assert.equal(fresh.craftSide,0);await count(0,0);
   assert.equal(await book.locator('[data-ref="buy:craftbay"]').count(),0);
   await enter(true);await snap('trial');await key('e');await wait(430);
@@ -132,7 +133,7 @@ fs.mkdirSync(out,{recursive:true});
   await rig('toggle:craftbay');await count(2,2);await check(swapped);await enter();
   await shop();await rig('toggle:skyloft');await access.waitFor({state:'hidden'});await floor(false);await count(2,0);
   assert(await go.isHidden());const stored=await check(swapped,{rig:{...swapped.rig,equipped:8192}});
-  await p.reload();await ready();await check(stored);await shop();await rig('toggle:skyloft');await count(2,2);
+  await p.reload();await enterGame(p);await ready();await check(stored);await shop();await rig('toggle:skyloft');await count(2,2);
   await check(swapped);await enter();await snap('restored');await edit();await p.tap('#craftSwap');await apply();await check(shared);
   console.log('PASS cancel, quota retry, touch, narrow sizes, child storage, parent storage, reopen and free layout reset');
 
@@ -140,7 +141,7 @@ fs.mkdirSync(out,{recursive:true});
   Object.assign(max,{rocker:[135,295,0],teaTray:2,bayCabinet:[-180,-105,0]});
   const previous=await load(max);await shop();await count(13,13);await rig('buy:craftbay');await count(14,14);
   const full=await installation(previous,{bag:{...previous.bag,cash:previous.bag.cash-68},rig:{...previous.rig,owned:16383,equipped:16383}},/工坊侧舱/);
-  await snap('fourteen');await enter();await check(full);await snap('full');await p.reload();await ready();await check(full);
+  await snap('fourteen');await enter();await check(full);await snap('full');await p.reload();await enterGame(p);await ready();await check(full);
   assert.deepEqual(errors,[]);console.log('PASS 13 old upgrades to 14, ticket cost, legacy placement and cold reload, isolated offline WebGL')
  }catch(e){console.error(errors);await snap('failure').catch(()=>{});throw e}
  finally{await browser.close()}

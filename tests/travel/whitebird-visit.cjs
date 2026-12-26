@@ -1,6 +1,7 @@
 // Real-time Whitebird drive. A temporary offline context, a synthetic unlocked
 // journey and the normal import dialog keep all user profiles out of scope.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -74,7 +75,7 @@ fs.mkdirSync(out,{recursive:true});
   return next
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('q');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('q');await book.waitFor();
   const initial=await read(),guest=writes.length;
   assert.equal(initial.linked,0);assert(!initial.whitebird);
   await act('whitebirdVisit');await start();await snap('visitor');await p.click('#runSkip');await arrival();
@@ -88,7 +89,7 @@ fs.mkdirSync(out,{recursive:true});
   Object.assign(fixture.rig,{owned:8320,equipped:8320});fixture.bag.fuel=0;
   const before=await load(fixture),mark=writes.length;
   await depart();await snap('before-reload');assert.deepEqual(await read(),before);
-  await p.reload();await ready();assert(await panel.isHidden());assert.deepEqual(await read(),before);
+  await p.reload();await enterGame(p);await ready();assert(await panel.isHidden());assert.deepEqual(await read(),before);
   assert.deepEqual(writes.slice(mark),[],'a partial drive was saved');
   console.log('PASS mid-drive reload preserves both rooms, clock, fuel and undiscovered destination');
 
@@ -98,7 +99,7 @@ fs.mkdirSync(out,{recursive:true});
   await book.locator('.bookfoot.err').filter({hasText:'到访未能保存'}).waitFor({timeout:5500});
   await snap('rejected');assert.deepEqual(await read(),before);
   await p.evaluate(()=>{window.failArrival=false});
-  await p.reload();await ready();assert.deepEqual(await read(),before);
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),before);
   assert.deepEqual(writes.slice(failed),[],'pagehide leaked a rejected arrival');
   console.log('PASS arrival quota failure, visible warning and cold reload without a visit');
 
@@ -114,7 +115,7 @@ fs.mkdirSync(out,{recursive:true});
   await phase.filter({hasText:'停靠观海'}).waitFor({timeout:50000});await snap('coast');
   assert.deepEqual(await read(),again);assert.deepEqual(writes.slice(natural),[]);
   await arrival();await snap('arrived');const done=await settled(again,natural);
-  await p.reload();await ready();assert.deepEqual(await read(),done);
+  await p.reload();await enterGame(p);await ready();assert.deepEqual(await read(),done);
   await key('2');await act('craftBayGo');await p.locator('#craftLayout').waitFor();await snap('parked');
   assert.deepEqual(await read(),done);assert.deepEqual(errors,[]);
   console.log('PASS full journey, coast before commit, first arrival, reload and workshop re-entry')

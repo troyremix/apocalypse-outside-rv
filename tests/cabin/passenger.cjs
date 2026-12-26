@@ -1,5 +1,6 @@
 // Public controls and save import only. A temporary offline profile keeps player saves untouched.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
@@ -36,7 +37,7 @@ fs.mkdirSync(out,{recursive:true});
   await drinking.waitFor({state:'detached',timeout:45000})
  };
  try{
-  await page.goto(pathToFileURL(game).href);await ready();
+  await page.goto(pathToFileURL(game).href);await enterGame(page);await ready();
   await key('j');await book.waitFor();const initial=await read();
   assert.equal(initial.warmSeat,null);
   await btn('passenger').click();await fit.waitFor();await wait(900);await snap('preview');
@@ -66,7 +67,7 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(half.sips,initial.sips+2);assert.deepEqual(half.bag,hot.bag);
   console.log('Paid for one installation and heat cycle. Shared the same cup at the passenger seat and desk.');
 
-  await page.reload();await ready();await passenger();
+  await page.reload();await enterGame(page);await ready();await passenger();
   const saved=await read();assert.deepEqual(saved.warmSeat,{style:1,until});
   assert(await heat.isDisabled());assert.equal(saved.sips,half.sips);assert.deepEqual(saved.bag,hot.bag);
   await key('c');await wait(800);await key('j');await btn('nap').click();

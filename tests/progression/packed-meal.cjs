@@ -1,6 +1,7 @@
 // node tests/progression/packed-meal.cjs [offline HTML] [screenshot directory]
 // Start a new trip in an isolated, temporary Chrome context. No imported saves.
 'use strict';
+const {enterGame}=require('../helpers/enter-game.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -67,7 +68,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   assert(await btn(action).isEnabled())
  }
  try{
-  await p.goto(pathToFileURL(game).href);await ready();await key('b');await book.waitFor();
+  await p.goto(pathToFileURL(game).href);await enterGame(p);await ready();await key('b');await book.waitFor();
   const start=await read();assert.deepEqual([start.dish,start.boxedDish,start.cooked],['','',0]);
   // Leave enough room for the first bowl's full +42/+12 using ordinary controls.
   if(!start.quiet){await tab('danger');await act('quiet')}
@@ -97,14 +98,14 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
    spirit:Math.min(100,eaten.spirit+20),agenda:{...eaten.agenda,day:eaten.day+1,ate:false}});
   console.log('PASS two bowls, no overwrite, failed eating, full bonus once and overnight storage');
 
-  await p.reload();await ready();await check(morning);
+  await p.reload();await enterGame(p);await ready();await check(morning);
   await key('9');await shelf.locator('#mealTake').click();await desk();
   const served=await check(morning,{dish:'stew',boxedDish:''});await snap('morning');
   const done=await eat(served);
   assert.deepEqual([done.dish,done.boxedDish,done.hunger,done.spirit],['','',100,100]);
   await key('Shift+j');await key('j');await book.locator('[data-do=cook]').first().waitFor();
   for(const a of ['packMeal','unpackMeal','eat'])assert.equal(await btn(a).count(),0);
-  await check(done);await p.reload();await ready();await check(done);
+  await check(done);await p.reload();await enterGame(p);await ready();await check(done);
   assert.deepEqual(errors,[]);console.log('PASS reload, return to desk, capped meal bonus, no duplicate serving or reward')
  }catch(e){await snap('failure').catch(()=>{});console.error(errors.slice(0,4));throw e}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

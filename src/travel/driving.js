@@ -638,7 +638,6 @@ const journey=(()=>{
  }
  function start(origin,mode=''){
   if(api.active)return;
-  dismissSoundInvite();
   sealForDrive();
   from=origin;
   whitebirdMode=mode==='whitebird';

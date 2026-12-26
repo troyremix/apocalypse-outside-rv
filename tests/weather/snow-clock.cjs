@@ -1,3 +1,4 @@
+const {enterGame}=require('../helpers/enter-game.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html')),uri=require('node:url').pathToFileURL(file).href,base=path.resolve(process.argv[3]||'snowday');
 const hash=b=>require('crypto').createHash('sha256').update(b).digest('hex'),sha=hash(fs.readFileSync(file));
@@ -8,7 +9,7 @@ fs.mkdirSync(base,{recursive:true});
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack.slice(0,570))});p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log('err',m.text().slice(0,900))}});p.on('request',r=>{if(/^https?:/i.test(r.url()))online.push(r.url())});
  p.setDefaultTimeout(27000);
  const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click(),read=s=>p.locator(s).first().innerText(),btn=(a,x='')=>'#book button[data-do="'+a+'"][data-ref="'+x+'"]',act=(a,x)=>click(btn(a,x)),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:60000}),shot=async(n,t=320)=>{await wait(t);await p.screenshot({path:path.join(base,n+'.jpg'),quality:93})};
- try{await p.goto(uri);await ready();await wait(1170);
+ try{await p.goto(uri);await enterGame(p);await ready();await wait(1170);
  await p.setViewportSize({width:1440,height:810});await key('m');await key('q');await act('snowstep','start');await wait(1180);
 const begin=await st(),clock=Date.now(),rows=[],stages=[];
 assert(begin.weatherWatch&&begin.snowTime>0&&!begin.wet&&!begin.skyHold);

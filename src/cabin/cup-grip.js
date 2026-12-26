@@ -386,5 +386,29 @@ const cupGrip=(()=>{
   v.subVectors(goal,wrist).applyQuaternion(q.copy(bottleHand.quaternion).invert());
   bottleArm.quaternion.setFromUnitVectors(axis,v.normalize())
  }
- return {frame,press,releasePad,holdBottle,rest(){hand.visible=false}}
+ // A pinch grip for the spoon and the long wooden ladle. Offsets in
+ // millimetres about the contact point on the handle, local +Z to wrist.
+ function utensil(){
+  const g=new T.Group();
+  const seam=form(g,[
+   [24,1,-12,4,3],[27,0,-6,15,13],[26,-3,9,23,19],[23,-6,34,26,24],
+   [20,-7,51,27,26],[17,-8,70,21,22],[17,-7,87,20,20]
+  ],side);
+  seam(.71,.71,.07,.96,.00064,welt);
+  for(let i=0;i<4;i++){
+   const z=i*15-19,y=-i*6;
+   const edge=form(g,[
+    [35,y+5,z+17,6,7],[34,y+6,z+6,10,11],[26,y+3,z-5,10,10],
+    [17,y-5,z-9,9,9],[7,y-13,z-4,8.7,9],[1,y-13,z+3,8,8.4],[-1,y-10,z+8,5.1,6],[-2,y-9,z+11,.5,.5]
+   ],buck,[0,1,0],23,15);
+   edge(.28,.28,.1,.9,.00051,welt)
+  }
+  const thumb=form(g,[
+   [18,3,38,14,10],[10,5,27,15,13],[-1,9,17,13,12],[-6,12,3,11,10],
+   [-5,12,-8,10,9.8],[-2,11,-18,8,8],[0,9,-22,1,1]
+  ],buck);
+  thumb(2.59,2.7,.11,.928,.00061,cord);
+  return {hand:sew(g),sleeve:coat()}
+ }
+ return {frame,press,releasePad,holdBottle,utensil,rest(){hand.visible=false}}
 })();

@@ -1,0 +1,38 @@
+body:has(#galleyHob[open]) #hud{visibility:hidden}
+#galleyHob{margin:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;padding:clamp(16px,3.15vw,65px);background:none;color:#f2eadb;border:none;box-shadow:none;backdrop-filter:none}
+#galleyHob[open]{display:grid;grid-template-columns:minmax(0,1fr) clamp(365px,34vw,420px);align-items:center;gap:1.5vw}
+#galleyHob::backdrop{background:radial-gradient(ellipse at 33% 46%,#0d0a0600 26%,#160e08bb 92%);backdrop-filter:none}
+#hobView{height:100%;width:100%;cursor:grab;touch-action:none}
+#hobView:active{cursor:grabbing}
+#galleyHob section{max-height:100%;overflow:auto;border:1px solid #e9c59866;border-radius:17px;box-shadow:0 19px 56px #09050286;background:linear-gradient(145deg,#392f26fc,#1a1b18fa 82%);padding:clamp(17px,2.25vw,29px)}
+#galleyHob .hobLine,#galleyHob nav,#hobBill{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#galleyHob [hidden]{display:none}
+#galleyHob small{color:#dfba82;letter-spacing:.13em;font-size:15px}
+#galleyHob button{font:inherit;font-size:14px;min-height:38px;line-height:1.3;padding:8px 11px;color:#ffe8bf;background:#f8ddaa08;border:1px solid #e5cdaa50;border-radius:8px}
+#galleyHob nav{margin:19px 0}
+#galleyHob nav button,#galleyHob #hobServe,#hobPair{flex:1}
+#galleyHob button[aria-pressed=true],#galleyHob #hobServe{color:#322214;background:#eec58b;font-weight:bold}
+#galleyHob button:disabled{opacity:.45}
+#galleyHob button:enabled:hover{border-color:#ffd19f;filter:brightness(1.1)}
+#galleyHob h2{font:600 26px/1.3 serif;margin:0 0 14px;letter-spacing:.04em;color:#fbedd4}
+#hobBill{font-size:14px;flex-wrap:wrap;justify-content:start;gap:11px 18px;color:#d5cbbc;border-bottom:1px solid #fde9c731;padding-bottom:17px;margin-bottom:16px}
+#hobBill b{color:#fff0c9}#hobBill .lack,#hobBill .lack b{color:#ffb896}
+#hobFlame{margin-top:10px;color:#e8cfa9;font-size:13px}
+#hobFlame button{flex:1;padding:5px 6px;min-height:32px}
+#hobInfo{line-height:1.64;color:#dfd6ca;font-size:14px;margin:16px 0}
+@media(max-aspect-ratio:1/1){
+ #galleyHob[open]{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+ #galleyHob section{width:min(100%,440px);max-height:55dvh}
+}
+@media(max-height:610px),(max-width:770px){
+ #galleyHob{padding:9px}
+ #galleyHob section{padding:12px 14px}
+ #galleyHob button{font-size:13px;min-height:31px;padding:6px 7px}
+ #galleyHob nav,#hobInfo{margin:8px 0}
+ #galleyHob h2{font-size:20px;margin-bottom:7px}
+ #hobBill{font-size:13px;gap:5px 8px;padding-bottom:8px;margin-bottom:9px}
+ #hobInfo{font-size:13px;line-height:1.5}
+}
+@media(min-aspect-ratio:1/1) and (max-width:770px){
+ #galleyHob[open]{grid-template-columns:minmax(0,1fr) min(53vw,320px)}
+}

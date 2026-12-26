@@ -27,7 +27,7 @@ run(async({p,key,wait,book,act,open,read,load,fail,snap,audio})=>{
   await p.setViewportSize({width,height});await wait(400);await snap('fit-'+width);
   assert(await panel.locator('section').evaluate(x=>x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+1))
  }
- await p.click('#stockCook');await book.waitFor();
+ await p.click('#stockCook');await p.locator('#galleyHob[open]').waitFor();
  const big={...old,bag:{...old.bag,food:620,water:518,green:91},rig:{...old.rig,owned:1024,equipped:1024}};
  delete big.bins;
  await load(big);await show('cold');await snap('cold');await counts(12,12,8);

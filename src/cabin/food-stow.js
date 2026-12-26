@@ -136,7 +136,7 @@ const foodStow=(()=>{
   if(e.target.dataset.store)sort(e.target.dataset.store)
  };
  reset.onclick=()=>sort('reset');
- $('stockCook').onclick=()=>{exit();showBook('home')};
+ $('stockCook').onclick=()=>{exit();galleyHob.show()};
  animators.push((_,dt)=>{
   if(session){
    if(!panel.open||session.owner!==S||S.travel){exit();return}

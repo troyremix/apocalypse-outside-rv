@@ -190,6 +190,7 @@ function dispatchView(){
 }
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0)+rigStats({equipped:RIG_ALL_MASK}).cozy+2)+'</div>';
+ txt+=rowBox('food',S.braiser?'珐琅厚底锅':'窗边双眼灶',S.braiser?'一锅做两餐，留一份在冰箱里。':'开盖试炖，拖动木勺搅拌。在灶台旁可以升级厚底锅。',prime('去灶台','hob'));
  txt+=rowBox('box','分柜理货','冰箱预留一锅汤的用料。全车现可炖 '+winterRoom.pots()+' 锅汤。',btn('看库存 · 理货','foodStow','cold')+btn('保温底仓','foodStow','bulk'));
  txt+=rowBox('leaf','窗边饮品','第一口恢复 2 精力。抽屉已存 '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH)+' 件，喝完可取用储备。',prime('拿一瓶 · 8','drinks')+btn('冰箱 · 9','chill')+btn('储备 · 0','reserve'));
  txt+=rowBox('cup','窗边特调','用冷萃或绿茶搭配牛奶。煮一杯消耗 1 车电，原来的热饮会保留。',btn('咖啡机 · Shift + T','cafe'));
@@ -521,10 +522,11 @@ function roadAction(act,arg=''){
  }
  const from=S.site,was=!!S.event;
  const movingMeal=act==='packMeal'||act==='unpackMeal';
- const warn=line=>{if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
+ const bite=act==='eat'&&!terminal?S.dish:'';
+ const warn=line=>{if(galleyHob.active)galleyHob.notice(line);else if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
-  if(act==='cook'&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
+  if((act==='cook'||act==='braiser')&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,boxedDay:S.boxedDay,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
   const workshop=['rig','build','buy','extend'].includes(act)&&!storedTrip&&!fieldTrial?
@@ -533,7 +535,7 @@ function roadAction(act,arg=''){
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
-  const homeAction=['dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
+  const homeAction=['braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
@@ -559,6 +561,9 @@ function roadAction(act,arg=''){
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   if(checkpoint)refreshRoad(false);else updateRoad();
+  if(bite)supperHit.bite(bite);
+  if(act==='braiser'){cue('potCover');galleyHob.installed(result.line);return}
+  if(act==='cook'&&galleyHob.active)galleyHob.exit();
   if(act==='dayView'||bookTab==='start'&&book.open&&daySelection>=0&&
      (dayPlanMod.cabinDay(S)?['packMeal','eat','until'].includes(act):dailyOutline().tasks[daySelection]?.done))daySelection=-1;
   if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
@@ -840,6 +845,7 @@ book.addEventListener('click',async e=>{
  case 'snowback':if(!S.event){S.snowTime=0;S.wet=false;S.skyHold=false;S.weatherWatch=false;updateRoad();renderBook('窗外正在转雪。',false,true)}break;
  case 'audio':await soundToggle();if(book.open)renderBook(muted?'已静音。':'正在收听车内外环境音。',false,true);break;
  case 'drinks':closeModal();drinkTray.take();break;
+ case 'hob':closeModal();galleyHob.show();break;
  case 'foodStow':closeModal();foodStow.visit(x);break;
  case 'chill':closeModal();chiller.show();break;
  case 'reserve':closeModal();stockDrawer.show();break;
@@ -889,7 +895,7 @@ function viewGuest(preview=0){
  if(storedTrip){S=storedTrip;storedTrip=null;applyRoadQuality(guestQuality);guestQuality=null}
  else{
   if(preview!==3)saveRoad();storedTrip=S;guestQuality=high;
-  S=newRoad();S.gear=Object.keys(blueprints);S.beacons=7;
+  S=newRoad();S.braiser=true;S.gear=Object.keys(blueprints);S.beacons=7;
   S.reserve=drinkMod.restoreReserve({rows:3,counts:drinkMod.drinks.map(()=>6)});
   S.warmSeat={style:0,until:0};
   Object.assign(S,{deck:true,crop:4,expanded:true,decorOwned:15,furnOwned:7,catHome:true,catSpot:0,catRoam:true,stops:96,kits:96,finds:96,demister:true,defog:true});

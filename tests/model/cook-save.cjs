@@ -15,6 +15,8 @@ function model(){
  };
  const controls=`
   const book={open:false},bookTab='home',citySky=null,winterSeat={dining:false};
+  const galleyHob={active:false,installed:line=>hooks.line=line};
+  hooks.fit=()=>roadAction('braiser');
   const landmarkSound=()=>false,lookWindow=()=>hooks.served++,sayRoad=line=>hooks.line=line;
   hooks.run=(recipe='stew')=>roadAction('cook',recipe);
   hooks.preview=()=>{rigPreview={}};
@@ -29,6 +31,31 @@ function model(){
  const start=()=>{g.updateRoad();hooks.writes=hooks.reads=0;return structuredClone(g.s)};
  return {g,hooks,start,saved:()=>JSON.parse(data.get(key)),replace:raw=>data.set(key,raw)}
 }
+
+test('two stews require a free box, a free table and the fitted pan, even on midnight rollback',()=>{
+ const {g,hooks,start,saved}=model();
+ Object.assign(g.s,{hour:23,quiet:true});Object.assign(g.s.bag,{food:3,water:2});
+ const before=start(),run=()=>hooks.run('twoStews');
+ run();assert.deepEqual(g.s,before);
+ hooks.full=true;hooks.fit();assert.deepEqual(g.s,before);
+ hooks.full=false;hooks.fit();const fitted=structuredClone(saved());
+ assert.equal(fitted.braiser,true);assert.equal(fitted.bag.steel,before.bag.steel-2);
+ hooks.fit();assert.deepEqual(g.s,fitted);
+ hooks.full=true;run();assert.deepEqual(g.s,fitted);assert.deepEqual(saved(),fitted);
+ hooks.full=false;run();assert.equal(hooks.served,1);
+ const hot=saved();assert.equal(hot.hour,0);assert.equal(hot.day,2);assert.equal(hot.boxedDay,2);
+ assert.equal(hot.cooked,1);assert.equal(hot.dish,'stew');assert.equal(hot.boxedDish,'stew');
+ assert.equal(hot.bag.food,0);assert.equal(hot.bag.water,0);
+ run();assert.deepEqual(g.s,hot);
+ g.s.bag.food=3;g.s.bag.water=2;
+ for(const k of ['dish','boxedDish']){
+  g.s[k]='';start();const one=structuredClone(g.s);run();assert.deepEqual(g.s,one);g.s[k]='stew'
+ }
+ for(const key of ['steel','cloth']){
+  g.s=structuredClone(before);g.s.bag[key]=0;const empty=start();
+  hooks.fit();assert.deepEqual(g.s,empty)
+ }
+});
 
 test('last serving at midnight commits once, including the next agenda and automatic work',()=>{
  const {g,hooks,start,saved}=model();

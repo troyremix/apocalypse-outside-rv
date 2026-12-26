@@ -79,6 +79,8 @@
 
 运行 `node tests/progression/food-stow.cjs "窗外是末日·雪幕.html" 输出目录`，实测低头拉开底仓、分柜理货与存储失败恢复、预留汤料、大额旧档、冬储舱实时清架、横竖屏和返回视角。纯分配与边界检查见 `tests/model/pantry-layout.cjs`。
 
+运行 `node tests/progression/galley.cjs "窗外是末日·雪幕.html" 输出目录` 实测灶台瞄准、四道菜、试火搅拌、厚底锅升级、两餐成本、用餐、配额回滚与重开。跨日、空仓与并发写入见 `tests/model/cook-save.cjs`。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

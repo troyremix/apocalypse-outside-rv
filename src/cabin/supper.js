@@ -30,7 +30,9 @@ const supperHit=(()=>{
  tube(spoon,[[0,.011,.026],[0,.016,.047],[0,.011,.085],[0,.009,.129]],.0027,steel,28);
  box(spoon,0,.009,.115,.013,.006,.081,dark,.0027,3).rotation.x=.018;
  for(const w of [.084,.14])cyl(spoon,0,.0126,w,.0016,.0017,trim,.0016,12);
- batch(board);
+ const restP=spoon.getWorldPosition(V()),restQ=spoon.getWorldQuaternion(new T.Quaternion());
+ spoon.removeFromParent();spoon.position.set(0,0,0);spoon.quaternion.identity();
+ batch(spoon);decor.add(spoon);batch(board);
  const stipple=canvasMap(256,256,(ctx,w,h)=>{
   const data=ctx.createImageData(w,h);
   for(let i=0;i<w*h;i++){
@@ -255,6 +257,64 @@ const supperHit=(()=>{
  const bowlBounds=new T.Box3(V(x-.121,top+.013,z-.121),V(x+.121,top+.12,z+.121));
  let last,upstairs=false;
  const offset=V(),desk=V(x,top,z),localRay=new T.Ray();
+ // The meal is already paid for when the gesture starts. The last
+ // plate stays on the table through the scoop, with no second hit target.
+ let tasting=null,grip;
+ const mouth=V(),shoulder=V(),wrist=V(),axis=V(0,0,1);
+ const bites={};
+ for(const kind of Object.keys(meals)){
+  const g=group(spoon,0,.008,0);bites[kind]=g;g.visible=false;
+  if(kind==='stew'){
+   ball(g,0,-.001,0,.016,.003,.023,ingredient(0xbf642f,.28));
+   cyl(g,.006,.003,.002,.006,.005,carrot);ball(g,-.005,.004,.007,.004,.004,.004,pea)
+  }else if(kind==='salad'){
+   leaf(g,-.002,.003,0,.022,.034,.16,.007,herb,true);
+   ball(g,.006,.008,-.003,.007,.006,.007,ingredient(0xb73320))
+  }else{
+   box(g,0,.008,0,.022,.018,.026,crumb,.004,3);
+   box(g,0,.018,0,.023,.005,.027,baked,.002,3);
+   if(kind==='pie')ball(g,-.008,.012,.011,.004,.004,.005,pea)
+  }
+ }
+ function aim(kind){
+  if($('steady').checked||!board.visible||living.busy||!winterSeat.dining&&player!=='desk')return;
+  if(!grip){
+   grip=cupGrip.utensil();spoon.add(grip.hand);grip.hand.position.set(0,.01,.096);
+   decor.add(grip.sleeve)
+  }
+  tasting={owner:S,kind,start:cabinNow(),up:winterSeat.dining,sounded:false}
+ }
+ function poseBite(){
+  const t=tasting?(cabinNow()-tasting.start)/1900:1;
+  if(t>=1||terminal||S.travel||inMotion||tasting.owner!==S||tasting.up!==upstairs||S.dish||living.busy){
+   if(tasting){
+    bites[tasting.kind].visible=false;tasting=null;grip.hand.visible=grip.sleeve.visible=false
+   }
+   spoon.visible=!!S.dish;spoon.position.copy(restP).add(offset);spoon.quaternion.copy(restQ);
+   return
+  }
+  const {kind}=tasting,f=(a,b)=>T.MathUtils.smootherstep(t,a,b);
+  const reach=1-f(0,.136)+f(.879,1),lift=f(.118,.275)-f(.296,.436)+f(.448,.58)-f(.76,.903);
+  const dip=f(.17,.38)-f(.746,.91),taste=f(.473,.671)-f(.7,.858);
+  const depth=({stew:.075,salad:.107,bun:.089,pie:.068})[kind];
+  spoon.position.copy(restP).add(offset);
+  spoon.position.x-=(.204-.062*f(.37,.52))*dip;
+  spoon.position.z+=.059*dip;
+  spoon.position.y+=.021*f(.11,.18)*(1-f(.85,.91))+.123*lift+(depth-.048)*dip;
+  cam.localToWorld(mouth.set(.007,-.116,-.091));
+  spoon.position.lerp(mouth,taste);
+  spoon.rotation.set(-.49*dip+.19*taste,-.088+.785*dip,-.28*(f(.292,.38)-f(.397,.509)),'YXZ');
+  spoon.visible=true;
+  bites[kind].visible=t>.405&&t<.67;
+  if(t>.65&&!tasting.sounded){tasting.sounded=true;cue('bite',kind)}
+  const {hand,sleeve}=grip;
+  hand.position.set(.143*reach,.01+.096*reach,.096+.195*reach);
+  hand.visible=sleeve.visible=true;
+  grip.hand.localToWorld(wrist.set(.017,-.007,.078));
+  cam.localToWorld(shoulder.set(.28,-.291,.053));
+  sleeve.position.copy(wrist);sleeve.quaternion.setFromUnitVectors(axis,shoulder.sub(wrist).normalize());
+  return kind
+ }
  function serve(time,dining=false){
   if(upstairs!==dining){
    upstairs=dining;
@@ -264,7 +324,7 @@ const supperHit=(()=>{
    spread.visible=dining||!S.dish;
    renderer.shadowMap.needsUpdate=true
   }
-  const dish=Object.hasOwn(meals,S.dish)?S.dish:'';
+  const dish=poseBite()||(Object.hasOwn(meals,S.dish)?S.dish:'');
   if(last!==dish){
    last=dish;board.visible=!!dish;spread.visible=dining||!dish;
    for(const [name,o] of Object.entries(meals))o.visible=name===dish;
@@ -283,12 +343,19 @@ const supperHit=(()=>{
  }
  serve(0);animators.push(t=>serve(t,winterSeat.dining));
  const cursor=V();
- return function supperHit(ray){
-  if(!board.visible)return Infinity;
+ function test(ray){
+  if(!board.visible||tasting)return Infinity;
   if(upstairs){localRay.copy(ray);localRay.origin.sub(offset);ray=localRay}
   let best=Infinity;
   if(ray.intersectBox(trayBounds,cursor))best=ray.origin.distanceTo(cursor);
   if(ray.intersectBox(bowlBounds,cursor))best=Math.min(best,ray.origin.distanceTo(cursor));
   return best
  }
+ // Reuse the actual finished dishes in the galley view.
+ test.bite=aim;
+ test.sample=id=>{
+  const body=meals[id].clone(true);
+  body.position.set(-x,-top-.014,-z);body.visible=true;return body
+ };
+ return test
 })();

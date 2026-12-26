@@ -492,6 +492,35 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     for(let j=0;j<5;j++)air(492+33*j,.052,.026,.13+.191*j,p,room,1.31,.006);
     break
    }
+   case 'potCover':{
+    const p=source??-.18;
+    air(632,.074,.127,0,p);
+    tone(353,.045,.283,0,'sine',p,room,.002,347);
+    tone(1238,.017,.421,.008,'sine',p,room,.003);
+    tone(2155,.01,.221,.018,'sine',p,room,.002);break
+   }
+   case 'simmer':{
+    const fire=source||2;
+    wash(517,883+399*fire,.032*fire,1.35,.012,-.24,room,.81,.198,.57);
+    for(let i=0;i<6*fire;i++){
+     const t=random(.04,1.08),f=random(130,354);
+     tone(f*1.4,.013,.078,t,'sine',random(-.38,-.14),room,.008,f*2.23);
+     air(f*6,.051,.053,t,-.24,room,1.1,.007)
+    }break
+   }
+   case 'ladle':{
+    const p=source??-.26;
+    wash(1710,648,.098,.48,.006,p,room,.69,.041,.21);
+    tone(392,.026,.13,.27,'wood',p,room,.004,288);
+    air(662,.084,.126,.265,p,room,2.61,.006);break
+   }
+   case 'bite':{
+    const soup=source==='stew';
+    wash(soup?1360:3277,soup?533:1599,.097,.238,0,.09,room,.89,.063,.12);
+    if(!soup)for(let i=0;i<7;i++)air(random(1454,3329),.034,.035,random(.02,.155),.09);
+    tone(769,.012,.238,.442,'sine',.22,room,.002);
+    air(402,.074,.099,.44,.22);break
+   }
    case 'caseMove':{
     const p=source??-.27;
     wash(1940,496,.045,.314,0,p,room,1.37,.037,.12);

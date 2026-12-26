@@ -1,4 +1,4 @@
-const coachEdition='07.55.0';
+const coachEdition='07.55.1';
 // Opt-in, local-only play sessions. Only discrete in-game milestones are recorded.
 function recordSeat(kind){
  // The computer's look-up, sip and camera-return actions are not seat choices.

@@ -9,7 +9,7 @@ const journey=(()=>{
  skyScene.add(wiperBase);
  const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const bend=s=>7.6*Math.sin(.023*s+.55)+2.38*Math.sin(.041*s+.11);
- const uni={turbine:{value:0},km:{value:0},bay:{value:0},alpine:{value:0},sunbreak:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
+ const uni={whitebird:{value:false},turbine:{value:0},km:{value:0},bay:{value:0},alpine:{value:0},sunbreak:{value:0},inside:{value:0},speed:{value:0},clockRun:{value:0},evening:{value:0},heading:{value:0},direction:{value:1}};
  const shade=`uniform float turbine,km,bay,alpine,sunbreak,inside,speed,clockRun,evening,heading,direction;
  const vec3 sodium=vec3(1.,.452,.168);
  const vec3 quartz=vec3(.644,.797,1.);
@@ -28,10 +28,12 @@ const journey=(()=>{
   return mix(storm,vec3(1.06,.94,.78),sunbreak);
  }
  `;
- const vertex=`attribute vec3 paint;attribute float kind;attribute vec2 labelUV;
+ const vertex=`uniform bool whitebird;
+ attribute vec3 paint;attribute float kind;attribute vec2 labelUV;
  varying vec3 world,surfacePos,albedo;varying float typeId;varying vec2 decal;
  void main(){
   surfacePos=vec3(labelUV.x,position.y,-position.z);albedo=paint;typeId=kind;decal=uv;
+  if(whitebird&&labelUV.y!=0.)decal+=vec2(-.5,labelUV.y);
   vec4 w=modelMatrix*vec4(position,1.);
   world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
  }`;
@@ -176,7 +178,7 @@ const journey=(()=>{
    ['北 港 码 头','P 09    /    NORTH QUAY       ↓','#2c4146'],
    ['隧 道 内 禁 止 停 车','NO STOPPING     /     4.8 m','#374446'],
    ['沿 海 公 路','SERVICE ROAD     /     07','#534333'],
-   ['封  闭','CLOSED','#753728'],
+   ['白 鸟 湾','WHITEBIRD BAY     ↓','#335356'],
    ['请 减 速','SLOW    /    20','#775532'],
    ['隘 口 隧 道','PASS TUNNEL     /    1938','#303c3b'],
    ['泊 位  09','PIER    /    09','#354043'],
@@ -222,12 +224,12 @@ const journey=(()=>{
    if(Array.isArray(k))return k;
    if(!tint.has(k))tint.set(k,new T.Color(k).toArray());return tint.get(k)
   }
-  function quad(a,b,c,d,shade,kind=8,uv=[0,0,1,1],factor=1){
+  function quad(a,b,c,d,shade,kind=8,uv=[0,0,1,1],factor=1,bayOffset=0){
    const n=Math.floor(a[2]/45);
    if(!chunks.has(n))chunks.set(n,{p:[],m:[],u:[],c:[],k:[],i:[]});
    const obj=chunks.get(n),base=obj.k.length,[r,g,bv]=color(shade);
    for(const [x,y,s] of [a,b,c,d]){
-    obj.p.push(x+bend(s),y,-s);obj.m.push(x,0);obj.c.push(factor*r,factor*g,factor*bv);obj.k.push(kind)
+    obj.p.push(x+bend(s),y,-s);obj.m.push(x,bayOffset);obj.c.push(factor*r,factor*g,factor*bv);obj.k.push(kind)
    }
    const [u,v,u1,v1]=uv;obj.u.push(u,v,u1,v,u1,v1,u,v1);
    obj.i.push(base,base+1,base+2,base,base+2,base+3)
@@ -249,7 +251,9 @@ const journey=(()=>{
   function sign(n,x,y,s,w,h,side=1){
    box(x,y,s,w+.055,h+.055,.105,0x403e3c);
    const u=n%2*.5,v=.8-.2*Math.floor(n/2),z=s-side*.057,r=side*w*.5;
-   quad([x-r,y-h/2,z],[x+r,y-h/2,z],[x+r,y+h/2,z],[x-r,y+h/2,z],0xffffff,6,[u+.002,v+.002,u+.498,v+.198])
+   // North Quay and Pier 09 share the coast mesh. Only their signs shift to tile 4 on a Whitebird visit.
+   const bayOffset=(n===1||n===7) ? .4-v : 0;
+   quad([x-r,y-h/2,z],[x+r,y-h/2,z],[x+r,y+h/2,z],[x-r,y+h/2,z],0xffffff,6,[u+.002,v+.002,u+.498,v+.198],1,bayOffset)
   }
   const lamp=(x,y,s,size,c,blink=false)=>flares.push({x:x+bend(s),y,s,size,c,blink});
   const amber=[3.3,1.55,.52],white=[2.4,2.61,2.89],red=[3.9,.26,.045],green=[.17,3.,1.43];
@@ -640,7 +644,7 @@ const journey=(()=>{
   if(api.active)return;
   sealForDrive();
   from=origin;
-  whitebirdMode=mode==='whitebird';
+  whitebirdMode=mode==='whitebird';uni.whitebird.value=whitebirdMode;
   alpineRoad=!whitebirdMode&&((origin===0&&S.site===2)||(origin===2&&S.site===0));
   inbound=alpineRoad&&origin===0;
   // 'unit' only installs the console. The wheel starts on grid connection.
@@ -688,7 +692,7 @@ const journey=(()=>{
   clearTimeout(cut);$('matte').classList.add('black');
   cut=setTimeout(()=>{
    if(highway)highway.stage.visible=highway.weather.visible=false;
-   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=api.hydro=0;whitebirdMode=false;uni.sunbreak.value=0;
+   far.visible=true;api.active=S.travel=false;api.sweep=api.speed=api.tunnel=api.hydro=0;whitebirdMode=false;uni.whitebird.value=false;uni.sunbreak.value=0;
    wet=climate.value=+rain;nightFade=horizon.night.value=dusk();
    for(let a of movingWipers)a.rotation.z=0;setCabSpeed(-1);
    panel.hidden=true;$('runCaption').hidden=true;$('hud').hidden=false;grip=null;release();

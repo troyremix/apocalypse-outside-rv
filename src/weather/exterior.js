@@ -96,7 +96,7 @@ animators.push(()=>{
  let layAge=dayPlanMod.roadside.conditions(0,0);
  const layState={value:new T.Vector4()},layAtlas={value:stopMaps[0]};
  animators.push(()=>{
-  const stop=lay(),id=stop&&!S.travel&&!tour.active&&!citySky?S.detour:0,day=id?S.day:0;
+  const stop=lay(),id=stop&&(!S.travel||arrivingAt===S.detour)&&!tour.active&&!citySky?S.detour:0,day=id?S.day:0;
   if(id!==layAge.id||day!==layAge.day)layAge=dayPlanMod.roadside.conditions(id,day);
   if(stop){layState.value.set(1,S.detour%2,stop.sky,[1.82,1.26,1.68,1.31,1.71,1.73,1.87,1.52][S.detour-1]);layAtlas.value=stopMaps[(S.detour-1)>>1]}
   else layState.value.x=0
@@ -304,7 +304,7 @@ animators.push(()=>{
  vergeMat.transparent=true;vergeMat.depthWrite=false;vergeMat.uniforms=ground.uniforms;
  vergeMat.fragmentShader=ground.fragmentShader.replace(',1.);',',(.9-.10*wet)*(1.-smoothstep(9.,16.,abs(p.x)))*(1.-smoothstep(7.1,15.,abs(p.y))));');
  const verge=surface(far,0,-1.15,-8.82,32,12.2,vergeMat,0,-Q);
- animators.push(()=>{verge.visible=S.detour===3||S.detour>=6});
+ animators.push(()=>{verge.visible=S.detour>=7});
  const outsideMetal=mat(0x696762,{metalness:.48,roughness:.56});
  for(let i=-16;i<=16;i+=2){
   box(far,i,-.64,-2.72,.07,.83,.07,outsideMetal);box(far,i,-.64,8.65,.07,.83,.07,outsideMetal)

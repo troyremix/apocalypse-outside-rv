@@ -54,6 +54,23 @@ test('both halves meet through day 31, then part irreversibly, clear of the abut
  }
  assert(gap>6.34)
 });
+test('rain enters both parking areas by day, including dates skipped on the road',()=>{
+ for(const n of [3,6]){
+  const keys=n===3?['tear','sink','damp']:['sag','lean','fall','damp'];
+  let last=conditions(n,1);
+  const notes=new Set([last.note]);
+  for(const k of keys)assert.equal(last[k],0);
+  for(let day=2;day<=114;day++){
+   const age=conditions(n,day);notes.add(age.note);
+   for(const k of keys)assert(age[k]>=last[k]&&age[k]<=1.000001,k+' at '+day);
+   if(day<=100)assert(age.damp>last.damp);
+   if(n===6)assert.equal(age.fall>.7,day>=29);
+   last=age
+  }
+  assert.equal(notes.size,5);
+  for(const k of keys)assert(Math.abs(conditions(n,50000)[k]-1)<1e-9)
+ }
+});
 test('drifting debris clears both souvenirs, the rescue box and adjacent objects',()=>{
  const p={};
  for(let i=0;i<2400;i++){

@@ -266,10 +266,25 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   }
   voice.start(start);voice.stop(start+duration+.021)
  }
- function mew(pan,near=false){
-  const m=random(.94,1.052),dur=random(.59,.83),bus=near?room:farField;
+ let porchCall=null,lastCall=-20;
+ function mew(pan,near=false,gain=1){
+  // The lookout and the ambient track share one kitten. Crossfade to
+  // the cabin response immediately on adoption, even mid-call.
+  const now=ctx.currentTime;
+  if(near){
+   if(porchCall)fade(porchCall.gain,0,.019)
+  }else{
+   if(now-lastCall<2.65)return;
+   if(!porchCall){
+    porchCall=g(1);porchCall.connect(farField);
+    const outside=voiceGroups.get(farField);
+    if(outside)voiceGroups.set(porchCall,outside)
+   }
+   porchCall.gain.setValueAtTime(1,now);lastCall=now
+  }
+  const m=random(.94,1.052),dur=random(.59,.83),bus=near?room:porchCall;
   const shape=[[0,349,0],[.071,422,.13],[.156,581,.56],[.22,625,.87],[.31,647,1],[.36,633,.97],[.428,639,.86],[.527,611,.72],[.622,542,.62],[.752,403,.3],[.84,369,.16],[1,294,0]];
-  phrase('mew',shape.map(([t,h,v])=>[t,h*m,v]),near?.039:.034,dur,.081,pan,bus);
+  phrase('mew',shape.map(([t,h,v])=>[t,h*m,v]),near?.039:.034*gain,dur,.081,pan,bus);
   wash(1164,686,near?.061:.037,dur,.021,pan,bus,3.26,.37,.64);
   if(near){
    wash(493,1036,.067,.37,.043,pan,room,.99,.24,.62);
@@ -525,6 +540,45 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
        tone(hz,.051*age.rime,.24,d,'sine',pan,farField,.005,hz*.93);
        air(844,.13*age.rime,.15,d,pan,farField,2.1)
       }
+     }
+    }else if(n===3){
+     if(!source){
+      wash(321,738,.219+.083*age.tear,2.636,.041,p,farField,2.54,.51,.63);
+      for(const [i,d] of [.369,.612,.794,1.218,1.319,1.456,1.643].entries()){
+       const k=i%2?.76:1;
+       wash(884+age.tear*683,336,.173*k,.217,d,p,farField,1.42,.162,.36);
+       air(313,.25*k,.233,d+.04,p,farField,1.15,.007)
+      }
+      if(recovered(n))brokenCall(p,.279)
+     }else{
+      const k=.79+.29*age.sink;
+      tone(274,.04*k,1.997,.117,'hinge',p,farField,.344,103);
+      for(const [d,v] of [[.338,.43],[.993,.91],[1.058,.55],[1.216,.36],[1.883,.55]]){
+       air(1537,.36*v,.151,d,p,farField,2.2,.005);
+       for(const [hz,a,t] of [[114,.071,.593],[291,.048,.398],[778,.023,.263],[1298,.012,.174]])
+        tone(hz,a*v*k,t,d,'sine',p,farField,.009,hz*.989)
+      }
+     }
+    }else if(n===6){
+     if(!source){
+      const w=.41+.59*climate.value;
+      if(!S.catHome&&!recovered(n))mew(p,false,1.47);
+      // A trickle strikes the metal gutter on the far side of the eaves.
+      const edge=steer(-1,-6.41);
+      wash(1654,799,(.085+.099*age.sag)*w,2.146,.464,edge,farField,1.97,.35,.619);
+      for(const [i,d] of [.29,.724,1.133,1.214,1.631,1.913].entries()){
+       const hz=[613,782,966,918,739,539][i];
+       air(hz*2,.337*w,.127,d,edge,farField,2.67,.005);
+       tone(hz,.039*w,.171,d,'sine',edge,farField,.004,hz*1.87)
+      }
+     }else{
+      const k=age.fall;
+      wash(287,109,.41,2.713,.017,p,farField,1.75,.36,.492);
+      for(const d of [.283,.496,1.031,1.241,1.403]){
+       tone(164,.064+.041*k,.337,d,'wood',p,farField,.01,78);
+       air(773,.214*k,.082,d,p,farField,1.023,.004)
+      }
+      wash(1784,384,.21,.74,.987,p,farField,1.534,.243,.482)
      }
     }else if(n===4){
      if(!source){
@@ -2594,6 +2648,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   priorFinds=S.finds||0;
   const stop=S.travel||plane?0:S.detour||0;
   if(lastSite!==S.site||lastStop!==stop){
+   if(lastStop===6&&porchCall)fade(porchCall.gain,0,.044);
    lastSite=S.site;lastStop=stop;nextSite=t+random(.38,1.41);nextMix=0;firstStopCall=true;passage=-20
   }
   const first=lastEvent!==kind;

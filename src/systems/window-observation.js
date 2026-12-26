@@ -85,7 +85,7 @@ function fieldPick(r){
  const target=lay()?layTarget():fieldTargets[S.site],distance=r.origin.distanceTo(target);
  const contact=r.origin.clone().addScaledVector(r.direction,(-1.79-r.origin.z)/r.direction.z);
  if(contact.x< -1.54||contact.x>2.55||contact.y<.82||contact.y>2.193)return null;
- if(lay())return r.distanceToPoint(target)<1.68?{kind:'trailItem',name:recovered(S.detour)?lay().piece:lay().object,t:distance}:null;
+ if(lay())return r.distanceToPoint(target)<1.68?{kind:'trailItem',name:trailLabel(),t:distance}:null;
  if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
  return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
 }

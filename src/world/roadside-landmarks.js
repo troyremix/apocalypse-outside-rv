@@ -1,6 +1,6 @@
 // Eight optional pull-offs. Geometry is built only on first arrival. The
 // interactive object and the guide's sight line use the same world anchor.
-function buildScenery(pack,glowMap,stencil,hull,reflection){
+function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
  const cache=new Map(),sides=[-1,1];
  const dark=0x2e3436,alloy=0x666e70,moss=0x465e55,rust=0x914e36,ink=0x20282a,
        ash=0x918b7d,canvas=0xc2bca5,ochre=0xbf8444,rubber=0x1d1f20,walnut=0x755742;
@@ -195,42 +195,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
    })
   }else if(n===2||n===4){
    winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,railLamp,railing,stripes,pedestal,trunk});
-  }else if(n===3){
-   // A tapered fabric windsock articulates in six sections. Approach lights
-   // wake in sequence on the runway when the receiver comes back online.
-   cyl(fixed,0,-.713,0,.083,3.963,alloy,.074,12);
-   cyl(fixed,0,floor+.22,0,.357,.441,dark,.211,12);
-   box(art,0,0,0,.955,1.149,.466,moss,.061,2);
-   box(art,0,.005,.241,.845,.972,.041,alloy,.023);
-   for(let j=0;j<6;j++)box(art,-.086,-.311+.061*j,.266,.492,.028,.027,dark);
-   stencil(art,0,.307,.268,.67,.228,'RWY  16 L');
-   signal(root,.275,.015,.287,.061,aqua,.94,.02);
-   for(let j of sides)bolt(art,j*.352,.395,.265);
-   const sock=group(root,.049,1.179,0);
-   ring(art,.025,1.179,0,.414,.024,alloy,0,Q);
-   for(let j of sides)rod(art,[.04,1.179+j*.405,0],[-.349,1.178,.01],.018,alloy);
-   const sections=[];
-   let parent=sock;
-   for(let j=0;j<7;j++){
-    const link=group(parent,j?.417:0,0,0);
-    cyl(link,.213,0,0,.411-j*.046,.444,j%2?canvas:0xb25437,.365-j*.046,18,0,-Q);
-    pack(link);sections.push(link);parent=link
-   }
-   for(let j of sides)for(let k=0;k<13;k++){
-    const x=-j*4.832+4.708-.707*k,z=-4.517-k*2.47;
-    box(fixed,x,floor+.17,z,.24,.566,.236,alloy);
-    box(fixed,x,floor+.006,z,.587,.123,.587,ink);
-    signal(root,x,floor+.521,z,.092,k>9?red:amber,.964,0,-k-1);
-    if(j>0)box(fixed,x+4.817,floor+.021,z,.17,.03,1.297,canvas)
-   }
-   for(let i=0;i<2;i++)bollard(fixed,(i*2-1)*.914,floor,.35);
-   let epoch=-1;
-   updates.push((t,done)=>{
-    if(!done)epoch=-1;else if(epoch<0)epoch=t;
-    for(const l of lit)if(l.phase<0)l.on=smooth(t-epoch,.081*(-l.phase));
-    sock.rotation.y=-.248+.236*Math.sin(t*.93);
-    sections.forEach((b,i)=>{b.rotation.z=.151*Math.sin(t*4.27-i*.974)-.051-(i?.004:.134*(1-gustForce()));b.rotation.y=.064*Math.cos(t*3.55-i*.931)})
-   })
+  }else if(n===3||n===6){
+   rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,awning,stripes,porchLight});
   }else if(n===5){
    // A moored bell buoy, with a second much taller shore beacon.
    const float=group(root),buoy=group(float);
@@ -341,47 +307,6 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
     reflection.set(X,focus.point.y+.836,Z,beaconLamp.light.opacity);
     float.rotation.z+=.053+.061*Math.sin(1.371*t)
    })
-  }else if(n===6){
-   // Rest-stop awning, warm little cardboard den, bent roof and a visitor.
-   const shelter=group(root,-.57,0,-.62);
-   awning(shelter,0,1.624,0,4.97,2.624,floor,moss);
-   box(shelter,0,.164,-1.065,4.46,2.827,.091,dark);
-   for(let j=0;j<16;j++)box(shelter,-2.016+j*.267,.062,-1.001,.245,2.75,.032,walnut);
-   box(shelter,0,1.472,1.217,4.721,.372,.182,moss);
-   stencil(shelter,0,1.469,1.318,3.974,.341,'杉 林 服 务 区    /    REST    07');
-   for(let j=-2;j<=2;j++)signal(shelter,j*.882,1.23,1.134,.044,amber,.53,.77);
-   box(shelter,-1.409,-.175,-.491,1.044,2.521,1.078,0x823f30,.067);
-   box(shelter,-1.409,.183,.047,.876,1.453,.045,ink);
-   for(let k=0;k<4;k++){
-    box(shelter,-1.409,.494-k*.211,.087,.814,.04,.137,ash);
-    for(let i=0;i<5;i++)cyl(shelter,-1.732+i*.152,.58-k*.211,.105,.052,.136,i%2?ochre:canvas,.043,8)
-   }
-   stencil(shelter,-1.408,-.423,.082,.711,.215,'COFFEE','#683a30');
-   pack(shelter);
-   box(fixed,0,-.436,-.18,1.794,.135,1.217,walnut,.018);
-   for(let i of sides)for(let j of sides)box(fixed,i*.782,-.927,j*.435-.187,.097,1.052,.122,dark);
-   box(art,0,.045,-.303,1.083,.78,.726,walnut,.042);
-   box(art,0,.012,.064,.873,.624,.046,ink,.047);
-   box(art,0,.495,-.228,1.269,.091,.994,ochre,.012);
-   box(art,0,-.328,.057,1.186,.124,.451,0x866d58,.048);
-   for(let i=0;i<7;i++)ball(art,-.363+i*.127,-.261,.127,.134,.062,.222,0x957859,9);
-   stencil(art,0,.393,.074,.683,.149,'XIAOMAN','#6e4e36');
-   const ginger=0xad724a,cream=0xd8b893;
-   const cat=group(prises,0,-.161,.138),head=group(cat,-.097,.255,.042);
-   ball(cat,.094,.019,0,.247,.173,.153,ginger,20);
-   ball(cat,-.037,.118,.03,.159,.171,.113,cream,18);
-   tube(cat,[[.275,.038,0],[.331,.018,.093],[.303,-.069,.192],[.199,-.086,.254],[.058,-.079,.234]],.041,ginger,14);
-   for(let j of sides){
-    ball(cat,-.065+j*.072,-.071,.139,.053,.053,.078,cream,11);
-    cyl(head,j*.108,.099,0,.082,.193,ginger,.006,6,0,-j*.248);
-    ball(head,j*.062,.004,.144,.019,.023,.016,ink,9);
-    ball(head,j*.031,-.063,.133,.052,.044,.043,cream,10)
-   }
-   ball(head,0,0,0,.167,.149,.153,ginger,18);
-   ball(head,0,-.036,.179,.015,.011,.009,0x5c3a35,8);
-   pack(cat,.017);pack(head,.014);
-   signal(root,.384,.593,.042,.072,amber,.151,.829);
-   updates.push((t,done)=>{prises.visible=!done;head.rotation.y=.266*Math.sin(.721*t);head.rotation.z=.105*Math.sin(1.41*t);cat.scale.y=.995+.022*Math.sin(3.31*t)})
   }else if(n===7){
    // Decayed, fluted picture house ticket booth and a removable film case.
    box(fixed,0,-.583,-1.222,3.068,3.324,1.654,0x504843,.083);
@@ -479,10 +404,24 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
  let previous=null;
  return (t,sea)=>{
   const n=layAge.id;
-  hull.w=reflection.w=0;
+  hull.w=reflection.w=porchLight.w=0;
   if(previous&&(!n||cache.get(n)!==previous)){previous.root.visible=false;previous=null}
   if(!n){stopFocus=null;return}
-  if(!cache.has(n))cache.set(n,create(n));
-  previous=cache.get(n);previous.root.visible=true;previous.step(t,sea);stopFocus=previous.focus
+  const first=!cache.has(n);
+  if(first)cache.set(n,create(n));
+  const stop=cache.get(n);previous=stop;
+  stop.step(t,sea);
+  if(first&&S.travel&&arrivingAt===n){
+   // Start all variants together. Keep the arriving geometry out of
+   // the next frame while the driver is linking them under the map.
+   const last=renderer.getRenderTarget();
+   try{
+    renderer.setRenderTarget(worldRT);
+    stop.preparing=true;
+    renderer.compileAsync(stop.root,cam,skyScene).then(()=>{stop.preparing=false})
+   }finally{renderer.setRenderTarget(last)}
+  }
+  stop.root.visible=!stop.preparing||!S.travel;
+  stopFocus=S.travel?null:stop.focus
  }
 }

@@ -35,6 +35,33 @@ export function conditions(id,day){
    ][day<7?0:day<27?1:day<32?2:day<69?3:4]
   }
  }
+ if(id===3||id===6){
+  out.damp=.27*ramp(day,1,13)+.39*ramp(day,9,44)+.34*ramp(day,38,100);
+  if(id===3){
+   out.tear=.43*ramp(day,2,23)+.34*ramp(day,16,41)+.23*ramp(day,38,83);
+   out.sink=.19*ramp(day,6,22)+.64*ramp(day,19,52)+.17*ramp(day,49,97);
+   out.views=['跑道风向袋','登机梯'];
+   out.note=[
+    '风把布袋吹得鼓鼓的，一架空登机梯停在跑道边。',
+    '风向袋的尾巴磨破了。水坑里能看见跑道线。',
+    '布条挂在支架上，登机梯有些沉下去了。',
+    '登机梯的顶台降到了半空，地上的白线快被泥水盖住了。',
+    '风向袋只剩下几节，登机梯伏在停机坪上。'
+   ][day<7?0:day<21?1:day<37?2:day<73?3:4]
+  }else{
+   out.sag=ramp(day,4,66);
+   out.lean=ramp(day,10,93);
+   out.fall=day<29?ramp(day,1,29)*.21:.73+.27*ramp(day,29,71);
+   out.views=['檐下的软垫','林边加油机'];
+   out.note=[
+    '雨棚里的小灯还亮着。右手边是林场留下的加油机。',
+    '檐口的水槽有点歪。加油机后面的一棵杉树也在倾斜。',
+    '树干上那道折痕越来越深。空地上积了一片水。',
+    '杉树倒在加油机后面。雨棚里还有一处干燥的角落。',
+    '林边的灯牌歪了，雨槽也垂了下来。软垫边的小灯还亮着。'
+   ][day<8?0:day<17?1:day<29?2:day<72?3:4]
+  }
+ }
  if(id===1||id===5){
   const metro=id===1;
   const inundation=.23*ramp(day,1,10)+.26*ramp(day,9,26)+.29*ramp(day,23,59)+.22*ramp(day,50,100);

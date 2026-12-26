@@ -148,7 +148,7 @@ const windowDesk=(()=>{
  }
  function signalNote(){
   if(windowBlinds())return;
-  if(lay()){badge(lay().object+'　·　到窗景手记查看物资。',3.5);return}
+  if(lay()){badge(recovered(S.detour)?lay().memory:lay().object+'　·　到窗景手记查看物资。',3.5);return}
   const p=here(),x=landmarks[S.site];
   if(p.found)badge(p.restored?x.reply:x.find,4.6);
   else if(!p.marked)doWork('mark');
@@ -163,7 +163,7 @@ const windowDesk=(()=>{
    angle=Math.atan2(-delta.x,-delta.z);tilt=Math.atan2(delta.y,Math.hypot(delta.x,delta.z));
    atSignal='kitchen';notice.classList.remove('deskShown')
   }else if(atSignal){if(replying)panorama();else{angle=0;tilt=-.045;atSignal=false}notice.classList.remove('deskShown')}
-  else{aimAt();badge(lay()?lay().object:here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue,4.5)}
+  else{aimAt();badge(lay()?(recovered(S.detour)?lay().memory:lay().object):here().restored?landmarks[S.site].reply:here().found?landmarks[S.site].find:landmarks[S.site].clue,4.5)}
   shelf()
  };
  rag.onclick=()=>{

@@ -73,13 +73,13 @@ test('Both eyes and the muzzle clear the bib and collar through a full head turn
   const node=group(parent,x,y,z);node.rotation.x=rx||0;rings.push({node,r,t})
  }
  const params={T,V,S,cam,group,mesh,ball,ring,pi:Math.PI,tau:Math.PI*2,Q:Math.PI/2,
-  clamp:T.MathUtils.clamp,lerp:T.MathUtils.lerp,decor:new T.Group(),renderer:{shadowMap:{}},
+  clamp:T.MathUtils.clamp,lerp:T.MathUtils.lerp,decor:new T.Group(),renderer:{shadowMap:{},getRenderTarget:noop,setRenderTarget:noop,compile:noop},target:null,scene:null,
   player:'walk',document:{addEventListener:noop},animators:[],interiors:{},dayLook:()=>1,
   has:()=>false,canvasMap:()=>new T.Texture(),tube:g=>group(g),mat:noop,basic:noop,batch:noop,
   tex:noop,grainBox:noop,roundSeam:noop,box:noop,inkMap:noop,nameplate:noop,rod:noop,
   brass:null,leather:null,lin:null};
  const source=fs.readFileSync(path.join(__dirname,'../../src/cabin/cat.js'),'utf8')
-  .replace('return {hit,use,panel,place,visit}','return {tick,get model(){return model},pet(t){stroke=t}}');
+  .replace('return {hit,use,panel,place,visit,porch}','return {tick,porch,get model(){return model},pet(t){stroke=t}}');
  const cat=Function(...Object.keys(params),source+'\nreturn catFriend')(...Object.values(params));
  cat.tick(0,.02);
  const {root,head,eyes,body}=cat.model,torso=body.children.filter(b=>b.sphere);
@@ -106,6 +106,28 @@ test('Both eyes and the muzzle clear the bib and collar through a full head turn
    }
   }
  }
+ // Follow the same joints into the lean-to. Mesh and texture references
+ // are shared, but the two head rotations must remain independent.
+ const porch=new T.Group(),animate=cat.porch(porch,new T.Vector4());
+ const twin=node=>node===root?porch.children[0]:twin(node.parent).children[node.parent.children.indexOf(node)];
+ const inside=head.rotation.toArray(),outside=twin(head);
+ const outdoorTorso=torso.map(twin),abroad=probes.map(([p,...rest])=>[twin(p),...rest]);
+ for(let i=0;i<1200;i++){
+  animate(i*.025);porch.updateMatrixWorld(true);
+  for(const [j,b] of outdoorTorso.entries())bounds[j].copy(b.matrixWorld).invert();
+  inverse.copy(twin(node).matrixWorld).invert();
+  for(const [part,x,y,z] of abroad){
+   point.set(x,y,z).applyMatrix4(part.matrixWorld);
+   for(const bound of bounds)closest=Math.min(closest,local.copy(point).applyMatrix4(bound).length());
+   local.copy(point).applyMatrix4(inverse);
+   margin=Math.min(margin,Math.hypot(Math.hypot(local.x,local.y)-r,local.z)-t)
+  }
+  for(const ear of cat.model.ears){
+   const p=point.set(0,.073,0).applyMatrix4(twin(ear).matrixWorld);
+   assert(p.y<.193&&p.z<.297&&Math.abs(p.x)<.361,'ear touches wooden alcove')
+  }
+ }
+ assert.notEqual(outside,head);assert.deepEqual(head.rotation.toArray(),inside);
  assert(closest>1,'inside chest at normalized radius '+closest);
  assert(margin>0,'collar crosses mouth by '+(-margin*1000)+' mm')
 });

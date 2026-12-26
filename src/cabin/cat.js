@@ -1,5 +1,5 @@
-// 小满 · A curled mackerel tabby. Fur, animation and audio are local to the
-// rescued passenger. No geometry or audio buffers are needed before adoption.
+// 小满 · A curled mackerel tabby. Construct the coat and joints on first
+// sight at the shelter or in the cabin. The purr runs only inside.
 const catFriend=(()=>{
  const spots=['窗边沙发','卧室床尾','副驾驶','暂时隐藏'];
  const sofas=[[1.714,.613,-1.121,-.203],[1.644,.621,-1.116,-.084],[2.194,.621,-1.119,-.203]];
@@ -226,6 +226,68 @@ const catFriend=(()=>{
    return {root,body,tip,eyes,ears,lids,head,spare}
  }
  let sample=null;
+ // One mesh and one set of maps. The lookout copies the groups and
+ // animation pivots, keeping its lamp and its blink separate from the cabin.
+ function porch(parent,lamp){
+   if(!model)model=build();
+   // The passenger's fur uses the cabin environment, not the overcast
+   // exterior lights. Queue that variant before the first close-up too.
+   const previous=renderer.getRenderTarget();
+   try{
+     renderer.setRenderTarget(target);
+     renderer.compile(model.root,cam,scene)
+   }finally{renderer.setRenderTarget(previous)}
+   const twins=new Map(),coats=new Map();
+   function copy(o){
+     const twin=o.clone(false);twins.set(o,twin);
+     if(o.isMesh){
+       twin.castShadow=false;twin.receiveShadow=false;
+       const m=o.material;
+       if(m.isMeshStandardMaterial){
+         if(!coats.has(m)){
+           const lit=m.clone();
+           // Direct light from the lantern, plus dim bounce from the wool.
+           // Work in view space with the fur normal after the bump map.
+           lit.onBeforeCompile=sh=>{
+             sh.uniforms.porchLamp={value:lamp};
+             sh.fragmentShader='uniform vec4 porchLamp;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+               vec3 toLamp=(viewMatrix*vec4(porchLamp.xyz,1.)).xyz+vViewPosition;
+               float lightLevel=porchLamp.w/(.182+dot(toLamp,toLamp));
+               float beam=max(0.,dot(normal,normalize(toLamp)));
+               vec3 amber=vec3(1.,.54,.26);
+               outgoingLight+=amber*diffuseColor.rgb*(.071+.477*beam)*lightLevel;
+               outgoingLight+=amber*pow(max(0.,dot(normal,normalize(normalize(toLamp)+normalize(vViewPosition)))),42.)*.023*lightLevel;
+               #include <opaque_fragment>
+             `)
+           }
+           coats.set(m,lit)
+         }
+         twin.material=coats.get(m)
+       }
+     }
+     for(const child of o.children)twin.add(copy(child));
+     return twin
+   }
+   const root=copy(model.root),{body,head,ears,lids,eyes,tip}=model;
+   parent.add(root);root.visible=true;
+   root.position.set(-.033,-.215,.147);root.rotation.set(0,-.189,0);
+   const face=twins.get(head);
+   return t=>{
+     const nap=.83*smooth((Math.sin(.383*t+2.44)-.52)*2.76);
+     const blink=Math.max(0,1-Math.abs((t+2.58)%6.183-.258)/.19);
+     const wave=.5+.5*Math.sin(2.647*t+.342*Math.cos(t));
+     face.position.set(.116,.214-.034*nap+.005*wave,.054+.018*nap);
+     face.rotation.set(-.14+.293*nap+.061*Math.sin(1.344*t),.186-.13*nap+.144*Math.sin(.792*t),.085*Math.sin(1.1*t)-.11*nap,'YXZ');
+     twins.get(body).scale.set(1,1+.024*wave,1+.012*wave);
+     twins.get(tip).rotation.set(0,.152*Math.sin(2.07*t),.194*Math.sin(3.53*t));
+     for(const i of [0,1]){
+       const eye=twins.get(eyes[i]);
+       eye.scale.y=.031+.965*(1-blink)*(1-nap);eye.visible=eye.scale.y>.226;
+       twins.get(lids[i]).visible=!eye.visible;
+       twins.get(ears[i]).rotation.z=(i?-1:1)*(.24+.19*Math.max(0,Math.cos(1.781*t+i))**17)
+     }
+   }
+ }
  function hush(){
   if(!lastSong)return;
   const {voice,gain}=lastSong,t=voice.context.currentTime;
@@ -409,5 +471,5 @@ const catFriend=(()=>{
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();unseen=0}});
  animators.push(tick);
- return {hit,use,panel,place,visit}
+ return {hit,use,panel,place,visit,porch}
 })();

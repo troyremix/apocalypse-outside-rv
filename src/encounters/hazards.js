@@ -16,6 +16,8 @@
  function pulse(kind,x,y,t){
   Object.assign(paneStrike,{kind,x,y,strength:1,serial:paneStrike.serial+1});impactTime=t
  }
+ const porchLight=new T.Vector4();
+ oceanUniforms.porchLight={value:porchLight};
  const outdoorShader=new T.ShaderMaterial({
   vertexColors:true,uniforms:oceanUniforms,
   vertexShader:`varying vec3 world,base,norm,local;
@@ -23,7 +25,7 @@
    gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
    uniform float time,rain,seaLevel,wharfGlow,quaySalt,firSnow;
-   uniform vec4 berth,craneLight,floatGlow;
+   uniform vec4 berth,craneLight,floatGlow,porchLight;
    void main(){
     vec3 view=cameraPosition-world;
     float d=length(view);
@@ -117,6 +119,12 @@
      col=mix(col*mix(vec3(1.),vec3(.94,.764,.548),pall.z),vec3(.228,.154,.074)*(.63+.59*band),pall.z*fh*(.416+.463*heightFog));
     }
     col=noct(col)+vec3(.092,.114,.14)*arc*sky;
+    if(porchLight.w>0.){
+     vec3 to=porchLight.xyz-world;
+     float d2=dot(to,to);
+     float bounce=.187+.813*max(0.,dot(n,normalize(to)));
+     col+=porchLight.w*vec3(1.,.57,.247)*bounce*exp(-d2*.92)*(.109+tint)/(d2+.148);
+    }
     if(port>.5&&world.z> -11.&&world.y<3.07){
      vec3 work=craneLight.xyz-world;
      float deckLamp=exp(-.213*dot(work,work))*craneLight.w;
@@ -174,19 +182,22 @@
  }
  roadside(pack,beacon,rand);buildWakeground(pack,glowMap,stencil);
  const layHull={value:new T.Vector4(0,0,0,0)},layLamp={value:new T.Vector4(0,0,0,0)};
- const stepStops=buildScenery(pack,glowMap,stencil,layHull.value,layLamp.value);
+ const stepStops=buildScenery(pack,glowMap,stencil,layHull.value,layLamp.value,porchLight);
  buildWatch(pack,glowMap,stencil);backRoad(pack,glowMap,stencil);
  function beacon(g,x,y,z,r=.11,red=false){
   ball(g,x,y,z,r,r*.81,r,red?lightRed:lightAmber,10);
   corona(g,x,y,z+.03,red?1.85:1.64,red)
  }
  // Printed service paint on corroded panels. Generate once, reused through all saves.
- function stencil(g,x,y,z,w,h,text,bg='#444943',color='#ddceac',yaw=0){
+ function stencil(g,x,y,z,w,h,text,bg='#444943',color='#ddceac',yaw=0,wear=1){
   const tex=canvasMap(512,156,(c,W,H)=>{
    c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=color;c.strokeStyle=color;c.lineWidth=4;
    c.strokeRect(8,8,W-16,H-16);
    c.font='bold 81px Arial';c.textAlign='center';c.fillText(text,W*.5,106,451);
-   for(let i=0;i<2180;i++){c.fillStyle=i%2?'#44201360':'#26231e46';c.fillRect(rand()*W,rand()*H,2+rand()*7,rand()*16)}
+   for(let i=0;i<2180;i++){
+     c.fillStyle=i%2?'#44201360':'#26231e46';
+     c.fillRect(rand()*W,rand()*H,(2+rand()*7)*wear,rand()*16*wear)
+    }
   });
   const m=new T.ShaderMaterial({vertexShader:geomV,uniforms:{...oceanUniforms,brand:{value:tex},signLight:{value:0}},
    fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform float rain,signLight;uniform sampler2D brand;

@@ -11,13 +11,15 @@ const turnouts=[
 ];
 const lay=()=>turnouts[S.detour-1]||null;
 // World-space pick point. The scene updates this after surge and wind each frame.
-let stopFocus=null;
+let stopFocus=null,arrivingAt=0;
 function layTarget(v=V()){
  return stopFocus?.id===S.detour?v.copy(stopFocus.point):v.set(...lay().aim)
 }
 const spotName=()=>lay()?.name||regions[S.site][0];
 const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
+// Once the item leaves the scene, E opens the memory of the stop.
+const trailLabel=()=>recovered(S.detour)?'回看'+lay().name:lay().object;
 const roadCost=n=>n===0?{}:{fuel:turnouts[n-1]?.region===S.site||has('engine')?1:2};
 function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0,catRoam:false}}
 function verifyStops(state){
@@ -71,6 +73,8 @@ function layBox(){
 // Each sight line is relative to the landmark's local axes. The physical
 // window, glass and desk are still rendered when looking through these views.
 const stopViews={
+ 3:[[1.03,.416,-.017,18.32],[7.392,-.112,-1.113,25.12]],
+ 6:[[0,-.047,.056,11.46],[5.411,.472,-2.562,30.76]],
  2:[[-5.14,.37,-4.936,26.7],[2.419,.717,-2.86,27.4]],
  4:[[-8.456,-1.733,-3.883,30.4],[2.712,.864,-1.14,26.3]],
  1:[[-2.07,1.02,-1.46,23.3],[3.69,.841,-2.14,24.2]],
@@ -117,8 +121,14 @@ function sideVisit(){
  const el=$('crossing').querySelector('canvas');
  if(el){const i=S.detour-1,img=stopMaps[i>>1].image;el.getContext('2d').drawImage(img,0,img.height*.5*(i%2),img.width,img.height*.5,0,0,el.width,el.height)}
  player='walk';place(destinations.walk);ui();
+ // Give the crossing card a paint before building the next turnout.
+ // Its duration and the player's travel cost stay exactly the same.
+ const trip=S,stop=trip.detour;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(S===trip&&S.travel&&S.detour===stop)arrivingAt=stop
+ }));
  setTimeout(()=>{
-  S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();
+  arrivingAt=0;S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();
   msg(lay()?lay().name+' · X 查看预警，Q 观察，O 选下一站。':'已返回'+spotName()+' · X 查看预警',4700)
  },2490)
 }

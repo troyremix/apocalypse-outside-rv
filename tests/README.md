@@ -132,6 +132,12 @@
 
 用 `node tests/weather/highway-days.cjs "<离线文件>" "<输出目录>"` 检查第 1、24、100 天的四处近景、旧档、制作与回收的成本和失败回滚、瞄准、返回、重读及百叶。再用 `tests/weather/bridge-night.cjs` 试一次不能保存的过夜和一次成功的过夜，比较第 31、32 天的桥面，检查下一次重开、风雨、物资不足及回收时的栏杆。两站的精细档画布采样用 `tests/performance/highway-days.cjs`，日期和两段桥面的接点由 `tests/model/layby-days.cjs` 检查。
 
+## 雨天的跑道和杉林
+
+用 `node tests/weather/rain-days.cjs "<离线文件>" "<输出目录>"` 检查三个日期的近景、收集、重访、回滚和遮挡。用 `tests/weather/pine-shelter.cjs` 测试第 28 天过夜、瞄准猫窝按 E、写入失败再接上车、回看旧窝、摸猫和旧档迁移。用 `tests/cabin/cat-rest.cjs` 复查触屏、客席和安置。`tests/weather/pine-calls.cjs` 在隔离的 Web Audio 输出里识别叫声的音高变化，检查连续近看、上车应答和离开后的安静。
+
+原生 1440p 的固定窗景用 `tests/performance/rain-days.cjs`。单独运行 `tests/performance/turnout-entry.cjs` 比较转场地图显示期间与关闭后的帧间隔，检查首次进站、回收、摸猫和切换视角是否仍会链接新的渲染程序，明细在 `crossing.json`。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

@@ -788,6 +788,19 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(376,.041,.15,.05,'wood',p,room,.002,215);
     wash(812,390,.038,.47,.08,p,room,3.85,.12,.46);break
    }
+   case 'seedPacket':
+    wash(2074,4250,.084,.205,0,.12,room,1.12,.16,.49);
+    wash(3375,1249,.067,.238,.128,.18,room,1.16,.14,.49);
+    tone(462,.045,.176,.269,'wood',.22,room,.002,189);break;
+   case 'gardenSnip':
+    tone(249,.07,.164,0,'wood',-.52,room,.004,132);
+    wash(174,511,.115,1.69,.02,-.24,room,2.75,.095,.83);break;
+   case 'clipNode':{
+    const pan=source?steer(-3.355,3.291+source.z):0;
+    air(3489,.119,.089,0,pan,room,.79,.005);
+    tone(1201,.037,.105,.027,'sine',pan,room,.004,601);
+    wash(1918,618,.148,.292,.038,pan,room,1.29,.121,.28);break
+   }
    case 'ironDraft':{
     const p=steer(-3.36,3.29);
     wash(790,338,.095,.224,0,p,room,2.1,.09,.39);

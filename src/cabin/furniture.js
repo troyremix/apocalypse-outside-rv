@@ -285,7 +285,7 @@ const decoratePick=(()=>{
   if(!show){seenTender=null;return}
   lever.rotation.z=seenTender!==S?angle:angle+(lever.rotation.z-angle)*Math.exp(-dt*21);
   seenTender=S;
-  const key=[S.grow,S.crop,S.expanded,w.tend,w.top.green,w.reserve,w.floor,S.bag.energy,S.bag.water,S.bag.green,S.bag.food].join('/');
+  const key=[S.grow,S.crop,S.cropKind,S.expanded,w.tend,w.top.green,w.reserve,w.floor,S.bag.energy,S.bag.water,S.bag.green,S.bag.food].join('/');
   if(key===pumpState)return;pumpState=key;
   for(let i=0;i<3;i++)leds[i].color.setHex(i<S.grow?0xc1d9a2:0x405044);
   const pause=workshopMod.basket(S,worksContext()).block;

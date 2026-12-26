@@ -96,11 +96,27 @@ export function worksBlock(S,job,{has,stores,kit}){
  return ''
 }
 
+// One basket is worth fifteen food units at the shop and the dryer
+// (one green can become two food). A new packet can't change a mature crop.
+export const plantings=[
+ {name:'家常混种',goods:{green:6,food:3}},
+ {name:'奶油生菜',goods:{green:7,food:1}},
+ {name:'樱桃番茄',goods:{green:4,food:7}}
+];
+export function cropYield(s){return plantings[s.cropKind||0].goods}
+export function reseed(s){s.crop=0;s.cropKind=s.nextCrop||0}
+export function sow(s,arg){
+ if(!s.deck||!['0','1','2'].includes(arg))throw Error('先在侧舱备好水培槽，再选种子。');
+ s.nextCrop=Number(arg);
+ if(!s.crop)s.cropKind=s.nextCrop;
+ const next=plantings[s.nextCrop];
+ return {line:(s.crop?'下茬改种':'已换上')+next.name+'，每篮收 '+next.goods.green+' 鲜蔬、'+next.goods.food+' 食材。',tone:'seedPacket'}
+}
 // The deck is optional. In combined mode use its ripe crop first, saving
 // water in the window trough. Cut at most one basket per active action.
 export function basket(S,ctx){
  const w=S.works,deck=w.tend===2&&S.deck&&S.expanded&&S.crop===4;
- const job=deck?{title:'温室采收',cost:{energy:1},yield:{green:6,food:3}}:
+ const job=deck?{title:'温室采收',cost:{energy:1},yield:cropYield(S)}:
   {title:'窗台采收',cost:{water:1,energy:1},yield:{green:5,food:2}};
  const block=!w.tend?'已停机':!ctx.has('garden')?'需水培架':worksBlock(S,job,ctx)||
   (!deck&&S.grow<3?'生长中 '+S.grow+' / 3':'');
@@ -130,7 +146,7 @@ export function worksAdvance(S,hours,work,ctx){
   const {job,block,deck}=basket(S,ctx);
   if(!block){
    spend(job.cost);gain(job.yield);
-   if(deck)S.crop=0;else S.grow=0;
+   if(deck)reseed(S);else S.grow=0;
    w.baskets=Math.min(1e8,w.baskets+1);
    results.push(job.title+' · '+joinGoods(job.yield))
   }

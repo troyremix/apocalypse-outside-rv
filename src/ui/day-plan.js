@@ -168,7 +168,7 @@ function goalSources(missing,parts,q){
   }
  }
  if(missing.green){
-  if(S.deck&&S.expanded&&S.crop===4)action+=btn('温室采收 · 鲜蔬 +6','gardenPick');
+  if(S.deck&&S.expanded&&S.crop===4)action+=btn('温室采收 · 鲜蔬 +'+workshopMod.cropYield(S).green,'gardenPick');
   else if(has('garden')&&S.grow===3&&S.bag.water)action+=btn('收获 5 鲜蔬 · 1 净水','plant')
  }
  const orders=q.orders.map(({key,packs})=>stores[key]+' × '+packs+' 包').join('、');

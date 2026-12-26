@@ -57,6 +57,7 @@ const paths={
   }
   const bedSleepLabel=S.hour>=18||S.hour<6?'睡 8 小时':'小憩 2 小时';
   $('hints').innerHTML=walk?helpHTML:('<span>'+(names[player]||'窗边')+'</span><span><kbd>C</kbd>起身</span>'+(player==='desk'?'<span><kbd>Q</kbd>窗景</span><span><kbd>P</kbd>电脑</span><span><kbd>T</kbd>'+(drinkMod.cupSips(S)>=4?(S.blend?.served?'换回'+S.drink:'续'+S.drink):'喝'+drinkMod.cupName(S))+'</span>':player==='bed'?'<span><kbd>J</kbd>'+bedSleepLabel+'</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+(has('shutter')?'<span><kbd>V</kbd>百叶</span>':'')+'<span>拖动环视</span>':player==='verandaSeat'||player==='loftSeat'||player==='onsen'?'<span><kbd>E</kbd>互动</span><span><kbd>H</kbd>观景</span>'+(has('photo')?'<span><kbd>K</kbd>留影</span>':'')+'<span>拖动环视</span>':'<span>拖动环视</span>'));
+  if(player==='gardener')$('hints').innerHTML+='<span><kbd>E</kbd>打理</span><span><kbd>Shift + G</kbd>选种</span><span><kbd>H</kbd>观景</span>';
   if(player==='fireside')$('hints').innerHTML+='<span><kbd>E</kbd>风门</span><span><kbd>T</kbd>热饮</span><span><kbd>H</kbd>观景</span>';
   if(player==='rocker')$('hints').innerHTML+='<span><kbd>H</kbd>观景</span>';
   if(player==='kitten')$('hints').innerHTML+='<span><kbd>E</kbd>摸摸小满</span><span><kbd>H</kbd>观景</span>';
@@ -216,7 +217,7 @@ const paths={
    const target=passengerTray.hit(ray.ray)||lapThrow.hit(ray.ray);
    if(target)return target
   }
-  if(player==='onsen'||player==='fireside')return terrace.hit(ray.ray);
+  if(player==='onsen'||player==='fireside'||player==='gardener')return terrace.hit(ray.ray);
   if(!skyLoft.active){const bay=terrace.hit(ray.ray);if(bay)return bay}
   if(typeof skyLoft!=='undefined'){
    const loft=skyLoft.hit(ray.ray);

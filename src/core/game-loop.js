@@ -119,6 +119,7 @@ const obstacles=[
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='bed'){bedTuck.toggle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='rocker'){snowBay.toggleThrow();return}
+  if(player==='gardener'&&e.code==='KeyG'&&e.shiftKey){terrace.use('packet');return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='fireside'){terrace.use('tea');return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
   if(e.code==='KeyE'&&player==='onsen'&&(e.shiftKey||hiddenUI())){terrace.use(e.shiftKey?'valve':'scoop');return}
@@ -127,6 +128,7 @@ const obstacles=[
   if(hiddenUI()){
    if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);
    else if(e.code==='KeyC'&&!e.shiftKey&&!inMotion&&player!=='walk'){silent(false);seatToggle()}
+   else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='gardener')terrace.use('cut');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='fireside')terrace.use('draft');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='rocker')snowBay.use('rock');
    else if(e.code==='KeyR')weather();

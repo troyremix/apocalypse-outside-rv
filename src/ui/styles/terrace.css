@@ -4,6 +4,26 @@
  #hud:has(#fireTea:not([hidden])) #use{top:calc(50% + 12vh)}
  #hud:has(#fireTea:not([hidden])) #toast{top:68px}
 }
+#seedRow{position:absolute;pointer-events:auto;bottom:max(78px,9%);left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;white-space:nowrap;padding:7px;border-radius:10px;background:#17201ee5;border:1px solid #bbb9a246}
+#seedRow>span{font-size:13px;color:#e3d1ab;padding:0 10px}
+#seedRow .btn{display:flex;gap:3px;align-items:flex-start;flex-direction:column;justify-content:center;height:54px;font-size:14px;padding:4px 15px}
+#seedRow small{color:inherit;font-size:11px}
+#seedRow [aria-pressed=true]{background:#d7c395;color:#18241b}
+#seedRow[data-busy=true]{opacity:.6;pointer-events:none}
+#hud:has(#seedRow:not([hidden])) #toast{bottom:auto;top:max(100px,15%)}
+@media(min-width:1180px) and (min-aspect-ratio:3/2){
+ #seedRow{left:max(24px,3%);transform:none;bottom:max(83px,10%)}
+}
+@media(max-width:720px){
+ #seedRow{padding:5px;gap:4px;max-width:100%}
+ #seedRow>span{display:none}
+ #seedRow .btn{font-size:13px;padding:2px 7px}
+}
+@media(max-height:520px){
+ #seedRow{bottom:62px}
+ #seedRow .btn{height:37px}
+ #seedRow small{display:none}
+}
 #bathTap,#fireTea{position:absolute;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));bottom:max(86px,11vh);pointer-events:auto;font-size:13px}
 @media(max-width:700px),(pointer:coarse){
  #bathTap kbd,#fireTea kbd{display:none}

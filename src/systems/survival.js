@@ -88,7 +88,7 @@ function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
- s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
+ s.cropKind=0;s.nextCrop=0;s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
@@ -115,7 +115,7 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),bathFlow:0,bookLeaf:natural(obj.read)?obj.read%3:0,freight:0,boxedDay:0,errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),cropKind:0,nextCrop:0,bathFlow:0,bookLeaf:natural(obj.read)?obj.read%3:0,freight:0,boxedDay:0,errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
  if(obj.pierTaken!==undefined&&typeof obj.pierTaken!=='boolean')throw Error('无法识别北港栈桥回收记录。');
  if(!['','home','route'].includes(o.dayView)||o.boxedDay>o.day)throw Error('无法识别驻车生活记录。');
@@ -130,6 +130,7 @@ function validateRoad(obj){
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
+ if(o.cropKind>=workshopMod.plantings.length||o.nextCrop>=workshopMod.plantings.length||!o.deck&&(o.cropKind||o.nextCrop))throw Error('无法识别温室种子。');
  if(obj.fireOpen!==undefined&&typeof obj.fireOpen!=='boolean'||o.fireOpen&&!o.deck)throw Error('无法识别茶室风门。');
  if(o.bathFlow>3||o.bathFlow&&!o.deck)throw Error('无法识别汤池循环阀。');
  if(o.bookLeaf>=roadTales.length)throw Error('无法识别藏书书签。');
@@ -501,7 +502,14 @@ function transact(verb,arg){
    check(S.deck&&S.expanded&&S.rig.terraceTheme===2&&S.bathFlow,'先展开汤屋，装好暖泉循环阀。');
    S.bathFlow=S.bathFlow%3+1;
    return {line:'暖泉 · '+bathRates[S.bathFlow]+'　'+(S.bathFlow===1?'只听窗外的风声。':'池水在铜管里循环，不消耗饮用水。'),tone:'bathValve'};
-  case 'gardenPick':check(S.deck&&S.expanded,'请先展开温室');check(S.crop===4,'叶菜还在长');S.crop=0;gain({green:6,food:3});line='摘下新鲜的叶菜，收获 6 鲜蔬、3 食材。新一茬已经种下。';tone='plant';break;
+  case 'sow':return workshopMod.sow(S,arg);
+  case 'gardenPick':{
+   check(S.deck&&S.expanded,'请先展开温室');check(S.crop===4,'还在生长');
+   const goods=workshopMod.cropYield(S);
+   check(Object.entries(goods).every(([k,n])=>S.bag[k]<=1e8-n),'先给这篮菜留出位置。');
+   gain(goods);workshopMod.reseed(S);
+   line='收进仓库 · '+joinGoods(goods)+'。已种下'+workshopMod.plantings[S.cropKind].name+'。';tone='plant';break
+  }
   case 'build':case 'buy':{
    let it=blueprints[arg];check(!has(arg),'已经安装');check(!needFor(it),needFor(it));
    const buy=verb==='buy',cost=buy?{cash:discount(it.price)}:it.parts;check(cost,'仅可采购');spend(cost);S.gear.push(arg);

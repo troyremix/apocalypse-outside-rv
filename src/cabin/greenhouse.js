@@ -16,7 +16,8 @@ const terrace=(()=>{
  lampHead.position.set(X-.48,1.953,3.39);scene.add(lampHead);
  const reading=new T.PointLight(0xffc186,0,1.974,1.6);
  reading.position.set(X+1.167,1.413,2.755);scene.add(reading);
- const deck=group(scene),doorframe=group(scene),plants=group(scene),fruit=group(scene);
+ const deck=group(scene),doorframe=group(scene);
+ let nursery,shownKind=-1;
  const hydroGroup=group(deck),hearthGroup=group(deck),onsenGroup=group(deck);
  const hearthLight=new T.PointLight(0xff7f36,0,4.2,1.65);
  hearthLight.position.set(X-.92,.62,Z+1.48);scene.add(hearthLight);
@@ -24,7 +25,7 @@ const terrace=(()=>{
  let fire;
  const fireCup=V(X-1.18+.146,.342,Z+1.48-.564);
  let cedarBath,lastTheme=-1,onsenBoost=0;
- deck.visible=plants.visible=fruit.visible=doorframe.visible=false;
+ deck.visible=doorframe.visible=false;
  let installed=false,lastSave=null,previous=-1,amount=0,passed=0,active=false,ready=false,displayMap,temperature=-1,lastNight=-1;
  function finishBatch(g,x=0,y=0,z=0){batch(g);g.position.set(x,y,z)}
  function build(){
@@ -189,7 +190,7 @@ const terrace=(()=>{
   for(let i=0;i<3;i++){
    const z=(i-1)*.815;
    grainBox(bed,.321,.321,z,.046,.468,.781,joinery,.014,1,.88,2);
-   box(bed,.351,.491,z,.021,.017,.156,lip,.006)
+   if(i===2)box(bed,.351,.491,z,.021,.017,.156,lip,.006)
   }
   box(bed,.319,.079,0,.052,.017,2.394,beam);
   box(bed,0,.638,0,.708,.129,2.548,patina,.039,3);
@@ -218,19 +219,16 @@ const terrace=(()=>{
   for(let j=0;j<4;j++)rod(bed,[-.29,.917+.232*j,-1.178],[-.29,.917+.232*j,1.178],.006,brass);
   for(let i=0;i<2;i++){
    const z=-1.165+i*.077;
-   tube(bed,[[.353,.21,z],[.394,.209,z],[.4,.281,z],[.4,.601,z],[.378,.634,z],[.288,.64,z]],.016,bronze,12);
+   tube(bed,[[.353,.21,z],[.394,.209,z],[.4,.281,z],[.4,.502,z],[.378,.538,z],[.288,.54,z]],.016,bronze,12);
    cyl(bed,.4,.293,z,.023,.042,brass)
   }
-  const monitor=group(bed,.369,.918,-.961,Q);monitor.rotation.x=-.232;
+  const monitor=group(bed,.369,.414,-.916,Q);monitor.rotation.x=-.515;
   box(monitor,0,0,0,.352,.191,.043,enamel,.016);
   displayMap=canvasMap(512,252,()=>{});
   face(monitor,0,0,.024,.323,.163,.012,basic(0xf6edd8,{map:displayMap}));
-  for(let i of sides)rod(bed,[.326,.728,-.961+.12*i],[.355,.88,-.961+.12*i],.008,lip);
-  for(let s of [-.411,.349,.983]){
-   const f=group(bed,.366,.648,s,Q);
-   nameplate(f,0,0,0,.183,.05,inkMap(385,104,'#ddc9a1','#443627',s<0?'LETTUCE':s<.8?'MINT':'TOMATO'))
-  }
+  box(bed,.345,.416,-.916,.046,.094,.214,lip,.008);
   batch(furn);batch(hydroGroup);batch(pack);
+  nursery=makeNursery(hydroGroup,smooth);
   fire=makeFireside(hearthGroup,smooth,fireCup);
   // Alternate Theme 2: Panoramic Cedar Onsen Bathhouse (steaming hot-spring soaking tub)
   {
@@ -261,7 +259,6 @@ const terrace=(()=>{
  // Curved, ribbed leaves. Midribs and broad leaf blades are separate geometry;
  // different profiles grow on the trellis and in the low hydroponic sockets.
  function makeGarden(rand){
-  const reds=[0x993e2e,0xab5733,0xc4784a,0x954638].map(c=>mat(c,{roughness:.39}));
   const stem=mat(0x637345),vein=mat(0x97a368);
   const greens=[0x657435,0x41572b,0x4e6330,0x728144,0x879754,0x566833,0x36492a].map(c=>mat(c,{side:T.DoubleSide,roughness:.68}));
   function blade(g,x,y,z,a,L,b,h,r,m,serrate=false){
@@ -276,34 +273,7 @@ const terrace=(()=>{
    geo.computeVertexNormals();mesh(q,geo,m,0,0,0);
    if(b>.037)tube(q,[at(0,0),at(.28,0),at(.64,0),at(.88,0)],.00131,vein,5);
   }
-  for(let j=0;j<5;j++){
-   const z=.563+.464*j;
-   for(let i=0;i<15;i++){
-    const a=i*2.399+rand()*.66,v=i/15;
-    blade(plants,-1.093,.003,z,a,.086+.128*(1-v)+rand()*.023,.041+rand()*.042,.038+.189*v+.044*rand(),.088,greens[(i+j)%6],j!==2)
-   }
-   const point=v=>[-1.403+.047*Math.sin(v*10+j),v*(.94+.086*Math.sin(j)),z+.04*Math.sin(v*13-j)];
-   tube(plants,[0,.22,.51,.79,1].map(point),.0072,stem,15);
-   for(let i=0;i<10;i++){
-    const p=point(.09*i+.116);
-    const a=2.39*i+rand()*.47,L=.084+.041*rand(),end=[p[0]+Math.sin(a)*L,p[1]+.035,p[2]+Math.cos(a)*L];
-    if(end[0]<-1.521)end[0]=-1.51;
-    rod(plants,p,end,.0031,stem,5);
-    blade(plants,...end,a,.132,.041,.019+rand()*.042,.046,greens[(j+i)%7],true);
-    for(let k of [-1,1])blade(plants,...end,a+k*1.06,.094,.029,rand()*.04,.023,greens[(4+i+j)%7])
-   }
-   for(let n of [0,1]){
-    const [x,y,u]=point(.43+n*.39),b=[x+.129,y+.076,u-.028];
-    tube(plants,[[x,y,u],[x+.057,y+.097,u-.029],b],.004,stem,7);
-    for(let t=0;t<4;t++){
-     const a=t*2.39,r=.032+rand()*.014;
-     const p=[b[0]+.059*Math.sin(a),b[1]-.088-.051*t,b[2]+.049*Math.cos(a)];
-     rod(fruit,b,[p[0],p[1]+r*.95,p[2]],.0019,stem,5);
-     ball(fruit,...p,r,r*.985,r,reds[Math.floor(rand()*4)],12);
-     for(let d=0;d<3;d++)ball(fruit,p[0],p[1]+r*.923,p[2],.022,.005,.005,stem,7).rotation.y=d*1.04
-    }
-   }
-  }
+
   // A hanging vine at either end of the glazed roof. Evergreen, separate
   // from the harvestable trays, so a fresh planting never empties the room.
   const vines=group(scene);
@@ -323,15 +293,14 @@ const terrace=(()=>{
    }
   }
   batch(vines);deck.add(vines);
-  finishBatch(plants,X,.76,Z);finishBatch(fruit,X,.76,Z)
  }
  function status(){
-  if(!displayMap||previous===S.crop&&temperature===S.hour&&lastNight===S.wet)return;
+  if(!displayMap||previous===S.crop&&shownKind===S.cropKind&&temperature===S.hour&&lastNight===S.wet)return;
   const c=displayMap.image.getContext('2d'),ripe=S.crop>=4;
-  previous=S.crop;temperature=S.hour;lastNight=S.wet;
+  previous=S.crop;shownKind=S.cropKind;temperature=S.hour;lastNight=S.wet;
   c.fillStyle='#14211f';c.fillRect(0,0,512,252);
   c.fillStyle='#a99f80';c.font='23px monospace';c.fillText('GLASSHOUSE     /     07',26,44);
-  c.fillStyle='#efe0bb';c.font='bold 49px Microsoft YaHei, sans-serif';c.fillText(ripe?'可以采收':'水培生长中',26,120);
+  c.fillStyle='#efe0bb';c.font='bold 49px Microsoft YaHei, sans-serif';c.fillText(ripe?'可以采收':workshopMod.plantings[S.cropKind].name,26,120);
   c.textAlign='right';c.font='46px Georgia';c.fillText((S.crop||0)*25+'%',486,121);c.textAlign='left';
   for(let j=0;j<4;j++){c.fillStyle=j<S.crop?'#9db58b':'#3a4c43';c.fillRect(26+116*j,151,107,12)}
   c.fillStyle='#cdc3a8';c.font='24px monospace';c.fillText('23 °C     ·     '+(S.wet?'RAIN':'SNOW')+'   /   '+String(S.hour).padStart(2,'0')+':00',26,221);
@@ -341,6 +310,8 @@ const terrace=(()=>{
   if(!installed){
    installed=true;destinations.terrace=[X+1.014,1.205,Z+.593,pi-.436,-.115,66];
    exits.terrace=[X+.245,3.187,pi-.213];names.terrace='温室暖座';
+   destinations.gardener=[X+.49,1.28,Z+1.491,Q,-.152,65];
+   exits.gardener=[X+.27,Z+1.491,Q];names.gardener='玻璃温室';
    destinations.fireside=[X+.137,.803,Z+1.35,Q-.032,-.176,61];
    exits.fireside=[X+.12,Z+1.48,Q];names.fireside='雪夜壁炉茶室';
    destinations.onsen=[X-1.117,.939,Z+.862,pi-.036,-.251,67];
@@ -372,18 +343,19 @@ const terrace=(()=>{
   const theme=activeRig()?.terraceTheme||0;
   if(cedarBath)cedarBath.advance(deck.visible&&theme===2&&active,dt);
   if(fire)fire.advance(deck.visible&&theme===1&&stretch>.5,active&&player==='fireside',dt);
-  if(!deck.visible){plants.visible=fruit.visible=false;hearthLight.intensity=0;onsenBoost=0;for(const w of onsenWisps)w.sp.visible=false;return}
-  if((player==='onsen'&&theme!==2||player==='fireside'&&theme!==1)&&!inMotion)approach();
-  const growth=clamp(S.crop||0,0,4)/4;
+  if(nursery)nursery.frame(deck.visible&&theme===0&&active,dt);
+  if(!deck.visible){hearthLight.intensity=0;onsenBoost=0;for(const w of onsenWisps)w.sp.visible=false;return}
+  if((player==='onsen'&&theme!==2||player==='fireside'&&theme!==1||player==='gardener'&&theme!==0)&&!inMotion)approach();
   deck.scale.z=stretch;
   hydroGroup.visible=theme===0;
   hearthGroup.visible=theme===1;
   onsenGroup.visible=theme===2;
-  plants.visible=theme===0;plants.scale.set(1,.16+.84*growth,stretch);
-  fruit.visible=theme===0&&growth>=.75;fruit.scale.set(1,plants.scale.y,stretch);
   if(theme===1&&stretch>.5){
    hearthLight.color.setHex(0xff9446);hearthLight.position.set(X-.655,.595,Z+1.48);
    hearthLight.intensity=fire.glow*slide
+  }else if(theme===0){
+   hearthLight.color.setHex(0xffffde);hearthLight.position.set(X-.945,1.82,Z+1.47);
+   hearthLight.intensity=(.39+.36*level)*slide
   }else hearthLight.intensity=0;
   const showSteam=theme===2&&active;
   if(showSteam){
@@ -401,7 +373,7 @@ const terrace=(()=>{
    w.sp.material.rotation=(u*.63+w.ph*4.8)*((w.ph*16)%2?1:-1);
    w.sp.material.opacity=near*(.092+.075*onsenBoost+.014*Math.max(S.bathFlow-1,0))*(1-u)*smooth(0,.22,u)
   }
-  if(previous!==S.crop||lastTheme!==theme){lastTheme=theme;renderer.shadowMap.needsUpdate=true}
+  if(previous!==S.crop||shownKind!==S.cropKind||lastTheme!==theme){lastTheme=theme;renderer.shadowMap.needsUpdate=true}
   status()
  }
  animators.push((time,dt)=>motion(dt,!installed));
@@ -411,7 +383,7 @@ const terrace=(()=>{
  }
  function inside(){
   return active&&S.deck&&S.expanded&&!S.travel&&pos.y<2.6&&
-   (player==='terrace'||player==='onsen'||player==='fireside'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72)
+   (player==='terrace'||player==='gardener'||player==='onsen'||player==='fireside'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72)
  }
  // Commit both switches in one revision, before relocating a seated player,
  // moving either door or playing the actuator. The rooms share no stock copy.
@@ -496,6 +468,11 @@ const terrace=(()=>{
  const cross=V(),valveBox=bounds(-1.516,.736,1.96,.205,.188,.194);
  function hit(r){
   if(!S.deck||S.travel)return null;
+  if(player==='gardener'){
+   if(!active||activeRig()?.terraceTheme!==0||nursery.busy||!r.intersectBox(points[2][1],cross))return null;
+   return {kind:S.crop===4?'terrace:cut':'terrace:packet',t:cross.distanceTo(r.origin),
+    name:S.crop===4?'推过采收柄 · '+joinGoods(workshopMod.cropYield(S),'、'):(S.crop?'选下一茬':'换种')+' · '+workshopMod.plantings[(S.nextCrop+1)%3].name}
+  }
   if(player==='fireside'){
    if(activeRig()?.terraceTheme!==1||!active)return null;
    if(r.intersectBox(lipOfCup,cross))return living.busy?null:{kind:'terrace:tea',t:cross.distanceTo(r.origin),name:cupAction()};
@@ -524,6 +501,12 @@ const terrace=(()=>{
   }
   return best
  }
+ function gardenView(){
+  if(!S.deck||!S.expanded||S.travel||flight.active||inMotion||activeRig()?.terraceTheme!==0)return;
+  if(!active){sayRoad('侧舱正在展开，舱门打开后就能靠近菜架。');return}
+  if(terminal)closeModal();if(hiddenUI())silent(false);
+  teleport('gardener')
+ }
  function serving(){
   return player==='fireside'&&active&&S.deck&&S.expanded&&!S.travel&&activeRig()?.terraceTheme===1
  }
@@ -550,6 +533,12 @@ const terrace=(()=>{
   if(!S.deck||S.travel||inMotion||terminal)return;
   if(key==='panel'||key==='gate'){msg(toggle());return}
   if(!active||!S.expanded)return;
+  if(key==='cut'||key==='packet'){
+   if(player!=='gardener'||nursery.busy||activeRig()?.terraceTheme!==0)return;
+   if(key==='cut'){if(S.crop===4)roadAction('gardenPick')}
+   else roadAction('sow',String((S.nextCrop+1)%3));
+   return
+  }
   if(key==='tea'||key==='draft'){
    if(!serving())return;
    if(key==='draft')roadAction('fireAir');else sip();
@@ -575,8 +564,8 @@ const terrace=(()=>{
    if(theme===1){teaSeat(true);return}
    if(theme===2){soak();return}
    if(S.crop>=4)roadAction('gardenPick');
-   else msg('水培架 · 已生长 '+(S.crop||0)*25+'%　成熟后再来采收。')
+   else gardenView()
   }else if(key==='sit'){recordSeat('terrace');teleport('terrace')}
  }
- return {visit,soak,teaSeat,hit,use,toggle,park,walk,get serving(){return serving()},cupPoint:fireCup,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
+ return {visit,soak,teaSeat,gardenView,cut(){nursery?.cut()},hit,use,toggle,park,walk,get serving(){return serving()},cupPoint:fireCup,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
 })();

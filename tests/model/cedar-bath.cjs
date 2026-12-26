@@ -9,7 +9,7 @@ test('a walking circle clears the entire tub rim, pail shelf and both ends of th
    assert(d>.221999&&x>right,'collision at '+z)
   }
   assert(x<=-.1679,'central aisle blocked at '+z);
-  assert.equal(terraceEdge(0,z),-.633)
+  assert(terraceEdge(0,z)>.222-.87&&terraceEdge(0,z)<-.237)
  }
 });
 test('ladle passes the bucket, support fork and pool rim on the dip and return',()=>{

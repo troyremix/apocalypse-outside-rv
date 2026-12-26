@@ -95,6 +95,10 @@
 
 `node tests/cabin/fireside.cjs` 覆盖步行及起居入口、铜柄、同机位火势、余量、续杯、拒绝写入、换座、起身、重开、收舱和换房。`node tests/cabin/fireside-touch.cjs` 在模拟窄屏上从特调换回原杯。`node tests/performance/fireside.cjs` 单独测量 1440p 的调火、举杯与翻壶。模型测试补充了转轴、壶嘴、液流与三种宽度下杯把的轨迹。
 
+## 07.67　温室
+
+运行 `node --test "tests/model/nursery*.cjs"` 验证九种轮种、手动和自动产出、采收柄行程及旧档。单独运行 `node tests/cabin/nursery.cjs`、`node tests/cabin/nursery-touch.cjs`、`node tests/progression/nursery-auto.cjs`，观察选种、储存失败、收舱和自动恢复。关闭其他测试后运行 `node tests/performance/nursery.cjs`，记录 1440p 实景采收间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

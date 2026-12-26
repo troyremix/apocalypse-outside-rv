@@ -127,7 +127,7 @@ function worksView(){
   '</p>'+btn(meals?'已排好':'安排两餐补给','ws_meals','',meals?'chosen':'',busy||meals)+'</div>':'';
  const picker='<div class="wsLedger wsPicker"><article><strong>'+svg('leaf')+'窗台采收器</strong>　'+
   (w.tender?(tender.block||'下次劳作采收')+' · 已收 '+w.baskets+' 篮':have?'金属 2 · 元件 1'+(need?'　'+need:''):'需要水培架和工作台')+
-  '<p>每篮用 1 电。窗台用 1 水再种，收 5 鲜蔬、2 食材。'+(S.deck?'两处联动优先收展开的温室，免水，收 6 鲜蔬、3 食材。':'')+
+  '<p>每篮用 1 电。窗台用 1 水再种，收 5 鲜蔬、2 食材。'+(S.deck?'两处联动优先收展开的温室，免水，收 '+joinGoods(workshopMod.cropYield(S),'、')+'。':'')+
   '每次劳作至多一篮。'+(w.top.green?'鲜蔬满 '+w.top.green+' 暂停。':'鲜蔬不限量。')+'</p></article><div class="flex">'+
   (!w.tender?have?btn('安装','ws_fit','','main',!!need):btn('查看工坊','cat','工坊'):
     btn('手动','ws_tend',0,!w.tend?'chosen':'')+btn('只收窗台','ws_tend',1,w.tend===1?'chosen':'')+

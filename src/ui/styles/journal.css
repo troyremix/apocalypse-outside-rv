@@ -47,8 +47,10 @@
 #radioLine #hudTickets svg{color:#d9b57b}
 body:has(#book[open]) #hudTickets{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
- .ticketChange{animation:ticketIn .18s ease-out}
- @keyframes ticketIn{from{opacity:.25;transform:translateY(3px)}}
+ /* A small colour pulse keeps the receipt on its parent surface. Starting
+    an independent transform here stalled the first award over WebGL. */
+ .ticketChange{animation:ticketIn .32s ease-out}
+ @keyframes ticketIn{from{color:#ffefd2}}
 }
 @media(max-width:880px),(max-height:510px){
  .bookhead small{display:none}

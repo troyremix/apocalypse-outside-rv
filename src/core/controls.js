@@ -76,7 +76,7 @@ const paths={
   bedSwitch.hud();earphones.hud();busPanel.hud();
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(litNow?'照明开启':'照明关闭');
-  $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
+  $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?trailForecast():S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
   $('quality').textContent='画质　'+(high?'精细':'流畅')+' ⇄';
   lastUse='@'
  }

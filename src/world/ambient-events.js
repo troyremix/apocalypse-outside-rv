@@ -11,9 +11,9 @@ const ambientWorld=(()=>{
   ['aurora','极夜磁暴微光','高空云隙间浮现幽绿与青紫色的极光帘幕。']
  ];
 
- // No usable motor road in the water or across the ridge footbridge.
+ // No motor road in the water, across the footbridge, in the arcade or beyond the cordon.
  const offshore=list.filter(([k])=>k!=='convoy');
- const available=()=>S.detour===1||S.detour===4||S.detour===5?offshore:list;
+ const available=()=>S.detour===1||S.detour===4||S.detour===5||S.detour>=7?offshore:list;
 
  // Shared soft radial glow sprite texture
  const glowTex=canvasMap(128,128,(c,w,h)=>{

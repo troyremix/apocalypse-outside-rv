@@ -157,6 +157,19 @@ const top=.751;
  deskSpot.position.set(-.965,1.143,-1.367);deskSpot.target.position.set(-.693,.73,-1.238);scene.add(deskSpot,deskSpot.target);lamps.push([deskSpot,2.1]);
  deskSpot.castShadow=true;deskSpot.shadow.mapSize.set(1024,1024);deskSpot.shadow.camera.near=.036;deskSpot.shadow.bias=-.00005;deskSpot.shadow.normalBias=.004;
  const readFill=lamp(A,-.957,1.061,-1.345,.146,1.42,0xffbe79);
+ const filmBounce={base:readFill.position.clone(),color:new T.Color(),amount:0};
+ function screenSpill(){
+  // Blend the monitor with the reading light's indirect bounce, leaving
+  // the task spot, its shadow map and the lamp switch entirely independent.
+  const {base,color,amount}=filmBounce;
+  readFill.position.copy(base);
+  if(!amount)return;
+  const mix=amount/(amount+readFill.intensity);
+  readFill.position.x+=.297*mix;
+  readFill.position.y-=.057*mix;
+  readFill.position.z+=.073*mix;
+  readFill.color.lerp(color,mix);readFill.intensity+=amount
+ }
  // Lighting also runs during scene construction, before any dialogs exist.
  let lastReading=null,aimLeft=false,listeningView=false;
  function readingLight(dimMul){

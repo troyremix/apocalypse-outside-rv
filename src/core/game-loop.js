@@ -54,7 +54,7 @@ const obstacles=[
   const narrow=player==='winterSeat'||player==='rocker'||player==='fireside'?clamp((.79-cam.aspect)/.33,0,1):0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:player==='fireside'?-.06:-.17)*narrow,0,'YXZ');
   const portrait=innerWidth<innerHeight;
-  const angle=portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
+  const angle=shotAngle(portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi));
   if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld()
  }

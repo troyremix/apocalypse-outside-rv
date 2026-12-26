@@ -1,9 +1,6 @@
-// Snow is sculpted in local metres, in separate rigid groups for banks,
-// cornices and ice. The camera, pickup target and prize stay above the drift.
-function winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,railLamp,railing,stripes,pedestal,trunk}){
- const sides=[-1,1],dark=0x2e3436,alloy=0x727978,moss=0x3d5b50,rust=0x844534,ink=0x20282a,
-       ash=0x9b9281,canvas=0xc2bca5,ochre=0xba7833,rubber=0x1d2022,walnut=0x6b4b39;
- const amber=0xffbf74,red=0xff5c31,ice=0xabc0cb,snow=0xc4cfd4;
+// All snow-covered stops share one drift profile and one ice material.
+function driftTools(r,pack){
+ const ice=0xabc0cb,snow=0xc4cfd4;
  const cornices=[],frozen=[];
  function bank(g,x,y,z,w,h,d,phase=0){
   const nx=Math.max(10,Math.ceil(w*3)),nz=Math.max(8,Math.ceil(d*3));
@@ -32,6 +29,19 @@ function winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,
   box(lip,0,-.001,0,w,.069,.113,ice,.023);
   pack(lip,.082);frozen.push(lip)
  }
+ function settle(){
+  for(const g of frozen)g.scale.y=.081+.919*layAge.rime;
+  for(const g of cornices)g.scale.y=.136+.864*layAge.snow
+ }
+ return {bank,cap,fringe,settle}
+}
+// Snow is sculpted in local metres, in separate rigid groups for banks,
+// cornices and ice. The camera, pickup target and prize stay above the drift.
+function winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,railLamp,railing,stripes,pedestal,trunk}){
+ const sides=[-1,1],dark=0x2e3436,alloy=0x727978,moss=0x3d5b50,rust=0x844534,ink=0x20282a,
+       ash=0x9b9281,canvas=0xc2bca5,ochre=0xba7833,rubber=0x1d2022,walnut=0x6b4b39;
+ const amber=0xffbf74,red=0xff5c31,ice=0xabc0cb,snow=0xc4cfd4;
+ const {bank,cap,fringe,settle}=driftTools(r,pack);
  const motion=(seconds,low,high)=>{
   let age=1,old=null,stamp=0,here=S;
   return (t,done)=>{
@@ -429,8 +439,5 @@ function winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,
    iceCoat.scale.y=.034+.966*iceLock;iceCoat.visible=iceLock>.12
   })
  }
- updates.push(()=>{
-  for(const g of frozen)g.scale.y=.081+.919*layAge.rime;
-  for(const g of cornices)g.scale.y=.136+.864*layAge.snow
- })
+ updates.push(settle)
 }

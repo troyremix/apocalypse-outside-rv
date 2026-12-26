@@ -71,7 +71,8 @@ console.log('PASS equivalent bearings, seam crossings, turn while drinking, retu
 const table=section('src/cabin/winter-seat.js','const root=group(scene)',' const stand=');
 const view=vm.runInNewContext(table+'({cupPoint,seatView})',{group:obj,scene:{},V,T});
 const [x,y,z,yaw,pitch,fov]=view.seatView;
-const camera=section('src/core/game-loop.js','const narrow=player===','cam.updateMatrixWorld()');
+const camera=section('src/travel/roadside-stops.js','let stopShot;','function stopView(')+
+ section('src/core/game-loop.js','const narrow=player===','cam.updateMatrixWorld()');
 ctx.player='winterSeat';ctx.winterSeat={dining:true,cupPoint:view.cupPoint};
 for(const [w,h] of [[1440,810],[390,844],[360,800]])for(let sips=0;sips<4;sips++){
  cam.aspect=w/h;

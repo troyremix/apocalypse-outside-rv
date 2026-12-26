@@ -307,86 +307,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
     reflection.set(X,focus.point.y+.836,Z,beaconLamp.light.opacity);
     float.rotation.z+=.053+.061*Math.sin(1.371*t)
    })
-  }else if(n===7){
-   // Decayed, fluted picture house ticket booth and a removable film case.
-   box(fixed,0,-.583,-1.222,3.068,3.324,1.654,0x504843,.083);
-   box(fixed,0,.284,-.387,2.733,1.689,.067,0x242628);
-   for(let j of sides){
-    for(let i=0;i<5;i++){
-     const x=j*(1.222+.076*i);
-     cyl(fixed,x,-.395,-.269,.044,3.686,i%2?ochre:walnut,.047,9);
-     cyl(fixed,x,1.362,-.269,.07,.239,ash,.076,9)
-    }
-    box(fixed,j*.824,.34,-.296,.061,1.678,.076,ochre);
-   }
-   for(let i=0;i<19;i++)box(fixed,-1.091+.121*i,-1.186,-.307,.055,1.962,.123,walnut,.013);
-   box(fixed,0,-.473,-.082,3.243,.157,1.063,ochre,.04);
-   box(fixed,0,1.836,-.479,4.902,.946,2.574,0x673d36,.091);
-   for(let i of sides){
-    box(fixed,0,1.849+i*.459,-.446,5.049,.117,2.66,ochre,.028);
-    for(let j=0;j<18;j++)signal(root,(j-8.5)*.262,1.853+i*.393,.857,.042,amber,.813,j%4?.039:.424)
-   }
-   stencil(root,0,1.849,.849,4.607,.67,'午 夜 场   /   CINEMA','#392d2c','#eed296');
-   for(let j of sides){
-    const panel=group(root,j*3.65,-.096,-2.061,-.387*j);
-    box(panel,0,-.117,0,2.337,4.782,.247,dark);
-    box(panel,0,0,.14,2.037,2.975,.073,rust);
-    ring(panel,0,.268,.21,.706,.034,ochre);
-    for(let l=0;l<5;l++)rod(panel,[-.813,-.973+.142*l,.213],[.813,.076+.142*l,.213],.017,ash);
-    stencil(panel,0,-1.127,.203,1.907,.414,j>0?'SILENT':'LUNA','#542e24');
-    pack(panel)
-   }
-   box(prises,0,-.083,0,1.148,.661,.434,moss,.045);
-   for(let j of sides){
-    cyl(prises,j*.267,.232,.238,.268,.128,alloy,.267,28,Q);
-    for(let k=0;k<5;k++){
-     const a=k*tau/5;
-     cyl(prises,j*.269+.157*Math.cos(a),.232+.157*Math.sin(a),.303,.071,.029,ink,.073,12,Q)
-    }
-    ring(prises,j*.267,.232,.311,.248,.016,ochre);bolt(prises,.267*j,.232,.324,.046)
-   }
-   stencil(prises,0,-.171,.231,.68,.18,'35 mm','#24332f');
-   signal(root,0,.607,-.214,.151,amber,.762,.064);
-   updates.push((t,done)=>{prises.visible=!done})
   }else{
-   // Canvas recovery camp with an independent emergency circuit.
-   const tent=(x,z,s)=>{
-    const g=group(root,x,floor,z,.066*x);
-    g.scale.setScalar(s);
-    box(g,0,1.017,-1.52,4.69,2.12,3.283,0x767568);
-    box(g,0,.918,.153,1.768,1.946,.067,dark);
-    const gable=new T.Shape();
-    gable.moveTo(-2.368,2.007);gable.lineTo(2.368,2.007);gable.lineTo(0,2.961);gable.closePath();
-    mesh(g,new T.ShapeGeometry(gable),0x757565,0,0,.125);
-    for(let j of sides){
-     box(g,j*1.162,2.466,-1.473,2.611,.114,3.781,0x888472).rotation.z=-j*.379;
-     rod(g,[0,2.933,.271],[2.388*j,1.996,.271],.041,alloy);
-     rod(g,[j*2.369,.049,.126],[j*2.369,2.041,.126],.038,alloy);
-     rod(g,[j*2.361,2.039,.148],[j*3.072,.021,1.186],.018,alloy);
-     box(g,j*1.534,1.222,.174,.943,.67,.058,ink);
-     for(let i=-1;i<=1;i++)box(g,j*1.532+i*.286,1.218,.212,.018,.693,.032,ash)
-    }
-    box(g,0,2.378,.183,.733,.714,.076,canvas);
-    box(g,0,2.378,.222,.429,.138,.037,rust);box(g,0,2.378,.231,.138,.437,.034,rust);
-    signal(g,-1.206,1.81,.307,.066,amber,.983,.025);pack(g)
-   };
-   tent(-1.511,-3.527,1.12);tent(4.31,-5.071,1.021);tent(8.542,-8.615,.84);
-   cyl(fixed,0,-1.36,0,.069,2.597,alloy,.06,10);
-   box(fixed,0,-.668,0,.556,.838,.37,moss,.03);
-   stencil(fixed,0,-.612,.204,.461,.187,'R 07');
-   cyl(art,0,-.211,0,.313,.103,dark,.314,16);
-   cyl(art,0,.3,0,.311,.119,dark,.283,16);
-   for(let i=0;i<6;i++)rod(art,[.264*Math.sin(i*tau/6),-.211,.264*Math.cos(i*tau/6)],[.264*Math.sin(i*tau/6),.29,.264*Math.cos(i*tau/6)],.019,alloy);
-   signal(root,0,.036,0,.196,amber,1,.24,.693);
-   for(let i=-2;i<3;i++){
-    const x=i*2.673;
-    box(fixed,x,floor+.489,.845,2.531,.913,.56,ash,.037);
-    stripes(root,x,floor+.816,1.126,2.452,.225);
-    bollard(fixed,x+1.255,floor,1.231)
-   }
-   box(fixed,-2.15,-.964,-.3,.087,2.72,.117,alloy);
-   stencil(fixed,-2.149,.032,-.19,2.37,.731,'救 援 站    /    07','#774939','#dfdbc8');
-   for(let j of sides)tube(fixed,[[0,-.428,-.078],[j*.64,-.931,-1.284],[j*1.08,-.448,-2.643],[j*1.33,-.368,-3.245]],.019,dark,17)
+   lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,stripes,porchLight});
   }
   for(const g of [fixed,art,prises])if(g.children.some(o=>o.isMesh))pack(g);
   function smooth(t,d){return T.MathUtils.smoothstep(t,d,d+.31)}

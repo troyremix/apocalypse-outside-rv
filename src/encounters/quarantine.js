@@ -2,6 +2,11 @@
 // separate light group. Only the active incident (or its last remnant) draws.
 const cordonLight={value:new T.Vector4()};
 const fogBus={value:new T.Vector4()};
+// Keep both the recovery line and the near window clear. The motor is at
+// the left end of the arm, so the two turnouts need asymmetric offsets.
+function gateOffset(){
+ return S.detour?(lay().aim[0]<0?2.17:-2.38):0
+}
 // Test the ray against the rotated coach, not the empty space around its nose.
 const fogCoachBody=new T.Box3(V(-1.244,.382,-4.18),V(1.244,3.085,4.193));
 const fogCoachLocal=new T.Matrix4(),fogCoachRay=new T.Ray(),fogContact=V();
@@ -42,7 +47,7 @@ function buildWatch(pack,glowMap,stencil){
  function district(type){
   const scene=group(far),main=group(scene),detail=group(main),after=group(scene),lights=[],cloths=[];
   const near=group(far),motions=[];
-  let coach,windowPower;
+  let coach,windowPower,layPlatform;
   const state=cordonLight.value;
   const lit=(g,x,y,z,size,tint,before,settled,shape=null)=>{
    const light=group(g,x,y,z),m=basic(tint);
@@ -292,6 +297,10 @@ function buildWatch(pack,glowMap,stencil){
    // Steel suspension, a mid-century two-door coach and the public address
    // array. The last passenger's luggage is still tied to the luggage rack.
    coach=group(scene,-.08,-.014,-.18,.794);
+   // At a side stop there is room for a single bus bay, not the whole
+   // terminus. Both the deck and bus turn, never mirror the lettering.
+   layPlatform=group(scene,-.08,0,-.18);
+   platform(layPlatform,0,0,3.406,9.287);
    const steelBlue=0x56696b;
    platform(main,-.57,-.57,13.97,8.64);
    platform(after,-.541,-.558,10.748,7.321);
@@ -640,14 +649,23 @@ function buildWatch(pack,glowMap,stencil){
    const key=S.site+'-'+(S.detour||0)+'-'+resolved;
    if(key!==last){
     last=key;main.visible=!resolved;after.visible=resolved;
-    const sign=typeof lay==='function'&&lay()?.aim[0]<0?1:-1;
+    const sign=S.detour&&lay().aim[0]<0?1:-1;
+    if(type==='infection')near.position.x=gateOffset();
+    if(coach){
+     const turnout=!resolved&&!!S.detour;
+     main.visible=!resolved&&!turnout;layPlatform.visible=turnout;
+     coach.rotation.y=layPlatform.rotation.y=turnout?-1.12*sign:.794
+    }
     if(resolved){
      const scale=type==='radiation'?.481:.538;
      scene.scale.setScalar(scale);scene.rotation.y=-.153;
      scene.position.set(type==='radiation'?6.82:8.03,-.782,-14.697)
     }else if(type==='virus'){
      scene.scale.setScalar(1);scene.rotation.y=0;
-     scene.position.set(-.86,-.32,-8.75)
+     if(S.detour){
+      const coastal=S.detour===1||S.detour===5;
+      scene.position.set(6.83*sign,coastal?.826:-1.063,-7.27)
+     }else scene.position.set(-.86,-.32,-8.75)
     }else if(type==='radiation'){
      scene.scale.setScalar(1.268);scene.rotation.y=-sign*.138;
      scene.position.set(1.48*sign,-.995,-31.77)

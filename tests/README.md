@@ -138,6 +138,14 @@
 
 原生 1440p 的固定窗景用 `tests/performance/rain-days.cjs`。单独运行 `tests/performance/turnout-entry.cjs` 比较转场地图显示期间与关闭后的帧间隔，检查首次进站、回收、摸猫和切换视角是否仍会链接新的渲染程序，明细在 `crossing.json`。
 
+## 午夜放映与静默隔离区
+
+`tests/model/last-turnout.cjs` 使用真实的合批几何检查帐篷形变、车身间距、收集视线和换站后的光源。用 `tests/weather/last-stops.cjs` 检查费用、收集、百叶、写入失败和重访。用 `tests/weather/midnight-reel.cjs` 检查第 25 天的帐篷、第 34 天的海报、硬核第 100 天的两处供电、放映机声音和 48 秒的放映循环。`tests/weather/turnout-touch.cjs` 在 390 × 844 的触摸窗口检查八站的 16 个近景，再横屏和竖屏放映。
+
+用 `tests/weather/turnout-bus.cjs` 在疏散车出现时分别瞄准八个纪念物，从险情页转向车头，关掉面板再按 E 接听。覆盖回话写入失败、重试和重听不重复扣费。
+
+原生 1440p 单独运行 `tests/performance/last-stops.cjs`、`tests/performance/screening.cjs`、`tests/performance/turnout-entry.cjs`。最后一项依次停车 8 次，记录转场遮挡结束后的程序链接、长帧和主线程任务。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

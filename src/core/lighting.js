@@ -93,7 +93,7 @@ batch(A);
   coveSpill.intensity*=.93+.14*nightFade+Math.min(3,recovered)*.119+.125*brassHeat.value+.26*gathered;
   coveSpill.color.copy(coveTint).lerp(warmAsh,moodIdx===0?nightFade*.33:0);
   for(let e of emit)e.a.color.copy(e.c).lerp(lampTint,moodIdx?0.45:0).multiplyScalar(lerp(e.off,e.brightness*dimMul,level));
-  readingLight(dimMul);
+  readingLight(dimMul);screenSpill();
   cold.intensity=S.bag.energy>0?open*.295:0;
   const available=.092+(1.-.86*nightFade)*(1.-.64*wet)*(1.-.31*crest)+flash*.61;
   if(cyberCity&&cyberCity.active){

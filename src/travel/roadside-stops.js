@@ -6,7 +6,7 @@ const turnouts=[
  {name:'云顶观景台',region:2,wet:0,cap:'远雷之后',object:'半山观测镜',gear:'长焦镜组',price:{wire:1,steel:1},prize:{cash:29,rep:1},piece:'云海底片',clue:'一架旧观测镜对准云海。透过云隙能看到塔楼最顶上的几层。',memory:'底片上不是城市，是两个背影并肩坐在山坡上。云海像一张盖到天边的被子。',aim:[4.8,1.13,-10.32],sky:.516},
  {name:'海岸度假酒店',region:1,wet:1,cap:'悬崖上的来信',object:'近岸航标',gear:'浮标呼叫器',price:{wire:2,cloth:1},prize:{food:5,water:4},piece:'珐琅房卡 207',clue:'对面酒店的泳池只剩边框。绿色灯塔旁的浮标还接收着遇险船的旧消息。',memory:'浮标传回一段海鸟的录音。箱子的夹层里，有人把房卡串在一小截珊瑚上。',aim:[3.2,.52,-9.92],sky:.321},
  {name:'杉林服务区',region:2,wet:1,cap:'迟到的客人',object:'屋檐下的猫窝',gear:'车载猫窝',price:{cloth:3,food:1},prize:{food:2,rep:2},piece:'铃铛和一只猫',clue:'废弃的雨棚下面传来一声小小的回应。备好干毯子，就能邀请它一起上路。',memory:'它先占住了那张最靠近暖气的毯子。新乘客叫“小满”，有时睡得比你还沉。',aim:[-3.02,.3,-7.59],sky:.433},
- {name:'寂静商场',region:0,wet:1,cap:'午夜场',object:'售票亭的放映盒',gear:'放映解码器',price:{wire:2,steel:1},prize:{cash:23,wire:2},piece:'露天影院胶片',clue:'拱顶下传来发条转动的声音。废弃的售票亭一直没有关门。',memory:'最后一卷胶片还在。按 P 打开电脑，打开「午夜放映」。有人把白鸟湾的末班车拍成了短片。',aim:[4.41,1.04,-10.52],sky:.459},
+ {name:'寂静商场',region:0,wet:1,cap:'午夜场',object:'售票亭的放映盒',gear:'放映解码器',price:{wire:2,steel:1},prize:{cash:23,wire:2},piece:'露天影院胶片',clue:'拱顶下传来发条转动的声音。废弃的售票亭一直没有关门。',memory:'有人把白鸟湾的末班车拍成了短片。离开这里以后，按 P 还能在「午夜放映」里找到它。',aim:[4.41,1.04,-10.52],sky:.459},
  {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478}
 ];
 const lay=()=>turnouts[S.detour-1]||null;
@@ -20,6 +20,7 @@ const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
 // Once the item leaves the scene, E opens the memory of the stop.
 const trailLabel=()=>recovered(S.detour)?'回看'+lay().name:lay().object;
+const trailForecast=()=>recovered(S.detour)?lay().memory:lay().clue;
 const roadCost=n=>n===0?{}:{fuel:turnouts[n-1]?.region===S.site||has('engine')?1:2};
 function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0,catRoam:false}}
 function verifyStops(state){
@@ -67,18 +68,21 @@ function layBox(){
  let act=(windowBlinds()&&has('shutter')?btn('升起百叶','blinds'):'')+btn((done?'回看'+x.name:'望向'+x.object),'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
  else act+=btn(S.magnets.some(p=>p.id===i)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',i);
+ if(done&&i===7&&!storedTrip)act+=btn('午夜放映','openReel');
  act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0','',!!S.event);
  return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')+stopLedger(i)
 }
 // Each sight line is relative to the landmark's local axes. The physical
 // window, glass and desk are still rendered when looking through these views.
 const stopViews={
- 3:[[1.03,.416,-.017,18.32],[7.392,-.112,-1.113,25.12]],
- 6:[[0,-.047,.056,11.46],[5.411,.472,-2.562,30.76]],
- 2:[[-5.14,.37,-4.936,26.7],[2.419,.717,-2.86,27.4]],
- 4:[[-8.456,-1.733,-3.883,30.4],[2.712,.864,-1.14,26.3]],
- 1:[[-2.07,1.02,-1.46,23.3],[3.69,.841,-2.14,24.2]],
- 5:[[-3.27,.461,-2.91,24.6],[3.64,1.08,-6.28,26.8]]
+ 7:[[-3.822,-.025,-1.63,21.756,.841],[0,.024,.178,8.972,.833]],
+ 8:[[-3.568,-.946,-3.09,21.871],[3.179,-1.086,-2.957,10.58]],
+ 3:[[1.03,.416,-.017,18.32,1.103],[7.392,-.112,-1.113,25.12,1.314]],
+ 6:[[0,-.047,.056,11.46,1.51],[5.411,.472,-2.562,30.76,1.432]],
+ 2:[[-5.14,.37,-4.936,26.7,1.162],[2.419,.717,-2.86,27.4,1.465]],
+ 4:[[-8.456,-1.733,-3.883,30.4,1.452],[2.712,.864,-1.14,26.3,1.358]],
+ 1:[[-2.07,1.02,-1.46,23.3,1.483],[3.69,.841,-2.14,24.2]],
+ 5:[[-3.27,.461,-2.91,24.6,1.76],[3.64,1.08,-6.28,26.8,1.451]]
 };
 function stopLedger(i){
  if(citySky||storedTrip||!stopViews[i])return '';
@@ -87,13 +91,26 @@ function stopLedger(i){
  return rowBox('peak',turnouts[i-1].name+' · 第 '+S.day+' 天'+gauge,age.note,
   age.views.map((v,j)=>btn('看'+v,'stopView',String(j))).join('')+btn('回到书桌','deskHome'))
 }
+// Normal portrait play needs a wide vertical field. For a close look,
+// retain the subject's horizontal span even when the phone rotates.
+let stopShot;
+function shotAngle(fallback){
+ if(!stopShot)return fallback;
+ const [eye,f,n,span]=stopShot;
+ if(player!=='desk'||S.detour!==n||normalFov!==f||!pos.equals(eye)){
+  if(!inMotion)stopShot=null;
+  return fallback
+ }
+ return cam.aspect>=span?f:360/pi*Math.atan(Math.tan(f*pi/360)*span/cam.aspect)
+}
 function stopView(which){
  const n=S.detour,lens=stopViews[n]?.[which];
  if(!lens||citySky||inMotion||S.travel)return;
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
- const [x,y,z,f]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
+ const [x,y,z,f,span=1.687]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
  const eye=V(-.024,1.426,-1.287),v=V(X-(Z*x+X*z)/d,Y+y,Z+(X*x-Z*z)/d).sub(eye);
+ stopShot=[eye,f,n,span];
  teleport('desk',()=>{
   const age=dayPlanMod.roadside.conditions(n,S.day);
   cue('stopView',+which);msg(age.views[which]+' · 第 '+S.day+' 天　'+age.note+'　Q 返回手记',4600)

@@ -62,6 +62,33 @@ export function conditions(id,day){
    ][day<8?0:day<17?1:day<29?2:day<72?3:4]
   }
  }
+ if(id===7){
+  out.damp=.32*ramp(day,1,11)+.34*ramp(day,7,37)+.34*ramp(day,31,100);
+  out.outage=.43*ramp(day,1,8)+.57*ramp(day,6,32);
+  out.slip=day<34?.027*ramp(day,3,33):.217+.139*ramp(day,34,90);
+  out.rust=.21*ramp(day,1,16)+.46*ramp(day,14,45)+.33*ramp(day,39,94);
+  out.views=['末班车海报','午夜场售票窗'];
+  out.note=[
+   '玻璃顶漏雨了。左边的海报上，有一列跨海的火车。',
+   '票亭的漆皮开始剥落，水顺着海报往下淌。',
+   '海报的边缘泡开了。票亭前积着水，能看见穹顶的倒影。',
+   '左边的海报掉了一颗螺钉，歪在灯箱里。',
+   '墨水快褪光了。雨里还认得出那列末班车。'
+  ][day<6?0:day<17?1:day<34?2:day<74?3:4]
+ }
+ if(id===8){
+  out.snow=.19*ramp(day,1,9)+.46*ramp(day,6,31)+.21*ramp(day,28,58)+.14*ramp(day,51,100);
+  out.rime=.38*ramp(day,1,22)+.62*ramp(day,19,81);
+  out.sag=.174*ramp(day,5,24)+(day<25?0:.59+.236*ramp(day,25,78));
+  out.views=['救援帐篷','七只搪瓷碗'];
+  out.note=[
+   '西边的急救帐篷还立着。另一顶帐篷里，长桌一直没收。',
+   '雪攒在急救帐篷的脊线上，压弯了两边的帆布。',
+   '绳子都结了冰，左边支架有些吃不住雪了。',
+   '西边帐篷塌了一角。右边长桌上还摆着一束干花。',
+   '雪堆几乎埋住了路障，帐篷的门口只剩一条缝。'
+  ][day<6?0:day<15?1:day<25?2:day<70?3:4]
+ }
  if(id===1||id===5){
   const metro=id===1;
   const inundation=.23*ramp(day,1,10)+.26*ramp(day,9,26)+.29*ramp(day,23,59)+.22*ramp(day,50,100);
@@ -86,6 +113,16 @@ export function conditions(id,day){
  }
  return out
 }
+
+// West shelter. Windward eave, ribs, hanging ropes and snow deform in the
+// same coordinates. Pegs stay anchored. Always start from the dry geometry.
+export function canvasLoad(p,x,y,z,sag){
+ const load=Math.min(1,Math.max(0,(y-.03)/2.01))*sag;
+ const west=ramp(-x,-2.12,1.89),front=ramp(z,-3.94,-.13);
+ const fold=(.197+.803*west)*(.47+.53*front)*load;
+ p.x=x+.54*fold;p.y=y-1.617*fold;p.z=z-.361*fold
+}
+
 // The surge uses its own absolute datum. A high tide must not be applied twice.
 export function surfaceLevel(rise,surge,time){
  return Math.max(-.4+rise,-1.29+2.32*surge)+.078*Math.sin(time*.66)

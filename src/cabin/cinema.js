@@ -1,6 +1,6 @@
 // A found short film, drawn from moving geometry on the laptop's own screen.
 const picturehouse=(()=>{
- const link=$('pcReel'),play=$('reelPlay'),box=$('reelRoom'),stage=$('reelCanvas');
+ const link=$('pcReel'),play=$('reelPlay'),stage=$('reelCanvas');
  const c=stage.getContext('2d'),tex=display.image.getContext('2d');
  let projection=null,elapsed=0,last=-1,paused=false;
  const hash=k=>{let v=Math.sin(k*17.718+8.31)*23784;return v-Math.floor(v)};
@@ -10,6 +10,8 @@ const picturehouse=(()=>{
  function title(s,x,y,size,sans=false){c.fillStyle='#fce6c1';c.font=(sans?'500 ':'400 ')+size+'px '+(sans?'Arial, sans-serif':'"Songti SC",SimSun,serif');c.textAlign='center';c.fillText(s,x,y)}
  function drawFrame(t){
   let h=Math.sin(t/48*pi),b=140*h;
+  filmBounce.amount=t<6||t>41?.006:.009+.039*h;
+  filmBounce.color.setRGB(.56+.41*h,.659+.164*h,.913-.338*h);
   const sky=c.createLinearGradient(0,0,0,354);
   sky.addColorStop(0,'rgb('+(25+.32*b)+','+(39+.36*b)+','+(51+.36*b)+')');
   sky.addColorStop(.79,'rgb('+(65+1.21*b)+','+(79+.78*b)+','+(86+.44*b)+')');sky.addColorStop(1,'#e9c692');
@@ -71,28 +73,67 @@ const picturehouse=(()=>{
   link.hidden=!recovered(7);$('reelStop').disabled=!projection;
   play.textContent=paused?'继续放映':'暂停';
   if(projection){
-   drawFrame(elapsed%48);tex.drawImage(stage,0,0,1120,653);display.needsUpdate=true
+   const ratio=has('computer')?.538/.282:.377/.213;
+   const w=1120*Math.min(1,(16/9)/ratio),h=653*Math.min(1,ratio/(16/9));
+   drawFrame(elapsed%48);tex.fillStyle='#0c1011';tex.fillRect(0,0,1120,653);
+   tex.drawImage(stage,(1120-w)/2,(653-h)/2,w,h);display.needsUpdate=true
   }
  }
- function stop(){projection=null;last=-1;elapsed=0;paused=false;redraw();sync()}
- link.onclick=()=>{
-  if(!recovered(7))return;
-  closeModal();modal('reelRoom');
-  if(projection!==S){projection=S;paused=false;elapsed=0;cue('letter')}
-  sync()
- };
+ function stop(){seat=null;filmTrack(null);filmBounce.amount=0;projection=null;last=-1;elapsed=0;paused=false;redraw();sync()}
+ function openReel(){
+  if(!recovered(7)||inMotion||S.travel)return;
+  closeModal();
+  const start=()=>{
+   modal('reelRoom');
+   if(projection!==S){projection=S;paused=false;elapsed=0;cue('letter')}
+   sync()
+  };
+  if(player==='desk')start();else teleport('desk',start)
+ }
+ link.onclick=openReel;
  $('reelExit').onclick=closeModal;
+ let seat=null;
+ function frameSeat(){
+  const pro=has('computer'),world=pro?wideMonitor:monitorWorld;
+  const wide=T.MathUtils.smoothstep(cam.aspect,.78,1.706);
+  const center=V().setFromMatrixPosition(world);
+  const eye=V(center.x+.27+.24*wide,1.16,-.617+.317*wide);
+  const dir=center.sub(eye);
+  const yaw=Math.atan2(-dir.x,-dir.z)-(pro?.323:.345)*wide;
+  const pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z))+.068;
+  // Fit the projected rim of each monitor, including its physical yaw.
+  const inv=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ')).invert();
+  let half=Math.tan(pro?.375:.387);
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const p=V((pro?.279:.199)*i,(pro?.154:.124)*j,0).applyMatrix4(world).sub(eye).applyQuaternion(inv);
+   half=Math.max(half,Math.abs(p.x)/(-p.z*cam.aspect*.92),Math.abs(p.y)/(-p.z*.86))
+  }
+  const pose=[eye.x,eye.y,eye.z,yaw,pitch,Math.atan(half)*360/pi];
+  seat={pose,aspect:cam.aspect,pro};return pose
+ }
+ $('reelSeat').onclick=()=>{
+  if(projection!==S||!recovered(7)||inMotion)return;
+  paused=false;sync();closeModal();
+  teleport('desk',()=>msg('窗边放映中　·　按 P 回到午夜放映',2700),frameSeat())
+ };
+ function resizeSeat(){
+  if(!seat||inMotion||terminal||flight.active)return;
+  const {pose,aspect,pro}=seat;
+  if(player!=='desk'||yaw!==pose[3]||pitch!==pose[4]||normalFov!==pose[5]||pos.z!==pose[2])seat=null;
+  else if(cam.aspect!==aspect||pro!==has('computer'))place(frameSeat())
+ }
  $('reelStop').onclick=()=>{stop();closeModal();modal('pc')};
- play.onclick=()=>{paused=!paused;sync()};
+ play.onclick=()=>{paused=!paused;if(paused)filmTrack(null);sync()};
  $('reelReturn').onclick=()=>{closeModal();modal('pc')};
  animators.push((t,dt)=>{
   if(!projection)return;
   if(projection!==S||!recovered(7)){stop();return}
-  if($('pc').open&&!$('memory').hidden)return;
-  if(!paused)elapsed+=dt;
+  if($('pc').open&&!$('memory').hidden){filmTrack(null);filmBounce.amount=0;return}
+  resizeSeat();
+  if(!paused){elapsed+=dt;filmTrack(elapsed%48)}
   let f=Math.floor(elapsed*14);
   if(f!==last||display.version!==pictureVersion){last=f;sync();pictureVersion=display.version}
  });
  let pictureVersion=-1;
- sync();return {sync,stop}
+ sync();return {sync,stop,openReel}
 })();

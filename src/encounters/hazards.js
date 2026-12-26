@@ -35,7 +35,7 @@
     float trunk=wn(uv*vec2(2.,.84));
     float streak=wn(uv*vec2(26.,1.18))*.56+.44*wn(uv*vec2(94.,3.22));
     float oxidation=smoothstep(.57,.81,.57*streak+.43*trunk);
-    vec3 tint=mix(base,vec3(.129,.053,.025),oxidation*.92)*(.21+1.14*weathering);
+    vec3 tint=mix(vec3(base.r,abs(base.g),base.b),vec3(.129,.053,.025),oxidation*.92)*(.21+1.14*weathering);
     if(quaySalt>0.&&abs(world.x)>2.6&&(world.z< -14.||world.x< -19.)){
       // Mineral tide marks and long iron-oxide runs on the unserviced piers.
       float brine=world.y-seaLevel+.21*weathering-.13*trunk;
@@ -49,7 +49,7 @@
     float freeze=(1.-rain)*(1.-pall.z)*(.64+.33*rime)*(1.-cinder);
     float accumulation=smoothstep(.57,.99,n.y+.51*(weathering-.39));
     if(dam>.5&&world.z< -13.){
-     float pine=step(base.r*1.36,base.g)*(1.-smoothstep(.032,.049,base.r));
+     float pine=step(base.r*1.36,abs(base.g))*(1.-smoothstep(.032,.049,base.r));
      float silt=smoothstep(.33,.65,.38*streak+.46*weathering+.16*trunk);
      float rift=1.-smoothstep(.01,.054,abs(wn(world.xy*vec2(1.4,.86)+world.z*.19)-.49));
      float granite=smoothstep(.085,.14,base.r)*(1.-smoothstep(.035,.061,abs(base.r-base.b)));
@@ -59,6 +59,8 @@
      freeze=max(freeze,firSnow*.42*(1.-cinder));
      accumulation=max(accumulation,firSnow*silt*(.21+.45*max(0.,n.y)));
     }
+    // Negative green marks objects sheltered by scenery such as a canvas roof.
+    accumulation*=step(0.,base.g);
     tint=mix(tint,vec3(.67,.71,.729)*(.68+.43*trunk),freeze*accumulation);
     tint*=.77+.23*smoothstep(.08,.72,world.y-seaLevel);
     float line=smoothstep(.001,.043,abs(fract(uv.y*.79)-.51));
@@ -145,7 +147,7 @@
    }`
  });
  // Bake all materials on one rigid articulation into one tinted mesh.
- function pack(g,rough=.13){
+ function pack(g,rough=.13,sheltered=false){
   const parts=[];
   for(const o of g.children.slice()){
    if(!o.isMesh)continue;
@@ -156,6 +158,7 @@
    for(let i=0;i<p.count;i++){
     const grain=(Math.sin(p.getX(i)*167+p.getY(i)*91)*.46+Math.cos(p.getZ(i)*157+p.getX(i)*78)*.45)*rough;
     color.toArray(rgb,i*3);if(o.userData.rock)rgb[i*3+2]=-1;
+    if(sheltered||o.userData.sheltered)rgb[i*3+1]=-Math.max(.0001,rgb[i*3+1]);
     if(o.userData.powder){rgb[i*3]=-1;rgb[i*3+1]=1}
     for(let k=0;k<3;k++)rgb[3*i+k]*=1+grain;
    }
@@ -189,7 +192,7 @@
   corona(g,x,y,z+.03,red?1.85:1.64,red)
  }
  // Printed service paint on corroded panels. Generate once, reused through all saves.
- function stencil(g,x,y,z,w,h,text,bg='#444943',color='#ddceac',yaw=0,wear=1){
+ function stencil(g,x,y,z,w,h,text,bg='#444943',color='#ddceac',yaw=0,wear=1,diffuse=0){
   const tex=canvasMap(512,156,(c,W,H)=>{
    c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=color;c.strokeStyle=color;c.lineWidth=4;
    c.strokeRect(8,8,W-16,H-16);
@@ -199,12 +202,12 @@
      c.fillRect(rand()*W,rand()*H,(2+rand()*7)*wear,rand()*16*wear)
     }
   });
-  const m=new T.ShaderMaterial({vertexShader:geomV,uniforms:{...oceanUniforms,brand:{value:tex},signLight:{value:0}},
-   fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform float rain,signLight;uniform sampler2D brand;
+  const m=new T.ShaderMaterial({vertexShader:geomV,uniforms:{...oceanUniforms,brand:{value:tex},signLight:{value:0},diffuse:{value:diffuse}},
+   fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform float rain,signLight,diffuse;uniform sampler2D brand;
    void main(){
     vec3 a=texture2D(brand,v).rgb;float t=smoothstep(3.,43.,length(cameraPosition-wp));
     vec2 offset=vec2(abs(v.x-.5)-.325,(1.-v.y)*.163);
-    float spill=signLight*exp(-26.*dot(offset,offset));
+    float spill=signLight*mix(exp(-26.*dot(offset,offset)),.788,diffuse);
     gl_FragColor=vec4(noct(mix(a*.67,vec3(.29,.32,.34),.43*t)*(1.-.62*rain))+arc*.12+a*vec3(.67,.41,.19)*spill,1.);
    }`});
   surface(group(g),x,y,z,w,h,m,yaw);return m.uniforms.signLight

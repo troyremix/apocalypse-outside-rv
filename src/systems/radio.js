@@ -94,5 +94,18 @@ const coachRadio=(()=>{
   if(owner.answered){closeModal();cue('busReply');msg(coachBands[S.site][2],5900);return}
   if(busLocked(S.site,+band.value))roadAction('replyBus',+band.value)
  };
- return {open}
+ function listen(){
+  if(S.event?.kind!=='virus'||inMotion||S.travel||flight.active)return;
+  if(!S.detour||S.blinds||windowBlinds()||S.event!==fogCoachEvent)return open();
+  if(terminal)closeModal();
+  const eye=V(-.028,1.431,-.972);
+  const d=V(0,2.31,1.416).applyMatrix4(fogCoachLocal.clone().invert()).sub(eye);
+  teleport('desk',open,[...eye.toArray(),Math.atan2(-d.x,-d.z),Math.atan2(d.y,Math.hypot(d.x,d.z)),47])
+ }
+ function retry(){
+  if(!panel.open||S.event?.kind!=='virus')return;
+  owner=S.event;read();
+  $('coachWords').textContent='回话未能保存。频率已经调好，清出存档空间后可以重试。'
+ }
+ return {open,listen,retry}
 })();

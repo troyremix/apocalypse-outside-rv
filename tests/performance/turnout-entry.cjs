@@ -7,7 +7,12 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
  await p.addInitScript(()=>{
   const now=()=>Math.round(performance.now()),gl=WebGL2RenderingContext.prototype;
   const link=gl.linkProgram,get=gl.getProgramInfoLog,log=window.journeyTrace={
-   times:[],links:[],waits:[],markers:[],long:[]
+   times:[],links:[],waits:[],markers:[],long:[],maps:0
+  };
+  const font=CanvasRenderingContext2D.prototype,draw=font.fillText;
+  font.fillText=function(...args){
+   if(args[0]==='ROVER  07')log.maps++;
+   return draw.apply(this,args)
   };
   gl.linkProgram=function(...args){
    if(this.canvas.id==='stage')log.links.push(now());
@@ -33,7 +38,7 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
   })
  });
  const first=await read();
- await load({...first,day:100,hour:20,quiet:true,visit:7,kits:36,stops:36,gear:['bench'],bag:{...first.bag,fuel:70}});
+ await load({...first,day:100,hour:20,quiet:true,visit:7,kits:255,stops:255,gear:['bench'],bag:{...first.bag,fuel:70}});
  const mark=s=>p.evaluate(s=>journeyTrace.markers.push([Math.round(performance.now()),s]),s);
  const doorway=async n=>{
   await mark('to'+n);await key('o');await book.waitFor();await act('layby',n);
@@ -43,23 +48,35 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
  const take=async n=>{
   await open('window');await act('stopView',0);await wait(934);await photo('before'+n);
   await open('window');await act('focusLay');await wait(1018);await mark('pick'+n);
-  await key('e');await wait(1840);await open('window');await act('stopView',0);await wait(947);
+  const count=()=>p.evaluate(()=>journeyTrace.maps),before=await count();
+  assert(before>0);await key('e');await wait(1840);
+  assert.equal(await count(),before,'recovery repainted a map that never changed');
+  // Once the floating suitcase is aboard, its marker moves to the station.
+  if(n===1){await open('window');await act('focusLay');await wait(989)}
+  assert.match(await p.innerText('#use'),/回看/);
+  if(n===7)assert.match(await p.textContent('#forecast'),/末班车/);
+  await open('window');await act('stopView',0);await wait(947);
   await photo('after'+n);assert((await read()).finds&(1<<(n-1)))
  };
- await doorway(6);await take(6);await open('home');await mark('visit');
- await act('catVisit');await wait(948);
- assert.match(await p.innerText('#use'),/摸摸小满/);await key('e');await wait(918);await key('c');await wait(748);
- await doorway(3);await take(3);await mark('complete');
+ const order=[6,3,7,8,2,4,1,5];
+ for(const n of order){
+  await doorway(n);await take(n);
+  if(n===6){
+   await open('home');await mark('visit');await act('catVisit');await wait(948);
+   assert.match(await p.innerText('#use'),/摸摸小满/);await key('e');await wait(918);await key('c');await wait(748)
+  }
+ }
+ await mark('complete');assert.equal((await read()).finds,255);
  const trace=await p.evaluate(()=>journeyTrace);
  fs.writeFileSync(path.join(out,'crossing.json'),JSON.stringify(trace,null,2));
  assert(trace.links.length>0);
  const arrivals=trace.markers.filter(([,id])=>id==='uncovered');
- assert.equal(arrivals.length,2);
+ assert.equal(arrivals.length,order.length);
  for(const [i,[at]] of arrivals.entries()){
-  const end=trace.markers.find(([,id])=>id===(i?'complete':'to3'))[0];
+  const end=trace.markers.find(([,id])=>id===(i===order.length-1?'complete':'to'+order[i+1]))[0];
   const playing=x=>x>=at&&x<end,frames=trace.times.filter(([t])=>playing(t));
   const links=trace.links.filter(playing),latency=trace.waits.filter(([t])=>playing(t));
-  console.log(i?'runway':'shelter',{frames,links,latency,longTasks:trace.long.filter(([t])=>playing(t))});
+  console.log('Stop',order[i],{frames,links,latency,longTasks:trace.long.filter(([t])=>playing(t))});
   assert.equal(links.length,0,'a program linked after the crossing card closed')
  }
 },{viewport:{width:2560,height:1440}}).catch(e=>{console.error(e);process.exitCode=1})

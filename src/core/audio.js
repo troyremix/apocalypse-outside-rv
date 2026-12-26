@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}=(()=>{
+const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -306,7 +306,59 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  // One short, reusable field recording synthesised at the device's own
  // sample rate. Two soft transients per frame and a slight drift in speed.
+ let outsideReel=null,ratchetUntil=-1;
+ // Short film in the physical computer. Run the wheelsets from the same
+ // bridge crossing as the picture. The fader and every live source belong
+ // to this projection, so a pause or slot change cannot leave a horn behind.
+ let filmBus=null;
+ function filmTrack(frame){
+  if(frame==null||!playing()||aircraft()||frame<2||frame>43){
+   if(filmBus){
+    const {output,live}=filmBus;filmBus=null;
+    fade(output.gain,0,.018);
+    for(const src of live)src.stop(ctx.currentTime+.091)
+   }
+   return
+  }
+  if(!filmBus){
+   const output=g(0),pan=panner(0),live=new Set(),rolling=ctx.createBufferSource();
+   voiceGroups.set(output,live);output.connect(pan).connect(room);
+   rolling.buffer=white;rolling.loop=true;
+   const trucks=eq('bandpass',177,1.72),steel=eq('bandpass',928,4.17);
+   rolling.connect(trucks).connect(g(.287)).connect(output);
+   rolling.connect(steel).connect(g(.046)).connect(output);
+   ownSource(output,rolling);rolling.start();
+   filmBus={output,pan,live,trucks,last:frame-.016}
+  }
+  const {output,pan,last,trucks}=filmBus;
+  if(frame-last<.031)return;
+  const x=(frame-4)*36-158,side=clamp((x-480)/692,-1,1);
+  const gain=(.14+.86*(1-side*side))*Math.min(1,(frame-2)*.35,(43-frame)*.29);
+  const pos=hasPart('computer')?-.697:-.754;
+  fade(output.gain,gain*(S.music?.382:.84)*at(pos,-1.47),.066);
+  fade(pan.pan,clamp(steer(pos,-1.47)*.843+.118*side,-.98,.98),.071);
+  fade(trucks.frequency,221-side*49,.29);
+  // Two bogies on each coach, with one hollow ring from the steel span.
+  for(const pair of [0,.219]){
+   if(Math.floor((frame-pair)/1.25)===Math.floor((last-pair)/1.25))continue;
+   air(762,.21,.112,0,0,output,1.26,.008);
+   tone(164,.053,.153,0,'wood',0,output,.01,87);
+   tone(332,.018,.481,.014,'sine',0,output,.018,307)
+  }
+  for(const t of [8.9,10.04,32.44]){
+   if(last>=t||frame<t)continue;
+   const bend=t>30?.922:1.013;
+   for(const [hz,v] of [[281,.061],[347,.036],[566,.018],[842,.012]])
+    tone(hz*bend,v,t<10?.97:2.87,0,'sine',0,output,.191,hz*bend*.972);
+   wash(663,389,.088,1.284,0,0,output,3.14,.21,.473)
+  }
+  filmBus.last=frame
+ }
  function projector(pan,bus=farField,level=1){
+  if(bus===farField){
+   if(ctx.currentTime<ratchetUntil)return;
+   ratchetUntil=ctx.currentTime+3.39
+  }else if(outsideReel)fade(outsideReel.gain,0,.028);
   if(!spool){
    const rate=ctx.sampleRate,length=3.21;
    spool=ctx.createBuffer(1,Math.ceil(rate*length),rate);
@@ -328,7 +380,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   }
   const v=ctx.createBufferSource();v.buffer=spool;v.playbackRate.value=random(.955,1.04);
   const f=eq('lowpass',1390),gain=g(.109*level);
-  v.connect(f).connect(gain).connect(panner(pan)).connect(bus);v.start(ctx.currentTime);
+  if(bus===farField)outsideReel=gain;
+  ownSource(bus,v);v.connect(f).connect(gain).connect(panner(pan)).connect(bus);v.start(ctx.currentTime);
   wash(123,207,.079*level,2.77,.051,pan,bus,2.17,.21,.65)
  }
  // A distant speaker breaking up. The short, changing formants contain
@@ -579,6 +632,47 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
        air(773,.214*k,.082,d,p,farField,1.023,.004)
       }
       wash(1784,384,.21,.74,.987,p,farField,1.534,.243,.482)
+     }
+    }else if(n===7){
+     const seat=source?steer(x,z):steer(.46,-13.773);
+     const lit=recovered(7);
+     if(source&&!lit)projector(seat,farField,1.15);
+     if(source&&lit){
+      // Only the marquee and its small transformer are still outside.
+      for(const hz of [98,196,294])tone(hz,.043*(98/hz),2.317,.017,'sine',seat,farField,.18,hz*.993)
+     }
+     wash(978,356,.148+.132*age.damp,2.231,.027,seat,farField,1.74,.314,.567);
+     if(!source){
+      tone(236,.059+age.slip*.107,1.692,.095,'hinge',seat,farField,.29,111);
+      for(const d of [.083,.626,1.361,1.423]){
+       air(1682,.118+age.rust*.123,.13,d,seat,farField,1.644);
+       tone(438,.029+age.slip*.106,.571,d,'sine',seat,farField,.006,387)
+      }
+     }else for(const [i,d] of [.177,.284,.823,1.346,1.839].entries()){
+      const hz=[669,473,893,761,537][i];
+      air(hz*2,.26,.103,d,seat,farField,3.31,.007);
+      tone(hz,.044,.162,d,'sine',seat,farField,.004,hz*1.427)
+     }
+    }else if(n===8){
+     const tent=source?steer(-1.937,-14.41):steer(-9.338,-11.233);
+     const k=1-.51*age.snow;
+     if(source){
+      wash(316,222,.196*k,1.937,.153,tent,farField,1.31,.48,.623);
+      // An enamel lid lifts briefly in the wind under the open awning.
+      for(const [d,v] of [[.539,1],[.617,.38],[1.731,.61]]){
+       air(1674,.164*v,.096,d,tent,farField,1.713,.008);
+       for(const [hz,a] of [[643,.064],[1031,.037],[1656,.022],[2339,.013]])
+        tone(hz,a*v,.612,d,'sine',tent,farField,.005,hz*.984)
+      }
+      if(recovered(8))tone(143,.039,2.136,.226,'motor',tent,farField,.32,141)
+     }else{
+      wash(516,138,.397*k,2.131,.067,tent,farField,1.56,.317,.547);
+      wash(173,398,.227+.13*age.sag,1.297,.938,tent,farField,1.31,.236,.44);
+      for(const d of [.31,.427,.813,1.143]){
+       tone(179,.063*k,.336,d,'wood',tent,farField,.019,81);
+       air(455,.191*k,.127,d,tent,farField,1.261)
+      }
+      air(1416,.228*age.rime,.651,1.211,tent,farField,2.13,.059)
      }
     }else if(n===4){
      if(!source){
@@ -1278,7 +1372,8 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     return random(14.2,28.6)
    }
    case 7:
-    projector(p,farField,volume);
+    if(!collected)projector(p,farField,volume);
+    else wash(1263,532,.214*volume,2.27,.064,p,farField,1.61,.21,.443);
     tone(83,.019,2.88,.067,'motor',p,farField,.57,79);
     air(291,.174,.327,2.839,p,farField,.91,.013);
     return random(10.2,19.7);
@@ -2626,7 +2721,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  function advance(_frame,dt){
   const alert=cordonLight.value;
-  if(alert.z===1&&doorAt<1)refugeSound('gate',-.39,-6.197);
+  if(alert.z===1&&doorAt<1)refugeSound('gate',gateOffset()-1.15,-4.034);
   if(alert.y>.32&&alert.w<dustPass){
    for(const r of [.59,.21,-.18,-.56,-.81]){
     if(dustPass>r&&alert.w<=r)refugeSound('grit',.37+1.76*r,-1.812)
@@ -2648,6 +2743,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   priorFinds=S.finds||0;
   const stop=S.travel||plane?0:S.detour||0;
   if(lastSite!==S.site||lastStop!==stop){
+   if(lastStop===7&&outsideReel){fade(outsideReel.gain,0,.043);ratchetUntil=-1}
    if(lastStop===6&&porchCall)fade(porchCall.gain,0,.044);
    lastSite=S.site;lastStop=stop;nextSite=t+random(.38,1.41);nextMix=0;firstStopCall=true;passage=-20
   }
@@ -2737,7 +2833,7 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const audible=playing();
   fade(master.gain,audible?.74:0,audible?.114:.031);
   if(!audible){
-   returningThunder.length=0;lastBolt=skyBolt.serial;
+   filmTrack(null);returningThunder.length=0;lastBolt=skyBolt.serial;
    if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
    if(cyberBed)fade(cyberBed.gain,0,.02);
    endStories();coveAudio.mute();snowSound.close();paneSound.close();glassSample();earSample();
@@ -2760,5 +2856,5 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}
+ return {catBus:()=>playing()?room:null,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}
 })();

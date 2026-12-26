@@ -586,7 +586,7 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['layKit','layFind','kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix'].includes(act);
+  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const result=transact(act,arg);
@@ -595,6 +595,7 @@ function roadAction(act,arg=''){
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
    if(act==='whitebird')return;
+   if(act==='replyBus')return coachRadio.retry();
    if(act==='cargo'){warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');return}
    if(consoleAction){warn('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。');return}
    if(homeAction){warn('未能保存，已恢复时间和原有设置。请先到旅记备份。');return}
@@ -641,7 +642,12 @@ function roadAction(act,arg=''){
    return
   }
   if(act==='read'&&bedBook.active){cue(result.tone);return}
-  if(checkpoint)refreshRoad(false);else updateRoad();
+  // Collecting a keepsake never changes camp, time, weather or charge.
+  // Preserve the desk texture (including a playing film) and the key bindings.
+  if(checkpoint&&act==='layFind'){
+   audiomix();roadHUD();lastUse='@';
+   if(!citySky&&!S.event)$('forecast').textContent=trailForecast()
+  }else if(checkpoint)refreshRoad(false);else updateRoad();
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
      S.usb.links.some(p=>p.device&&checkpoint.usb.battery[p.device]<100)&&
@@ -824,7 +830,7 @@ book.addEventListener('click',async e=>{
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;
  case 'assist':receiver.assist();break;
- case 'coachRadio':coachRadio.open();break;
+ case 'coachRadio':coachRadio.listen();break;
  case 'cat':category=x;showBook('shop');break;
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
@@ -922,6 +928,7 @@ book.addEventListener('click',async e=>{
  case 'catVisit':catFriend.visit();break;
  case 'suite':interiors.open();break;
  case 'stopView':stopView(x);break;
+ case 'openReel':picturehouse.openReel();break;
  case 'focusLay':focusLay();break;
  case 'memory':renderBook(turnouts[+x-1].memory,false,true);break;
  case 'diningEdit':diningEditor.open();break;

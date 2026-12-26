@@ -126,7 +126,7 @@ footer b{font-weight:500;color:var(--ink)}
    <svg class="mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">
     <rect x="3" y="3" width="58" height="58" rx="16"/><path d="M4 39 20 21l10 11 10-15 20 25M20 43l11-13 11 13M10 49h44M35 37l9-10"/><circle cx="22" cy="14" r="3" fill="currentColor" stroke="none"/>
    </svg>
-   <div><div class="eyebrow">窗外是末日　/　雪幕　/　07.61.0</div><h1>性能复测</h1></div>
+   <div><div class="eyebrow">窗外是末日　/　雪幕　/　07.62.0</div><h1>性能复测</h1></div>
   </div>
   <div class="actions">
    <div class="flex">
@@ -170,7 +170,7 @@ footer b{font-weight:500;color:var(--ink)}
   <p><b>测量口径</b>　每场景预热 3 秒、采样 9 秒。建议统一到 1920 × 1080 视口。实际渲染像素可能低于视口。测试期间关闭游戏限帧，按浏览器回调绘制。</p>
   <p><b>原始读数</b>　展开每轮可查看采样期间的回调频率、次数、主动跳帧和绘制次数。主动跳帧为零时仍可能发生卡顿。浏览器、系统和屏幕也会限制帧率。</p>
   <p><b>判断限制</b>　平均帧率和最慢 1% 分别取中位数。帧率以 FPS 计，堆为浏览器估算值，单位 MiB，不含显存。达到建议均值不能代表全程稳定。</p>
-  <p><b>本机处理</b>　仅接受 07.61.0 未开启游戏限帧的三场景完整记录。按测量内容去重，不保留文件名。请确认每份记录来自独立一轮。仅手动导出会保存设备备注和结果。</p>
+  <p><b>本机处理</b>　仅接受 07.62.0 未开启游戏限帧的三场景完整记录。按测量内容去重，不保留文件名。请确认每份记录来自独立一轮。仅手动导出会保存设备备注和结果。</p>
  </footer>
 </div>
 <input type="file" id="samples" accept=".json,application/json" multiple hidden>
@@ -178,7 +178,7 @@ footer b{font-weight:500;color:var(--ink)}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const version='07.61.0',format='07.61.0-bench-review-v1';
+const version='07.62.0',format='07.62.0-bench-review-v1';
 const levels=['流畅','精细'],goals=[30,60],titles=['超级风暴','过境尸群','洪峰过境'];
 const devices=['集显笔记本','中档独显','高配桌面'];
 const fields=[

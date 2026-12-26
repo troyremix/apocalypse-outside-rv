@@ -113,10 +113,30 @@ function campView(){
  ]);
  return txt+rowBox('box','公路互助箱','食材不足 2、缺水、电量不足 8 或车况低于 50 时，免费领取应急补给。',btn('取补给 · 2 小时','relief'))
 }
+function flightRecord(){
+ const r=S.lastFlight;
+ if(!r)return '';
+ const list=Object.entries(r.net).map(([k,n])=>stores[k]+' '+(n>0?'+':'')+n).join('　')||'无变化';
+ const included=[r.first&&'首次留样',r.landmark&&'地标箱',r.salvage&&'灾后箱',r.runs&&'自动返航 '+r.runs+' 趟',r.batches&&'加工 '+r.batches+' 批'].filter(Boolean);
+ return '<div class="flightRecord">'+rowBox('plane','最近返航 · '+regions[r.site][0]+'　D'+r.day+' '+String(r.hour).padStart(2,'0')+' 时',
+  '装载　'+joinGoods(r.load)+'<br>净变化　'+list+
+  '<br><small>已含 2 小时内的设备收支和 6 电量飞行费'+(included.length?' · '+included.join(' · '):'')+'</small>','')+'</div>'
+}
+function freightMap(){
+ const sample=workshopMod.freight[S.site],orders=worksOrders().route;
+ const tiles=workshopMod.freight.map((item,i)=>{
+  const loan=landmarks[i],owned=!!S.places[i].found,gear=orders[i];
+  const trip=i===S.site?'原地出发':(tripCost().fuel+(has('engine')||i===1&&S.cove.home?1:2))+' 燃料往返 · 另需 8 小时';
+  const first=owned?'地标箱已回收':'地标箱另占 1 格 · '+joinGoods(loan.pay);
+  return tileBox('box',item.name,joinGoods(item.goods)+'<br>'+first+'<br>'+gear.title+' · '+gear.hours+' 小时 / 3 电<br>'+
+   (gear.sample?'已留样 · 每趟 '+joinGoods(gear.yield):'首箱留样后每趟再加 1 '+item.stock),'',trip,gear.sample)
+ });
+ return flightRecord()+'<details class="airGuide"><summary>三地货单 · 当前可带 '+(has('cargo')?5:3)+' 箱　/　'+sample.name+'　'+joinGoods(sample.goods)+'</summary><p>蓝标专货每次起飞都有一箱，地标箱每地只有一件。实飞带货用 6 电量和 2 小时，空返免费。工作台的自动航线随行动计时。手摇补电一次加 36 电量，另用 2 小时。</p>'+gridBox(tiles,true)+'</details>'
+}
 function mapView(){
  const r=regions[S.site],nk=!!(S.linked&(1<<S.site));
  let txt=routePicker()+subhead('沿途补给')+roadmap()+rowBox('map',r[0]+' · '+r[2],r[1]+' 本地主产'+r[3]+'。',S.event?navTo('处理险情','danger',true):prime('放飞无人机 · 6 电量','drone'));
- txt+=pierRoute();
+ txt+=freightMap()+pierRoute();
  txt+=rowBox('radio',r[5]+' · '+(nk?'已接通':'静默中'),nk?r[7]:'安装长波中继器，消耗 3 元件、2 金属、8 电量点亮这座中继站。',nk?navTo('读回信','letter'):has('relay')?navTo('调谐电台','tune',true):btn('查看工坊','cat','工坊'));
  txt+=subhead('快速回收　·　每趟 2 小时 / 8 电量')+gridBox(excursions.map((a,i)=>tileBox('box',a[1],joinGoods(loot(i)),btn('派出搜寻车','gather',i),r[2]+'附近')));
  return txt+'<p>迁营花费 4 小时。手动飞行时用 WASD 操作，E 拾取，也可直接点目标。空手返航不消耗电量。</p>'
@@ -536,12 +556,13 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
   const homeAction=['braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const checkpoint=(homeAction||departing||supply||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
    if(act==='whitebird')return;
+   if(act==='cargo'){warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');return}
    if(homeAction){warn('未能保存，已恢复时间和原有设置。请先到旅记备份。');return}
    if(supply){warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');return}
    if(departing){
@@ -644,10 +665,10 @@ function roadAction(act,arg=''){
   sayRoad(result.line)
  }catch(e){warn(e.message)}
 }
-function finishFlight(goods,expedition=false,salvage=false,pier=false){
+function finishFlight(goods,expedition=false,salvage=false,pier=false,localBox=false){
  $('hud').hidden=false;clear();canvas.focus();
  if(pier)return roadAction('pierRecover','drone');
- if(expedition||salvage||(goods&&Object.keys(goods).length))roadAction('cargo',{goods,expedition,salvage});else msg('空舱返航，没有消耗时间和电量。按 B 查看今日目标。')
+ if(localBox||expedition||salvage||(goods&&Object.keys(goods).length))roadAction('cargo',{goods,expedition,salvage,localBox});else msg('空舱返航，没有消耗时间和电量。按 B 查看今日目标。')
 }
 function takePhoto(){
  if(!has('photo'))return msg('在「建造 · 数码」里添置电子相框后即可拍照。');

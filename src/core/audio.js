@@ -492,6 +492,13 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     for(let j=0;j<5;j++)air(492+33*j,.052,.026,.13+.191*j,p,room,1.31,.006);
     break
    }
+   case 'freightLatch':{
+    wash(190,77,.152,.38,0,-.24,room,.84,.023,.27);
+    tone(151,.068,.43,.11,'wood',-.24,room,.007,65);
+    air(584,.22,.08,.21,-.24);
+    for(let j=0;j<2;j++)tone(j?749:499,.015,.35,.47+.14*j,'sine',.11,room,.012);
+    break
+   }
    case 'potCover':{
     const p=source??-.18;
     air(632,.074,.127,0,p);

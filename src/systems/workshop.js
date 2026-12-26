@@ -121,7 +121,7 @@ function worksView(){
    const status=chosen?reason?'<b class="wsStatus">'+reason+'</b>':'<em class="wsStatus">'+(air?'飞行中':'加工中')+'</em>':'';
    const action=btn(label,'ws_'+key,chosen?'0':String(i+1),chosen?'pause':'start',!chosen&&(!enabled||job.open===false));
    const progress=100*hours[i]/job.hours;
-   const bonus=air?'<p>'+(job.open===false?'先到访'+regions[i][0]:job.restored?'<em>已含'+job.desc+'捎带的补给</em>':'修复'+landmarks[i].work+'后多带 '+joinGoods(job.bonus))+'</p>':'';
+   const bonus=air?'<p>'+(job.sample?'<em>样件 +1</em> · ':'')+(job.open===false?'先到访'+regions[i][0]:job.restored?'<em>已含'+job.desc+'捎带的补给</em>':'修复'+landmarks[i].work+'后多带 '+joinGoods(job.bonus))+'</p>':'';
    return '<div class="wsOrder'+(chosen?' isOn':'')+'"><article><h5>'+job.title+'<small>'+hours[i]+' / '+job.hours+' 小时</small>'+status+'</h5><p>'+joinGoods(job.cost,' + ')+'　→　<em>'+joinGoods(job.yield)+'</em></p>'+bonus+'</article>'+action+'<i class="track'+(reason?' waiting':'')+'" style="width:'+progress+'%"></i></div>'
   }).join('');
   return '<div>'+head+opts+'</div>'
@@ -201,7 +201,7 @@ function worksView(){
  #book .wsLimits{gap:8px}
  #book .wsLimits button{min-height:32px}
 }
-</style>`+'<section class="warehouse">'+rack+(S.places.some(v=>v.found)?rowBox('box','回收舱','冰箱下方放着无人机从各地带回的货箱。',S.places.map((v,i)=>v.found?btn(landmarks[i].tag,'parcel',i):'').join('')):'')+briefLine+'<div class="wsPlan">'+groupView('route')+groupView('mill')+'</div>'+limits+'<p class="wsNote">'+note+'</p></section>'
+</style>`+'<section class="warehouse">'+rack+flightRecord()+(S.places.some(v=>v.found)?rowBox('box','回收舱','冰箱下方放着无人机从各地带回的货箱。',S.places.map((v,i)=>v.found?btn(landmarks[i].tag,'parcel',i):'').join('')):'')+briefLine+'<div class="wsPlan">'+groupView('route')+groupView('mill')+'</div>'+limits+'<p class="wsNote">'+note+'</p></section>'
 }
 
 // The reader and its shallow parts tray ride on the existing fold-out
@@ -262,7 +262,7 @@ const worksPick=(()=>{
    const show=S.bag[k]>=min;
    if(show!==part.visible){part.visible=show;renderer.shadowMap.needsUpdate=true}
   }
-  const key=[w.mill,w.route,...w.airTime,...w.shopTime,w.floor,w.reserve,S.visit,S.bag.steel,S.bag.wire,S.bag.energy,S.bag.cloth,S.bag.green].join('/');
+  const key=[w.mill,w.route,S.freight,...w.airTime,...w.shopTime,w.floor,w.reserve,S.visit,S.bag.steel,S.bag.wire,S.bag.energy,S.bag.cloth,S.bag.green].join('/');
   if(cache===key)return;cache=key;
   const c=phosphor.image.getContext('2d'),plans=worksOrders();
   const active=!!(w.route&&!worksBlock(plans.route[w.route-1])||w.mill&&!worksBlock(plans.mill[w.mill-1]));
@@ -270,6 +270,10 @@ const worksPick=(()=>{
   c.fillStyle='#142523';c.fillRect(0,0,544,302);
   c.fillStyle='#d3ba8e';c.font='bold 37px "Microsoft YaHei",sans-serif';c.fillText('随车仓库',24,54);
   c.font='26px monospace';c.fillText('07  /  CARGO',323,52);
+  for(let i=0;i<3;i++){
+   c.fillStyle=S.freight&(1<<i)?['#daa17e','#87c5d4','#d5bf83'][i]:'#4b514a';
+   c.fillRect(235+i*18,30,11,20)
+  }
   c.fillStyle='#697161';c.fillRect(23,74,498,2);
   for(const [i,k] of ['route','mill'].entries()){
    const job=plans[k][w[k]-1],y=128+99*i,hours=(i?w.shopTime:w.airTime)[w[k]-1];

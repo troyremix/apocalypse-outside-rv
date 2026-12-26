@@ -1,5 +1,35 @@
 // Pure ES Module: freight terminal automation, work-hour progression and warehouse controls.
 // Inventory lives exclusively in S.bag; hours never represent prepaid materials.
+// The mixed local pallet replaces the duplicate regional crate. Its
+// first sample calibrates ONE route permanently. It isn't an inventory.
+export const freight=[
+ {name:'松岭绒毡卷',key:'cloth',goods:{cloth:6,food:2},stock:'织物'},
+ {name:'北港船用梁',key:'steel',goods:{steel:6,fuel:2},stock:'金属'},
+ {name:'枞林铜线盘',key:'wire',goods:{wire:6,steel:2},stock:'元件'}
+];
+export const crates=[['food',4],['wire',3],['fuel',2],['cloth',4],['steel',4],['water',4],['cash',19]];
+export function receipt(raw,stores){
+ if(raw==null)return null;
+ const insist=ok=>{if(!ok)throw Error('无法识别无人机返航单。')};
+ insist(typeof raw==='object'&&!Array.isArray(raw));
+ const out={};
+ for(const [key,limit] of Object.entries({site:2,day:1e8,hour:23,runs:2,batches:2})){
+  insist(Number.isSafeInteger(raw[key])&&raw[key]>=0&&raw[key]<=limit);out[key]=raw[key]
+ }
+ for(const flag of ['landmark','salvage','sample','first']){
+  insist(typeof raw[flag]==='boolean');out[flag]=raw[flag]
+ }
+ for(const key of ['load','net']){
+  const obj=raw[key];insist(obj&&typeof obj==='object'&&!Array.isArray(obj));
+  out[key]={};
+  for(const [k,n] of Object.entries(obj)){
+   insist(Object.hasOwn(stores,k)&&Number.isSafeInteger(n)&&Math.abs(n)<=1e8&&(key!=='load'||n>0));
+   out[key][k]=n
+  }
+ }
+ insist(out.day&&(!out.first||out.sample));
+ return out
+}
 export const powerFloors=Object.freeze([12,24,36]);
 export function newWorks(){
  return {route:0,mill:0,airTime:[0,0,0],shopTime:[0,0,0,0],reserve:12,floor:2,trips:0,batches:0}
@@ -27,6 +57,8 @@ export function worksOrders(S){
  ];
  air.forEach((a,i)=>{
   a.open=!!(S.visit&(1<<i));a.restored=!!S.places?.[i]?.restored;
+  a.sample=!!(S.freight&(1<<i));
+  if(a.sample)a.yield[freight[i].key]++;
   if(a.restored)Object.assign(a.yield,a.bonus)
  });
  return {route:air,mill:[

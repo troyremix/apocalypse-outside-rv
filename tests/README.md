@@ -81,6 +81,8 @@
 
 运行 `node tests/progression/galley.cjs "窗外是末日·雪幕.html" 输出目录` 实测灶台瞄准、四道菜、试火搅拌、厚底锅升级、两餐成本、用餐、配额回滚与重开。跨日、空仓与并发写入见 `tests/model/cook-save.cjs`。
 
+运行 `node tests/travel/freight.cjs "窗外是末日·雪幕.html" 输出目录` 检查三地实飞、开箱、近看、五格货舱、自动留样、窄屏和失败回退。用 `node tests/helpers/freight-routes.cjs 输出.json` 导出 144 组同起点的交易模拟，再用 `node tests/travel/freight-pairs.cjs "窗外是末日·雪幕.html" 输出目录` 实跑其中 3 组 9 条路线。模型按指定拿货顺序比较时间，计入往返和手摇补电，不穷举每种配货组合。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

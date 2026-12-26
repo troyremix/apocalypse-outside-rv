@@ -8,6 +8,7 @@ const flight=(()=>{
  const flyX=x=>tide?clamp(x,lane.left,lane.right):clamp(x,-W,W);
  const flyZ=z=>tide?clamp(z,lane.far,lane.near):clamp(z,-D,D);
  const flyY=y=>tide?clamp(y,lane.min,lane.max):clamp(y,8.69,16.75);
+ let localSpot,localBox,examining=false,orbit=.47;
  let place,sitePlace,siteTitle,aftermathTitle,questSpot,salvageSpot,expedition=false,salvage=false,claw,prongs;
  let cockpit=false,flyPitch=-.53,flyYaw=0,dragEye=null,altitude=8.69,altGoal=8.69,skipTap=0,leveling=false;
  const pane=document.createElement('div');pane.id='aerial';pane.hidden=true;
@@ -92,10 +93,40 @@ const flight=(()=>{
  #aerial.lower.scenic #airView:hover,#aerial.lower.scenic #airView:focus-visible{opacity:1}
  @media(max-width:570px){#aerial.lower #airHead .bag{display:none}#aerial.lower #airHead{justify-content:space-between}
  #aerial.lower #airNav{display:none}#aerial.lower #airLabel{bottom:23%;font-size:12px}}
+ #airTask #airLocal:before{background:#6f98a7;border-color:#a6d9ed;border-radius:2px}
+ #aerial .pin.freight span{background:#213c48f0;color:#e1f2fc;border-color:#9dccdc}
+ #aerial .pin.freight:after{background:#8eccdf}
+ #airList{position:absolute;top:calc(var(--gap) + 68px);right:var(--gap);display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2}
+ #airList button{border:1px solid #c4d2cb75;border-radius:7px;background:#151f20d9;color:#f7edd4;font-size:13px;padding:8px 12px}
+ #airList button:hover{background:#343e3e;border-color:#f3d295}
+ #airList button:disabled{opacity:.57;color:#bdd4c9}
+ #airPicks{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#152223f7;border-radius:11px;border:1px solid #c7d7db59;padding:12px;box-shadow:0 12px 32px #120c095e;max-height:calc(100dvh - 158px);overflow:auto;touch-action:pan-y}
+ #airPicks small{grid-column:1/-1;font-size:12px;color:#dec9aa}
+ #airPicks button{background:#f5deab0d;padding:9px;min-width:98px;text-align:left}
+ #airPicks button:first-of-type{grid-column:1/-1;background:#2d464d;color:#d7eef8}
+ #airPicks button[data-on=true]:after{content:' ✓'}
+ #airPicks #airLook{grid-column:1/-1;color:#eac489;font-size:13px;text-align:center}
+ #aerial.examining :is(#airSight,#airPins,#airFoot,#airTouch,#airList,#airNav,#airTask,#airLabel){display:none}
+ #airCheck{position:absolute;bottom:var(--gap);left:50%;transform:translateX(-50%);border-radius:12px;border:1px solid #d2b89055;background:#13201fe8;text-align:center;box-shadow:0 9px 32px #080b0f66;padding:14px 21px;min-width:min(345px,94vw);cursor:default}
+ #airCheck[hidden]{display:none}
+ #airCheck small{font-size:13px;letter-spacing:.06em;color:#c5d8d1;display:block;margin:6px 0 12px}
+ #airCheck button{padding:9px 14px;font-size:14px}
+ #airCheck #airTake{color:#31251a;background:#f0d3a4;text-shadow:none;margin-left:9px}
+ @media(max-height:490px){#airCheck{padding:6px 15px}#airCheck small{display:none}#airCheck b{margin-right:14px;font-size:14px}}
+ #airPicks[hidden],#airList[hidden],#airTask [hidden]{display:none}
+ @media(max-width:840px),(max-height:560px){
+  #airList{top:calc(var(--gap) + 52px)}
+  #airList button,#airPicks button{font-size:12px;padding:6px 9px}
+  #airPicks{padding:9px;gap:4px;max-height:calc(100dvh - 121px)}
+ }
+ @media(max-width:420px){#airHead .bag{max-width:23%}#airHead #airCargo{display:none}#airHead{gap:7px}}
  </style><div id="airPins"></div>
+ <div id="airList" hidden><button id="airOrder" aria-expanded="false" aria-controls="airPicks">货单</button><div id="airPicks" hidden></div></div>
+ <div id="airCheck" hidden><b id="airPart"></b><small id="airItems"></small><button class="btn" id="airBack">返回视野</button><button class="btn" id="airTake">回收这箱　E</button></div>
  <div id="airTask">
  <button id="airQuest" hidden></button>
  <button id="airSalvage" hidden></button>
+ <button id="airLocal" hidden></button>
  </div><div id="airNav" hidden></div><div id="airSight" hidden>＋</div>
  <div id="airHead"><div><h2 id="airName"></h2><small><i></i>07 号机　·　<span id="airInfo"></span></small></div>
  <div class="bag"><div id="airCount"></div><span id="airCargo"></span></div>
@@ -104,6 +135,21 @@ const flight=(()=>{
  <div class="hint"><div><kbd>W A S D</kbd>　飞行　 <kbd>E</kbd>　收取</div><small id="airHint">点物资标签或地图标记自动回收</small></div>
  <div id="airActions"><button class="btn" id="airView" aria-pressed="false">机载视角 <kbd>V</kbd></button><button class="btn" id="airHere">正在连接</button></div></div><div id="airTouch"><i></i></div>`;
  document.body.append(pane);
+ const inspect=document.createElement('button');inspect.id='airLook';inspect.textContent='近看本地专货';
+ function examine(active){
+  if(active&&(tide||!api.active||!localSpot||localSpot.found||crane||count>=cap))return;
+  examining=active;orbit=.47;
+  $('airCheck').hidden=!active;pane.classList.toggle('examining',active);
+  if(!active)return;
+  const p=workshopMod.freight[S.site];
+  $('airPart').textContent=p.name;
+  $('airItems').textContent=joinGoods(p.goods)+'　/　拖动环视';
+  clearKeys();aim=null;vx=vz=0;list(false);
+  cue('caseMove',.14)
+ }
+ inspect.onclick=()=>examine(true);
+ $('airBack').onclick=()=>examine(false);
+ $('airTake').onclick=()=>{if(examining){examine(false);select(localSpot)}};
  const radar=$('airMap'),ink=radar.getContext('2d'),stick=$('airTouch');
  let world,eye,vehicle,weatherMesh,rotors,stamp,aim,closeBy,loot,spots,night,harbor,dam,snow,
      count,cap,lastLabel,toastEnd,lastDraw,pivot,winch,crane,screenLight,homeTimer;
@@ -1107,8 +1153,99 @@ const flight=(()=>{
   }
   // Snapshot all sorting decisions on launch. Approaching a marker never
   // changes its contents, so the player can plan what to bring home.
-  const choices=[['food',4],['wire',3],['fuel',2],['cloth',4],['steel',4],['water',4],['cash',19],[regions[S.site][4],4]];
+  // The carrier and tie-downs share a pick-up point, but the contents,
+  // loading frame and district colours are visible even with the pins off.
+  function regionalPallet(q){
+   const wear=grunge('metal',512);
+   const coat=new T.MeshStandardMaterial({color:[0xab795f,0x7298a7,0xb18648][S.site],roughness:.55,metalness:.29,map:wear,bumpMap:wear,bumpScale:.0014});
+   const canvas=canvasMap(512,512,(c,w,h)=>{
+    c.drawImage(fleck.image,0,0,w,h);
+    for(let j=0;j<w;j+=4){
+     c.fillStyle=j%8?'#38280c4d':'#40271128';c.fillRect(j,0,2,h);
+     c.fillStyle=j%8?'#38280c31':'#4027114a';c.fillRect(0,j,w,1)
+    }
+   });
+   const skin=harbor||dam?fleck:canvas;
+   const matte=new T.MeshStandardMaterial({color:[0xd6c5a0,0xadbfbe,0xcb814a][S.site],map:skin,bumpMap:skin,bumpScale:.003,roughness:dam?.4:.61,metalness:harbor?.58:dam?.47:.08});
+   const band=new T.MeshStandardMaterial({color:0x584d39,map:canvas,bumpMap:canvas,bumpScale:.003,roughness:.84});
+   const buckle=new T.MeshStandardMaterial({color:0xc0ad89,map:fleck,roughness:.39,metalness:.54});
+   const stripe=new T.MeshStandardMaterial({color:0x8cc2c4,emissive:0x3d575e,map:fleck,roughness:.54});
+   function drum(x,y,z,r,h,m){
+    const roll=new T.Mesh(new T.CylinderGeometry(r,r,h,32),m);
+    roll.position.set(x,y,z);roll.rotation.z=Q;roll.castShadow=roll.receiveShadow=true;q.add(roll);return roll
+   }
+   for(const d of [-1,1]){
+    piece(q,d*.55,.065,0,.155,.127,1.28,graphite,.014);
+    piece(q,d*.792,.56,0,.05,.88,1.24,coat,.022);
+    for(const side of [-1,1])piece(q,d*.77,.56,side*.62,.096,.898,.064,steel,.009)
+   }
+   piece(q,0,.158,0,1.655,.087,1.3,steel,.014);
+   if(harbor){
+    for(const x of [-.42,0,.42]){
+     for(const y of [.25,.562,.878])piece(q,x,y,0,.389,.074,1.23,matte,.009);
+     piece(q,x,.56,0,.059,.63,1.159,steel,.01)
+    }
+   }else if(dam){
+    for(const x of [-.36,.36]){
+     drum(x,.558,0,.263,.53,band);
+     for(let j=0;j<12;j++)drum(x-.225+j*.041,.56,0,.328,.036,matte);
+     for(const side of [-1,1])drum(x+side*.277,.558,0,.354,.05,coat)
+    }
+   }else{
+    for(const s of [-1,1]){
+     drum(0,.44,s*.34,.235,1.52,matte);
+     for(const d of [-1,1])drum(.43*d,.44,s*.34,.247,.092,band)
+    }
+    drum(0,.703,0,.23,1.516,coat);
+    for(const d of [-1,1])drum(.43*d,.703,0,.24,.09,band)
+   }
+   piece(q,0,.973,0,1.73,.085,1.32,coat,.025);
+   for(const d of [-1,1]){
+    for(const s of [-1,1]){
+     const tx=s*.567;
+     piece(q,tx,.586,d*.677,.08,.909,.031,band,.006);
+     piece(q,tx,.584,d*.699,.116,.148,.036,buckle,.009);
+     piece(q,tx,.583,d*.72,.083,.098,.015,steel,.004);
+     piece(q,tx,.606,d*.733,.101,.021,.013,buckle,.003);
+     piece(q,s*.289,1.021,d*.552,.392,.01,.048,stripe,.004);
+     piece(q,s*.284,.958,d*.662,.374,.036,.017,stripe,.004);
+     piece(q,s*.824,.49,d*.404,.036,.572,.047,buckle,.012);
+     piece(q,tx,1.036,d*.623,.124,.046,.097,buckle,.007)
+    }
+    piece(q,d*.567,1.033,0,.082,.028,1.371,band,.006);
+    piece(q,d*.823,.614,0,.033,.394,.628,steel,.014);
+    for(let i=-2;i<=2;i++)piece(q,d*.85,.605+i*.063,0,.024,.028,.448,coat,.007);
+    piece(q,d*.77,.993,0,.066,.089,1.343,steel,.012);
+    piece(q,d*.45,.28,.656,.23,.065,.033,coat,.004)
+   }
+   const plate=canvasMap(448,256,c=>{
+    c.fillStyle='#d2caa9';c.fillRect(0,0,448,256);
+    c.fillStyle=c.strokeStyle='#303c3c';c.lineWidth=5;c.strokeRect(11,11,426,234);
+    c.fillRect(14,14,420,53);c.textAlign='center';c.font='bold 31px monospace';c.fillStyle='#e6dbc3';c.fillText('CARGO   /   07',224,51);
+    c.fillStyle='#2b3735';c.font='bold 70px monospace';c.fillText(['SL 07','BH 09','CL 11'][S.site],149,151);
+    c.font='bold 49px sans-serif';c.fillText(['绒毡','船材','铜线'][S.site],342,147);
+    for(let i=44;i<405;i+=7)c.fillRect(i,176,1+(i*3)%6,41);
+    c.globalCompositeOperation='multiply';c.globalAlpha=.54;c.drawImage(wear.image,0,0,448,256)
+   });
+   const tag=new T.MeshStandardMaterial({map:plate,roughness:.65,metalness:.08});
+   // Support the enamel tag on a steel rail attached to both corners.
+   piece(q,0,.55,.64,1.577,.13,.043,steel,.006);
+   piece(q,0,.55,.674,.62,.353,.036,buckle,.016);
+   piece(q,0,.55,.697,.581,.32,.012,tag);
+   piece(q,0,1.02,-.275,.535,.012,.266,tag);
+   for(const d of [-1,1]){
+    piece(q,.174*d,1.077,0,.055,.124,.077,steel,.009);
+    for(const s of [-1,1]){
+     const rivet=new T.Mesh(new T.CylinderGeometry(.011,.011,.013,10),graphite);
+     rivet.rotation.x=Q;rivet.position.set(.27*d,.55+.139*s,.706);q.add(rivet)
+    }
+   }
+   piece(q,0,1.134,0,.403,.052,.077,buckle,.012);
+   q.traverse(o=>{if(o.isMesh)o.castShadow=true})
+  }
+  const choices=workshopMod.crates.slice();
   for(let i=choices.length-1;i>0;i--){let k=rand(0,i+1)|0;[choices[i],choices[k]]=[choices[k],choices[i]]}
+  choices.unshift(['local',1]);
   // Reserve one roof for the landmark even after its unique chest is gone.
   // The eight ordinary crates stay available on every flight.
   const order=[0,1,2,3,4,5,6,7].filter(i=>i!==(dam?6:5));
@@ -1119,15 +1256,20 @@ const flight=(()=>{
    q.rotation.y=rand(-.38,.38);
    const footShadow=new T.Mesh(new T.PlaneGeometry(3.94,3.17),new T.MeshBasicMaterial({map:bloom,color:0x101617,transparent:true,opacity:.83,fog:false,depthWrite:false}));
    footShadow.position.y=.013;footShadow.rotation.x=-Q;q.add(footShadow);
+   const local=kind==='local';
+   if(local)regionalPallet(q);
+   else{
    piece(q,0,.46,0,1.63,.87,1.24,amber,.064);
    piece(q,0,.927,0,1.7,.17,1.29,steel,.03);
    for(let dx of [-.51,.51])piece(q,dx,.52,0,.135,1.049,1.35,graphite);
    piece(q,0,1.047,0,.61,.069,.24,signal);
    piece(q,0,.53,.642,.61,.27,.039,shell);
+   }
    const pin=document.createElement('button');pin.className='pin';
-   const text=stores[kind]+' ×'+n;
+   const text=local?workshopMod.freight[S.site].name:stores[kind]+' ×'+n;
    pin.innerHTML='<span>'+text+'</span>';pin.ariaLabel='自动回收'+text;
    const data={x,y,z,q,pin,text,kind,n,found:false};
+   if(local){localSpot=data;data.height=1.16;pin.classList.add('freight')}
    spots.push(data);$('airPins').appendChild(pin);
    pin.onclick=()=>select(data)
   });
@@ -1277,6 +1419,14 @@ const flight=(()=>{
  function updateCamera(dt,t){
   const aspect=innerWidth/innerHeight;
   eye.aspect=aspect;
+  if(examining){
+   const at=localSpot.q.position,a=localSpot.q.rotation.y+orbit;
+   const r=3.14,low=innerHeight<490;
+   eye.position.set(at.x+Math.sin(a)*r,at.y+1.695,at.z+Math.cos(a)*r);
+   eye.lookAt(at.x,at.y+(low?.278:.35),at.z);
+   eye.fov=2*Math.atan(Math.max(low?2.78:2.42,2.67/aspect)/6.29)*180/pi;
+   eye.updateProjectionMatrix();eye.updateMatrixWorld();return
+  }
   if(cockpit){
    // A gimbal inside the forward lip of the airframe. Looking around never
    // rolls the horizon. The hook remains visible below the lens on approach.
@@ -1314,6 +1464,23 @@ const flight=(()=>{
  function showTasks(){
   const mark=$('airQuest'),after=$('airSalvage');
   mark.hidden=!questSpot;after.hidden=!salvageSpot;
+  $('airLocal').hidden=!localSpot;$('airList').hidden=!!tide;
+  $('airPicks').replaceChildren();list(false);
+  if(localSpot){
+   const district=workshopMod.freight[S.site];
+   $('airLocal').innerHTML='<b>'+district.name+'</b><em></em>';
+   const head=document.createElement('small');
+   head.textContent=cap+' 格货舱　·　返航用 6 电 / 2 小时';
+   $('airPicks').append(head);
+   for(const [key] of [['local'],...workshopMod.crates]){
+    const item=spots.find(a=>a.kind===key),button=document.createElement('button');
+    button.dataset.box=key;button.textContent=key==='local'?district.name+'　'+joinGoods(district.goods):item.text;
+    item.option=button;button.onclick=()=>{list(false);select(item)};$('airPicks').append(button)
+   }
+   const note=document.createElement('small');
+   note.textContent=S.freight&(1<<S.site)?'已留样 · 本线每趟多带 1 '+district.stock:'首箱留样 · 本线每趟多带 1 '+district.stock;
+   $('airPicks').append(inspect,note)
+  }
   if(questSpot){
    mark.className=place.marked?'mark':'';
    mark.innerHTML='<b>'+sitePlace+'</b><em></em>';mark.ariaLabel='回收'+siteTitle
@@ -1335,7 +1502,12 @@ const flight=(()=>{
    b.disabled=a.found||!!crane||count>=cap;
    b.classList.toggle('done',a.found)
   }
-  task(questSpot,'airQuest');task(salvageSpot,'airSalvage')
+  task(questSpot,'airQuest');task(salvageSpot,'airSalvage');task(localSpot,'airLocal');
+  if(localSpot)inspect.disabled=!!crane||localSpot.found||count>=cap;
+  if(!$('airPicks').hidden)for(const a of spots)if(a.option){
+   a.option.disabled=a.found||!!crane||count>=cap;
+   if(a.found&&a.option.dataset.on!=='true')a.option.dataset.on='true'
+  }
  }
  function lift(dt,t){
   const m=crane.item,special=!!m.special;
@@ -1373,7 +1545,8 @@ const flight=(()=>{
    return
   }
   $('airCount').textContent='货舱　'+count+' / '+cap;
-  const content=[expedition&&siteTitle,salvage&&aftermathTitle,...Object.entries(loot).map(([k,v])=>stores[k]+' '+v)].filter(Boolean);
+  $('airOrder').textContent='货单　'+count+'/'+cap;
+  const content=[localBox&&workshopMod.freight[S.site].name,expedition&&siteTitle,salvage&&aftermathTitle,...Object.entries(loot).map(([k,v])=>stores[k]+' '+v)].filter(Boolean);
   $('airCargo').textContent=content.join(' · ')||'尚未装载';$('airCargo').title=content.join(' · ')
  }
  function select(item){
@@ -1390,6 +1563,7 @@ const flight=(()=>{
   const a=crane.item;a.q.visible=false;a.found=true;
   if(a.special==='quest')expedition=true;
   else if(a.special==='salvage')salvage=true;
+  else if(a===localSpot)localBox=true;
   else if(!tide)loot[a.kind]=(loot[a.kind]||0)+a.n;
   if(a.floor)a.floor.visible=false;
   claw.visible=false;
@@ -1406,8 +1580,10 @@ const flight=(()=>{
   if(!api.active)return;
   // Esc can abort an unfinished bridge lift. A fully stowed crate is
   // delivered exactly once, even if the player beats the auto-return timer.
-  if(crane&&!tide)stow();
-  clearTimeout(homeTimer);
+  // Only committed lifts count. An early return cannot teleport an
+  // unlatched pallet, nor discard anything already in the hold.
+  if(crane?.latched&&!tide)stow();
+  clearTimeout(homeTimer);examine(false);
   api.active=false;cue('land');api.thrust=api.roll=0;api.cable=false;pane.hidden=true;$('airPins').replaceChildren();
   clearKeys();
   // Explicitly release all temporary geometries, maps, shadow maps and
@@ -1422,10 +1598,11 @@ const flight=(()=>{
   pass?.dispose();pass=null;motions=[];
   world=eye=vehicle=weatherMesh=rotors=crane=winch=pivot=aim=closeBy=screenLight=null;
   spots=[];renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=true;
-  claw=prongs=questSpot=salvageSpot=place=null;
+  claw=prongs=questSpot=salvageSpot=localSpot=place=null;
+  $('airPicks').replaceChildren();
   const recovered=!!tide&&count===1;
   tide='';pane.classList.remove('lower','scenic');
-  finishFlight(count?{...loot}:null,expedition,salvage,recovered)
+  finishFlight(count?{...loot}:null,expedition,salvage,recovered,localBox)
  }
  function start(route=''){
   if(api.active)return;
@@ -1434,7 +1611,7 @@ const flight=(()=>{
   cx=0;cz=12.23;vx=vz=0;aim=closeBy=crane=null;count=0;cap=has('cargo')?5:3;loot={};spots=[];lastLabel='';
   place=S.places?.[S.site]||{};
   night=dusk();snow=!rain;harbor=S.site===1;dam=S.site===2;api.aftermath=place.trace||S.aftermath||'';
-  questSpot=salvageSpot=null;expedition=salvage=false;altitude=altGoal=8.69;skipTap=0;
+  localSpot=questSpot=salvageSpot=null;localBox=expedition=salvage=false;altitude=altGoal=8.69;skipTap=0;
   siteTitle=['旧邮局红箱','灯船密封箱','机组工具箱'][S.site];
   sitePlace=['旧邮局 · 红箱','灯船 · 密封箱','机组 · 工具箱'][S.site];
   aftermathTitle=({horde:'疏散遗留箱',flood:'漂流回收箱',storm:'风暴回收箱',ice:'冰封补给箱',ash:'灰烬回收箱',infection:'支援站物资箱',virus:'疏散车行李箱',radiation:'旧厂配件箱'})[place.salvage]||'灾后回收箱';
@@ -1467,8 +1644,8 @@ const flight=(()=>{
   for(let a of spots){
    if(a.found)continue;
    c.save();c.translate(a.x,a.z);c.rotate(.785);c.fillStyle=a===aim||a===closeBy?'#fff9ea':'#dfb87e';
-   if(a.special){
-    c.fillStyle=a===questSpot?'#f48267':'#92cebf';c.fillRect(-1.89,-1.89,3.78,3.78);
+   if(a.special||a===localSpot){
+    c.fillStyle=a===localSpot?'#99dff7':a===questSpot?'#f48267':'#92cebf';c.fillRect(-1.89,-1.89,3.78,3.78);
     c.strokeStyle='#ffefc9';c.lineWidth=.42;c.setLineDash([]);c.strokeRect(-1.89,-1.89,3.78,3.78);
     if(a===guide){c.beginPath();c.arc(0,0,3.93+.36*Math.cos(performance.now()*.0037),0,tau);c.stroke()}
    }else c.fillRect(-1.23,-1.23,2.46,2.46);c.restore()
@@ -1484,7 +1661,7 @@ const flight=(()=>{
    const p=advancePoint.set(a.x,a.y+1.14,a.z).project(eye);
    const x=(p.x+1)*.5*w,y=(1-p.y)*.5*h;
    const atHeader=x<248||x>w-365;
-   const taskLimit=x<258?(salvageSpot&&questSpot?180:143):0;
+   const taskLimit=x<258?100+39*(!!questSpot+!!salvageSpot+!!localSpot):0;
    const off=p.z>1||p.z<0||x<26||x>w-26||y<Math.max(taskLimit,atHeader?Math.min(h*.32,Math.max(130,w*.028+118)):73)||y>h-5;
    a.pin.hidden=off;
    if(off)continue;
@@ -1500,6 +1677,7 @@ const flight=(()=>{
   if(!tide)paintMap()
  }
  function drive(dt,t){
+  if(examining){pivot.visible=false;api.thrust=api.roll=0;return}
   const active=(a,b)=>key[a]||key[b]?1:0;
   let x=active('KeyD',cockpit?'KeyD':'ArrowRight')-active('KeyA',cockpit?'KeyA':'ArrowLeft')+joyX,
       z=active('KeyS',cockpit?'KeyS':'ArrowDown')-active('KeyW',cockpit?'KeyW':'ArrowUp')+joyZ;
@@ -1567,6 +1745,12 @@ const flight=(()=>{
   }
  }
  function clearKeys(){key={};dragEye=null;joyId=null;joyX=joyZ=0;stick.firstChild.style.transform=''}
+ function list(show){
+  $('airPicks').hidden=!show;$('airOrder').setAttribute('aria-expanded',String(show));
+  if(show)refreshTasks()
+ }
+ $('airLocal').onclick=()=>select(localSpot);
+ $('airOrder').onclick=()=>list($('airPicks').hidden);
  $('airHome').onclick=returnHome;
  $('airHere').onclick=getClosest;
  $('airQuest').onclick=()=>select(questSpot);$('airSalvage').onclick=()=>select(salvageSpot);
@@ -1576,14 +1760,15 @@ const flight=(()=>{
   e.preventDefault();altGoal=flyY(altGoal-Math.sign(e.deltaY)*(tide?.43:1.21))
  },{passive:false});
  pane.addEventListener('pointerdown',e=>{
-  if(!api.active||!cockpit||e.target!==pane||crane)return;
+  if(!api.active||!cockpit&&!examining||e.target!==pane||crane)return;
   dragEye={x:e.clientX,y:e.clientY,id:e.pointerId,dist:0};pane.setPointerCapture(e.pointerId)
  });
  pane.addEventListener('pointermove',e=>{
   if(!dragEye||e.pointerId!==dragEye.id)return;
   const dx=e.clientX-dragEye.x,dy=e.clientY-dragEye.y;dragEye.dist+=Math.hypot(dx,dy);
   if(dragEye.dist>5){
-   flyYaw-=dx*3.32/Math.max(512,innerHeight);flyPitch=clamp(flyPitch-dy*2.42/Math.max(512,innerHeight),-1.537,.073)
+   if(examining)orbit-=dx*3.92/Math.max(512,innerHeight);
+   else {flyYaw-=dx*3.32/Math.max(512,innerHeight);flyPitch=clamp(flyPitch-dy*2.42/Math.max(512,innerHeight),-1.537,.073)}
   }
   dragEye.x=e.clientX;dragEye.y=e.clientY
  });
@@ -1597,6 +1782,12 @@ const flight=(()=>{
   if(!api.active||e.ctrlKey||e.metaKey||e.altKey)return;
   e.stopImmediatePropagation();e.preventDefault();
   if(e.repeat)return;
+  if(examining){
+   if(e.code==='KeyE'||e.code==='Space')$('airTake').click();
+   else if(e.code==='Escape'||e.code==='KeyV')examine(false);
+   else if(e.code==='ArrowLeft'||e.code==='ArrowRight')orbit+=e.code==='ArrowLeft'?.48:-.48;
+   return
+  }
   if(e.code==='Escape'){returnHome();return}
   if(e.code==='KeyE'||e.code==='Space'){getClosest();return}
   if(e.code==='KeyM'){soundToggle();return}
@@ -1613,7 +1804,7 @@ const flight=(()=>{
  stick.onpointermove=moveStick;
  stick.onpointerup=stick.onpointercancel=clearKeys;
  pane.onclick=e=>{
-  if(!api.active||crane||count>=cap)return;
+  if(!api.active||crane||examining||count>=cap)return;
   if(e.target===radar){
    const r=radar.getBoundingClientRect();
    hitPoint.set(((e.clientX-r.left)*480/r.width-240)/6.5,0,((e.clientY-r.top)*360/r.height-180)/6.5)

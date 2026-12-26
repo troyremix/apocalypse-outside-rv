@@ -102,6 +102,7 @@
   "cabin/interior-sets.js",
   "cabin/cat.js",
   "cabin/instruments.js",
+  "cabin/service-box.js",
   "systems/radio.js",
   "ui/comfort-settings.js",
   "world/dam-valley.js",

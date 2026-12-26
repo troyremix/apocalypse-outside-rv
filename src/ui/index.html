@@ -16,7 +16,9 @@ header,footer{position:absolute;display:flex;justify-content:space-between;align
 header{top:max(clamp(18px,3.45vh,49px),env(safe-area-inset-top))}footer{bottom:max(clamp(16px,3.9vh,49px),env(safe-area-inset-bottom))}
 header button,footer button,#use,#toast{pointer-events:auto}
 .brand,.actions,nav,.flags,.helpbar{display:flex;align-items:center;gap:10px}
-.brand{gap:15px}.brand>svg,#load svg{width:42px;height:46px;stroke:var(--copper);stroke-width:1.37;filter:drop-shadow(0 2px 4px #0004)}
+.brand{gap:15px}.brand,.brand>div{min-width:0}.brand :is(h1,p){white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(min-width:591px) and (max-width:750px){#hud header nav .btn{padding:0 7px}#hud #location{letter-spacing:0}}
+.brand>svg,#load svg{width:42px;height:46px;stroke:var(--copper);stroke-width:1.37;filter:drop-shadow(0 2px 4px #0004)}
 h1,h2,h3,p{margin:0;font-weight:400}h1{font:normal clamp(19px,1.58vw,30px)/1.3 var(--serif);letter-spacing:.18em}
 .brand p{font-size:12px;letter-spacing:.18em;margin-top:4px;opacity:.91}
 nav{gap:6px}.btn,#use,.round{background:#171a19c4;border:1px solid #efdfc033;backdrop-filter:blur(11px);border-radius:9px;height:41px;padding:0 15px;box-shadow:0 4px 18px #0e0a0512;transition:background .22s}
@@ -32,6 +34,16 @@ kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex
 #dot{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:#fffce7d9;box-shadow:0 0 0 1px #0b100d52,0 0 6px #19171380;transition:box-shadow .18s}
 #dot.hit{box-shadow:0 0 0 5px #4435235c,0 0 0 6px #ffefc5de,0 0 13px #140f07b0}
 #use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
+body.atBreaker #use{top:78%;white-space:nowrap}
+body.atBreaker #dot.hit{opacity:.67;box-shadow:0 0 0 2px #0007,0 0 0 3px #ffe8ca92}
+#breakerHand:not([hidden]){position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);top:13%;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:9px;border-color:#e3c08a61}
+@media(max-aspect-ratio:1/1){#breakerHand:not([hidden]){top:max(130px,18vh)}}
+@media(pointer:coarse){#breakerHand kbd{display:none}}
+@media(max-height:540px) and (orientation:landscape){
+ #breakerHand:not([hidden]){top:35%;left:15%;height:auto;font-size:12px;padding:10px 8px}
+ #breakerHand kbd{display:none}
+ body.atBreaker #use{top:54%;left:15%;width:24vw;height:auto;padding:9px;font-size:12px;white-space:normal;line-height:1.46}
+}
 #toast{position:absolute;bottom:17%;left:50%;transform:translate(-50%,5px);max-width:88%;width:max-content;padding:10px 18px;background:#141816da;backdrop-filter:blur(13px);border:1px solid #e9dcc635;font-size:14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .38s,transform .38s}
 #toast.live{opacity:1;transform:translate(-50%,0)}
 @keyframes inviteIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -143,7 +155,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <button class="btn" id="weather" title="切换天气 (R)"></button><button class="round" id="lamp" title="开关灯光 (L)" aria-label="开关灯光"></button><button class="round" id="sound" title="开启环境音 (M)" aria-label="环境音"></button>
 <button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
 </nav></header>
-<div id="dot"></div><button id="use" hidden></button><div id="toast" role="status" aria-live="polite"></div>
+<div id="dot"></div><button id="use" hidden></button><button id="breakerHand" class="btn" hidden><kbd>Shift + E</kbd> 徒手整修 · 6 小时</button><div id="toast" role="status" aria-live="polite"></div>
 <div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button></div>
 <footer>
 <div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><button id="drinkOpen"><kbd>8</kbd>饮品</button></div>

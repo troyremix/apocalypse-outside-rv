@@ -37,7 +37,9 @@
    box(bookcase,s*.477,y+.041,.206,.008,.087,.01,bronze,.003)
   }
  }
- books(bookcase,-.46,1.292,.056,12);pot(bookcase,.335,1.286,.055,.749);
+ // Keep the leaves off the LED diffuser, the spines and the cabinet side.
+ const atlasRow=group(bookcase,-.46,1.288,.056);atlasRow.scale.x=.93;
+ books(atlasRow,0,0,0,12);pot(bookcase,.359,1.288,.035,.598);
  for(let j=0;j<6;j++)tin(bookcase,-.409+j*.159,1.658,.052,.197+rng()*.09,.067,[0x74634d,0x465149,0x784734][j%3]);
  for(let j=0;j<2;j++){
   const x=-.251+.5*j;
@@ -64,8 +66,10 @@
   cyl(radio,j,.096,.153,.031,.013,enamel,.029,29,Q);
   box(radio,j,.114,.159,.002,.012,.002,ivory)
  }
- books(bookcase,.158,.897,.025,5,.93);action('sound','开关环境音',-2.54,1.046,-1.44,.27,2.46);
- lamp(A,-2.28,1.98,-1.38,.336,1.96);
+ // The five thin field manuals share the shelf with the service box.
+ const guides=group(bookcase,.423,.887,.019);guides.scale.x=.231;
+ books(guides,0,.001,.006,5,.93);action('sound','开关环境音',-2.54,1.046,-1.44,.27,2.46);
+ const shelfSupply=lamp(A,-2.28,1.98,-1.38,.336,1.96);
  // Rear sleeping suite: bed sits flush against the left panoramic window,
  // opening a full walkable aisle on the right side with a shared bedside console.
  const bedShiftZ=-.77,bed=group(A,5.594,0,bedShiftZ,-Q);

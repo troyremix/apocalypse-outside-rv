@@ -107,6 +107,8 @@
 
 硬核旅程用 `tests/model/storm-watch.cjs` 检查周期、行动边界和抢修。离线实机运行 `tests/progression/hard-journeys.cjs`、`tests/travel/hard-arrival.cjs` 与 `tests/weather/hard-front.cjs`。后者在 HTML 和输出目录后加 `--idle` 可检查预警时 168 秒前台停留。单独运行 `tests/performance/storm-watch.cjs` 测预警、来袭和故障三场景的 1440p 帧间隔。
 
+配电盒测试在 `tests/cabin/service-box.cjs` 与 `tests/cabin/service-box-touch.cjs`。分别覆盖步行触达、点按、短拖回弹、两条抢修路径、应急照明、写入回滚，以及四种触屏画幅的按钮可点区域。单独运行 `tests/performance/service-box.cjs` 记录主灯切换、合闸和走回过道后的原生 1440p 帧间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

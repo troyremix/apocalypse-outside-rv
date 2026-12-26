@@ -267,7 +267,7 @@ function beaconRow(k){
 }
 function dangerView(){
  const e=S.event,alert=e?distress[e.kind]:null;
- const switches=(has('shutter')?btn(windowBlinds()?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固');
+ const switches=(has('shutter')?btn(windowBlinds()?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固')+btn('走到配电盒前','busVisit');
  let txt=S.vigil?watchPanel()+'<div class="flex">'+(e?prime('继续看窗外','watch')+btn('选择应对','responses'):'')+switches+'</div>':
   alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　基础供暖 23°C',alert[0],alert[1]+'\n'+(e.renewed?'再次值守 · 本场有路票，不重复发放货箱和声望。':'没有倒计时，准备出发时再结束。'),prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复各地值守':'暂停各地值守','quiet'),'danger',true):
   scenarioPicker()+'<div class="flex">'+switches+'</div>';
@@ -810,6 +810,7 @@ book.addEventListener('click',async e=>{
   el.parentElement.innerHTML=btn('取消','pierCancel')+prime('确认回收 · 6 电量 / 2 小时','pierRecover','auto');break;
  case 'pierCancel':renderBook('',false,true);break;
  case 'pierRecover':if(e.detail<2&&x==='auto')roadAction(a,x);break;
+ case 'busVisit':busPanel.focus();break;
  case 'deskHome':deskAtHome();break;
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;

@@ -586,11 +586,18 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(connect?988:392,.01,.33,.154,'sine',-.23,room,.012);
     break
    }
+   case 'cabinetTouch':{
+    const p=steer(-2.117,-1.43);
+    air(2164,.048,.054,0,p,room,1.18,.002);
+    tone(958,.031,.076,.008,'wood',p,room,.001,281);
+    air(1238,.051,.083,.092,p,room,1.47,.003);
+    tone(310,.058,.124,.093,'wood',p,room,.003,105);break
+   }
    case 'relayOut':
    case 'relayIn':{
-    const off=id==='relayOut';
-    air(1370,.108,.126,.002,.16,room,1.14,.004);
-    tone(197,.097,.142,.012,'wood',.16,room,.003,84);
+    const off=id==='relayOut',p=steer(-2.117,-1.43);
+    air(1370,.108,.126,.002,p,room,1.14,.004);
+    tone(197,.097,.142,.012,'wood',p,room,.003,84);
     tone(off?463:294,.048,.26,.145,'felt',.16,room,.005);
     tone(off?221:587,.05,.42,.315,'felt',.16,room,.008);
     break

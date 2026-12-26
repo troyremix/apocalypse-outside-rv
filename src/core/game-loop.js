@@ -69,20 +69,22 @@ const obstacles=[
   if(flight.active||S.travel||inMotion||terminal||benchmark.active)return;
   if(tour.active)tour.showPanel();
   if(locked()){if(tip)act(tip.kind);return}
-  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId,hem:windowDrape.start(e)}
+  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId,breaker:busPanel.start(e),hem:windowDrape.start(e)}
  });
  document.addEventListener('mousemove',e=>{if(locked())look(e.movementX,e.movementY);if(hiddenUI()&&e.clientY<116)wake()});
  canvas.addEventListener('pointermove',e=>{
   if(!drag||locked()||drag.id!==e.pointerId)return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   drag.dist+=Math.abs(x)+Math.abs(y);drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.breaker){if(drag.dist>=7)busPanel.pull(drag.breaker,e);return}
   if(drag.hem){if(drag.dist>=7)windowDrape.pull(drag.hem,e);return}
   look(x,y,e.pointerType==='touch')
  });
  canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const tap=drag.dist<7,grip=drag.hem;drag=null;if(locked()||tour.active)return;
+  const tap=drag.dist<7,grip=drag.hem,breaker=drag.breaker;drag=null;if(locked()||tour.active)return;
   if(!tap){
+   if(breaker)return busPanel.finish(breaker);
    if(grip&&grip.owner===S&&!terminal&&!inMotion)roadAction('drawDrape',Math.round(100*grip.amount));
    return
   }
@@ -122,6 +124,7 @@ const obstacles=[
   if(player==='gardener'&&e.code==='KeyG'&&e.shiftKey){terrace.use('packet');return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='fireside'){terrace.use('tea');return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
+  if(e.code==='KeyE'&&e.shiftKey&&player==='breaker'&&!hiddenUI()&&!$('breakerHand').hidden){busPanel.use('hand');return}
   if(e.code==='KeyE'&&player==='onsen'&&(e.shiftKey||hiddenUI())){terrace.use(e.shiftKey?'valve':'scoop');return}
   if(e.code==='KeyE'&&e.shiftKey&&player==='rocker'){snowBay.toggleTray();return}
   if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}

@@ -80,7 +80,16 @@ batch(A);
   const moodIdx=rigActive?.mood||0,dimMul=dimLevels[rigActive?.dim||0]||1;
   const lampTint=moodLamps[moodIdx]||moodLamps[0],coveTint=moodCove[moodIdx]||moodCove[0];
   for(let [a,b] of lamps){a.intensity=b*level*dimMul;a.color.copy(lampTint)}
-  const recovered=S.places.reduce((n,p)=>n+Number(hasFloatLamp(p)),0);
+  // Reuse this shelf's existing light for the battery-backed strip. Dim
+   // through black as the source switches from the shelf edge to the box.
+   if(level<.38){
+    shelfSupply.position.set(-2.10,1.015,-1.287);shelfSupply.color.setHex(0xffd398);
+    shelfSupply.distance=.89;shelfSupply.intensity=.054*(1-level/.38)
+   }else{
+    shelfSupply.position.set(-2.28,1.98,-1.38);shelfSupply.distance=1.96;
+    shelfSupply.intensity*=Math.min(1,(level-.38)*5)
+   }
+   const recovered=S.places.reduce((n,p)=>n+Number(hasFloatLamp(p)),0);
   coveSpill.intensity*=.93+.14*nightFade+Math.min(3,recovered)*.119+.125*brassHeat.value+.26*gathered;
   coveSpill.color.copy(coveTint).lerp(warmAsh,moodIdx===0?nightFade*.33:0);
   for(let e of emit)e.a.color.copy(e.c).lerp(lampTint,moodIdx?0.45:0).multiplyScalar(lerp(e.off,e.brightness*dimMul,level));

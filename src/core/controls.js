@@ -19,7 +19,7 @@ const paths={
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
  $('load').insertAdjacentHTML('afterbegin',svg('peak'));document.querySelector('.brand').insertAdjacentHTML('afterbegin',svg('peak'));
  for(let id of ['guide','fs','lamp'])$(id).innerHTML=svg(id);
- const names={rocker:'听雪舱 · 胡桃木摇椅',kitten:'陪小满坐一会儿',winterSeat:'二层窗边餐座',desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室',terrace:'温室暖座',onsen:'观雪暖雾汤池',loftSeat:'360° 星空软榻',loftScope:'黄铜望远镜',verandaSeat:'车尾悬挑书房椅'};
+ const names={breaker:'书柜 · 配电盒',rocker:'听雪舱 · 胡桃木摇椅',kitten:'陪小满坐一会儿',winterSeat:'二层窗边餐座',desk:'窗边书桌',sofa:'窗边沙发',driver:'驾驶座',passenger:'副驾驶',bed:'卧室',terrace:'温室暖座',onsen:'观雪暖雾汤池',loftSeat:'360° 星空软榻',loftScope:'黄铜望远镜',verandaSeat:'车尾悬挑书房椅'};
  const keys={},stick={x:0,y:0,p:null};
  let fridgeStep=null;
  let timer,lastUse='',moveTime=0,inMotion=false,tip=null,tx=0,tz=0,dx=0,dz=0,lockX=0,drink=S.drink,sleepTimer,drag=null,hot=false;
@@ -73,7 +73,7 @@ const paths={
    $('hints').innerHTML+='<span><kbd>Shift + J</kbd>'+(S.dish?'收入餐盒':'取出'+pantry[S.boxedDish][0])+'</span>'
   }
   if(player==='desk'&&S.drape!==undefined&&!S.dish)$('hints').innerHTML+='<span><kbd>1</kbd>听雨帘</span>';
-  bedSwitch.hud();earphones.hud();
+  bedSwitch.hud();earphones.hud();busPanel.hud();
   $('stick').hidden=!walk;
   $('flags').textContent=climateName+'　/　室内 23°C　/　'+(litNow?'照明开启':'照明关闭');
   $('forecast').textContent=citySky?citySky.description:S.event?distress[S.event.kind][1]:lay()?lay().clue:S.site===1?'雾里的灯船正在值守。靠岸的水面一闪一闪。':S.site===2?'水电站的老机组还在转。树梢后面就是机房。':rain?'雨水漫过山脚的公路。我们在旧高架上，今晚可以安心停留。':'山口正在下雪。山下那座电视塔上，有一盏灯还在闪。';
@@ -89,7 +89,12 @@ const paths={
   if(!$('pc').open)msg(label,1850);
   return label
  }
- function toggleL(){if(bedView()){bedLook.preset.lights=!bedLook.preset.lights;tap(643,.33,.09);ui();return}lit=!lit;S.lights=lit;saveRoad();tap(643,.33,.09);ui()}
+ function toggleL(){if(bedView()){bedLook.preset.lights=!bedLook.preset.lights;tap(643,.33,.09);ui();return}lit=!lit;S.lights=lit;
+  const saved=saveRoad();
+  if(!saved&&!storedTrip&&!fieldTrial&&!previewEntry){lit=!lit;S.lights=lit;msg('照明未能保存，已保留原来的灯光。');ui();return}
+  if(player==='breaker')cue('cabinetTouch');else tap(643,.33,.09);
+  ui()
+ }
  function clear(){
   for(const k in keys)keys[k]=false;dx=dz=stick.x=stick.y=0;stick.p=null;$('stick').firstElementChild.style.transform='';drag=null;
  }
@@ -111,7 +116,7 @@ const paths={
   pos.set(ar[0],ar[1],ar[2]);yaw=lockX=ar[3];pitch=ar[4];normalFov=ar[5];down=0;
   cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');cam.fov=normalFov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
- const exits={desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.85,.78,-.82],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
+ const exits={breaker:[-2.117,-.679,.024],desk:[-.19,.178,.039],sofa:[1.755,-.25,-.02],bed:[3.85,.78,-.82],driver:[-3.257,.1,1.68],passenger:[-3.228,-.179,1.46]};
  function teleport(to,after,view){
   if(inMotion)return;
   if(to!=='bed')bedLook=null;
@@ -174,6 +179,7 @@ const paths={
   if(k==='stewPrep')return chiller.prepare();
   if(k==='reserve')return stockDrawer.show();
   if(k==='seatHeat'||k==='seatStyle')return frontSeat.use(k);
+  if(['busVisit','busLight','busDial','busHandle'].includes(k))return busPanel.use(k);
   if(k==='watchKit')return showBook('danger');
   if(k==='coachRadio')return coachRadio.open();
   if(k==='curtainBody'||k==='curtainHem')return windowDrape.cycle();
@@ -210,6 +216,7 @@ const paths={
  const intersection=V();
  function pick(x=0,y=0){
   ray.setFromCamera({x,y},cam);let d=99,result=null;
+  if(player==='breaker')return busPanel.hit(ray.ray);
   if(player==='bed'){
    const item=bedSwitch.hit(ray.ray);if(item)return item
   }
@@ -249,6 +256,7 @@ const paths={
   const pot=galleyHob.hit(ray.ray);if(pot&&pot.t<d)return pot;
   const bin=foodStow.hit(ray.ray);if(bin&&bin.t<d)return bin;
   const plate=framePost.hit(ray.ray);if(plate&&plate.t<d)return plate;
+  const panel=busPanel.hit(ray.ray);if(panel&&panel.t<d)return panel;
   const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;
   const memoryItem=harborShelf.hit(ray.ray);if(memoryItem&&memoryItem.t<d)return memoryItem;
   const glassItem=objectByGlass(ray.ray);if(glassItem&&glassItem.t<d)return glassItem;

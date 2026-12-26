@@ -408,11 +408,11 @@ const terrace=(()=>{
   lastSave=S;
   if(usable&&!ready)build();
   const old=amount;
-  amount=reset?want:clamp(amount+(want?dt:-dt)*.422,0,1);
+  amount=reset||$('steady').checked?want:clamp(amount+(want?dt:-dt)*.422,0,1);
   if(!reset&&old!==amount&&(amount===0||amount===1))cue('latch');
   if(old!==amount||force)renderer.shadowMap.needsUpdate=true;
   const slide=smooth(.39,.965,amount),stretch=smooth(0,.733,amount);
-  active=want===1&&slide>.992&&stretch>.995;
+  active=want===1&&slide===1&&stretch===1;
   passed=slide;
   deckSeal.value=stretch;
   // The pocket is hidden in the service wall behind the refrigerator.
@@ -426,7 +426,8 @@ const terrace=(()=>{
   reading.intensity=1.16*level*slide;
   deck.visible=stretch>.003;
   const theme=activeRig()?.terraceTheme||0;
-  if(!deck.visible){plants.visible=fruit.visible=false;hearthLight.intensity=0;for(const w of onsenWisps)w.sp.visible=false;return}
+  if(!deck.visible){plants.visible=fruit.visible=false;hearthLight.intensity=0;onsenBoost=0;for(const w of onsenWisps)w.sp.visible=false;return}
+  if(player==='onsen'&&theme!==2&&!inMotion)approach();
   const growth=clamp(S.crop||0,0,4)/4;
   deck.scale.z=stretch;
   hydroGroup.visible=theme===0;
@@ -466,21 +467,41 @@ const terrace=(()=>{
   clear();fridge=false;fridgeStep=null;player='walk';place(porch);ui()
  }
  function inside(){
-  return player==='terrace'||player==='onsen'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72
+  return active&&S.deck&&S.expanded&&!S.travel&&pos.y<2.6&&
+   (player==='terrace'||player==='onsen'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72)
  }
- function toggle(){
-  if(!S.deck)return '尚未安装观景温室。';
-  if(S.travel||flight.active||inMotion||tour.active)return '驻车后可以操作温室。';
-  const compact=S.expanded;
-  if(compact&&inside())approach();
-  S.expanded=!S.expanded;saveRoad();cue('shutter');lastUse='@';
-  return compact?'温室正在收回，车门会自动锁紧。':'温室正在展开。冰箱旁的舱门打开后就能走进去。'
+ // Commit both switches in one revision, before relocating a seated player,
+ // moving either door or playing the actuator. The rooms share no stock copy.
+ function park(open,both=false){
+  if(!S.deck)return {error:'尚未安装观景温室。'};
+  if(S.travel||flight.active||inMotion||tour.active)return {error:'驻车后可以操作侧舱。'};
+  if(both&&(rigPreview||!rigOwned(S.rig,'craftbay')||!rigHas(S.rig,'skyloft')))
+   return {error:'请先退出试住，装回星空舱和工坊侧舱。'};
+  const leave=!open&&inside(),up=both&&!open&&craftBay.inside;
+  const before=S.expanded,eq=S.rig.equipped;
+  S.expanded=open;
+  if(both){
+   const bit=rigById('craftbay').bit;
+   S.rig.equipped=open?eq|bit:eq&~bit
+  }
+  if(!storedTrip&&!fieldTrial&&!saveRoad()){
+   S.expanded=before;S.rig.equipped=eq;
+   return {error:'侧舱未能保存，位置和开合状态已保留。请先到旅记备份。'}
+  }
+  if(leave)approach();
+  if(up)skyLoft.clearWorkshop();
+  if(both){lights();ui()}
+  if(open!==before)cue('shutter');
+  lastUse='@';
+  return {line:both?(open?'两侧展开，等门锁松开就能进去。':'两侧已收拢，工作台布置和作物都已保留。'):
+   open?'侧舱正在展开。冰箱旁的舱门打开后就能走进去。':'侧舱正在收回，车门会自动锁紧。'}
  }
+ function toggle(){const r=park(!S.expanded);return r.error||r.line}
  function visit(){
   if(!S.deck||S.travel||flight.active||inMotion)return;
   if(terminal)closeModal();if(hiddenUI())silent(false);
   release();
-  if(!S.expanded)toggle();
+  if(!S.expanded){const r=park(true);if(r.error)return msg(r.error,4100)}
   const tIdx=activeRig()?.terraceTheme||0;
   const openMsg=['走进温室，右边是水培架，左边是暖座。','走进雪夜壁炉茶室，右边炉火正旺，左边是暖座。','走进观雪暖雾汤屋，右边是热雾雪松汤池，按 E 泡汤观雪。'][tIdx];
   approach();msg(active?openMsg:'侧舱落地玻璃房正在展开，稍等舱门滑开。',3250)
@@ -580,5 +601,5 @@ const terrace=(()=>{
    else msg('水培架 · 已生长 '+(S.crop||0)*25+'%　成熟后再来采收。')
   }else if(key==='sit'){recordSeat('terrace');teleport('terrace')}
  }
- return {visit,hit,use,toggle,walk,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
+ return {visit,hit,use,toggle,park,walk,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
 })();

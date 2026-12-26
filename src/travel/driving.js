@@ -639,7 +639,7 @@ const journey=(()=>{
  function start(origin,mode=''){
   if(api.active)return;
   dismissSoundInvite();
-  release();fridge=false;fridgeStep=null;
+  sealForDrive();
   from=origin;
   whitebirdMode=mode==='whitebird';
   alpineRoad=!whitebirdMode&&((origin===0&&S.site===2)||(origin===2&&S.site===0));
@@ -648,7 +648,7 @@ const journey=(()=>{
   runningUnit=inbound&&S.cove?.town===true;
   uni.turbine.value=+runningUnit;
   reverse=!whitebirdMode&&(origin===1||(origin===2&&S.site===0));
-  api.active=S.travel=true;closing=false;runAt=0;phase='';captionText='';whitebirdShot='';
+  api.active=true;closing=false;runAt=0;phase='';captionText='';whitebirdShot='';
   $('hud').hidden=true;$('toast').classList.remove('live');
   $('runName').textContent=whitebirdMode?regions[origin][0]+' → 白鸟湾 · 靠窗':regions[origin][0]+' → '+regions[S.site][0];
   $('runProgress').style.transform='scaleX(0)';
@@ -678,7 +678,14 @@ const journey=(()=>{
  function finish(){
   if(!api.active||closing)return;closing=true;releaseBrush();
   const wasWhitebird=whitebirdMode;
-  if(wasWhitebird&&!whitebirdShot)captureWhitebird();
+  // Skipping from the checkpoint or tunnel still needs the actual coastal
+  // scene. Advance the presentation clock only, before exporting the card.
+  if(wasWhitebird&&!whitebirdShot&&highway){
+   runAt=36.7;
+   for(const arm of movingWipers)arm.rotation.z=0;
+   api.sweep=0;
+   roadFrame()
+  }
   clearTimeout(cut);$('matte').classList.add('black');
   cut=setTimeout(()=>{
    if(highway)highway.stage.visible=highway.weather.visible=false;
@@ -692,6 +699,7 @@ const journey=(()=>{
     if(!storedTrip&&whitebirdUnlocked(S))roadAction('whitebird');
     api.whitebirdShot=whitebirdShot;
     showBook('whitebird');
+    if(!storedTrip&&!fieldTrial&&!savedOK)sayRoad('本次到访未能保存，原旅程已保留。请先到旅记备份。',true);
    }else if(inbound)msg(runningUnit?'枞林水电站　·　水轮还在转，机房的灯亮着。':'枞林水电站　·　水轮停在雪里，坝灯照着停车位。',4700);
    else msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
   },230)
@@ -746,7 +754,7 @@ const journey=(()=>{
  });
  // Smooth acceleration and braking, plus a two second parking hold. The
  // final position and saved expenses do not depend on frame rate or skipping.
- animators.push((t,dt)=>{
+ function roadFrame(){
   if(!api.active||!highway)return;
   const u=clamp(runAt-1.5,0,42),sign=reverse?-1:1;
   const v=vmax*Math.min(1,u/7,(42-u)/7);
@@ -799,6 +807,7 @@ const journey=(()=>{
   if(phase!==label)$('runPhase').textContent=phase=label;
   $('runProgress').style.transform='scaleX('+clamp(runAt/seconds,0,1)+')';
   if(runAt>=seconds)finish()
- });
+ }
+ animators.push(roadFrame);
  return api
 })();

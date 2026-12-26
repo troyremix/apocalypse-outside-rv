@@ -381,9 +381,15 @@ const rvExterior=(()=>{
   roofDeck.visible=inLoft||inTerrace||inVeranda;
   const preview=bayDrawer.destination;
   const inStores=inLoft&&winterRoom.enabled&&(preview?preview[0]<-135:pos.x<-1.35);
-  const craft=craftBay.enabled,showCraft=craft&&(!inLoft||inStores);
+  const craft=craftBay.enabled,extension=craftBay.extension;
+  const showCraft=extension>.002&&(!inLoft||inStores&&craft);
   if(showCraft&&!craftProxy)craftProxy=workshopShell();
-  if(craftProxy)craftProxy.visible=showCraft;
+  if(craftProxy){
+   craftProxy.visible=showCraft;
+   // A rigid slide keeps glazing, rivets and support rails at true scale.
+   // The exposed length grows out of the roof pocket at the loft wall.
+   craftProxy.position.z=-.15-2.60*extension
+  }
   loftSide.visible=!craft;
   winterProxy.visible=winterRoom.enabled&&(!inLoft||craftBay.inside||(preview?preview[0]>-135:snowBay.inside));
   bayProxy.visible=snowBay.enabled&&!inLoft;

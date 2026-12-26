@@ -447,6 +447,14 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'baySlide':{
+    // A short gear motor and the two rollers under the workshop floor.
+    const p=source?.31:-.2;
+    tone(source?108:146,.029,1.12,.008,'motor',p,room,.11,source?146:108);
+    wash(318,487,.024,1.06,.06,p,room,.92,.1,.19);
+    for(let j=0;j<5;j++)air(492+33*j,.052,.026,.13+.191*j,p,room,1.31,.006);
+    break
+   }
    case 'drawerOpen':case 'drawerClose':{
     // Wood runners slide for less than half a second. The stop carries
     // a small brass rattle in the direction of the actual drawer.

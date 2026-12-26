@@ -20,6 +20,7 @@ const craftBay=(()=>{
  body.append(panel);
  let model=null,guide=null,draft=0,preview=null,temporarySide=0,positioned=-1,lastStock='',progress=0;
  const leaves=[];
+ let rail=0,owner=null;
  root.visible=false;
  function side(){
   if(!rigPreview)return S.craftSide;
@@ -111,6 +112,16 @@ const craftBay=(()=>{
  }
  function step(upstairs,dt){
   const on=enabled(),show=on&&upstairs;
+  // The outside shell travels along the runners when viewed from below.
+  // An initial load or a jump into the room always lands on a solid floor.
+  const reset=owner!==S||S.travel||$('steady').checked;
+  const prev=rail;
+  owner=S;
+  rail=reset||show?+on:clamp(rail+(on?dt:-dt)/1.28,0,1);
+  if(prev!==rail&&!reset&&!show){
+   if(prev===0||prev===1)cue('baySlide',on?1:0);
+   if(rail===1||rail===0)cue('latch')
+  }
   craftSeal.value=+on;
   access.hidden=!show||!inside()||inMotion;
   if(guide&&!editing())end();
@@ -127,7 +138,10 @@ const craftBay=(()=>{
     leaf.visible=progress<1;
     leaf.position.x=.55+sign*(.26+.55*eased)
    }
-   if(progress===1)renderer.shadowMap.needsUpdate=true
+   if(progress===1){
+    renderer.shadowMap.needsUpdate=true;
+    if(open>0&&open<1)cue('latch')
+   }
   }
   const value=guide?draft:side();
   if(positioned!==value){
@@ -140,5 +154,6 @@ const craftBay=(()=>{
   if(stamp!==lastStock){lastStock=stamp;model.stock(S.bag);renderer.shadowMap.needsUpdate=true}
   if(guide)frame()
  }
- return {edit,go,step,walk,hit,use,get inside(){return inside()},get enabled(){return enabled()}}
+ return {edit,go,step,walk,hit,use,get inside(){return inside()},get enabled(){return enabled()},
+  get extension(){return T.MathUtils.smoothstep(rail,0,1)}}
 })();

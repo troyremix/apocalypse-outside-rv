@@ -490,12 +490,19 @@ function lookWindow(){
  if(terminal)closeModal();if(hiddenUI())silent(false);
  if(!inMotion)teleport('desk',()=>{if(S.dish&&!S.event){yaw=.15;pitch=-.405}})
 }
+function sealForDrive(){
+ // Only called after a successful departure or a free sightseeing trip.
+ // Keep the actual equipped bits and greenhouse choice for the next stop.
+ const sliding=S.deck&&S.expanded||rigHas(S.rig,'craftbay');
+ rigPreview=null;fridge=false;fridgeStep=null;release();S.travel=true;
+ if(sliding)cue('latch')
+}
 function startTrip(from){
  if(!S.express&&from!==S.site)return journey.start(from);
- release();S.travel=true;$('hud').hidden=true;$('crossing').hidden=false;
+ sealForDrive();$('hud').hidden=true;$('crossing').hidden=false;
  $('crossing').innerHTML='<small>07　 /　公路迁营</small><h2>'+regions[from][0]+'　→　'+regions[S.site][0]+'</h2>'+roadmap()+'<span></span><p>预计行程 4 小时</p>';
  player='driver';place(destinations.driver);ui();
- setTimeout(()=>{S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)},3910)
+ setTimeout(()=>{S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)},3910)
 }
 function settleMatch(){let r=transact('match');updateRoad();return r.line}
 function roadAction(act,arg=''){
@@ -518,16 +525,17 @@ function roadAction(act,arg=''){
   if(act==='cook'&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
    {dish:S.dish,boxedDish:S.boxedDish,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
-  const workshop=['rig','build','buy'].includes(act)&&!storedTrip&&!fieldTrial?
-   {rig:{...S.rig},bag:{...S.bag},log:S.log.slice(),gear:S.gear.slice(),hull:S.hull,charging:S.charging,grow:S.grow}:null;
+  const workshop=['rig','build','buy','extend'].includes(act)&&!storedTrip&&!fieldTrial?
+   {rig:{...S.rig},bag:{...S.bag},log:S.log.slice(),gear:S.gear.slice(),hull:S.hull,charging:S.charging,grow:S.grow,deck:S.deck,crop:S.crop}:null;
   // Commit the arrival, agenda, fuel and timed systems together before
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const checkpoint=(departing||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const checkpoint=(departing||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
+   if(act==='whitebird')return;
    if(departing){
     warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');return
    }
@@ -793,6 +801,11 @@ book.addEventListener('click',async e=>{
  case 'coveBell':harborShelf.ring();break;
  case 'parcel':parcel.open(x);break;
  case 'walkin':terrace.visit();break;
+ case 'parkBoth':{
+  if(e.detail>1||!['fold','open'].includes(x))break;
+  const result=terrace.park(x==='open',true);
+  renderBook(result.error||result.line,!!result.error,true);break
+ }
  case 'slideOut':renderBook(terrace.toggle(),false,true);break;
  case 'catloc':catFriend.place(+x);break;
  case 'catVisit':catFriend.visit();break;

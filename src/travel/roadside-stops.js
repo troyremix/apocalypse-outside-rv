@@ -78,14 +78,14 @@ function paintStops(){
  }
 }
 function sideVisit(){
- closeModal();release();S.travel=true;fridge=false;fridgeStep=null;
+ closeModal();sealForDrive();
  $('hud').hidden=true;$('crossing').hidden=false;
  $('crossing').innerHTML='<small>07　 /　 沿途停车</small><h2>'+spotName()+'</h2>'+(lay()?trailPanel(S.detour):roadmap())+'<span></span><p>'+(lay()?.cap||'回到主路')+'</p>';
  const el=$('crossing').querySelector('canvas');
  if(el){const i=S.detour-1,img=stopMaps[i>>1].image;el.getContext('2d').drawImage(img,0,img.height*.5*(i%2),img.width,img.height*.5,0,0,el.width,el.height)}
  player='walk';place(destinations.walk);ui();
  setTimeout(()=>{
-  S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;canvas.focus();
+  S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();
   msg(lay()?lay().name+' · X 体验末日，Q 观察，O 选下一站。':'已返回'+spotName()+' · X 体验末日',4700)
  },2490)
 }

@@ -398,6 +398,7 @@ const skyLoft=(()=>{
 
  return {
   goUp,goDown,goWinter,toggleFloor,walk,hit,use,leaveSeat,
+  clearWorkshop(){clear();player='walk';place(upWalk);ui()},
   syncFloor(y){upstairs=y>2.6&&(enabled()||winterRoom.enabled);if(!upstairs)scopeActive=false},
   resetDown(){upstairs=false;scopeActive=false},
   get active(){return upstairs},

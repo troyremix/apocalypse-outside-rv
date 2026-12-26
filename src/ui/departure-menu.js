@@ -30,10 +30,19 @@ function fuelHelp(cost){
  if(S.event)return rowBox('danger','先处理'+distress[S.event.kind][0],'险情结束后就能开车。',navTo('去处理','danger',true));
  return S.bag.fuel>=cost?'':rowBox('base','燃料不够？','还差 '+(cost-S.bag.fuel)+' 份就够跑这趟。',supplyActions('fuel'))
 }
+function parkedBays(){
+ if(rigPreview)return rowBox('seat','正在试住','发车会结束试住，抵达后只展开已安装的侧舱。',btn('结束试住','rigPreviewExit'));
+ if(!S.deck||!rigOwned(S.rig,'craftbay'))return '';
+ const loft=rigHas(S.rig,'skyloft'),work=rigHas(S.rig,'craftbay'),both=S.expanded&&work;
+ const title=terraceThemes[S.rig.terraceTheme||0][0]+(S.expanded?' 已展开':' 已收拢')+
+  '　·　工坊'+(!loft?' 随星空舱收纳':work?' 已展开':' 已收拢');
+ return rowBox('base',title,loft?'行车时两侧收拢，抵达后恢复各自的开合状态。':'先装回星空舱，才能展开工坊。',
+  loft?btn(both?'同时收拢':'同时展开','parkBoth',both?'fold':'open'):navTo('查看改装','rig'))
+}
 function routePicker(){
  const fuel=tripCost().fuel;
  let txt='<div class="between"><h3>从'+spotName()+'出发</h3><em>剩余燃料 '+S.bag.fuel+'</em></div>'+
-  '<p>选好目的地，房车会自动开过去。停车后按 X，任选一场末日。</p>'+fuelHelp(fuel);
+  '<p>选好目的地，房车会自动开过去。停车后按 X，任选一场末日。</p>'+fuelHelp(fuel)+parkedBays();
  const places=regions.map(([name,desc],i)=>{
   const local=i===S.site,full=!local&&!S.express;
   const sub=local?(lay()?'返回主路 · 1 小时':'目前停在这里'):(full?'沿途观景约 45 秒':'快速转场')+' · 游戏中 4 小时';

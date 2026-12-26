@@ -13,6 +13,7 @@ export const snowStops=[112,479,886,1318,1632];
 export const snowText=['细雪从窗框的背风面落下来。','逆风卷起路上的积雪，先遮住远处的楼。','风把雪打成了一堵墙。留意雪后那盏微弱的灯。','风变轻了，边角的霜还没化。','屋顶积了一层白，远处又能看到路了。'];
 export const rainNames=['风起','雨幕','峰值','雨歇','余波'];
 
+export * as watch from './storm-watch.mjs';
 export function blankPlace(){return {marked:false,found:false,restored:false,trace:'',salvage:'',backlog:[],settled:[],duty:[],display:false}}
 
 // The three original desk slots remain the exchange anchors. Only the first
@@ -144,7 +145,7 @@ export function salvageGoods(k){
  return ({infection:{cloth:4,food:2,water:3},virus:{wire:4,steel:2,cash:14},radiation:{fuel:2,steel:4,wire:3},storm:{wire:3,cash:16},horde:{cloth:2,food:2},flood:{steel:4,food:4,fuel:2,cash:16},ice:{cloth:3,wire:2},ash:{wire:2,steel:3}})[k]||{}
 }
 
-export function incidentRepeat(S){return !!S.event&&!S.event.renewed&&here(S).settled.includes(S.event.kind)}
+export function incidentRepeat(S){return !S.vigil&&!!S.event&&!S.event.renewed&&here(S).settled.includes(S.event.kind)}
 export function localSignal(s){
  const p=here(s);
  return p.settled.length<8||p.duty.length>0

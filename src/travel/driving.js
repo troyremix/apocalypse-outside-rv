@@ -704,7 +704,7 @@ const journey=(()=>{
     showBook('whitebird');
     if(!storedTrip&&!fieldTrial&&!savedOK)sayRoad('本次到访未能保存，原旅程已保留。请先到旅记备份。',true);
    }else if(inbound)msg(runningUnit?'枞林水电站　·　水轮还在转，机房的灯亮着。':'枞林水电站　·　水轮停在雪里，坝灯照着停车位。',4700);
-   else msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)
+   else msg(arrivalLine(),4700)
   },230)
  }
  function actRun(code){

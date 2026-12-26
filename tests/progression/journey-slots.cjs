@@ -110,15 +110,22 @@ async function seedOld(p){
   await install(beforeSlots);await loc(p,/北港.*9/);
   assert.deepEqual(signature(await trip(p,0)),signature(v2));
   assert.equal((await trip(p,0)).v,3);assert.equal(digest(await read(p,3)),digest(JSON.stringify(v2)));
+  await install(release('v07.55.1'));await loc(p,/北港.*9/);
+  assert.deepEqual(signature(await trip(p,0)),signature(v2));
+  await p.keyboard.press('l');await p.keyboard.press('l');
   await install(current);await loc(p,/北港.*9/);await p.keyboard.press('l');
   const v3=await trip(p,0);assert.deepEqual(signature(v3),{...signature(v2),lights:true});
-  await install(beforeSlots);await loc(p,/北港.*9/);
+  // v52 rejects fields introduced after its release. Its documented
+  // recovery state is read-only. Exercise a write and compare exact bytes.
+  const newer=await read(p,0);
+  await install(beforeSlots);await p.locator('#objective').filter({hasText:/只读/}).waitFor();
+  await p.keyboard.press('l');await shot(p,'older-reader');assert.equal(await read(p,0),newer);
   assert.deepEqual(signature(await trip(p,0)),signature(v3));
   await install(oldest);await p.keyboard.press('l');assert.equal((await trip(p,3)).lights,true);
   assert.deepEqual(signature(await trip(p,0)),signature(v3));
   await install(current);await loc(p,/北港.*9/);
   assert.deepEqual(signature(await trip(p,0)),signature(v3));
-  console.log('27 → 52 → candidate → 52 → 27 → candidate retained inventory, upgrades, six photos and wallpaper');
+  console.log('27 → 52 → 55.1 → candidate → 52 (read-only) → 27 → candidate retained inventory, upgrades, six photos and wallpaper');
 
   await failWriting(p,0);await p.keyboard.press('k');await resumeWriting(p);
   const toast=await p.locator('#toast').innerText();assert.match(toast,/未能|失败|没有保存|未保存|无法保存/);

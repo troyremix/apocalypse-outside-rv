@@ -81,14 +81,16 @@ function roadHUD(){
  tickets.refresh();
  const inCyber=typeof cyberCity!=='undefined'&&cyberCity.active;
  const placeName=inCyber?'浦江巨构废都 · 2049':spotName(),e=S.event;
- $('location').textContent=(storedTrip?'参观　/　':fieldTrial?'试玩 F8　/　':'')+placeName+'　/　'+clockLabel();
+ $('location').textContent=(storedTrip?'参观　/　':fieldTrial?'试玩 F8　/　':S.vigil?'硬核　/　':'')+placeName+'　/　'+clockLabel();
  $('station').textContent=placeName+' · 驻车中';$('stock').textContent='储能 '+S.bag.energy+' / '+powerMax()+'　·　食材 '+S.bag.food+' 份　·　车况 '+S.hull+'%';
- $('warning').hidden=!e;$('warning').innerHTML=e?svg('danger')+distress[e.kind][0]+'　查看应对　X':'';
+ const signal=watchTitle();
+ $('warning').hidden=!e&&!signal;
+ $('warning').innerHTML=signal?svg('danger')+signal+'　X':e?svg('danger')+distress[e.kind][0]+'　查看应对　X':'';
  let label='',dest='camp';
  if(storedTrip){label='回到自己的车　Y';dest='visit'}
  else if(roadConflict&&!fieldTrial){label='其他页面已存档 · 导出本页';dest='notes'}
   else if(protectedRoad!==null&&!fieldTrial){label='旧档暂时只读 · 查看旅记';dest='notes'}
- else if(!e){label=dayHint();dest='start'}
+ else if(!e&&!signal){label=dayHint();dest='start'}
  $('objective').innerHTML=label?svg(dest==='visit'?'base':pages[dest][1])+label+'　›':'';$('objective').dataset.dest=dest;
  $('bookOpen').innerHTML='今日行程 <kbd>B</kbd>';
  $('pWeather').textContent=inCyber?'换废都天光':e?'查看险情':'换天气';
@@ -98,13 +100,14 @@ function roadHUD(){
 function campView(){
  let f=firstTarget(),j=job(),ev=S.event;
  let txt=`<div class="stats">${meter('储能',S.bag.energy,powerMax())+meter('车况',S.hull)+meter('饱腹',S.hunger)+meter('精力',S.spirit)}</div>`;
- if(ev)txt+=pane('电台插播　/　车厢安全',distress[ev.kind][0],distress[ev.kind][1],navTo('选择应对','danger',true)+btn('留在窗前','watch'),'danger',true);
+ if(S.vigil)txt+=watchLine();
+ else if(ev)txt+=pane('电台插播　/　车厢安全',distress[ev.kind][0],distress[ev.kind][1],navTo('选择应对','danger',true)+btn('留在窗前','watch'),'danger',true);
  else{
   const home=dayPlanMod.cabinDay(S);
   const plan=home||dailyOutline(),task=home?{name:dayHint(),why:'按自己的节奏安排。看雪、调灯和喝茶都不耗时。'}:plan.tasks[plan.focus];
   txt+=pane('今日行程　/　'+plan.title,task.name,task.why,navTo(home?'回到驻车生活':'查看材料与回报','start',true)+(f?.[2]?navTo('领取里程奖励','story'):'')+btn('窗边坐坐','watch'),'flag')
  }
- txt+=`<div class="between"><span>室内 <b>23°C</b>　 防护 <b>${armor()}</b>　 舒适 <b>${comfort()}</b>　 设备 <b>${S.gear.length} / ${Object.keys(blueprints).length}</b></span><small>${!settlementsMod.localSignal(S)?'本站已平静':S.quiet?'已暂停值守':'电台值守中'} · 休闲活动不推进时间</small></div>`;
+ txt+=`<div class="between"><span>室内 <b>23°C</b>　 防护 <b>${armor()}</b>　 舒适 <b>${comfort()}</b>　 设备 <b>${S.gear.length} / ${Object.keys(blueprints).length}</b></span><small>${S.vigil?'硬核 · 电台值守中':!settlementsMod.localSignal(S)?'本站已平静':S.quiet?'已暂停值守':'电台值守中'} · 休闲活动不推进时间</small></div>`;
  if(!ev)txt+=rowBox('pin',landmarks[S.site].name,here().restored?landmarks[S.site].effect:here().found?landmarks[S.site].find:landmarks[S.site].clue,navTo('窗边手记 · Q','window'));
  txt+=gridBox([
  tileBox('plane','补给飞行','在楼宇间操作无人机，自选物资带回来。'+(meals()?'快速回收有额外路票。':'吃饭和休息后，快速回收有额外路票。'),btn('手动飞行','drone')+navTo('快速回收','map'),'飞行耗电 6 · 2 小时'),
@@ -253,7 +256,7 @@ function homeView(){
  txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':'')+btn(S.works.tender?'采收设置':'安装采收器','tab','works'):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
  tileBox('bed','织物配色','添置软枕或冬被后，可更换卧室织物颜色。',has('quilt')||has('pillow')?['栗棕','雾蓝','冷杉绿'].map((c,i)=>btn(c,'style',i,S.style===i?'chosen':'')).join(''):btn('挑选寝具','cat','卧室'))]);
- txt+=rowBox('moon','窗外的时间','安静等到下一次日出或入夜，恢复 20 精力，不消耗食材。',btn('等到入夜','linger','night')+btn('等到天亮','linger','day'));
+ txt+=rowBox('moon','窗外的时间',S.vigil?'遇预警或险情会先停下。最多恢复 20 精力，不消耗食材。':'安静等到下一次日出或入夜，恢复 20 精力，不消耗食材。',btn('等到入夜','linger','night')+btn('等到天亮','linger','day'));
  const recipes=subhead('厨房　·　每份 1 小时')+gridBox(Object.entries(pantry).map(([k,[name,c,a,b,pre]])=>tileBox('food',name,funds(c),pre&&!has(pre)?btn('需要'+blueprints[pre].title,'cat',blueprints[pre].cat):btn(k==='ration'?'制作寄出':'做好端上桌','cook',k),a?'饱腹 +'+a+' · 精力 +'+b:'寄出后获得 26 路票')));
  return ready+(winterSeat.dining&&!S.dish?recipes+txt:txt+recipes)
 }
@@ -265,7 +268,8 @@ function beaconRow(k){
 function dangerView(){
  const e=S.event,alert=e?distress[e.kind]:null;
  const switches=(has('shutter')?btn(windowBlinds()?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固');
- let txt=alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　基础供暖 23°C',alert[0],alert[1]+'\n'+(e.renewed?'再次值守 · 本场有路票，不重复发放货箱和声望。':'没有倒计时，准备出发时再结束。'),prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复各地值守':'暂停各地值守','quiet'),'danger',true):
+ let txt=S.vigil?watchPanel()+'<div class="flex">'+(e?prime('继续看窗外','watch')+btn('选择应对','responses'):'')+switches+'</div>':
+  alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　基础供暖 23°C',alert[0],alert[1]+'\n'+(e.renewed?'再次值守 · 本场有路票，不重复发放货箱和声望。':'没有倒计时，准备出发时再结束。'),prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复各地值守':'暂停各地值守','quiet'),'danger',true):
   scenarioPicker()+'<div class="flex">'+switches+'</div>';
  if(!S.detour&&(e?e.kind==='storm':here().settled.includes('storm'))){
   const on=!!here().guide,shown=poleSequence.allowed(),paid=!e&&!on;
@@ -303,6 +307,7 @@ function dangerView(){
  if(alert){
   if(incidentRepeat())return txt+'<p>重温期间不再发放奖励。结束重温不扣时间和物资。</p>';
   if(beacons[e.kind]&&!has(e.kind))txt+=beaconRow(e.kind);
+  if(S.vigil)return txt+watchActions();
   txt+='<h3 class="sectionName" id="responses">任选一种方式结束险情　·　2 小时后可出发</h3>';
   for(const [way,label,hint] of [['wait',alert[6],'留在车里，不用额外补给。'],['aid','为邻居留下补给','交付 2 食材、1 净水。'],['device',alert[3],'耗电 8。']]){
    const miss=way==='device'&&!has(alert[2]),loss=lossFor(way),dmg=Math.max(0,Math.min(loss,S.hull-35)),heating=incidentHeating(way);
@@ -491,7 +496,7 @@ function renderBook(line='',error=false,preserve=false){
  const fns={start:todayPage,explore:explorePage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,rig:rigView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
  const page=pageNames[bookTab],bodyHTML=(fns[bookTab]||otherView)();
  const icons=journalNavigation();
- book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${S.event&&bookTab!=='danger'?navTo('⚠ 险情','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
+ book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${(S.event||watchTitle())&&bookTab!=='danger'?navTo(S.vigil?.fault&&!S.event?'抢修':S.event?'⚠ 险情':'预警','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
  <div class="supplies">${['rep','energy','steel','wire','cloth','food','water','green','fuel'].map(k=>'<span>'+stores[k]+'<strong data-store="'+k+'">'+S.bag[k]+'</strong></span>').join('')}</div>
  <div class="jBody"><div class="jNav">${icons}</div><div class="jScroll">${bodyHTML}</div></div>
  <div class="bookfoot ${error?'err':line?'live':''}"><span>${escHTML(line||(S.event?distress[S.event.kind][0]+'　·　安全驻车，随时可回到窗边。':bookTab==='shop'?'制造消耗材料，购置只花路票，任选一种。缺少配件时点「看步骤」。':bookTab==='start'?(dayPlanMod.cabinDay(S)?'想做哪件就做哪件。看雪、喝茶和调灯不耗时。':'时间仅供参考 · 点时段查看安排，深夜也可出行。'):'按 B 或 Esc 收起手册。'))}</span>${bookTab==='start'?'':navTo('回到今日','start')}<small>${storedTrip?'参观中 · 不存档':fieldTrial?'试玩中 · 临时新档':savedOK?'✓ 本机已保存':'请导出备份'}</small></div>`;
@@ -538,12 +543,15 @@ function sealForDrive(){
  rigPreview=null;fridge=false;fridgeStep=null;release();S.travel=true;
  if(sliding)cue('latch')
 }
+function arrivalLine(){
+ return '已抵达'+regions[S.site][0]+'　·　'+(S.vigil?(watchTitle()||'硬核驻车')+'，X 查看电台':'按 X 体验末日，C 起身')
+}
 function startTrip(from){
  if(!S.express&&from!==S.site)return journey.start(from);
  sealForDrive();$('hud').hidden=true;$('crossing').hidden=false;
  $('crossing').innerHTML='<small>07　 /　公路迁营</small><h2>'+regions[from][0]+'　→　'+regions[S.site][0]+'</h2>'+roadmap()+'<span></span><p>预计行程 4 小时</p>';
  player='driver';place(destinations.driver);ui();
- setTimeout(()=>{S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();msg('已抵达'+regions[S.site][0]+'　·　按 X 体验末日，C 起身',4700)},3910)
+ setTimeout(()=>{S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();msg(arrivalLine(),4700)},3910)
 }
 function settleMatch(){let r=transact('match');updateRoad();return r.line}
 function roadAction(act,arg=''){
@@ -577,8 +585,9 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','quiet','nextRound','warn','respond','link','job','errand'].includes(act);
+  const consoleAction=['usb','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const result=transact(act,arg);
   if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
   if(checkpoint)syncRoadAgenda();
@@ -596,6 +605,13 @@ function roadAction(act,arg=''){
   }
   if(workshop&&!saveRoad()){
    Object.assign(S,workshop);warn((act==='rig'?'改装':'建造')+'未能保存，材料和路票已保留。请先到旅记备份。');return
+  }
+  const signal=watchRun.warned(S)&&!alerted;
+  if(signal)result.line=watchTitle()+'。按 X 查看防护。'+result.line;
+  if(S.vigil&&S.vigil.steps!==cycle&&act!=='respond'){
+   const failed=S.vigil.failures!==failures;
+   result.line=(failed?'外接断电，按 X 抢修。':'已自动安全度过险情。')+result.line;
+   cue(failed?'relayOut':'safe')
   }
   if(act==='rig'||act==='nap'||act==='sleep')bedLook=null;
   if(meal&&!saveRoad()){
@@ -641,7 +657,9 @@ function roadAction(act,arg=''){
    if(book.open||player!=='desk')lookWindow();
    msg(result.line,3400);return
   }
-  if(burst)cue('alert');else if(!landmarkSound(act,arg))cue(fx||result.tone);
+  if(burst)cue('alert');else if(signal)cue('watchBell');
+  else if(act==='respond'&&S.vigil)cue(result.tone);
+  else if(!landmarkSound(act,arg))cue(fx||result.tone);
   if((act==='buy'||act==='build')&&arg==='light'&&book.open&&bookTab==='start'&&dayPlanMod.cabinDay(S)){
    deskAtHome(S.lights?'桌边添了盏小灯。轻点灯罩试试，按 T 喝茶。':'小灯装好了。按 L 打开车内照明。');return
   }
@@ -692,7 +710,7 @@ function roadAction(act,arg=''){
    else msg(result.line,3600);
    return
   }
-  if(burst){
+  if(burst&&result.effect!=='travel'){
    const hint=S.event.kind==='virus'&&!S.blinds?' · 点雾里的巴士接听广播，或按 X。':
     S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
    lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
@@ -702,7 +720,9 @@ function roadAction(act,arg=''){
   }
   if(result.effect==='serve'||result.effect==='window'){lookWindow();msg(result.line,2900);return}
   if(result.effect==='travel'){closeModal();startTrip(from);return}
-  if(act==='respond'&&book.open){daySelection=-1;renderBook(result.line);return}
+  if((act==='respond'||act==='busFix'||act==='tieDown')&&book.open){
+   daySelection=-1;if(S.vigil?.fault)bookTab='danger';renderBook(result.line);return
+  }
   if(['sofa','bed'].includes(result.effect)){closeModal();teleport(result.effect);msg(result.line);return}
   if(['letter','ending'].includes(result.effect)){showBook(result.effect);return}
   if(act==='blinds'&&book.open){closeModal();msg(result.line);return}
@@ -860,7 +880,7 @@ book.addEventListener('click',async e=>{
  case 'rig':if(e.detail>1)break;rigPreview=null;roadAction('rig',x);lights();break;
  case 'quietWindow':lookWindow();silent(true);break;
  case 'whitebirdGo':
-  if(S.event){sayRoad('先安顿当前险情，再启程去白鸟湾。',true);break}
+  if(watchBlocked()){sayRoad(watchBlocked(),true);break}
   if(!whitebirdUnlocked(S)&&!storedTrip){sayRoad('先接通三座中继站，就能沿着信号开往白鸟湾。',true);break}
   closeModal();journey.start(S.site,'whitebird');break;
  case 'whitebirdCard':

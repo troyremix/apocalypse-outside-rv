@@ -105,6 +105,8 @@
 - `node tests/weather/comfort-round.cjs` 检查旧记录、跨日停机、手动重启、免费重温、三种画幅及存储失败。运行 `node --test tests/model/duty.cjs` 复核三处驻地的三轮记录与资源。
 - `node tests/performance/action-clock.cjs` 单独记录 1440p 窗景及触发风暴后的帧间隔。
 
+硬核旅程用 `tests/model/storm-watch.cjs` 检查周期、行动边界和抢修。离线实机运行 `tests/progression/hard-journeys.cjs`、`tests/travel/hard-arrival.cjs` 与 `tests/weather/hard-front.cjs`。后者在 HTML 和输出目录后加 `--idle` 可检查预警时 168 秒前台停留。单独运行 `tests/performance/storm-watch.cjs` 测预警、来袭和故障三场景的 1440p 帧间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)
@@ -182,7 +184,7 @@ node performance/suspend.cjs
 node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 ```
 
-运行 `node tests/progression/journey-slots.cjs` 检查六个旅程位置、图片备份、名称和跨页写入保护。请使用含 v07.27.0、v07.52.0 标签的完整仓库。
+运行 `node tests/progression/journey-slots.cjs` 检查六个旅程位置、图片备份、名称和跨页写入保护。请使用含 v07.27.0、v07.52.0 和 v07.55.1 标签的完整仓库。
 
 运行 `node tests/progression/title-screen.cjs` 验证首页、双页停留五分钟、设置、存档保护和 WebGL 不可用时的导出。普通离线测试使用 `tests/helpers/enter-game.cjs` 点击可见的新旅程或继续按钮。
 

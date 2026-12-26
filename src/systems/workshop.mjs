@@ -83,6 +83,7 @@ export function worksBlock(S,job,{has,stores,kit}){
  const w=S.works;
  if(!job)return '未排班';
  if(job.open===false)return '到访后开放';
+ if(job.open&&S.vigil&&(S.event||S.vigil.fault))return S.event?'险情中停飞':'按 X 抢修外接供电';
  if(!has('bench'))return '需工作台';
  const primary=Object.keys(job.yield)[0],target=w.top[primary];
  if(target&&S.bag[primary]>=target)return stores[primary]+'已够 '+target;

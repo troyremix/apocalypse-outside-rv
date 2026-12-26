@@ -8,6 +8,10 @@
 #homeActions{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(2px,1.5vh,28px)}
 #homeActions button{position:relative;display:flex;align-items:flex-start;flex-direction:column;gap:.3em;padding:.25em 1em .25em 1.2em;min-height:40px;font:normal clamp(21px,min(2vw,3.55vh),45px)/1.4 var(--serif);letter-spacing:.14em;text-shadow:0 2px 8px #000;color:#f3e8d6;transition:color .18s}
 #homeActions button:before{content:"";position:absolute;left:.07em;top:.71em;height:.38em;width:.38em;transform:rotate(45deg);background:#efb768;opacity:0;box-shadow:0 0 14px #eeaa5770}
+.homePair{display:flex;align-items:center}
+#homeActions #homeHard{font-size:clamp(14px,min(1.32vw,2.28vh),28px);letter-spacing:.16em;color:#e1c5a3;min-height:0;padding-block:.35em}
+#homeHard::after{content:"";position:absolute;left:-.55em;top:19%;height:62%;width:1px;background:#f4ce9270}
+#homeActions #homeHard.chosen{color:#ffd08a}
 #homeActions button.chosen:before{opacity:1}
 #homeActions button.chosen{color:#ffcf87}
 #homeActions button:focus-visible{outline:none}

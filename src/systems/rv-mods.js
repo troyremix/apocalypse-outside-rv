@@ -44,7 +44,8 @@ function prepareModules(action,id,check){
  const limit=Math.min(3,q.runs+q.cranks),start=S.haul;
  check(limit>0,'请直接补齐余下材料。');
  let steps=0;
- while(steps<limit&&!S.event){
+ const onAir=watchRun.warned(S);
+ while(steps<limit&&!S.event&&(onAir||!watchRun.warned(S))){
   const quote=buildList().quote,source=quote.picks.findIndex(n=>n>0);
   if(source<0)break;
   if(S.bag.energy<8)transact('power');
@@ -56,7 +57,7 @@ function prepareModules(action,id,check){
  }
  const trips=S.haul-start;
  const summary='用去 '+2*steps+' 小时 · 回收 '+trips+' 趟'+(steps===trips?'':' · 发电 '+(steps-trips)+' 次');
- return {line:summary+(S.event?'。遇到险情，后续行动已停止。':'。'),tone:'buy'}
+ return {line:summary+(S.event?'。遇到险情，后续行动已停止。':!onAir&&watchRun.warned(S)?'。收到预警，已暂停。':'。'),tone:'buy'}
 }
 function rigAction(arg,check){
  return rigAct(S,arg,check,{discount,spend})

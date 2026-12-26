@@ -89,7 +89,7 @@ function newRoad(){
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
  s.cropKind=0;s.nextCrop=0;s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
- s.agenda=dayRecord(s);return s
+ s.vigil=null;s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
@@ -162,14 +162,14 @@ function validateRoad(obj){
  const meals=['','stew','bun','pie','salad'];
  if(Object.hasOwn(obj,'boxedDish')&&!meals.includes(obj.boxedDish))throw Error('无法识别冰箱餐盒中的餐点。');
  if(!meals.includes(o.dish))o.dish='';
- o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);o.agenda=dayRecord(o,obj.agenda);
+ o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);watchRun.restore(o,obj);o.agenda=dayRecord(o,obj.agenda);
  for(const k of ['cove','table','works','usb','reserve'])known(obj[k],o[k]||shape[k]||{});
  for(const k of ['cables','battery','progress'])known(obj.usb?.[k],shape.usb[k]);
  if(Array.isArray(obj.usb?.links))for(const link of obj.usb.links)known(link,{device:0,cable:0,limit:0});
  known(obj.agenda,{...shape.agenda,action:null}); // Never restore a suggested command.
  known(obj.blend,{base:0,milk:0,sips:0,served:0});
  known(obj.warmSeat,{style:0,until:0});
- known(obj.event,{kind:0,called:0,answered:0,notice:0,haul:0,renewed:0});
+ known(obj.event,{kind:0,called:0,answered:0,notice:0,haul:0,renewed:0,arrival:0});
  if(Array.isArray(obj.places))for(const place of obj.places)known(place,{...shape.places[0],guide:0,floatLamp:0});
  if(Array.isArray(obj.drinks))for(const item of obj.drinks)known(item,{...shape.drinks[0],temp:0});
  if(Array.isArray(obj.photos))for(const item of obj.photos)if(typeof item==='object')known(item,{caption:0,src:0});
@@ -250,6 +250,7 @@ function shuffledFront(){
  return kinds
 }
 function scheduleEvent(kind){
+ if(S.vigil)throw Error('硬核旅程按电台预报经历险情。按 X 查看。');
  if(S.event)throw Error('先在「险情」中安顿当前的突发事件。');
  const p=here();
  if(kind!==undefined&&!Object.hasOwn(distress,kind))throw Error('请选择一种险情。');
@@ -288,6 +289,7 @@ function cabinRest(kind){
  return true
 }
 function passTime(h=2,work=7,allow=true,driving=false){
+ const before=drinkMod.clock(S);
  drinkMod.advance(S,h);
  S.turn++;S.comfortMask=0;S.hour+=h;S.day+=Math.floor(S.hour/24);S.hour%=24;
  if(S.warmSeat&&S.warmSeat.until<=drinkMod.clock(S))S.warmSeat.until=0;
@@ -300,7 +302,8 @@ function passTime(h=2,work=7,allow=true,driving=false){
  if(S.charging&&S.battery<100&&has('charger')&&S.bag.energy>=2){S.bag.energy-=2;S.battery=Math.min(100,S.battery+35)}
  usbAdvance(h*3600);
  worksAdvance(h,work);
- if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&settlementsMod.localSignal(S)&&S.turn>=S.next)scheduleEvent();
+ if(S.vigil)tickVigil(before);
+ else if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&settlementsMod.localSignal(S)&&S.turn>=S.next)scheduleEvent();
 }
 function job(){
  const idx=(S.site+S.jobs)%6;
@@ -329,7 +332,7 @@ function needFor(it){
 function tripCost(){return {fuel:(has('engine')||S.site===1&&S.cove.home)?1:2}}
 function lossFor(way){
  let k=S.event?.kind;
- if(!k||way==='device'||incidentRepeat())return 0;
+ if(S.vigil||!k||way==='device'||incidentRepeat())return 0;
  return Math.max(0,(way==='aid'?9:12)-Math.floor(armor()*.75)-(has(distress[k][2])?5:0)-(S.blinds?2:0))
 }
 function rankCost(){let r=S.tier;return {steel:5+Math.floor(r/2),wire:3+Math.floor(r/3),cash:22+r*4}}
@@ -343,13 +346,14 @@ const drapeCost={cloth:2,steel:1};
 // Compute heat after reserving the selected response cost, before the
 // two-hour advance can run solar, village supply, automation or charging.
 function incidentHeating(way){
- if(incidentRepeat()||S.hull-lossFor(way)>=55)return {cost:0,note:''};
+ if(S.vigil||incidentRepeat()||S.hull-lossFor(way)>=55)return {cost:0,note:''};
  const left=S.bag.energy-(incidentCost(way).energy||0);
  if(left<0)return {cost:0,note:'设备电量不足，补电后再核算供暖'};
  const cost=Math.min(6,left);
  return {cost,note:cost===6?'备用供暖耗电 6':cost>0?'备用供暖用完余电 '+cost:'储能已空，备用供暖未启动'}
 }
 function incidentPay(way){
+ if(S.vigil&&S.event)return watchPay(way);
  if(incidentRepeat())return {};
  if(S.event?.renewed)return {cash:way==='aid'?26:way==='device'?12:6};
  return way==='aid'?{cash:26,rep:2}:way==='device'?{cash:12,rep:2}:{cash:6,rep:1}
@@ -379,6 +383,13 @@ const pierKit={steel:3,wire:2,cloth:2};
 function transact(verb,arg){
  let tone='craft',line='',effect='';const check=(q,no)=>{if(!q)throw Error(no)};
  const fed=(a,b)=>{S.hunger=Math.min(100,S.hunger+a);S.spirit=Math.min(100,S.spirit+b)};
+ if(verb==='tieDown'||verb==='busFix')return watchService(verb,arg,check);
+ if(S.vigil){
+  check(verb!=='quiet'&&verb!=='nextRound','硬核预警随旅程时钟运行，停留不计时。');
+  if(['go','layby','drone','cargo','gather','kitRuns','whitebird','pierFlight','pierRecover'].includes(verb)){
+   const reason=watchBlocked();check(!reason,reason)
+  }
+ }
  if(verb==='storeFirst'){
   const [k,place]=String(arg).split(':');
   check(!rigPreview,'请先退出试住。');
@@ -631,12 +642,14 @@ function transact(verb,arg){
   case 'until':{
    const target=+arg;
    check([10,14,18,22].includes(target)&&target>S.hour,'已过这个时间，可以随时继续。');
-   passTime(target-S.hour,0,false);
-   line='在窗边待到 '+dayHours(target)+'。';tone='safe';break
+   const span=watchRun.stopAfter(S,target-S.hour);
+   passTime(span,0,false);
+   line='在窗边待到 '+dayHours(S.hour)+'。'+(S.hour!==target?'电台有新消息，暂停跳时。':'');tone='safe';break
   }
   case 'linger':{
    const waitFor=arg==='night'?21:8,hours=(waitFor-S.hour+24)%24||24;
-   passTime(hours,0,false);fed(0,20);line=arg==='night'?'天色慢慢暗下来。窗边的灯刚好照亮桌面。':'天亮了。隔着玻璃看见新的一天。';effect='window';tone='safe';break}
+   const span=watchRun.stopAfter(S,hours);
+   passTime(span,0,false);fed(0,Math.ceil(20*span/hours));line=span<hours?'电台有新消息，停在 '+clockLabel()+'。':arg==='night'?'天色慢慢暗下来。窗边的灯刚好照亮桌面。':'天亮了。隔着玻璃看见新的一天。';effect='window';tone='safe';break}
   case 'snack':spend({food:1});fed(20,3);tone='food';line='打开一罐水果。饱腹 +20，精力 +3。';break;
   case 'nap':case 'sleep':{
    let full=verb==='sleep',h=full?8:2;passTime(h,0);if(!has('quilt'))S.hunger=Math.max(0,S.hunger-h);
@@ -656,6 +669,7 @@ function transact(verb,arg){
   case 'respond':{
    check(S.event,'暂时没有险情');
    check(['wait','device','aid'].includes(arg),'请选择应对方式。');
+   if(S.vigil)return settleVigil(arg);
    if(incidentRepeat()){
     if(S.shadeBack)S.blinds=true;S.shadeBack=false;
     S.event=null;line='预警回放已结束。物资、时间和车况均未改变。';tone='safe';return {line,tone,effect}

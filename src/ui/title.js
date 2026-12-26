@@ -115,13 +115,19 @@ async function chooseAtTitle(){
   $('homeDetail').textContent=recent?recent.name+'　·　'+recent.detail:'';
   highlight(recent?start:$('homeNew'))
  }
- function highlight(btn){for(const b of actions.children)b.classList.toggle('chosen',b===btn)}
- for(const b of actions.children){b.onpointerenter=()=>highlight(b);b.onfocus=()=>highlight(b)}
+ const choices=Array.from(actions.querySelectorAll('button'));
+ function highlight(btn){for(const b of choices)b.classList.toggle('chosen',b===btn)}
+ for(const b of choices){b.onpointerenter=()=>highlight(b);b.onfocus=()=>highlight(b)}
  actions.onkeydown=e=>{
-  const options=Array.from(actions.children).filter(b=>!b.hidden),i=options.indexOf(e.target);
+  const fresh=$('homeNew'),hard=$('homeHard'),inPair=e.target===fresh||e.target===hard;
+  if(inPair&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();(e.key==='ArrowRight'?hard:fresh).focus();return
+  }
+  const options=choices.filter(b=>!b.hidden&&b!==hard),i=options.indexOf(inPair?fresh:e.target);
   if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();options[(i+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus()}
  };
- $('homeNew').onclick=()=>journeys.start();$('homeSlots').onclick=()=>journeys.open();
+ $('homeNew').onclick=()=>journeys.start();
+ $('homeHard').onclick=()=>journeys.start(true);$('homeSlots').onclick=()=>journeys.open();
  home.hidden=false;refresh();(recent?start:$('homeNew')).focus({preventScroll:true});
  const stopSnow=snowOnTitle();titlePrefs.begin();
  window.addEventListener('storage',refresh);$('journeys').addEventListener('close',refresh);

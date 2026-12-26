@@ -33,9 +33,9 @@ const journeys=(()=>{
   const raw=body(i);if(raw===null)return null;
   let s=null;
   try{s=validateRoad(JSON.parse(raw))}catch{}
-  return {i,raw,...info(i),detail:s?summary(s):'',valid:!!s}
+  return {i,raw,...info(i),detail:s?summary(s):'',valid:!!s,hard:!!s?.vigil}
  }
- function summary(s){return (turnouts[s.detour-1]?.name||regions[s.site][0])+'　·　第 '+s.day+' 天　·　'+String(s.hour).padStart(2,'0')+':00'}
+ function summary(s){return (s.vigil?'硬核':'舒适')+'　·　'+(turnouts[s.detour-1]?.name||regions[s.site][0])+'　·　第 '+s.day+' 天　·　'+String(s.hour).padStart(2,'0')+':00'}
  function list(){return ids.map(read).filter(Boolean)}
  function download(raw,name){
   const a=document.createElement('a');
@@ -55,13 +55,14 @@ const journeys=(()=>{
   if(!cards.length)holder.textContent='还没有旅程。可从松岭出发，或从旧版游戏导出 JSON 后在这里导入。';
   for(const c of cards){
    const el=document.createElement('article'),active=c.i===activeTrip;
-   el.dataset.slot=c.i;el.className=active?'current':'';
+   el.dataset.slot=c.i;el.dataset.mode=c.hard?'hard':'comfort';el.className=active?'current':'';
    el.innerHTML='<span class="tripNo"></span><div class="tripInfo"><strong></strong><small></small><time></time></div><div class="tripActions"></div>';
    el.firstChild.textContent=String(c.i+1).padStart(2,'0');
    el.querySelector('strong').textContent=c.name;
    el.querySelector('small').textContent=c.detail||'无法读取 · 可导出原件';
    el.querySelector('time').textContent=(active?'当前旅程　':'')+(c.when?new Date(c.when).toLocaleString('zh-CN',{hour12:false}):'');
-   for(const [op,text] of [['load','载入'],['rename','改名'],['export','导出'],['delete','删除']]){
+   for(const [op,text] of [['load','载入'],['fork','复制为硬核'],['rename','改名'],['export','导出'],['delete','删除']]){
+    if(op==='fork'&&(c.hard||!c.valid))continue;
     if(recoveryOnly&&op!=='export'||active&&(op==='delete'||op==='load')||!c.valid&&op==='load')continue;
     const button=document.createElement('button');
     button.type='button';button.dataset.trip=op;button.textContent=text;
@@ -76,13 +77,22 @@ const journeys=(()=>{
   $('tripNew').hidden=$('tripImport').hidden=recover;
   render();if(!dialog.open)dialog.showModal()
  }
+ function chooseMode(hard){
+  prompt.hard=hard;
+  for(const option of $('tripModes').querySelectorAll('[data-hard]'))
+   option.setAttribute('aria-pressed',String(option.dataset.hard===String(hard)));
+  $('tripConfirm').textContent=hard?'开始硬核旅程':'开始旅程'
+ }
  function edit(op,title,detail,c=null,data=null){
   prompt={op,c,data};$('tripShelf').hidden=true;$('tripEditor').hidden=false;
   $('tripTitle').textContent=title;$('tripInfo').textContent=detail;$('tripStatus').textContent='';
-  $('tripConfirm').textContent=({create:'开始旅程',import:'导入并载入',rename:'保存名称',delete:'确认删除'})[op];
+  $('tripConfirm').textContent=({create:'开始旅程',fork:'复制并载入',import:'导入并载入',rename:'保存名称',delete:'确认删除'})[op];
   $('tripConfirm').classList.toggle('danger',op==='delete');
   $('tripBackup').hidden=op!=='delete';$('tripName').hidden=op==='delete';
   $('tripName').value=c?.name||label(ids.find(i=>!cards.some(k=>k.i===i)));
+  $('tripModes').hidden=op!=='create';
+  if(op==='create')chooseMode(false);
+  if(op==='fork')$('tripName').value=('硬核 · '+c.name).slice(0,24);
   if(op==='delete')$('tripCancel').focus();else $('tripName').select()
  }
  function unchanged(c){
@@ -94,6 +104,10 @@ const journeys=(()=>{
    if(op==='export')return download(c.raw,c.name+(c.valid?'':'-原始档'));
    if(!unchanged(c))return;
    if(op==='load')return enter(c);
+   if(op==='fork'){
+    if(cards.length===ids.length)return fail('六个位置都已使用。请先导出备份并留出一个空位。');
+    return edit('fork','复制「'+c.name+'」到空位',c.detail+'。保留房车、摆设、库存、收藏和天数。原旅程不变，新档从平静期开始。首次风暴在 72 个游戏小时后，此后每 3～5 天一次，提前 12 小时预警。',c)
+   }
    edit(op,op==='delete'?'删除「'+c.name+'」？':'修改旅程名称',(c.detail||'无法读取的旅程')+(op==='delete'?'。删除后无法撤销，建议先导出备份。':''),c)
   }catch{fail()}
  }
@@ -114,8 +128,11 @@ const journeys=(()=>{
   sessionStorage.setItem(nextKey,String(c.i));
   mark(c.i);leavingTrip=true;location.reload()
  }
- function start(){
-  open();create();if(!cards.length)confirm()
+ function start(hard=false){
+  open();create();
+  if(!prompt)return;
+  if(hard)chooseMode(true);
+  else if(!cards.length)confirm()
  }
  function confirm(){
   if(!prompt||leavingTrip)return;
@@ -133,17 +150,27 @@ const journeys=(()=>{
     localStorage.removeItem(tripKey(c.i));localStorage.removeItem(metaKey(c.i));
     render();return
    }
-   if(!flush())return;
+   // A fork never flushes or rewrites its source, even when it is the
+   // current journey. Do not carry an unsaved or conflicted page across.
+   if(op==='fork'&&c.i===activeTrip){
+    if(!savedOK||protectedRoad!==null||!checkRoadRevision())return fail('请先保存当前旅程或导出备份。')
+   }else if(!flush())return;
    const i=ids.find(n=>body(n)===null);
    if(i===undefined)return fail('旅程位置已满，请返回列表。');
-   const raw=JSON.stringify(data||newRoad());
+   let state=data||newRoad();
+   if(op==='fork'){
+    if(!unchanged(c))return;
+    state=watchRun.start(validateRoad(JSON.parse(c.raw)))
+   }else if(op==='create'&&prompt.hard)watchRun.start(state);
+   const raw=JSON.stringify(state);
    localStorage.setItem(tripKey(i),raw);touch(i,name);
    enter({i,raw},true)
   }catch{fail()}
  }
  dialog.innerHTML='<div class="tripTop"><div><small>07　 /　 旅途记录　　<span id="tripCount"></span></small><h2 id="tripHeading">存档管理</h2></div><button id="tripBack">返回　×</button></div>'+
  '<div id="tripShelf"><div id="tripList" tabindex="0" aria-label="旅程列表"></div><small id="tripScroll" hidden>↕　滚动查看其他旅程</small><div class="tripButtons"><button id="tripNew">＋　新旅程</button><button id="tripImport">导入旧旅程</button><input id="tripFile" type="file" accept=".json,application/json" hidden></div><p>存档保存在此浏览器。移动文件或更新版本前，请逐一导出备份。</p></div>'+
- '<div id="tripEditor" hidden><h3 id="tripTitle"></h3><p id="tripInfo"></p><input id="tripName" aria-label="旅程名称" maxlength="24" autocomplete="off"><div class="tripButtons"><button id="tripConfirm"></button><button id="tripBackup">导出备份</button><button id="tripCancel">取消</button></div></div><div id="tripStatus" role="alert"></div>';
+ '<div id="tripEditor" hidden><h3 id="tripTitle"></h3><p id="tripInfo"></p><div id="tripModes" role="group" aria-label="旅程玩法" hidden><button type="button" data-hard="false"><strong>舒适生存</strong><small>每处驻地首轮结束后，是否再开一轮由你决定。</small></button><button type="button" data-hard="true"><strong>硬核挑战</strong><small>每 3～5 天一次灾害，提前 12 小时预警。失守需抢修，家具和装修保留。</small></button><small>两种旅程分别保存。车内始终安全，只有主动耗时的行动会推进旅程。</small></div><input id="tripName" aria-label="旅程名称" maxlength="24" autocomplete="off"><div class="tripButtons"><button id="tripConfirm"></button><button id="tripBackup">导出备份</button><button id="tripCancel">取消</button></div></div><div id="tripStatus" role="alert"></div>';
+ for(const option of $('tripModes').querySelectorAll('[data-hard]'))option.onclick=()=>chooseMode(option.dataset.hard==='true');
  $('tripNew').onclick=()=>create();$('tripConfirm').onclick=confirm;$('tripCancel').onclick=render;
  $('tripBackup').onclick=()=>action(prompt.c,'export');
  $('tripName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();confirm()}};

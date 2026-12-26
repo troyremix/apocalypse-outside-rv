@@ -15,6 +15,7 @@ read('src/systems/memory-game.js'),
 read('src/systems/settlements.js'),
 read('src/systems/charging.js'),
 read('src/systems/day-plan.js'),
+read('src/systems/storm-watch.js'),
 read('src/systems/survival.js'),'activateJourney(0);',
 part('src/systems/workshop.js','function newWorks()','function worksBin('),
 part('src/ui/journal.js','function updateRoad()','function sayRoad('),
@@ -23,7 +24,7 @@ part('src/ui/journal.js','function applyRoadQuality('),
 read('src/ui/side-stories.js'),
 read('src/ui/observation.js'),
 part('src/core/controls.js',"$('quality').onclick=","$('reset').onclick="),
-'return { cabinRest,hasFloatLamp,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
+'return { cabinRest,hasFloatLamp,watchRating,get s(){return S},set s(k){S=k},get high(){return high},get captured(){return snapshotWanted},tour,flight, validateRoad,newRoad,saveRoad,transact,coveWork,viewGuest,previewCove,start:coveView.open,leave:()=>$("cvExit").onclick(),takePhoto,savePicture,quality:()=>$("quality").onclick(),tripCost,updateRoad,get(key){return localStorage.getItem(key)}}'
 ].join('\n');
 const sideStoriesMod=require(path.join(dir,'src/systems/side-stories.mjs'));
 const narrativeMod=require(path.join(dir,'src/systems/narrative.mjs'));

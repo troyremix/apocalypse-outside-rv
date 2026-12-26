@@ -73,6 +73,35 @@ body:has(#book[open]) #hudTickets{visibility:hidden}
 .tripLead,.tripNext,.tripFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #book .tripLead h3{font:clamp(21px,2.1vw,28px)/1.6 var(--serif);letter-spacing:.09em}
 #book .tripLead small{font-size:13px;letter-spacing:.1em}
+.watchTimes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid #96846755;margin:18px 0 10px;padding:16px 0 14px}
+.watchTimes>div{position:relative;padding-left:19px}
+.watchTimes>div:before{content:"";position:absolute;left:3px;top:.48em;width:6px;height:6px;border-radius:50%;background:#7e8278;box-shadow:0 0 0 2px #161c1a,0 0 0 3px #b0a59055}
+.watchTimes .next:before{background:#ffd499;box-shadow:0 0 7px #fab27488}
+.watchTimes .done:before{background:#a0cdb8}
+.watchTimes strong,.watchTimes span{display:block;line-height:1.65;font-variant-numeric:tabular-nums}
+.watchTimes strong{font:500 17px/1.9 var(--serif);color:#e8e2d7}
+.watchTimes span{font-size:13px;color:#bdb9ac}
+#book .watchTimes .next small{color:#f5d194}
+@media(max-width:640px){
+ .watchTimes{grid-template-columns:1fr;gap:11px}
+ .watchTimes>div{display:grid;grid-template-columns:5em 1fr;align-items:center}
+ .watchTimes strong{font-size:15px;line-height:1.4}
+ .watchTimes span{grid-column:2}
+}
+.watchBand{display:grid;grid-template-columns:minmax(0,1fr) minmax(144px,25%);align-items:center;gap:15px}
+#book .watchBand h3{font:500 clamp(20px,2.1vw,28px)/1.55 var(--serif);letter-spacing:.08em;margin-top:5px;color:#feebd2}
+#book .watchBand .outcome{color:#e7c38a}
+#book .watchBand.near,#book .watchBand.broken{border-color:#c089466b;background:linear-gradient(120deg,#53463386,#212a26)}
+#book .watchBand.live{border-color:#ce886465;background:linear-gradient(120deg,#58383195,#202725)}
+.watchGlass{text-align:center}
+#book .watchGlass small{font-size:12px;letter-spacing:0}
+#book .watchDial{display:block;margin:0 auto 5px;width:min(195px,100%);height:auto}
+#book .safeCircuit{color:#a9cfbb;font-size:13px;margin:10px 0}
+@media(max-width:640px){
+ .watchBand{grid-template-columns:1fr;gap:6px}
+ .watchGlass{display:flex;align-items:center;gap:9px;margin-inline:auto;max-width:100%}
+ #book .watchDial{width:122px;flex:none}
+}
 .airBand{border:1px solid #d4bc8955;border-radius:10px;padding:16px 19px 13px;background:linear-gradient(116deg,#39433759,#1a231ec2 67%),repeating-linear-gradient(0deg,#edd8bb08 0 1px,transparent 1px 4px);box-shadow:inset 0 1px #ebcb9522,0 4px 14px #05070520}
 #book .airStation{display:flex;gap:8px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 #book .airStation h3{font:500 23px/1.45 var(--serif);letter-spacing:.075em;margin:4px 0 0;color:#fff1d3}

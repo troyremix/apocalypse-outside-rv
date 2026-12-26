@@ -6,7 +6,7 @@ export function dayTopic(s){
  if(!s.places[s.site].restored)return 'lights';
  if(!owned('filter'))return 'workshop';
  if(!owned('phone')||!s.mail)return 'mail';
- if(!owned('shutter')||!s.places[s.site].settled.includes('storm'))return 'storm';
+ if(!owned('shutter')||!s.vigil&&!s.places[s.site].settled.includes('storm'))return 'storm';
  if(!(s.linked&(1<<s.site)))return 'relay';
  if(s.places.some(p=>!p.restored)||s.linked!==7)return 'travel';
  return 'supply'
@@ -88,6 +88,7 @@ export function plansForDay(S,a,p,x,r,trip,ctx){
  ]};
  case 'storm':return {title:'给落地窗加一道防线',scene:'reinforcement',tasks:[
   build('frame','夹层玻璃能减少车损，也是安装风暴百叶的底座。'),build('shutter','有了百叶，就能在超级风暴里为中继站供电，保住车况。'),
+  S.vigil?{key:'storm',name:'看一眼电台',done:!!S.vigil.ready||has('shutter'),why:'按 X 查看下一场险情。预警期间可以给车外设备加一道固定扣。',reward:'保住行车和无人机供电。',action:['查看预报','tab','danger']}:
   {key:'storm',name:'守住风暴中的灯',done:p.settled.includes('storm'),why:'准备好再追踪风暴。按 X 查看应对方式，风暴百叶可以让你选择用车电支援。',
    reward:'装好百叶后用 8 电量支援，路票 +12、声望 +2，点亮引路灯。',action:['去窗边看风暴','warn','storm']}
  ]};

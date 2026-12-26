@@ -94,6 +94,7 @@ function dayRecap(plan){
  return '<div class="dayRecap">'+facts.join('　')+'<br>天亮后　'+next.title+'</div>'
 }
 function dayAlert(){
+ if(S.vigil)return '<div class="dayKicker">电台插播<span>车内安全</span></div><h3>'+watchTitle()+'</h3><p>继续劳作或休息会推进时间。静坐、阅读和装修不计时。</p>'+navTo('查看防护与应对','danger',true);
  const story=distress[S.event.kind],repeat=incidentRepeat();
  const device=!repeat&&has(story[2])&&affordable(incidentCost('device')),way=device?'device':'wait';
  const loss=Math.max(0,Math.min(S.hull-35,lossFor(way))),heat=incidentHeating(way);
@@ -218,7 +219,7 @@ function todayPage(){
   return btn(title,'dayStep',i,'dayStep '+state+(active?' selected':''))
  }).join('');
  const tag=filled===3?'今日目标已完成':'目标进度　'+filled+' / 3';
- return goalView()+'<section class="dayPlan"><div class="dayCover '+plan.cover+'"><div><div class="dayStamp">'+
+ return (S.event?'':watchLine())+goalView()+'<section class="dayPlan"><div class="dayCover '+plan.cover+'"><div><div class="dayStamp">'+
   '第 '+S.day+' 天　 /　'+spotName()+'　 ·　'+dayPeriod(S.hour)+' '+dayHours(S.hour)+'</div>'+
   '<h3>'+plan.title+'</h3><div class="dayProgress">'+tag+'<i><b style="width:'+filled/3*100+'%"></b></i></div></div>'+back+'</div>'+
   '<div class="dayGrid"><div class="dayRoute"><div class="dayKicker">建议日程<span>点选查看</span></div>'+steps+'</div>'+

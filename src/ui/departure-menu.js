@@ -5,7 +5,7 @@ function explorePage(){
  const hereNow=spotName(),active=S.event,where=active?distress[active.kind][0]:'';
  const card=(title,sub,act,id)=>btn('<span><strong>'+title+'</strong><small>'+sub+'</small></span><i aria-hidden="true">›</i>',act,id,'tripCard');
  const choices=card('开车出发',active?'先处理当前险情':'3 处驻地 · 8 个沿途停车点','tab','map')+
-  card(active?'回到险情':'体验末日',where||'风暴、极寒、尸群等 8 种','tab','danger')+
+  card(active?'回到险情':S.vigil?'电台预报':'体验末日',where||(S.vigil?(watchTitle()||'防护与抢修'):'风暴、极寒、尸群等 8 种'),'tab','danger')+
   card('加固房车','玻璃、车门、风暴百叶','cat','加固')+
   card('添置装备','充电器、数据线、工作台与音响','cat','常用');
  const tip=active?'正在经历'+where+'。安顿后就可以继续外出。':'这里没有顺序限制。建造和采购会同步到今日行程，换驻地后按当地情况重新推荐。';
@@ -27,6 +27,7 @@ function supplyActions(key){
  return actions+btn('搜寻'+excursions[i][1]+' · +'+loot(i)[key]+' '+item+' / 8 电量 / 2 小时','gather',i)
 }
 function fuelHelp(cost){
+ if(S.vigil?.fault&&!S.event)return rowBox('tool','外接供电待修','修复后即可开车和派出无人机。',navTo('去抢修','danger',true));
  if(S.event)return rowBox('danger','先处理'+distress[S.event.kind][0],'险情结束后就能开车。',navTo('去处理','danger',true));
  return S.bag.fuel>=cost?'':rowBox('base','燃料不够？','还差 '+(cost-S.bag.fuel)+' 份就够跑这趟。',supplyActions('fuel'))
 }
@@ -42,15 +43,15 @@ function parkedBays(){
 function routePicker(){
  const fuel=tripCost().fuel;
  let txt='<div class="between"><h3>从'+spotName()+'出发</h3><em>剩余燃料 '+S.bag.fuel+'</em></div>'+
-  '<p>选好目的地，房车会自动开过去。停车后按 X，任选一场末日。</p>'+fuelHelp(fuel)+parkedBays();
+  '<p>选好目的地，房车会自动开过去。'+(S.vigil?'驾驶也会推进预报时间，按 X 查看。':'停车后按 X，任选一场末日。')+'</p>'+fuelHelp(fuel)+parkedBays();
  const places=regions.map(([name,desc],i)=>{
   const local=i===S.site,full=!local&&!S.express;
   const sub=local?(lay()?'返回主路 · 1 小时':'目前停在这里'):(full?'沿途观景约 45 秒':'快速转场')+' · 游戏中 4 小时';
-  const go=local?(lay()?btn('返回驻地 · 不耗油','layby',0,'',!!S.event):navTo('在这里体验末日','danger')):
-    btn('驶往'+name+' · 燃料 '+fuel,'go',i,full?'main':'',!!S.event||S.bag.fuel<fuel);
+  const go=local?(lay()?btn('返回驻地 · 不耗油','layby',0,'',!!watchBlocked()):navTo(S.vigil?'查看电台预报':'在这里体验末日','danger')):
+    btn('驶往'+name+' · 燃料 '+fuel,'go',i,full?'main':'',!!watchBlocked()||S.bag.fuel<fuel);
   return tileBox(local?'pin':'base',name,desc,go,sub,local)
  });
- return txt+gridBox(places,true)+(whitebirdUnlocked(S)?rowBox('peak','白鸟湾，靠窗 · 终局公路','三座中继站已全部上线。顺着信号穿过山腹隧道，看看暴雪过后第一次放晴的海湾。',prime('驶往白鸟湾','whitebirdGo','',!!S.event)):'')+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
+ return txt+gridBox(places,true)+(whitebirdUnlocked(S)?rowBox('peak','白鸟湾，靠窗 · 终局公路','三座中继站已全部上线。顺着信号穿过山腹隧道，看看暴雪过后第一次放晴的海湾。',prime('驶往白鸟湾','whitebirdGo','',!!watchBlocked())):'')+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
   rowBox('base','沿途公路观景',S.express?'已开启快速迁营，三处主驻地间直接转场。':'松岭、北港与枞林之间均可从驾驶座、窗边和沙发看公路。按 Esc 提前抵达。',btn(S.express?'改为沿途观景':'改为快速迁营','routeLength'))
 }
 function comfortReceiver(){

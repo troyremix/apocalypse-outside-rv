@@ -586,6 +586,21 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(connect?988:392,.01,.33,.154,'sine',-.23,room,.012);
     break
    }
+   case 'relayOut':
+   case 'relayIn':{
+    const off=id==='relayOut';
+    air(1370,.108,.126,.002,.16,room,1.14,.004);
+    tone(197,.097,.142,.012,'wood',.16,room,.003,84);
+    tone(off?463:294,.048,.26,.145,'felt',.16,room,.005);
+    tone(off?221:587,.05,.42,.315,'felt',.16,room,.008);
+    break
+   }
+   case 'watchBell':
+    wash(423,2640,.067,.431,0,-.3,room,1.15,.22,.51);
+    tone(523,.046,.40,.066,'felt',-.3,room,.011);
+    tone(784,.046,.32,.348,'felt',-.3,room,.01);
+    tone(659,.038,.54,.6,'felt',-.3,room,.01);
+    break;
    case 'usbFull':
     tone(784,.014,.36,.018,'felt',-.26,room,.021);
     tone(1047,.012,.61,.16,'felt',-.26,room,.036);

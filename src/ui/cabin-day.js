@@ -64,7 +64,7 @@ function cabinPage(home,plan){
  const text=[has('light')?'琥珀灯已安好':'车内 23°C',S.agenda.ate?'今天吃过饭了':'',
   S.boxedDish?'冰箱里有一份'+pantry[S.boxedDish][0]:''].filter(Boolean).join('　·　');
  const switcher=btn('沿途行程 · '+plan.title,'dayView','route','daySwitch');
- const warn=S.event?'<div class="cabinAlert">'+svg('danger')+distress[S.event.kind][0]+'　车内安全，外勤暂停'+navTo('查看应对','danger')+'</div>':'';
+ const warn=S.vigil?watchLine():S.event?'<div class="cabinAlert">'+svg('danger')+distress[S.event.kind][0]+'　车内安全，外勤暂停'+navTo('查看应对','danger')+'</div>':'';
  return '<section class="dayPlan homeDay"><div class="dayCover '+(home.night?'songling-night':'songling')+'"><div><div class="dayStamp">第 '+S.day+' 天　 /　'+spotName()+'　 ·　'+dayPeriod(S.hour)+' '+dayHours(S.hour)+'</div>'+
   '<h3>'+home.title+'</h3><div class="cabinFacts">'+text+'</div></div>'+switcher+'</div>'+warn+
   '<div class="dayGrid"><div class="dayRoute"><div class="dayKicker">想做点什么<span>任选</span></div>'+steps+'</div>'+

@@ -109,7 +109,7 @@ async function exported(p,raw){
   await p.keyboard.press('ArrowDown');assert(await p.locator('#homeSlots:focus').count());
   for(const [width,height] of [[390,844],[844,390]]){
    await p.setViewportSize({width,height});await shot(p,'blank-'+width);
-   for(const id of ['#homeNew','#homeSlots','#homeSound','#homeSettings']){
+   for(const id of ['#homeNew','#homeHard','#homeSlots','#homeSound','#homeSettings']){
     const r=await p.locator(id).boundingBox();
     assert(r&&r.x>=-1&&r.y>=-1&&r.x+r.width<=width+1&&r.y+r.height<=height+1,id+' outside '+width+'x'+height)
    }

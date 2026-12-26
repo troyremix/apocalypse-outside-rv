@@ -477,6 +477,35 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'stopView':{
+    const n=S.detour,[x,,z]=turnouts[n-1].aim,age=dayPlanMod.roadside.conditions(n,S.day);
+    const p=steer(x+(source?3.9:-3.5),z-2);
+    if(n===1||n===5){
+     const {sag,lean}=age;
+     wash(132,377,.297+.16*sag,2.716,.05,p,farField,.93,.26,.49);
+     wash(691,219,.229+.137*lean,1.941,.363,p,farField,1.25,.36,.61);
+     if(n===1){
+      const power=recovered(n)?1:1-age.loss;
+      for(const hz of [98,198,295])tone(hz,.031*power,2.28,.086,'sine',p,farField,.134,hz*.995);
+      for(const [j,d] of [.425,.779,1.14,1.392,1.771].entries()){
+       const k=1-j*.091;
+       tone(314*k,.062*(1-.48*lean),.274,d,'sine',p,farField,.014,472*k);
+       air(1476,.12*k,.247,d,p,farField,2.1,.018)
+      }
+      tone(228,.033*sag,1.33,.497,'hinge',p,farField,.19,97)
+     }else{
+      tone(176,.035+.031*sag,1.283,.16,'hinge',p,farField,.064,127);
+      for(const [j,d] of [.313,1.381].entries()){
+       const side=steer(x,z),k=(source?.91:.74)*(j?.53:1);
+       air(1714,.18*k,.071,d,side,farField,2.63,.006);
+       for(const [hz,a,t] of [[422,.095,1.31],[641,.041,1.114],[1016,.052,.793],[1447,.034,.631]])
+        tone(hz,a*k,t,d,'sine',side,farField,.006,hz-.91);
+       wash(979,386,.148*lean,.527,d+.184,p,farField,1.148,.093,.26)
+      }
+     }
+    }
+    break
+   }
    case 'alpineView':{
     const {day,gates,ridge}=dayPlanMod.alpine.valley(S.day);
     if(source){

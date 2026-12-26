@@ -11,6 +11,10 @@ const ambientWorld=(()=>{
   ['aurora','极夜磁暴微光','高空云隙间浮现幽绿与青紫色的极光帘幕。']
  ];
 
+ // No road remains above the water at these two sites.
+ const offshore=list.filter(([k])=>k!=='convoy');
+ const available=()=>S.detour===1||S.detour===5?offshore:list;
+
  // Shared soft radial glow sprite texture
  const glowTex=canvasMap(128,128,(c,w,h)=>{
   const g=c.createRadialGradient(64,64,2,64,64,62);
@@ -27,7 +31,9 @@ const ambientWorld=(()=>{
  flareCore.scale.set(2.2,2.2,1);flareRoot.add(flareCore);
  const flareHalo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xff2210,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}));
  flareHalo.scale.set(7.5,7.5,1);flareRoot.add(flareHalo);
- const flareLight=new T.PointLight(0xff4228,0,38,1.5);flareRoot.add(flareLight);
+ // Keep the number of lights in the outdoor shader stable. Changing it
+ // during the first flare otherwise relinks every lit outdoor material.
+ const flareLight=new T.PointLight(0xff4228,0,38,1.5);root.add(flareLight);
  const flareSmoke=[];
  for(let i=0;i<14;i++){
   const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xc96858,transparent:true,opacity:0,depthWrite:false}));
@@ -36,16 +42,25 @@ const ambientWorld=(()=>{
 
  // 2. Distant crossing searchlights (two additive cone beams behind ruins)
  const beamRoot=group(root);beamRoot.visible=false;
- const beamGeo=new T.ConeGeometry(4.2,34,18,1,true);
+ // A narrow origin at the skyline opens into a soft, disappearing cone.
+ const beamGeo=new T.CylinderGeometry(4.12,.052,34,42,10,true);
  beamGeo.translate(0,17,0);
  const beamMat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  transparent:true,depthWrite:false,side:T.FrontSide,blending:T.AdditiveBlending,
   uniforms:{alpha:{value:0},tint:{value:new T.Color(0xc9e0ff)}},
   vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'uniform float alpha;uniform vec3 tint;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(abs(dot(vN,vV)),1.35);float fade=smoothstep(0.,.14,vUv.y)*(1.-smoothstep(.35,1.,vUv.y));gl_FragColor=vec4(tint,alpha*edge*fade*.42);}'
+  fragmentShader:`uniform float alpha;
+   uniform vec3 tint;
+   varying vec2 vUv;
+   varying vec3 vN,vV;
+   void main(){
+    float core=pow(abs(dot(normalize(vN),normalize(vV))),3.6);
+    float fade=smoothstep(0.,.098,vUv.y)*(1.-smoothstep(.096,1.,vUv.y));
+    gl_FragColor=vec4(tint,alpha*core*fade*.158);
+   }`
  });
- const beamA=new T.Mesh(beamGeo,beamMat);beamA.position.set(-14,-2.5,-36);beamRoot.add(beamA);
- const beamB=new T.Mesh(beamGeo,beamMat);beamB.position.set(15,-2.5,-39);beamRoot.add(beamB);
+ const beamA=new T.Mesh(beamGeo,beamMat);beamA.position.set(-14,1.348,-36);beamRoot.add(beamA);
+ const beamB=new T.Mesh(beamGeo,beamMat);beamB.position.set(15,1.382,-39);beamRoot.add(beamB);
 
  // 3. Distant survivor convoy (4 vehicles: warm headlights + faint red taillights)
  const convoyRoot=group(root);convoyRoot.visible=false;
@@ -96,17 +111,20 @@ const ambientWorld=(()=>{
  const auroraMesh=new T.Mesh(auroraGeo,auroraMat);
  auroraMesh.position.set(0,11.5,-2);auroraMesh.visible=false;root.add(auroraMesh);
 
- let active=null,elapsed=0,duration=16,nextIn=18,lastIdx=-1,flareX=0,convoyDir=1,smokeTimer=0,smokeIdx=0;
+ let active=null,elapsed=0,duration=16,nextIn=18,lastPick='',flareX=0,convoyDir=1,smokeTimer=0,smokeIdx=0;
  const durations={flare:16,searchlight:18,convoy:19,crows:13,aurora:24};
 
  function trigger(id=''){
   if(S.travel||flight.active)return false;
+  const choices=available();
   let pick=id;
   if(!pick){
-   let idx=Math.floor(Math.random()*list.length);
-   if(idx===lastIdx)idx=(idx+1)%list.length;
-   lastIdx=idx;pick=list[idx][0]
-  }else lastIdx=list.findIndex(x=>x[0]===pick);
+   let idx=Math.floor(Math.random()*choices.length);
+   if(choices[idx][0]===lastPick)idx=(idx+1)%choices.length;
+   pick=choices[idx][0]
+  }else if(!choices.some(([k])=>k===pick))return false;
+  if(active)hideAll();
+  lastPick=pick;
   active=pick;elapsed=0;duration=durations[pick]||16;
   flareX=(Math.random()-.5)*11;convoyDir=Math.random()<.5?1:-1;
   smokeTimer=0;
@@ -152,7 +170,7 @@ const ambientWorld=(()=>{
    flareCore.material.opacity=vis;
    flareHalo.material.opacity=vis*.58;
    flareCore.scale.setScalar(1.6+vis*1.1);
-   flareLight.intensity=vis*9.5;
+   flareLight.position.copy(flareRoot.position);flareLight.intensity=vis*9.5;
    wash.set(1,.28,.16,vis*.52*(.45+.55*nF));
    smokeTimer+=dt;
    if(smokeTimer>.22){
@@ -215,7 +233,9 @@ const ambientWorld=(()=>{
  });
 
  return {
-  list,
+  // Non-owning references, one per variant. They stay hidden until triggered.
+  prepare(visible){visible.children.push(beamA,auroraMesh,flareCore,flareSmoke[0].sp,crows[0].wL)},
+  get list(){return available()},
   wash,
   trigger,
   current:()=>active?list.find(x=>x[0]===active):null

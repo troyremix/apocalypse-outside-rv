@@ -93,9 +93,11 @@ animators.push(()=>{
   float sat(float a){return clamp(a,0.,1.);}
   vec3 ambientFog(){return noct(mix(mix(vec3(.59,.68,.78),vec3(.124,.16,.18),rain),vec3(.28,.136,.064),cinder)) + vec3(.11,.146,.185)*arc;}
  `;
+ let layAge=dayPlanMod.roadside.conditions(0,0);
  const layState={value:new T.Vector4()},layAtlas={value:stopMaps[0]};
  animators.push(()=>{
-  const stop=lay();
+  const stop=lay(),id=stop&&!S.travel&&!tour.active&&!citySky?S.detour:0,day=id?S.day:0;
+  if(id!==layAge.id||day!==layAge.day)layAge=dayPlanMod.roadside.conditions(id,day);
   if(stop){layState.value.set(1,S.detour%2,stop.sky,[1.82,1.26,1.68,1.31,1.71,1.73,1.87,1.52][S.detour-1]);layAtlas.value=stopMaps[(S.detour-1)>>1]}
   else layState.value.x=0
  });

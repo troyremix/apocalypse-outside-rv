@@ -126,6 +126,8 @@
 - `node tests/travel/protected-grid.cjs "窗外是末日·雪幕.html" tests/artifacts/protected-grid` 对枞林、北港各做六处存储写满与重试，核对材料、奖励、回放、重开及机组充电。再跑 travel/dam-arrival、travel/side-trips 和 weather/harbour-days。
 - 单独运行 `node tests/performance/alpine-days.cjs "窗外是末日·雪幕.html" tests/artifacts/valley-perf`，记录 1440p 西闸早晚、山脊和亮灯时的画布提交间隔。
 
+临水停车点用 `node tests/weather/coast-days.cjs "<离线文件>" "<输出目录>"`。从合成新档看三个日期的四处近景，检查百叶、保存失败后重新回收、进出、读档和洪峰时瞄准。另用 `tests/weather/coast-sky.cjs` 验证临水两站不再有公路车队、回到高速后恢复，并确认首次选择不同动向时不会重新链接着色器，百叶关闭时不会自行升起。原生 1440p 运行 `tests/performance/coast-days.cjs`。另有 `tests/travel/roadside-stops.cjs`，请从独立证据目录运行，它会在当前目录写入截图。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

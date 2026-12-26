@@ -10,6 +10,11 @@ const turnouts=[
  {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478}
 ];
 const lay=()=>turnouts[S.detour-1]||null;
+// World-space pick point. The scene updates this after surge and wind each frame.
+let stopFocus=null;
+function layTarget(v=V()){
+ return stopFocus?.id===S.detour?v.copy(stopFocus.point):v.set(...lay().aim)
+}
 const spotName=()=>lay()?.name||regions[S.site][0];
 const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
@@ -34,7 +39,7 @@ function takeBranch(verb,arg,check){
   S.detour=n;S.legs++;S.snowTime=0;S.skyHold=false;S.weatherWatch=false;S.sunRun=false;
   S.wet=n?!!x.wet:S.site===1;S.shower=x?.name==='杉林服务区'?1290:531;
   S.aftermath=here().trace;passTime(old===S.site?1:4,2,false,true);
-  line='停在'+spotName()+'。'+(n?x.clue:'回到了熟悉的营地。');tone='drive';effect='branch'
+  line='停在'+spotName()+'。'+(n?recovered(n)?x.memory:x.clue:'回到了熟悉的营地。');tone='drive';effect='branch'
  }else{
   check(n&&n===S.detour,'请先在这里停车。');
   if(verb==='layKit'){
@@ -57,11 +62,36 @@ function trailPanel(i){
 function layBox(){
  const i=S.detour,x=lay(),done=recovered(i);
  const text=done?x.memory:x.clue+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
- let act=btn('望向'+x.object,'focusLay');
+ let act=(windowBlinds()&&has('shutter')?btn('升起百叶','blinds'):'')+btn((done?'回看'+x.name:'望向'+x.object),'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
  else act+=btn(S.magnets.some(p=>p.id===i)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',i);
  act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0','',!!S.event);
- return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')
+ return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')+stopLedger(i)
+}
+// Each sight line is relative to the landmark's local axes. The physical
+// window, glass and desk are still rendered when looking through these views.
+const stopViews={
+ 1:[[-2.07,1.02,-1.46,23.3],[3.69,.841,-2.14,24.2]],
+ 5:[[-3.27,.461,-2.91,24.6],[3.64,1.08,-6.28,26.8]]
+};
+function stopLedger(i){
+ if(citySky||storedTrip||!stopViews[i])return '';
+ const age=dayPlanMod.roadside.conditions(i,S.day);
+ const gauge=age.rise>0?' · 常水位较首日升高 '+Math.max(1,Math.round(100*age.rise))+' 厘米':'';
+ return rowBox('peak',turnouts[i-1].name+' · 第 '+S.day+' 天'+gauge,age.note,
+  age.views.map((v,j)=>btn('看'+v,'stopView',String(j))).join('')+btn('回到书桌','deskHome'))
+}
+function stopView(which){
+ const n=S.detour,lens=stopViews[n]?.[which];
+ if(!lens||citySky||inMotion||S.travel)return;
+ if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
+ if(terminal)closeModal();
+ const [x,y,z,f]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
+ const eye=V(-.024,1.426,-1.287),v=V(X-(Z*x+X*z)/d,Y+y,Z+(X*x-Z*z)/d).sub(eye);
+ teleport('desk',()=>{
+  const age=dayPlanMod.roadside.conditions(n,S.day);
+  cue('stopView',+which);msg(age.views[which]+' · 第 '+S.day+' 天　'+age.note+'　Q 返回手记',4600)
+ },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),f])
 }
 function stopsPage(){
  const count=turnouts.filter((_,i)=>recovered(i+1)).length;
@@ -87,16 +117,16 @@ function sideVisit(){
  player='walk';place(destinations.walk);ui();
  setTimeout(()=>{
   S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();
-  msg(lay()?lay().name+' · X 体验末日，Q 观察，O 选下一站。':'已返回'+spotName()+' · X 体验末日',4700)
+  msg(lay()?lay().name+' · X 查看预警，Q 观察，O 选下一站。':'已返回'+spotName()+' · X 查看预警',4700)
  },2490)
 }
 function focusLay(){
- if(!lay())return;
+ if(!lay()||inMotion)return;
+ if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
- if(S.blinds){S.blinds=false;updateRoad()}
  teleport('desk',()=>{
   pos.set(-.018,1.342,-.473);
-  const dir=V(...lay().aim).sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
-  normalFov=46;msg('对准'+lay().object+'，按 E 或点击互动。',3300)
+  const dir=layTarget().sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
+  normalFov=46;msg(recovered(S.detour)?lay().piece+'已收藏。按 Q 回看。':'对准'+lay().object+'，按 E 或点击互动。',3300)
  })
 }

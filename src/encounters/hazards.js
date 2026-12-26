@@ -148,7 +148,10 @@
   const o=new T.Sprite(m);o.position.set(x,y,z);o.scale.set(size,size,1);g.add(o);
   halos.push({m,red});return o
  }
- roadside(pack,beacon,rand);buildWakeground(pack,glowMap,stencil);buildScenery(pack,glowMap,stencil);buildWatch(pack,glowMap,stencil);backRoad(pack,glowMap,stencil);
+ roadside(pack,beacon,rand);buildWakeground(pack,glowMap,stencil);
+ const layHull={value:new T.Vector4(0,0,0,0)},layLamp={value:new T.Vector4(0,0,0,0)};
+ const stepStops=buildScenery(pack,glowMap,stencil,layHull.value,layLamp.value);
+ buildWatch(pack,glowMap,stencil);backRoad(pack,glowMap,stencil);
  function beacon(g,x,y,z,r=.11,red=false){
   ball(g,x,y,z,r,r*.81,r,red?lightRed:lightAmber,10);
   corona(g,x,y,z+.03,red?1.85:1.64,red)
@@ -161,13 +164,15 @@
    c.font='bold 81px Arial';c.textAlign='center';c.fillText(text,W*.5,106,451);
    for(let i=0;i<2180;i++){c.fillStyle=i%2?'#44201360':'#26231e46';c.fillRect(rand()*W,rand()*H,2+rand()*7,rand()*16)}
   });
-  const m=new T.ShaderMaterial({vertexShader:geomV,uniforms:{...oceanUniforms,brand:{value:tex}},
-   fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform float rain;uniform sampler2D brand;
+  const m=new T.ShaderMaterial({vertexShader:geomV,uniforms:{...oceanUniforms,brand:{value:tex},signLight:{value:0}},
+   fragmentShader:skyParams+`varying vec2 v;varying vec3 wp;uniform float rain,signLight;uniform sampler2D brand;
    void main(){
     vec3 a=texture2D(brand,v).rgb;float t=smoothstep(3.,43.,length(cameraPosition-wp));
-    gl_FragColor=vec4(noct(mix(a*.67,vec3(.29,.32,.34),.43*t)*(1.-.62*rain))+arc*.12,1.);
+    vec2 offset=vec2(abs(v.x-.5)-.325,(1.-v.y)*.163);
+    float spill=signLight*exp(-26.*dot(offset,offset));
+    gl_FragColor=vec4(noct(mix(a*.67,vec3(.29,.32,.34),.43*t)*(1.-.62*rain))+arc*.12+a*vec3(.67,.41,.19)*spill,1.);
    }`});
-  surface(group(g),x,y,z,w,h,m,yaw)
+  surface(group(g),x,y,z,w,h,m,yaw);return m.uniforms.signLight
  }
  function stripe(g,x,y,z,w,h){
   const k=group(g,x,y,z);
@@ -642,9 +647,9 @@
   p=q;a=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`;
- const waterMat=new T.ShaderMaterial({uniforms:{...oceanUniforms,layAtlas,layState},side:T.DoubleSide,transparent:true,forceSinglePass:true,
+ const waterMat=new T.ShaderMaterial({uniforms:{...oceanUniforms,layAtlas,layState,layHull,layLamp},side:T.DoubleSide,transparent:true,forceSinglePass:true,
  vertexShader:waveV,fragmentShader:waveParams+`
- uniform sampler2D layAtlas;uniform vec4 layState,berth,parcels[3],craneLight,floatGlow,floatWake;uniform float wharfGlow;
+ uniform sampler2D layAtlas;uniform vec4 layState,layHull,layLamp,berth,parcels[3],craneLight,floatGlow,floatWake;uniform float wharfGlow;
  varying vec3 p;varying float crest;
  float ripples(vec2 a){
   vec2 s=a*vec2(1.79,3.73)+vec2(time*1.47,-time*.68);
@@ -749,6 +754,28 @@
     vec3 refl=texture2D(layAtlas,vec2(clamp(refUV.x,.01,.99),(.009+.982*clamp(refUV.y,.01,.99)+layState.y)*.5)).rgb;
     float horizonLine=(1.-.64*tide)*smoothstep(9.,26.,d);
     result=mix(result*(.59+.38*tide),noct(refl*layState.w*.87)+vec3(.12,.18,.18)*foam,.41*fr+.25);
+    // Contact ripples, wet occlusion and specular returns from the actual
+    // signal lens. The raft disappears together with its wake on pickup.
+    if(layHull.w!=0.){
+     vec2 rel=uv-layHull.xy;
+     vec2 axis=vec2(cos(layHull.z),-sin(layHull.z));
+     vec2 loc=vec2(dot(rel,axis),dot(rel,vec2(-axis.y,axis.x)));
+     vec2 edge=abs(loc)-vec2(.786,.535);
+     float beam=layHull.w>0.?length(rel)-.58:length(max(edge,0.))+min(max(edge.x,edge.y),0.);
+     float murk=exp(-4.5*max(0.,beam));
+     result*=1.-.72*murk;
+     float caps=exp(-5.9*abs(beam-.062+.09*crest+.041*pores));
+     float crestlet=.57+.43*cos(29.*beam-5.4*time+pores);
+     result+=vec3(.41,.46,.49)*caps*crestlet*smoothstep(.33,.76,f+.235*pores)*(1.-.81*night);
+    }
+    if(layLamp.w!=0.){
+     vec3 rel=layLamp.xyz-p;
+     vec3 hue=layLamp.w>0.?vec3(.117,.642,.426):vec3(.783,.421,.123);
+     float fall=1./(1.+.84*dot(rel,rel));
+     float shine=pow(max(0.,dot(R,normalize(rel))),18.);
+     float undershine=pow(max(0.,dot(R,normalize(rel+vec3(.0,1.,.0)))),7.);
+     result+=hue*abs(layLamp.w)*(.21+.79*night)*fall*(.086+.24*f+2.96*shine+1.23*undershine);
+    }
     waterAlpha=1.-horizonLine*(1.-smoothstep(.93,1.19,abs(atan(wd.x,-wd.z))));
    }
    gl_FragColor=vec4(result,waterAlpha);
@@ -839,7 +866,7 @@
    gl_FragColor=vec4(color,alpha*a);
   }`});
  const sprayPoints=new T.Points(spray,foamMat);sprayPoints.frustumCulled=false;sprayPoints.renderOrder=1;floodset.add(sprayPoints);
- const flotsam=[];
+ const flotsam=[],stream={x:0,z:0,yaw:0};
  for(let j=0;j<34;j++){
   const g=group(debrisLayer);
   if(j%7===0){
@@ -881,7 +908,7 @@
    }
   }
   pack(g);
-  flotsam.push({g,x:rand()*36,z:-3.536-rand()*6.31,drift:.71+rand()*1.04,phase:rand()*tau})
+  flotsam.push({g,j,x:rand()*36,z:-3.536-rand()*6.31,drift:.71+rand()*1.04,phase:rand()*tau})
  }
  floodset.visible=false;
  // Branching lightning, regenerated at each strike, with a separate luminous core.
@@ -1403,11 +1430,21 @@
    gardenSeal.visible=deckSeal.value>.01;gardenSeal.scale.z=Math.max(.001,deckSeal.value);
    floodplain.geometry=waveGrid[high?1:0];
    const force=.47+.74*gust+.48*h.tide.value;
-   const baseY=Math.max(beach?-.4:-3,(S.site===2&&name!=='flood'?-2.04:-1.29)+2.32*(name==='flood'?h.tide.value:0))+.078*Math.sin(time*.66);
+   const baseY=beach?dayPlanMod.roadside.surfaceLevel(layAge.rise,name==='flood'?h.tide.value:0,time):
+    Math.max(-3,(S.site===2&&name!=='flood'?-2.04:-1.29)+2.32*(name==='flood'?h.tide.value:0))+.078*Math.sin(time*.66);
    const Y=northPier.step(time,dt,baseY,force);
    floodset.position.y=seaLevel.value=Y;
    if(name==='flood')driftCase(true,time,dt,Y,gust,washCenter.value,burst.value);
-   if(name==='flood')for(const {g,x,z,drift,phase} of flotsam){
+   if(name==='flood')for(const {g,j,x,z,drift,phase} of flotsam){
+    g.visible=!beach||j<12;
+    if(!g.visible)continue;
+    if(beach){
+     dayPlanMod.roadside.channel(stream,j,phase,time);
+     const {x:u,z:v,yaw}=stream;
+     g.position.set(u,floatLine.height(u,v,time,h.tide.value,gust,washCenter.value,burst.value),v);
+     g.rotation.set(.112*Math.cos(v+time*2.74),yaw,.126*Math.sin(u+time*2.43));
+     continue
+    }
     const X=frac((x-time*drift)/36)*36-18;
     const bend=(1.-T.MathUtils.smoothstep(Math.abs(X-1.2),1.98,4.8))*T.MathUtils.smoothstep(z,-8.51,-3.51);
     const Z=z+.154*Math.cos(time+.43*phase)-4.12*bend;
@@ -1416,6 +1453,7 @@
     g.rotation.set(-.247*Math.cos(b),phase+time*.106,.231*Math.cos(a))
    }
   }else seaLevel.value=-1.31;
+  stepStops(time,seaLevel.value);
   if(name!=='flood')driftCase(false);
   procession.visible=name==='horde';
   rescueSweep.beam(hazardTime,procession.visible,tour.lowFlash);

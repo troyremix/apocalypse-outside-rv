@@ -1,6 +1,6 @@
 // Eight optional pull-offs. Geometry is built only on first arrival. The
 // interactive object and the guide's sight line use the same world anchor.
-function buildScenery(pack,glowMap,stencil){
+function buildScenery(pack,glowMap,stencil,hull,reflection){
  const cache=new Map(),sides=[-1,1];
  const dark=0x2e3436,alloy=0x666e70,moss=0x465e55,rust=0x914e36,ink=0x20282a,
        ash=0x918b7d,canvas=0xc2bca5,ochre=0xbf8444,rubber=0x1d1f20,walnut=0x755742;
@@ -10,6 +10,21 @@ function buildScenery(pack,glowMap,stencil){
   const root=group(far,X,Y,Z,Math.atan2(-X,-Z));
   const floor=-1.15-Y;
   const fixed=group(root),art=group(root),prises=group(root),lit=[],updates=[];
+  const focus={id:n,point:V(X,Y,Z)};
+  // The flood shader and the rescue hull use this same world-space surface.
+  // Probe the footprint in local axes, so the low side dips into a passing wave.
+  function ride(body,keel){
+   const c=Math.cos(root.rotation.y),s=Math.sin(root.rotation.y);
+   return (t,sea)=>{
+    const tide=horizon.tide.value,gust=gustForce();
+    const h=(x,z)=>floatLine.height(X+c*x+s*z,Z-s*x+c*z,t,tide,gust,0,0);
+    const a=h(-.46,0),b=h(.46,0),f=h(0,.36),k=h(0,-.36);
+    const y=sea+(a+b+f+k+2*h(0,0))/6;
+    body.position.y=y+keel-Y;
+    body.rotation.set(Math.atan2(k-f,.72)*.68,0,Math.atan2(b-a,.92)*.74);
+    focus.point.set(X,y+keel,Z)
+   }
+  }
   let seed=47154+n*803;
   const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const signal=(g,x,y,z,R=.057,tint=amber,on=1,off=.42,phase=0)=>{
@@ -17,7 +32,8 @@ function buildScenery(pack,glowMap,stencil){
    ball(mount,0,0,0,R,R*1.056,R,m,10);
    const light=new T.SpriteMaterial({map:glowMap,color:tint,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
    const halo=new T.Sprite(light);halo.position.set(0,0,R*.85);halo.scale.setScalar(18*R);mount.add(halo);
-   lit.push({m,light,tint,on,off,phase})
+   const lamp={m,light,tint,on,off,phase,mount,voltage:1};
+   lit.push(lamp);return lamp
   };
   const bolt=(g,x,y,z,R=.027,c=ash)=>cyl(g,x,y,z,R,.052,c,R,7,Q);
   function railing(g,x,y,z,L,rot=0){
@@ -44,7 +60,7 @@ function buildScenery(pack,glowMap,stencil){
    tube(p,[[0,3.78,0],[0,4.023,0],[.218,4.181,0],[1.38,4.22,0]],.044,alloy,12);
    box(p,1.36,4.168,0,.686,.132,.323,dark,.034);
    box(p,1.36,4.086,0,.532,.041,.278,canvas);
-   signal(p,1.36,4.024,0,.077,amber,.81,.45);pack(p)
+   signal(p,1.36,4.024,0,.077,amber,.81,.45);pack(p);return p
   }
   function bollard(g,x,y,z){
    cyl(g,x,y+.356,z,.077,.739,ochre,.073,12);
@@ -75,8 +91,27 @@ function buildScenery(pack,glowMap,stencil){
     box(g,x+i*(w*.5+.024),y+.04,z,.054,.101,.283,alloy,.019)
    }
   }
+  function ringBuoy(g,x,y,z){
+   ring(g,x,y,z,.316,.085,0xb75334,0,0,tau,30);
+   for(let j=0;j<4;j++){
+    ring(g,x,y,z,.316,.089,canvas,0,0,.356,5).rotation.z=j*Q-.177;
+    const u=j*Q+.176,v=u+Q-.352,w=(u+v)*.5;
+    tube(g,[[x+.354*Math.cos(u),y+.354*Math.sin(u),z],[x+.44*Math.cos(w),y+.44*Math.sin(w)-.04,z+.016],[x+.354*Math.cos(v),y+.354*Math.sin(v),z]],.013,ash,9)
+   }
+  }
+  // A fixed enamel water staff can be read even when the structure behind it lists.
+  function gauge(x,y,z){
+   cyl(fixed,x,y+.094,z,.082,4.052,rust,.074,12);
+   box(fixed,x,y+.803,z+.126,.231,2.313,.086,canvas,.009);
+   for(let j=-3;j<20;j++){
+    box(fixed,x-.114+(j%5?.053:.104),y+j*.1,z+.174,j%5?.104:.208,.039,.014,j<10?ink:rust);
+    if(!(j%5))box(fixed,x-.094,y+j*.1+.052,z+.174,.038,.079,.014,j<10?ink:rust)
+   }
+   cyl(fixed,x,y+2.094,z,.124,.114,alloy,.129,12)
+  }
   if(n===1){
    // Only the top of a subway stairwell still clears the waves.
+   const rails=[],posts=[],dots=V();
    const metro=group(root,-2.24,-.645,-1.753,.117);
    for(let j of sides){
     const x=j*1.79;
@@ -84,13 +119,35 @@ function buildScenery(pack,glowMap,stencil){
     cyl(metro,x,1.515,-1.616,.094,3.13,moss,.079,12);
     for(let k=0;k<5;k++)cyl(metro,x,.586,-2.32+k*.898,.036,.71,moss,.032,8);
     rod(metro,[x,.934,-2.398],[x,.934,1.343],.055,moss,9);
-    signal(metro,x,.976,1.27,.081,aqua,1,.09)
+    rails.push(signal(metro,x,.976,1.27,.081,aqua,1,.09));
+    // Track canopy, bolted shoes and a broken rib on the rear side.
+    rod(metro,[x,2.16,-1.616],[x,2.92,-2.742],.052,alloy,8);
+    rod(metro,[x,2.94,-1.616],[x,2.94,-5.06],.077,moss,8);
+    cyl(metro,x,.83,-4.969,.079,4.32,moss,.067,10);
+    for(const h of [2.32,2.9])bolt(metro,x,h,-1.413,.045)
    }
    box(metro,0,2.636,-1.619,3.934,.847,.23,moss,.038);
-   stencil(metro,0,2.64,-1.494,3.71,.702,'白 鸟 湾    /    末 班 车','#204039');
+   const lastTrain=stencil(metro,0,2.64,-1.494,3.71,.702,'白 鸟 湾    /    末 班 车','#204039');
    box(metro,0,3.106,-1.613,4.127,.114,.433,alloy);
    for(let j=0;j<4;j++)box(metro,-1.352+j*.81,-.086,.817,.312,.89,.314,alloy,.049);
-   pack(metro);railLamp(fixed,3.85,-2.1,-6.54,1.32);
+   for(let j=0;j<7;j++){
+    const z=-1.81-j*.507,top=3.36-.038*j;
+    tube(metro,[[-1.95,2.998,z],[-.89,top-.036,z],[0,top,z],[1.14,top-.127,z],[1.918,2.97,z]],.042,alloy,16);
+    for(const side of sides){
+     if(j===4&&side===1||side<0&&j>4)continue;
+     box(metro,.95*side,(3.018+top)*.5,z,1.973,.034,.488,j%2?moss:0x394b49).rotation.z=-side*(top-2.981)*.53
+    }
+   }
+   box(metro,-1.782,1.486,-1.492,.374,.56,.093,alloy,.018);
+   ringBuoy(metro,-1.782,1.519,-1.317);
+   tube(metro,[[-1.811,2.218,-1.55],[-1.25,1.963,-1.58],[-.76,2.124,-1.54],[-.222,1.413,-1.489],[-.173,1.072,-1.396]],.015,rubber,20);
+   for(const x of [-1.21,1.21]){
+    box(metro,x,3.127,-1.287,.44,.057,.31,dark,.014);
+    signal(metro,x,3.036,-1.214,.06,amber,.68,0)
+   }
+   pack(metro);
+   const lamp=railLamp(fixed,3.85,-2.1,-6.54,1.32);
+   gauge(1.298,-.66,-2.24);
    for(let j=0;j<3;j++){
     const buoy=group(root,2.014+j*2,.127-j*.12,-1.21-j*2,.18*j);
     buoy.rotation.z=-.23+j*.18;
@@ -99,7 +156,9 @@ function buildScenery(pack,glowMap,stencil){
     for(let v=0;v<3;v++){
      const y=.992-v*.383;
      cyl(buoy,0,y,.212,.147,.111,dark,.15,14,Q);
-     if(!v)signal(buoy,0,y,.273,.099,red,.68,.51,j+.12)
+     // Visors keep the exposed lens distinct from the black traffic head.
+     box(buoy,0,y+.145,.296,.283,.035,.182,dark,.012);
+     if(!v)posts.push({buoy,lens:signal(buoy,0,y,.273,.099,red,.68,.51,j+.12)})
     }
     pack(buoy)
    }
@@ -115,7 +174,25 @@ function buildScenery(pack,glowMap,stencil){
    stencil(suitcase,.08,.063,.239,.342,.177,'07 / BAY','#e0c193','#593c2a');
    for(let j=0;j<5;j++)box(suitcase,0,-.455,-.452+j*.221,1.598,.164,.206,walnut,.018);
    pack(suitcase,.21);
-   updates.push((t,done,tide)=>{prises.visible=!done;prises.position.y=tide+.082*Math.sin(2.48*t);prises.rotation.z=.063*Math.cos(1.32*t);prises.rotation.x=.043*Math.sin(1.57*t)})
+   const moveCase=ride(prises,.507);
+   updates.push((t,done,sea)=>{
+    const {loss,sag,lean}=layAge;
+    metro.position.y=-.645-.736*sag;metro.rotation.z=-.326*lean;
+    lamp.rotation.z=.207*lean;
+    for(let j=0;j<posts.length;j++){
+     const {buoy,lens}=posts[j],amount=T.MathUtils.smoothstep(sag,j*.14,.7+.15*j);
+     buoy.position.y=.127-j*.12-.658*amount;
+     buoy.rotation.z=-.23+j*.18-amount*(1.27-.036*j);
+     lens.voltage=1-T.MathUtils.smoothstep(loss,j*.31,.36+j*.31)
+    }
+    for(const l of rails)l.voltage=T.MathUtils.smoothstep(l.mount.getWorldPosition(dots).y-sea,.013,.189);
+    lastTrain.value=done?.61:0;
+    prises.visible=!done;
+    hull.set(X,Z,root.rotation.y+suitcase.rotation.y,done?0:-1);
+    if(done)metro.localToWorld(focus.point.set(0,2.634,-1.436));
+    else moveCase(t,sea);
+    reflection.set(focus.point.x,focus.point.y,focus.point.z,done?-.78:0)
+   })
   }else if(n===2){
    // Frosted road-maintenance trailer, cooler wedged under a fallen boom.
    const flat=group(root,0,-.493,-.329,-.068);
@@ -237,7 +314,11 @@ function buildScenery(pack,glowMap,stencil){
    cyl(buoy,0,1.378,0,.028,.639,alloy,.024,8);
    box(buoy,0,.187,.37,.578,.39,.061,canvas,.02);
    stencil(buoy,0,.187,.415,.53,.253,'207','#2d5348');
-   signal(float,0,.836,0,.173,0x74ffbd,1,.16,.62);
+   const beaconLamp=signal(float,0,.836,0,.147,0x81d0b0,1,.19,.62);
+   for(let j=0;j<4;j++){
+    const u=j*Q+.813;
+    cyl(buoy,.237*Math.cos(u),.864,.237*Math.sin(u),.013,.303,alloy,.013,6)
+   }
    ring(buoy,0,1.69,0,.136,.023,moss);pack(buoy);
    const light=group(root,4.619,-1.23,-6.845,-.113);
    cyl(light,0,.147,0,1.69,1.452,alloy,1.43,14);
@@ -249,10 +330,83 @@ function buildScenery(pack,glowMap,stencil){
     const a=tau*j/10;rod(light,[.659*Math.sin(a),3.941,.659*Math.cos(a)],[.659*Math.sin(a),4.932,.659*Math.cos(a)],.048,dark,7)
    }
    ring(light,0,4.837,0,.708,.058,alloy,Q);
-   signal(light,0,4.372,0,.323,0x80efbd,.875,.51,.517);
+   const optic=signal(light,0,4.372,0,.323,0x80efbd,.875,.51,.517);
+   for(let j=0;j<16;j++){
+    const a=tau*j/16;
+    rod(light,[.987*Math.sin(a),3.923,.987*Math.cos(a)],[.987*Math.sin(a),4.352,.987*Math.cos(a)],.019,alloy,7)
+   }
+   ring(light,0,4.352,0,.987,.024,alloy,Q);
+   tube(light,[[-.236,3.79,.836],[-.186,3.63,.85],[.155,3.26,.928],[.043,3.214,.94],[.348,2.991,.872]],.021,dark,11);
    pack(light);
-   for(let j=0;j<7;j++)cyl(fixed,-2.1-j*1.334,-1.043,-1.371-j*1.135,.157,2.538+r()*.637,walnut,.163,10);
-   updates.push((t,done,tide)=>{float.position.y=tide+.088*Math.cos(t*1.765);float.rotation.z=.105*Math.sin(1.371*t)+.079;float.rotation.x=.087*Math.cos(1.521*t)})
+   // The landward piles stay put. The seaward half of the old pool terrace
+   // rolls into the water with its ladder, painted tiles and deck chair.
+   const terrace=group(root,-4.692,-.246,-3.446,.153);
+   const tiles=[0x426d72,0x597e7e,0x657f7b,0xa49f86,0x8d937e];
+   box(terrace,0,-.19,0,5.36,.256,2.62,0x706f64,.034);
+   for(let j=0;j<25;j++){
+    const x=-2.592+j*.216;
+    if(j!==19)box(terrace,x,-.036,1.222,.211,.094,.292,tiles[3+(j%2)],.011);
+    if(![6,18,19,20,24].includes(j))box(terrace,x,-.166,1.312,.214,.162,.042,tiles[~~(r()*3)]);
+    box(terrace,x,-.031,-.096,.205,.075,2.357,j%3?walnut:0x6a4e39,.01)
+   }
+   for(const z of [-.918,.914]){
+    box(terrace,0,-.438,z,5.68,.244,.295,walnut,.021);
+    for(const x of [-2.38,-.39,1.981]){
+     cyl(terrace,x,-1.873,z,.147,3.11,walnut,.159,11);
+     cyl(terrace,x,-.594,z,.171,.12,rust,.164,13);
+     for(let j=0;j<3;j++)ring(terrace,x,-.713-.045*j,z,.166,.02,ash,Q,0,tau,15)
+    }
+    rod(terrace,[-2.361,-1.024,z],[-.366,-.419,z],.068,walnut,7)
+   }
+   for(const x of [1.633,2.206]){
+    cyl(terrace,x,.014,1.104,.101,.068,ash,.084,11);
+    tube(terrace,[[x,0,1.104],[x,.52,1.104],[x,.704,1.167],[x,.786,1.4],[x,.684,1.593],[x,.327,1.608],[x,-1.766,1.608]],.035,alloy,30)
+   }
+   for(let j=0;j<6;j++)box(terrace,1.92,-.032-j*.271,1.604,.637,.047,.134,ash,.016);
+   for(let j=0;j<7;j++){
+    const x=-2.34+j*.608;
+    if(j===5)continue;
+    cyl(terrace,x,.518,-1.114,.027,1.071,canvas,.024,8)
+   }
+   for(const y of [.31,.66,1.029]){
+    rod(terrace,[-2.34,y,-1.114],[.092,y,-1.114],.022,ash,8);
+    tube(terrace,[[.092,y,-1.114],[.613,y*.74,-1.01],[1.031,y*.38,-1.313],[1.42,y*.183,-1.52]],.021,alloy,10)
+   }
+   // Painted slats on a reclining frame with two small wheels.
+   for(const z of [-.42,.316]){
+    rod(terrace,[-.461,.423,z],[1.55,.309,z],.039,alloy,10);
+    rod(terrace,[-.324,.024,z],[.286,.391,z],.036,alloy,10);
+    rod(terrace,[1.168,.058,z],[.82,.351,z],.034,alloy,10);
+    cyl(terrace,1.168,.109,z,.107,.056,rubber,.104,12,Q);
+    rod(terrace,[.895,.35,z],[1.416,.962,z],.04,alloy,10);
+    rod(terrace,[1.426,.332,z],[1.21,.732,z],.029,alloy,8)
+   }
+   for(let j=0;j<18;j++){
+    const up=Math.max(0,j-11),x=-.38+.111*(j-up)+.084*up;
+    box(terrace,x,.446-.006*(j-up)+up*.098,-.052,.105,.049,.729,j%3?canvas:0x8f6a52,.012).rotation.z=up?.855:-.051
+   }
+   pack(terrace,.183);
+   const guard=group(root,-6.595,-.281,-2.328,.28);
+   cyl(guard,0,.03,0,.094,4.16,moss,.087,11);
+   box(guard,0,1.727,.153,1.634,.539,.134,canvas,.027);
+   stencil(guard,0,1.73,.231,1.54,.464,'POOL   /   1.5 m','#376464');
+   box(guard,0,1.271,.059,.096,.173,.338,alloy);
+   ringBuoy(guard,0,1.012,.198);pack(guard);
+   gauge(-1.265,-.92,-3.814);
+   for(let j=0;j<6;j++)cyl(fixed,-7.57-j*1.334,-1.043,-3.26-j*.712,.157,2.538+r()*.637,walnut,.163,10);
+   const moveBuoy=ride(float,.742);
+   updates.push((t,done,sea)=>{
+    const {sag,lean}=layAge;
+    terrace.position.y=-.246-.871*sag;
+    terrace.rotation.z=-.317*lean;
+    light.position.y=-1.23-.321*sag;
+    light.rotation.z=-.186*lean;
+    optic.voltage=done?1:1-lean*.946;
+    moveBuoy(t,sea);
+    hull.set(X,Z,0,1);
+    reflection.set(X,focus.point.y+.836,Z,beaconLamp.light.opacity);
+    float.rotation.z+=.053+.061*Math.sin(1.371*t)
+   })
   }else if(n===6){
    // Rest-stop awning, warm little cardboard den, bent roof and a visitor.
    const shelter=group(root,-.57,0,-.62);
@@ -377,24 +531,24 @@ function buildScenery(pack,glowMap,stencil){
   }
   for(const g of [fixed,art,prises])if(g.children.some(o=>o.isMesh))pack(g);
   function smooth(t,d){return T.MathUtils.smoothstep(t,d,d+.31)}
-  const state={root,step(t){
+  const state={root,focus,step(t,sea){
    const done=recovered(n);
-   const tide=Math.max(0,2.32*horizon.tide.value-.89)+.078*Math.sin(t*.66);
-   for(const fn of updates)fn(t,done,tide);
+   for(const fn of updates)fn(t,done,sea);
    for(const l of lit){
     const wave=l.phase>0?.45+.55*Math.sin(t*3.21+l.phase):1;
-    const power=(done?l.on:l.off)*(done?.948:wave)*(.72+.28*skyNight());
+    const power=l.voltage*(done?l.on:l.off)*(done?.948:wave)*(.72+.28*skyNight());
     l.m.color.setHex(l.tint).multiplyScalar(.028+3.57*power);l.light.opacity=.854*power
    }
   }};
   return state
  }
  let previous=null;
- animators.push(t=>{
-  const n=S.detour||0;
+ return (t,sea)=>{
+  const n=layAge.id;
+  hull.w=reflection.w=0;
   if(previous&&(!n||cache.get(n)!==previous)){previous.root.visible=false;previous=null}
-  if(!n)return;
+  if(!n){stopFocus=null;return}
   if(!cache.has(n))cache.set(n,create(n));
-  previous=cache.get(n);previous.root.visible=true;previous.step(t)
- })
+  previous=cache.get(n);previous.root.visible=true;previous.step(t,sea);stopFocus=previous.focus
+ }
 }

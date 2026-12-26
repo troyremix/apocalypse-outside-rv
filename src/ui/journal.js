@@ -584,7 +584,7 @@ function roadAction(act,arg=''){
   // Commit the arrival, agenda, fuel and timed systems together before
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
+  const supply=['layKit','layFind','kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
@@ -598,6 +598,7 @@ function roadAction(act,arg=''){
    if(act==='cargo'){warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');return}
    if(consoleAction){warn('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。');return}
    if(homeAction){warn('未能保存，已恢复时间和原有设置。请先到旅记备份。');return}
+   if(act==='layFind'){warn('回收未能保存，物资已恢复。仍可再次回收。');return}
    if(supply){warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');return}
    if(departing){
     warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');return
@@ -830,8 +831,8 @@ book.addEventListener('click',async e=>{
  case 'watch':lookWindow();break;
  case 'sighting':{
   if(S.event){sayRoad('先安顿当前险情，再观察窗外动向。',true);break}
-  if(S.blinds){S.blinds=false;updateRoad();cue('shutter')}
-  ambientWorld.trigger(x);
+  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);break}
+  if(!ambientWorld.trigger(x))break;
   const found=ambientWorld.list.find(it=>it[0]===x);
   lookWindow();msg(found?found[1]+' · '+found[2]:'望向窗外。',5200);break
  }
@@ -920,6 +921,7 @@ book.addEventListener('click',async e=>{
  case 'catloc':catFriend.place(+x);break;
  case 'catVisit':catFriend.visit();break;
  case 'suite':interiors.open();break;
+ case 'stopView':stopView(x);break;
  case 'focusLay':focusLay();break;
  case 'memory':renderBook(turnouts[+x-1].memory,false,true);break;
  case 'diningEdit':diningEditor.open();break;

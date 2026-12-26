@@ -82,7 +82,7 @@ function overlook(){
 }
 function fieldPick(r){
  if(S.travel||S.blinds||player==='bed'||player==='driver'||player==='passenger'||r.direction.z>-.09)return null;
- const target=lay()?V(...lay().aim):fieldTargets[S.site],distance=r.origin.distanceTo(target);
+ const target=lay()?layTarget():fieldTargets[S.site],distance=r.origin.distanceTo(target);
  const contact=r.origin.clone().addScaledVector(r.direction,(-1.79-r.origin.z)/r.direction.z);
  if(contact.x< -1.54||contact.x>2.55||contact.y<.82||contact.y>2.193)return null;
  if(lay())return r.distanceToPoint(target)<1.68?{kind:'trailItem',name:recovered(S.detour)?lay().piece:lay().object,t:distance}:null;

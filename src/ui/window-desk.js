@@ -114,7 +114,7 @@ const windowDesk=(()=>{
  }
  function aimAt(){
   if(windowBlinds())return;
-  const t=lay()?sight.set(...lay().aim):sight.copy(fieldAim[S.site]);
+  const t=lay()?layTarget(sight):sight.copy(fieldAim[S.site]);
   t.sub(eye);angle=Math.atan2(-t.x,-t.z);tilt=clamp(Math.atan2(t.y,Math.hypot(t.x,t.z))-.036,-.29,.22);
   tracking=returnToSpan=false;atSignal=true
  }

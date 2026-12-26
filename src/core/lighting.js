@@ -206,6 +206,7 @@ batch(A);
     if(obj.isMesh||obj.isPoints||obj.isLine||obj.isSprite)visible.children.push(obj)
    });
    // Non-owning list, without changing parentage or duplicating lights.
+   if(world===skyScene)ambientWorld.prepare(visible);
    renderer.setRenderTarget(buffer);
    renderer.compile(visible,cam,world)
   }

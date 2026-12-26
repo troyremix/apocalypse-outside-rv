@@ -1,0 +1,83 @@
+body:has(#fridgeCollection[open]) #hud{visibility:hidden}
+#fridgeCollection{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;box-sizing:border-box;margin:0;padding:clamp(18px,3vw,62px);background:none;color:#f3e8d1;border:none;box-shadow:none;backdrop-filter:none;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+#fridgeCollection[open]{display:grid;grid-template-columns:minmax(0,1fr) clamp(372px,34vw,480px);grid-template-rows:minmax(0,1fr);align-items:center;gap:2vw}
+#fridgeCollection::backdrop{background:linear-gradient(90deg,#100f0a12 0%,transparent 55%,#07100edf 100%);backdrop-filter:none}
+#fridgeCollection [hidden]{display:none!important}
+#magView{position:relative;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;outline:none}
+#magView:active{cursor:grabbing}
+#magView.magInspect{cursor:zoom-out}
+#magLine{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#magCursor{position:absolute;pointer-events:none;box-sizing:border-box;outline:1.5px dashed #f3cc84;box-shadow:0 0 0 1px #211f1c80,0 0 14px #c1a75e32}
+#magCursor.magBad{outline:2px dashed #ffa986;background:#c95a3433}
+#fridgeCollection section{max-height:100%;box-sizing:border-box;overflow:auto;min-width:0;background:linear-gradient(134deg,#29322ffb,#151c1bf9 70%);border:1px solid #ecd3a253;padding:clamp(17px,1.5vw,29px);border-radius:16px;box-shadow:0 26px 80px #110f0968;scrollbar-width:thin;scrollbar-color:#978566 transparent}
+#fridgeCollection .magHead,#fridgeCollection nav,#magTools,#fridgeCollection .magFoot{display:flex;justify-content:space-between;align-items:center;gap:7px}
+#fridgeCollection h2{font:600 26px/1.42 SimSun,serif;letter-spacing:.05em;margin:4px 0 0}
+#fridgeCollection small{color:#dbc094;font-size:12px;letter-spacing:.12em}
+#fridgeCollection button{font:inherit;font-size:14px;line-height:1.35;min-height:38px;border:1px solid #e5d2af44;background:#d8c6a30b;border-radius:8px;padding:7px 13px;color:#f4e7d2;white-space:nowrap;touch-action:manipulation}
+#fridgeCollection button:hover:not(:disabled),#fridgeCollection button:focus-visible{border-color:#eace97;background-color:#c5ae8330}
+#fridgeCollection button:focus-visible,#magView:focus-visible:not(:has(#magCursor:not([hidden]))):not(.magInspect){outline:2px solid #d9b87e;outline-offset:2px}
+#fridgeCollection button:disabled{opacity:.5;cursor:default}
+#fridgeCollection nav{margin:17px 0 15px;border-bottom:1px solid #e6d3ad26}
+#fridgeCollection nav button{flex:1;padding:9px 3px;border:none;border-bottom:2px solid transparent;border-radius:0;background:none;color:#c9c9b9}
+#fridgeCollection nav button[aria-pressed=true]{color:#ffe0a7;border-color:#e7c082}
+#magTray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:7px;overflow:auto;max-height:min(32dvh,315px);min-height:93px;padding:3px;scrollbar-width:thin;scrollbar-color:#948363 transparent}
+#magTray p{grid-column:1/-1;align-self:center;margin:16px 0;color:#dcd5be}
+#fridgeCollection #magTray button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#eadfca;padding:10px 3px 7px;min-height:88px;font-size:12.5px;background:#0c120f57;border-color:#c9b99933}
+#magTray span{width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#magTray .magHere:after{content:'';background:#e3bb7d;box-shadow:0 0 0 2px #322d24;position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%}
+#magTray canvas,#magTray img,#magTray i{display:block;width:90%;max-width:96px;height:46px;object-fit:contain}
+#magTray i{color:#9f9b85;font:24px/44px Georgia,serif;letter-spacing:.07em}
+#fridgeCollection #magTray button.magLocked{color:#b8b5a7}
+#fridgeCollection #magTray button[aria-pressed=true]{border-color:#d3ac6c;background:#564b355c}
+#magDetail{min-width:0;min-height:84px;padding:12px 0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+#magDetail strong{color:#f1ddb0;font-size:15px;font-weight:600}
+#magDetail span{font-size:13px;color:#cfcebd;overflow-wrap:anywhere}
+#magStatus{margin:13px 0;font-size:13px;color:#ddd6c2;min-height:2.9em}
+#magStatus.magWarn{color:#ffbf96}
+#fridgeCollection .magFoot button,#magTools button{flex:1}
+#fridgeCollection .magFoot .magGold{flex:1.45;background:#e6c691;color:#241d14;font-weight:600}
+#fridgeCollection .magFoot .magGold:hover:not(:disabled){background:#f6d7a2}
+@media(max-width:1060px),(max-height:695px){
+ #fridgeCollection{padding:12px}
+ #fridgeCollection[open]{grid-template-columns:minmax(0,1fr) clamp(308px,37vw,360px);gap:10px}
+ #fridgeCollection section{padding:13px}
+ #fridgeCollection h2{font-size:21px;margin:0}
+ #fridgeCollection button{min-height:34px;padding:6px 10px;font-size:13px}
+ #fridgeCollection nav{margin:8px 0}
+ #fridgeCollection #magTray button{min-height:71px;padding:6px 2px 4px;font-size:12px;gap:3px}
+ #magTray{gap:5px;max-height:30dvh;min-height:77px}
+ #magTray canvas,#magTray img,#magTray i{height:36px;line-height:36px}
+ #magStatus{margin:8px 0;font-size:12px}
+ #magDetail{min-height:65px;padding:7px 0}
+ #magDetail span{font-size:12px}
+}
+@media(max-height:530px),(max-width:760px) and (orientation:portrait){
+ #fridgeCollection{padding:7px}
+ #fridgeCollection section{padding:8px 11px;border-radius:11px}
+ #fridgeCollection .magHead small{display:none}
+ #fridgeCollection h2{font-size:18px}
+ #fridgeCollection nav{margin:4px 0 3px}
+ #fridgeCollection nav button{padding:4px 2px}
+ #magTray{display:flex;min-height:auto;max-height:none;overflow:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin}
+ #fridgeCollection #magTray button{flex:0 0 calc(33.33% - 4px);min-width:78px;min-height:63px;scroll-snap-align:start}
+ #fridgeCollection button{min-height:32px}
+ #magTray canvas,#magTray img,#magTray i{height:32px;line-height:32px}
+ #magDetail{padding:4px 0;min-height:43px;gap:0}
+ #magDetail strong{font-size:13px}
+ #magDetail span{max-height:3em;overflow:auto}
+ #magStatus{min-height:1.6em;margin:5px 0}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #fridgeCollection[open]{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) min(334px,50dvh);gap:5px}
+ #fridgeCollection::backdrop{background:linear-gradient(0deg,#0e120fee,transparent 62%)}
+ #fridgeCollection section{align-self:stretch;width:min(100%,500px);justify-self:center}
+ #fridgeCollection nav button{min-height:34px}
+ #fridgeCollection #magTools button,#fridgeCollection .magFoot button{min-height:36px}
+}
+@media(max-height:455px) and (orientation:landscape){
+ #fridgeCollection[open]{grid-template-columns:minmax(0,1fr) clamp(280px,44vw,352px);gap:5px}
+ #fridgeCollection section{padding:6px 9px}
+ #magDetail{min-height:39px}
+ #magStatus{margin:4px 0}
+ #fridgeCollection #magTools button,#fridgeCollection .magFoot button{min-height:33px;padding:4px 7px}
+}

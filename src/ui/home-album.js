@@ -124,10 +124,11 @@ const homeAlbum=(()=>{
    (p.note?'<div class="paNote">'+h(p.note)+'</div>':'');
   const reference=a?'<div class="paFrom">对照　'+h(a.place+' · '+when(a))+(a.note?'<br>'+h(a.note):'')+'</div>':'';
   const data='<div class="paData">'+fact('已装设备',p.gear,a?.gear)+fact('食材',p.food,a?.food)+fact('净水',p.water,a?.water)+'</div>';
+  const magnet=v.index>=0&&S.magnets.some(m=>m.id===dayPlanMod.magnets.photoId(S,v.index));
   const main=v.editing?button('write','保存题字','paGold')+button('cancel','取消'):
-   v.remove?'<p>取下后，存档中将不再保留这张照片。</p>'+button('remove','确认取下','paWarn')+button('cancel','保留'):
+   v.remove?'<p>'+(magnet?'冰箱门上的这一张也会取下。':'')+'取下后，存档中将不再保留这张照片。</p>'+button('remove','确认取下','paWarn')+button('cancel','保留'):
    slot?(done>=0?button('kept','已收藏 · 查看','paGold','data-index="'+done+'"'):button('save','收进相册','paGold'))+button('again','重新取景'):
-   (p.anchor?'':button('pin','用作对照','paGold'))+button('edit',p.note?'改题字':'题字')+button('ask','取下','paQuiet');
+   button('mount',magnet?'在冰箱门上':'贴上冰箱','paGold')+(p.anchor?'':button('pin','用作对照'))+button('edit',p.note?'改题字':'题字')+button('ask','取下','paQuiet');
   return head+reference+data+memo+'<div class="paActions">'+main+'</div>'
  }
  function paint(){
@@ -153,6 +154,12 @@ const homeAlbum=(()=>{
   if(v.editing)q('#printNote').focus({preventScroll:true});
   if(v.index===-1&&v.preview&&roll().some(x=>x.src===v.preview.src))q('.paStatus').textContent='这张照片已收藏。选「重新取景」可以再拍一张。'
  }
+ // A new arrangement is visible in the galley and aisle. Do not keep
+ // presenting their old negatives as the current view after returning.
+ function clearDoorViews(v){
+  v.cache.delete(2);v.cache.delete(3);
+  if(v.frame>=2)v.preview=null
+ }
  function save(change){
   const v=view,p=selected();if(!live(v)||!p)return;
   if(storedTrip||fieldTrial||rigPreview||protectedRoad!==null){message('回到自己的正式旅程才能收藏或改动。可先导出这张照片。',true);return}
@@ -160,13 +167,19 @@ const homeAlbum=(()=>{
   const old=roll(),note=album.title(q('#printNote')?.value??p.note);
   try{
    const rows=album.edit(old,change,change==='keep'?{...p,note}:note,v.index);
+   const layout=S.magnets;
+   if(change==='remove')S.magnets=dayPlanMod.magnets.detach(layout,dayPlanMod.magnets.photoId(S,v.index));
    S.homePrints=rows;
    if(!saveRoad()){
-    S.homePrints=old;message(roadConflict?'另一页已保存。当前相册未改动，请先备份旅程。':'未能保存，相册保持原样。可先导出照片或备份旅程。',true);return
+    S.homePrints=old;S.magnets=layout;message(roadConflict?'另一页已保存。当前相册未改动，请先备份旅程。':'未能保存，相册保持原样。可先导出照片或备份旅程。',true);return
    }
    if(change==='keep'){v.index=0;v.preview.note=note}
-   if(change==='remove')v.index=-1;
+   if(change==='remove'||change==='caption'){
+    if(layout.some(m=>m.id===100+old.length-v.index))clearDoorViews(v);
+    if(change==='remove')v.index=-1
+   }
    v.remove=v.editing=false;paint();cue(change==='keep'?'printShutter':'printPaper');
+   if(v.index===-1&&!v.preview){selectFrame(v.frame);return}
    message(({keep:'已收藏。下次再来，从同一个角度拍下新的变化。',pin:'这张照片现在是此机位的对照。',remove:'已取下照片。',caption:'题字已保存。'})[change])
   }catch(e){message(e.message,true)}
  }
@@ -205,6 +218,7 @@ const homeAlbum=(()=>{
   (q('#printSplit')||q('[data-print="big"]')).focus({preventScroll:true})
  }
  function choose(i){
+  if(i===-1&&!view.preview){selectFrame(view.frame);return}
   if(i>=0&&roll()[i]?.frame!==view.frame)return;
   view.index=i;view.editing=view.remove=false;view.position=36;paint();cue('printPaper');dialog.scrollTop=0
  }
@@ -226,6 +240,18 @@ const homeAlbum=(()=>{
    case 'pick':case 'kept':choose(i);break;
    case 'again':selectFrame(v.frame,true);break;
    case 'save':save('keep');break;
+   case 'mount':{
+    if(v.index<0||v.working)return;
+    const id=dayPlanMod.magnets.photoId(S,v.index),layout=S.magnets;
+    const resume=()=>{
+     if(v.owner!==S)return;
+     if(layout!==S.magnets)clearDoorViews(v);
+     release();terminal=true;view=v;dialog.showModal();paint()
+    };
+    dialog.close();view=request=null;terminal=false;
+    if(!fridgeCollection.visit(id,resume))resume();
+    break
+   }
    case 'pin':save('pin');break;
    case 'edit':v.editing=true;v.draft=selected().note;paint();break;
    case 'write':save('caption');break;

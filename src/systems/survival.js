@@ -89,7 +89,7 @@ function newRoad(){
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
  s.cropKind=0;s.nextCrop=0;s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
- s.vigil=null;s.homePrints=[];s.agenda=dayRecord(s);return s
+ s.vigil=null;s.homePrints=[];s.magnets=[];s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
@@ -164,6 +164,7 @@ function validateRoad(obj){
  if(Object.hasOwn(obj,'boxedDish')&&!meals.includes(obj.boxedDish))throw Error('无法识别冰箱餐盒中的餐点。');
  if(!meals.includes(o.dish))o.dish='';
  o.travel=false;o.drink=o.drink==='咖啡'?'咖啡':'热茶';restoreValley(o,obj,ev);watchRun.restore(o,obj);o.agenda=dayRecord(o,obj.agenda);
+ o.magnets=dayPlanMod.magnets.restore(o,obj.magnets);
  for(const k of ['cove','table','works','usb','reserve'])known(obj[k],o[k]||shape[k]||{});
  for(const k of ['cables','battery','progress'])known(obj.usb?.[k],shape.usb[k]);
  if(Array.isArray(obj.usb?.links))for(const link of obj.usb.links)known(link,{device:0,cable:0,limit:0});

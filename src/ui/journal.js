@@ -236,7 +236,7 @@ function dispatchView(){
 function homeView(){
  let txt='<div class="stats">'+meter('饱腹',S.hunger)+meter('精力',S.spirit)+meter('储能',S.bag.energy,powerMax())+meter('舒适',comfort(),Object.values(blueprints).reduce((n,a)=>n+a.cozy,0)+rigStats({equipped:RIG_ALL_MASK}).cozy+2)+'</div>';
  txt+=rowBox('food',S.braiser?'珐琅厚底锅':'窗边双眼灶',S.braiser?'一锅做两餐，留一份在冰箱里。':'开盖试炖，拖动木勺搅拌。在灶台旁可以升级厚底锅。',prime('去灶台','hob'));
- txt+=rowBox('box','分柜理货','冰箱预留一锅汤的用料。全车现可炖 '+winterRoom.pots()+' 锅汤。',btn('看库存 · 理货','foodStow','cold')+btn('保温底仓','foodStow','bulk'));
+ txt+=rowBox('box','分柜理货','冰箱预留一锅汤的用料。全车现可炖 '+winterRoom.pots()+' 锅汤。',btn('看库存 · 理货','foodStow','cold')+btn('保温底仓','foodStow','bulk')+btn('布置冰箱门','magnets'));
  txt+=rowBox('leaf','窗边饮品','第一口恢复 2 精力。抽屉已存 '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH)+' 件，喝完可取用储备。',prime('拿一瓶 · 8','drinks')+btn('冰箱 · 9','chill')+btn('储备 · 0','reserve'));
  txt+=rowBox('cup','窗边特调','用冷萃或绿茶搭配牛奶。煮一杯消耗 1 车电，原来的热饮会保留。',btn('咖啡机 · Shift + T','cafe'));
  txt+=rowBox('seat','副驾暖席',S.warmSeat?
@@ -358,6 +358,7 @@ function notesView(){
  if(fieldTrial)return pane('本机试玩','这是一辆临时房车','正式旅程仍留在本机。按 F8 记录体验或结束这次试玩。',btn('打开试玩记录','trialData')+navTo('查看相册','album'),'diary');
  if(roadConflict)return pane('本页暂停自动保存','其他页面已更改本机存档','这辆车仍可继续游玩。请先导出本页进度，然后刷新页面读取本机存档。刷新会丢弃本页未导出的更改。',prime('导出本页进度','export'),'diary',true);
  let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('存档管理','slots')+btn('我们的家　Shift + K','homeAlbum')+navTo('我的相册','album'),'diary');
+ txt+=rowBox('camera','冰箱门上的收藏　·　'+S.magnets.length+' 件','把相册里的照片和一路收下的纪念章贴在门上。',btn('布置冰箱门','magnets'));
  if(protectedRoad!==null)txt=pane('旧档已保护','无法读取上次的存档','目前的进度只在本页生效。你可以把无法读取的原始记录下载留存，到存档管理选择一个独立的新旅程。',prime('下载原始文件','recover')+btn('存档管理','slots'),'diary',true)+txt;
  const stops=dispatches.map((d,i)=>hasNote(i)?btn(d[1],'busStop',i):'').filter(Boolean);
  if(stops.length)txt+=rowBox('letter','末班车手记　·　'+stops.length+' / 3',stops.length===3?'北线最后一趟车，一路上的三份留言。':'在各驻地的「灰烬天幕」中，寻找同一班车留下的手记。',stops.join(''));
@@ -935,6 +936,7 @@ book.addEventListener('click',async e=>{
  case 'passenger':closeModal();frontSeat.go();break;
  case 'play':closeModal();if(player==='desk'){modal('pc');$('startGame').click()}else teleport('desk',()=>{modal('pc');$('startGame').click()});break;
  case 'homeAlbum':homeAlbum.show(x==='first');break;
+ case 'magnets':{const back=bookTab;closeModal();if(!fridgeCollection.visit(Number(x),()=>showBook(back)))showBook(back);break}
  case 'photo':takePhoto();break;
  case 'postcard':exportPostcard(+x);break;
  case 'pic':detailPic=+x;renderBook();break;

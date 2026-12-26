@@ -586,6 +586,20 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(connect?988:392,.01,.33,.154,'sine',-.23,room,.012);
     break
    }
+   case 'magLift':{
+    const p=source??0;
+    wash(990,4350,.034,.115,0,p,room,.82,.024,.17);
+    tone(186,.024,.097,.012,'wood',p,room,.005,126);
+    air(2900,.019,.037,.054,p,room,1.09,.001);break
+   }
+   case 'magSnap':{
+    const p=source??0;
+    air(1643,.061,.034,.022,p,room,1.36,.002);
+    tone(311,.049,.098,.023,'wood',p,room,.002,181);
+    tone(1257,.019,.093,.024,'sine',p,room,.0017,1175);
+    tone(216,.019,.24,.031,'sine',p,room,.004,166);
+    tone(672,.009,.06,.066,'wood',p,room,.003,562);break
+   }
    case 'printShutter':
     air(2310,.078,.037,.006,.075,room,1.32,.002);
     tone(802,.044,.068,.011,'wood',.086,room,.002,237);

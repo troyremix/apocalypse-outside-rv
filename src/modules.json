@@ -122,6 +122,8 @@
   "cabin/lunch-box.js",
   "cabin/chiller.js",
   "cabin/food-stow.js",
+  "cabin/fridge-keepsakes.js",
+  "cabin/fridge-collection.js",
   "cabin/galley-hob.js",
   "cabin/drinks.js",
   "cabin/cafe-counter.js",

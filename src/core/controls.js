@@ -166,6 +166,7 @@ const paths={
   if(k.startsWith('listen:'))return earphones.open(k.slice(7));
   if(k==='hob')return galleyHob.show();
   if(k==='foodCase')return foodStow.visit('bulk');
+  if(k.startsWith('magnet:'))return fridgeCollection.visit(+k.slice(7));
   if(k==='framePost')return showBook('rig');
   if(k==='nightToggle')return bedSwitch.toggle();
   if(k==='nightSetup')return bedSwitch.setup();
@@ -255,6 +256,7 @@ const paths={
   if(S.dish&&supperHit(ray.ray)<Math.min(d,2.82))return {kind:'dish',name:'享用'+pantry[S.dish][0]};
   const pot=galleyHob.hit(ray.ray);if(pot&&pot.t<d)return pot;
   const bin=foodStow.hit(ray.ray);if(bin&&bin.t<d)return bin;
+  const magnet=fridgeCollection.hit(ray.ray);if(magnet&&(magnet.t<d||result?.kind==='fridge'))return magnet;
   const plate=framePost.hit(ray.ray);if(plate&&plate.t<d)return plate;
   const panel=busPanel.hit(ray.ray);if(panel&&panel.t<d)return panel;
   const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;

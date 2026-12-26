@@ -111,6 +111,8 @@
 
 成长相册通过 `tests/model/home-prints.cjs` 检查格式、八张上限、旧档和备份容量。离线运行 `tests/progression/home-album.cjs`、`tests/progression/album-lenses.cjs` 和 `tests/progression/album-backup.cjs` 检查首次点灯的前后对照、截图配准、触摸、题字、导出和满册回导。`tests/progression/album-space.cjs` 使用隔离浏览器的实际存储上限，验证六档共存、空间用尽时仍可冲印、释放空间重试和另一页编辑冲突。单独运行 `tests/performance/home-album.cjs` 测原生 1440p 打开相册前后、切换主灯和另存八张的开销。
 
+`tests/travel/keepsake-trip.cjs` 仅用开局物资，经沉没都市和杉林服务区收下两枚旅途纪念章，核对时钟、燃料和重复摆放。`tests/model/fridge-magnets.cjs` 检查十九件收藏、沿途解锁、旋转和边界。断网运行 `tests/cabin/fridge-collection.cjs`、`tests/cabin/keepsake-hinge.cjs`、`tests/cabin/fridge-touch.cjs` 与 `tests/progression/fridge-prints.cjs` 检查触摸、门铰链、库存单、照片删除和存档写入失败。单独运行 `tests/performance/fridge-collection.cjs` 检查第一次贴相纸、满门和反复看近景的开销。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

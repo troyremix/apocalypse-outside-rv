@@ -59,6 +59,7 @@ function layBox(){
  const text=done?x.memory:x.clue+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
  let act=btn('望向'+x.object,'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
+ else act+=btn(S.magnets.some(p=>p.id===i)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',i);
  act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0','',!!S.event);
  return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')
 }

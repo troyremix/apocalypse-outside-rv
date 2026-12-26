@@ -199,7 +199,7 @@ const obstacles=[
   wet=lerp(wet,windowRain()?1:0,1-Math.exp(-dt*2.55));level=lerp(level,(bedView()?.lights??lit)?1:0,1-Math.exp(-dt*8.19));tea=lerp(tea,.4,1-Math.exp(-dt*.17));
   open=lerp(open,fridge&&fridgeStep?.t>.81?1:0,1-Math.exp(-dt*(fridge?5.57:11.28)));
   door.rotation.y=pi+open*1.64;
-  frameMove(dt);if($('pc').open)windowDesk.frame(dt);if(paneTrial)glassTrial.frame();roadTick(dt);lights(dt);
+  frameMove(dt);if($('pc').open)windowDesk.frame(dt);if(paneTrial)glassTrial.frame();lights(dt);
   for(let fn of animators)fn(awakeTime,dt);
   if(!flight.active)prompts();
   draw();framePace.drew();

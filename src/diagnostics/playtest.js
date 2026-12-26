@@ -1,4 +1,4 @@
-const coachEdition='07.67.0';
+const coachEdition='07.68.0';
 // Opt-in, local-only play sessions. Only discrete in-game milestones are recorded.
 function recordSeat(kind){
  // The computer's look-up, sip and camera-return actions are not seat choices.
@@ -20,7 +20,7 @@ const studyPanel=(()=>{
  function begin(){
   if(fieldTrial||storedTrip||S.travel||flight.active||tour.active||inMotion)return;
   closeModal();release();saveRoad();draft={};
-  const back={road:S,high,activeSeconds,nextWarning,category};
+  const back={road:S,high,category};
   const record={edition:coachEdition,session:'local-playtest',sit:null,build:null,returnToWindow:null,deskLook:null,stuck:null};
   const started=performance.now();let hiddenAt=0,idle=0,sat=false;
   function hiddenChange(){
@@ -39,12 +39,12 @@ const studyPanel=(()=>{
    built(verb,item){if(!record.build)record.build={at:elapsed(),action:verb,item:String(item||verb)}},
    finish(){
     document.removeEventListener('visibilitychange',hiddenChange);closeModal();release();
-    S=back.road;category=back.category;activeSeconds=back.activeSeconds;nextWarning=back.nextWarning;
+    S=back.road;category=back.category;
     high=back.high;size();fieldTrial=null;status.hidden=true;testButton.textContent='本机试玩';draft={};
     restart();msg('已回到原来的房车。',2100)
    }
   };
-  S=newRoad();status.hidden=false;activeSeconds=0;nextWarning=145;category='工坊';testButton.textContent='试玩记录 · F8';
+  S=newRoad();status.hidden=false;category='工坊';testButton.textContent='试玩记录 · F8';
   restart()
  }
  function restart(){

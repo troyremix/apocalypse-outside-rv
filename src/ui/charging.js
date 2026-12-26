@@ -1,6 +1,6 @@
 // The charging bench shares the journal's transactions, save and wallet.
 // The only transient state here is the player's selection.
-const usbDesk={shop:false,port:0,cable:'',saved:null,elapsed:0,lean:false};
+const usbDesk={shop:false,port:0,cable:'',lean:false};
 const usbNames={mac:'剪辑旅拍',ipad:'翻看地图',iphone:'拍窗外',buds:'听播客',max:'听专辑'};
 const usbButton=(label,action,style='',disabled=false)=>btn(label,'usbUI',action,style,disabled);
 function usbEntry(){
@@ -163,7 +163,7 @@ function usbPanel(){
  (!t.cable?'<p>没有闲置线，先拔下其他设备或 '+usbButton('去买线','browse:shop','chosen')+'</p>':
  '<p class="usbReason" data-usb-reason></p>')+
  (device?'<div class="usbActions">'+usbButton('拔下 C'+(port+1),'unlink:'+port)+usbButton(u.priority===device?'取消优先':'优先给这台充','priority:'+(u.priority===device?'':device),u.priority===device?'chosen':'')+'</div>':'')+
- '<p class="usbHint">翻牌、喝茶时也充电，每秒模拟 1 分钟。每 25 Wh 用 1 车电，充满自动让出功率。</p></div>';
+ '<p class="usbHint">只在耗时行动和主动模拟时充电。每 25 Wh 用 1 车电，停留不扣电。</p></div>';
  const devices=Object.values(usbDevices).map(d=>{
   const i=m.ports.findIndex(p=>p.device===d.id),plugged=i>=0;
   const active=i===port;
@@ -219,29 +219,3 @@ function usbStepBack(moving,dt){
  pos.y=lerp(pos.y,destinations.walk[1],f);normalFov=lerp(normalFov,destinations.walk[5],f);
  if(Math.abs(pos.y-destinations.walk[1])<.002){pos.y=destinations.walk[1];normalFov=destinations.walk[5];usbDesk.lean=false}
 }
-// Only the active foreground session charges. Don't replay time spent offline
-// or in other journal pages, where the player may be reviewing a purchase.
-let usbLast=0;
-// The render loop sleeps in a background tab. Discard the wall-clock gap,
-// preserving only the fraction already earned in the foreground.
-document.addEventListener('visibilitychange',()=>{usbLast=cabinNow()});
-animators.push(()=>{
- const now=cabinNow(),dt=Math.min(1,(now-usbLast)/1000);
- usbLast=now;
- const u=S.usb,visible=book.open&&bookTab==='usb';
- if(usbDesk.saved!==u){usbDesk.saved=u;usbDesk.elapsed=0;return}
- if(!u.hub||u.paused||document.hidden||S.travel||flight.active||inMotion||
-    (terminal&&!visible&&!windowDesk.playingCards)||roadConflict||protectedRoad!==null||tour.active)return;
- usbDesk.elapsed+=dt;
- if(usbDesk.elapsed<1)return;
- usbDesk.elapsed-=1;
- const before=S.bag.energy;
- if(!usbAdvance(60))return;
- if(u.links.every(p=>!p.device||u.battery[p.device]===100))cue('usbFull');
- saveRoad();
- if(before!==S.bag.energy){
-  roadHUD();
-  if(visible)book.querySelector('[data-store="energy"]').textContent=S.bag.energy
- }
- if(visible)usbRefresh()
-});

@@ -30,7 +30,7 @@ function moveSnow(t,dt,view){
   if(snowFrac>=1){
    const mark=snowStage();S.snowTime=Math.min(1800,S.snowTime+Math.floor(snowFrac));snowFrac%=1;
    if(S.snowTime===1800){
-    S.weatherWatch=false;activeSeconds=0;
+    S.weatherWatch=false;
     if(book.open&&bookTab==='window')renderBook('雪停了，天光又透进来了。',false,true)
    }
    if(snowStage()!==mark||S.snowTime===1800)saveRoad()

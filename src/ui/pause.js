@@ -32,7 +32,7 @@ const pauseMenu=(()=>{
  function resume(){
   if(!pauseActive||leavingTrip)return;
   const now=performance.now();pauseElapsed+=now-pauseStarted;pauseActive=false;
-  mark=now;usbLast=cabinNow();framePace.reset();
+  mark=now;framePace.reset();
   terminal=false;body.classList.remove('paused');panel.close();clear();
   canvas.focus();audiomix();ui()
  }

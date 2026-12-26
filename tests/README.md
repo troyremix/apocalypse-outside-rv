@@ -99,6 +99,12 @@
 
 运行 `node --test "tests/model/nursery*.cjs"` 验证九种轮种、手动和自动产出、采收柄行程及旧档。单独运行 `node tests/cabin/nursery.cjs`、`node tests/cabin/nursery-touch.cjs`、`node tests/progression/nursery-auto.cjs`，观察选种、储存失败、收舱和自动恢复。关闭其他测试后运行 `node tests/performance/nursery.cjs`，记录 1440p 实景采收间隔。
 
+## 07.68　行动时钟
+
+- `node tests/progression/action-clock.cjs` 保持游戏在前台 168 秒，检查旧预警门槛、插电设备、读档和一次耗时行动。
+- `node tests/weather/comfort-round.cjs` 检查旧记录、跨日停机、手动重启、免费重温、三种画幅及存储失败。运行 `node --test tests/model/duty.cjs` 复核三处驻地的三轮记录与资源。
+- `node tests/performance/action-clock.cjs` 单独记录 1440p 窗景及触发风暴后的帧间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

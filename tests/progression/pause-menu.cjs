@@ -42,17 +42,17 @@ async function fits(p,id){
  });
  assert(found,id+' clipped or blocked at '+JSON.stringify(p.viewportSize()))
 }
-// Use a real charging device as a game clock. It must advance both before and
-// after the pause, and stay still through both child dialogs and hotkeys.
+// The device settles only on an action. Freeze the renderer independently
+// and verify that changing quality and closing dialogs never spends energy.
 async function freeze(p){
  await press(p,'4');await usb(p,'buy:mini');await usb(p,'plug:mac');
  await heldEscape(p);await hidden(p,'#book[open]');assert(!await p.isVisible(menu));
  const connected=await read(p);
- await p.waitForFunction(([k,last])=>localStorage.getItem(k)!==last,[key,connected]);
+ await p.waitForTimeout(2310);
  await pause(p);await shot(p,'paused');
  const frozen=await read(p),s=JSON.parse(frozen);
  assert(s.usb.links.some(link=>link.device==='mac'));assert(!s.usb.paused);
- assert.notDeepEqual(s.usb,JSON.parse(connected).usb);
+ assert.deepEqual(s.usb,JSON.parse(connected).usb);
  const frameCount=()=>p.evaluate(()=>window.stageClears);
  const frames=await frameCount();assert(frames>0,'missing renderer activity before pause');
  for(const k of ['l','r','b','v','4','g','q','i','h','e','m','1','2','Shift+b','Shift+m'])await press(p,k);
@@ -77,12 +77,13 @@ async function freeze(p){
  await esc(p);await hidden(p,shelf);await visible(p,menu);
  assert.equal(await read(p),frozen);assert.equal(await read(p,second),null);
  await esc(p);await hidden(p,menu);
- await p.waitForFunction(([k,last])=>localStorage.getItem(k)!==last,[key,frozen]);
+ await p.waitForTimeout(2350);
  assert(await frameCount()>frames,'renderer stalled after resume');
  const after=await state(p);
- assert.notDeepEqual(after.usb,s.usb);
+ assert.deepEqual(after.usb,s.usb);assert.deepEqual(after.bag,s.bag);
  for(const prop of ['day','hour','turn','site','lights','blinds','wet','event'])assert.deepEqual(after[prop],s[prop]);
- await press(p,'4');await usb(p,'pause');await esc(p);await hidden(p,'#book[open]');
+ await press(p,'4');await usb(p,'boost');assert((await state(p)).usb.battery.mac>after.usb.battery.mac);
+ await usb(p,'pause');await esc(p);await hidden(p,'#book[open]');
  assert((await state(p)).usb.paused);assert(!await p.isVisible(menu));
  console.log('PASS real USB and renderer freeze/resume, blocked gameplay keys and nested Escape')
 }

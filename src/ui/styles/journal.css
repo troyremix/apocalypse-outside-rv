@@ -73,6 +73,22 @@ body:has(#book[open]) #hudTickets{visibility:hidden}
 .tripLead,.tripNext,.tripFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #book .tripLead h3{font:clamp(21px,2.1vw,28px)/1.6 var(--serif);letter-spacing:.09em}
 #book .tripLead small{font-size:13px;letter-spacing:.1em}
+.airBand{border:1px solid #d4bc8955;border-radius:10px;padding:16px 19px 13px;background:linear-gradient(116deg,#39433759,#1a231ec2 67%),repeating-linear-gradient(0deg,#edd8bb08 0 1px,transparent 1px 4px);box-shadow:inset 0 1px #ebcb9522,0 4px 14px #05070520}
+#book .airStation{display:flex;gap:8px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#book .airStation h3{font:500 23px/1.45 var(--serif);letter-spacing:.075em;margin:4px 0 0;color:#fff1d3}
+#book .airBand p{font-size:14px;line-height:1.65;margin:6px 0 12px;text-wrap:pretty}
+#book .airBand small{font-size:13px;color:#cdbf9d;letter-spacing:.075em}
+.airRow{text-align:right;font-variant-numeric:tabular-nums}
+.airRow div{display:flex;gap:5px;justify-content:flex-end;margin-top:7px}
+.airRow i{width:13px;height:7px;border-radius:2px;background:#19201b;box-shadow:inset 0 1px 3px #101311,0 1px #a9956a55}
+.airRow .lit{background:#f5cb86;box-shadow:inset 0 -2px #93583244,0 0 9px #f2c27840}
+@media(max-width:650px){
+ .airBand{padding:12px}
+ #book .airStation h3{font-size:20px}
+ .airRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+ .airRow div{gap:3px;margin:0}.airRow i{width:10px}
+ #book .airBand button{font-size:13px;padding:7px 9px}
+}
 .tripGrid,.scenarioGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tripGrid{flex:1;grid-auto-rows:minmax(130px,1fr)}
 #book button.tripCard{position:relative;isolation:isolate;overflow:hidden;justify-content:space-between;align-items:flex-end;padding:19px;border-radius:10px;background:#151c1c;border:1px solid #d6c49d55}

@@ -31,7 +31,7 @@ Object.assign(paths,{
  food:'M3 10h18q-1 10-9 10T3 10M9 7Q6 4 9 2m5 5q-3-3 0-5M6 21h12'
 });
 const book=$('book'),escHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-let bookTab='camp',category='常用',snapshotWanted=null,activeSeconds=0,nextWarning=145,detailPic=-1,guestQuality=null;
+let bookTab='camp',category='常用',snapshotWanted=null,detailPic=-1,guestQuality=null;
 const pageNames={...pages,stops:['沿途驻车','map'],tune:['长波调谐','sound'],reading:['窗下阅读','diary'],album:['窗景相册','camera'],ending:['长夜广播','radio'],whitebird:['白鸟湾，靠窗','peak'],letter:['回信','letter'],reset:['重新出发','base'],import:['确认读档','diary']};
 function btn(title,act,arg='',type='',disabled=false){return `<button data-do="${act}" data-ref="${arg}" class="${type}" ${disabled?'disabled':''}>${title}</button>`}
 const navTo=(label,target,hot=false)=>btn(label,'tab',target,hot?'main':''),prime=(label,act,arg='')=>btn(label,act,arg,'main');
@@ -104,7 +104,7 @@ function campView(){
   const plan=home||dailyOutline(),task=home?{name:dayHint(),why:'按自己的节奏安排。看雪、调灯和喝茶都不耗时。'}:plan.tasks[plan.focus];
   txt+=pane('今日行程　/　'+plan.title,task.name,task.why,navTo(home?'回到驻车生活':'查看材料与回报','start',true)+(f?.[2]?navTo('领取里程奖励','story'):'')+btn('窗边坐坐','watch'),'flag')
  }
- txt+=`<div class="between"><span>室内 <b>23°C</b>　 防护 <b>${armor()}</b>　 舒适 <b>${comfort()}</b>　 设备 <b>${S.gear.length} / ${Object.keys(blueprints).length}</b></span><small>${S.quiet?'已暂停随机险情':'电台值守中'} · 休闲活动不推进时间</small></div>`;
+ txt+=`<div class="between"><span>室内 <b>23°C</b>　 防护 <b>${armor()}</b>　 舒适 <b>${comfort()}</b>　 设备 <b>${S.gear.length} / ${Object.keys(blueprints).length}</b></span><small>${!settlementsMod.localSignal(S)?'本站已平静':S.quiet?'已暂停值守':'电台值守中'} · 休闲活动不推进时间</small></div>`;
  if(!ev)txt+=rowBox('pin',landmarks[S.site].name,here().restored?landmarks[S.site].effect:here().found?landmarks[S.site].find:landmarks[S.site].clue,navTo('窗边手记 · Q','window'));
  txt+=gridBox([
  tileBox('plane','补给飞行','在楼宇间操作无人机，自选物资带回来。'+(meals()?'快速回收有额外路票。':'吃饭和休息后，快速回收有额外路票。'),btn('手动飞行','drone')+navTo('快速回收','map'),'飞行耗电 6 · 2 小时'),
@@ -265,7 +265,7 @@ function beaconRow(k){
 function dangerView(){
  const e=S.event,alert=e?distress[e.kind]:null;
  const switches=(has('shutter')?btn(windowBlinds()?'升起百叶':'降下百叶','blinds'):'')+btn('加固房车','cat','加固');
- let txt=alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　室内 23°C',alert[0],alert[1]+'\n没有倒计时，准备出发时再结束。',prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复随机险情':'暂停随机险情','quiet'),'danger',true):
+ let txt=alert?pane('车况 '+S.hull+'%　·　防护 '+armor()+'　·　基础供暖 23°C',alert[0],alert[1]+'\n'+(e.renewed?'再次值守 · 本场有路票，不重复发放货箱和声望。':'没有倒计时，准备出发时再结束。'),prime('继续看窗外','watch')+(incidentRepeat()?btn('结束重温','respond','wait'):btn('如何结束险情','responses'))+switches+btn(S.quiet?'恢复各地值守':'暂停各地值守','quiet'),'danger',true):
   scenarioPicker()+'<div class="flex">'+switches+'</div>';
  if(!S.detour&&(e?e.kind==='storm':here().settled.includes('storm'))){
   const on=!!here().guide,shown=poleSequence.allowed(),paid=!e&&!on;
@@ -305,7 +305,7 @@ function dangerView(){
   if(beacons[e.kind]&&!has(e.kind))txt+=beaconRow(e.kind);
   txt+='<h3 class="sectionName" id="responses">任选一种方式结束险情　·　2 小时后可出发</h3>';
   for(const [way,label,hint] of [['wait',alert[6],'留在车里，不用额外补给。'],['aid','为邻居留下补给','交付 2 食材、1 净水。'],['device',alert[3],'耗电 8。']]){
-   const miss=way==='device'&&!has(alert[2]),loss=lossFor(way),dmg=Math.min(loss,S.hull-35),heating=incidentHeating(way);
+   const miss=way==='device'&&!has(alert[2]),loss=lossFor(way),dmg=Math.max(0,Math.min(loss,S.hull-35)),heating=incidentHeating(way);
    const action=miss?btn('准备'+alert[7],'install',alert[2]):btn(({wait:'等待结束',aid:'交付补给',device:'使用设备'})[way],'respond',way,way==='device'||way==='wait'&&!has(alert[2])?'main':'');
    txt+=rowBox(way==='wait'?'cup':way==='aid'?'letter':'danger',label,hint+' '+(dmg?'车况 −'+dmg:'车体无损')+' · '+joinGoods(incidentPay(way))+(heating.note?' · '+heating.note:''),action)
   }
@@ -577,13 +577,16 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
+  const consoleAction=['usb','quiet','nextRound','warn','respond','link','job','errand'].includes(act);
+  const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
+  if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
    Object.assign(S,checkpoint);
    if(act==='whitebird')return;
    if(act==='cargo'){warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');return}
+   if(consoleAction){warn('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。');return}
    if(homeAction){warn('未能保存，已恢复时间和原有设置。请先到旅记备份。');return}
    if(supply){warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');return}
    if(departing){
@@ -622,12 +625,15 @@ function roadAction(act,arg=''){
   if(act==='read'&&bedBook.active){cue(result.tone);return}
   if(checkpoint)refreshRoad(false);else updateRoad();
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
+  if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
+     S.usb.links.some(p=>p.device&&checkpoint.usb.battery[p.device]<100)&&
+     S.usb.links.every(p=>!p.device||S.usb.battery[p.device]===100))cue('usbFull');
   if(bite)supperHit.bite(bite);
   if(act==='braiser'){cue('potCover');galleyHob.installed(result.line);return}
   if(act==='cook'&&galleyHob.active)galleyHob.exit();
   if(act==='dayView'||bookTab==='start'&&book.open&&daySelection>=0&&
      (dayPlanMod.cabinDay(S)?['packMeal','eat','until'].includes(act):dailyOutline().tasks[daySelection]?.done))daySelection=-1;
-  if(act==='snowstep'&&arg==='start'){activeSeconds=0;lookWindow();return}
+  if(act==='snowstep'&&arg==='start'){lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();
   const burst=!was&&S.event;
   const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
@@ -686,9 +692,7 @@ function roadAction(act,arg=''){
    else msg(result.line,3600);
    return
   }
-  if(burst||act==='respond'){activeSeconds=0;nextWarning=178+Math.random()*100}
   if(burst){
-   if(S.blinds&&act==='warn'){S.shadeBack=incidentRepeat();S.blinds=false;saveRoad()}
    const hint=S.event.kind==='virus'&&!S.blinds?' · 点雾里的巴士接听广播，或按 X。':
     S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
    lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
@@ -774,14 +778,6 @@ function savePicture(){
  const previous=S.photos;S.photos=[{src,caption:clockLabel()+' · '+spotName()+' · '+(S.event?distress[S.event.kind][0]:rain?'雨':'雪')},...previous.slice(0,5)];
  if(!storedTrip&&!fieldTrial&&!saveRoad()){S.photos=previous;msg('照片未保存，旧相册已保留。请检查存档空间或导出备份。',4800);return}
  cue('phone');msg('照片已放进车内相框 · 旅记中可查看。')
-}
-function roadTick(dt){
- if(inMotion||flight.active||terminal||S.travel||hiddenUI()||bedView()||S.event||S.quiet||S.weatherWatch||S.skyHold||document.hidden||here().settled.length>=8)return;
- activeSeconds+=dt;
- if(activeSeconds>nextWarning){
-  activeSeconds=0;nextWarning=186+Math.random()*85;scheduleEvent();updateRoad();cue('incoming');
-  msg(distress[S.event.kind][1]+'　按 X 查看。',7100)
- }
 }
 
 book.addEventListener('click',async e=>{
@@ -906,7 +902,7 @@ book.addEventListener('click',async e=>{
  case 'arrange':living.open();break;
  case 'winterVisit':previewSnow();break;
  case 'signalView':visitSignal();break;
- case 'firstRain':if(!S.event){resetRain(0);activeSeconds=0;S.weatherWatch=true;updateRoad();lookWindow()}break;
+ case 'firstRain':if(!S.event){resetRain(0);S.weatherWatch=true;updateRoad();lookWindow()}break;
  case 'snowback':if(!S.event){S.snowTime=0;S.wet=false;S.skyHold=false;S.weatherWatch=false;updateRoad();renderBook('窗外正在转雪。',false,true)}break;
  case 'audio':await soundToggle();if(book.open)renderBook(muted?'已静音。':'正在收听车内外环境音。',false,true);break;
  case 'drinks':closeModal();drinkTray.take();break;
@@ -969,7 +965,7 @@ function viewGuest(preview=0){
   Object.assign(S.bag,{energy:158,food:32,water:20,fuel:20,wire:30,steel:40,green:22,cloth:36,cash:490,rep:24});
   S.log=['第 8 天　路过这里，借住一个雨夜。'];
  }
- category='常用';player='walk';fridge=false;activeSeconds=0;updateRoad();shuffle();$('pcBack').click();
+ category='常用';player='walk';fridge=false;updateRoad();shuffle();$('pcBack').click();
  teleport('walk',()=>{
   if(storedTrip&&preview===4){journey.start(0,'whitebird');return}
   if(storedTrip&&preview===3){previewSnow();return}

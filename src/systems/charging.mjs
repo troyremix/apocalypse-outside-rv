@@ -102,7 +102,7 @@ export function usbMeter(S){
   left-=p.watts
  }
  const total=hub.watts-left;
- const status=u.paused?'已暂停':total?(S.bag.energy<=u.floor?'使用余量':'正在充电'):
+ const status=u.paused?'已暂停':total?(S.bag.energy<=u.floor?'使用余量':'随行动充电'):
   !ports.some(p=>p.device)?'待接线':ports.every(p=>!p.device||p.percent===100)?'已充满':stopped;
  return {hub,total,ports,status}
 }

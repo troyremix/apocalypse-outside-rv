@@ -53,6 +53,19 @@ function routePicker(){
  return txt+gridBox(places,true)+(whitebirdUnlocked(S)?rowBox('peak','白鸟湾，靠窗 · 终局公路','三座中继站已全部上线。顺着信号穿过山腹隧道，看看暴雪过后第一次放晴的海湾。',prime('驶往白鸟湾','whitebirdGo','',!!S.event)):'')+rowBox('map','再看看沿途 8 个停车点','沉没都市、极寒高速、废弃机场等，每处都有一件纪念品。',navTo('沿途地图 · O','stops',true))+
   rowBox('base','沿途公路观景',S.express?'已开启快速迁营，三处主驻地间直接转场。':'松岭、北港与枞林之间均可从驾驶座、窗边和沙发看公路。按 Esc 提前抵达。',btn(S.express?'改为沿途观景':'改为快速迁营','routeLength'))
 }
+function comfortReceiver(){
+ const p=here(),open=settlementsMod.localSignal(S),left=p.duty.length;
+ const complete=left?8-left:p.settled.length;
+ const headline=!open?'本地已平静':S.quiet?'已暂停值守':S.skyHold||S.weatherWatch?'观景中':'电台值守中';
+ const lamps=Array.from({length:8},(_,i)=>i<complete?'<i class="lit"></i>':'<i></i>').join('');
+ const caption=left?'再次值守　':open?'初次值守　':'本轮结束　';
+ const description=!open?'安心驻车，本站不会再自动预警。再开一轮会经历八场险情，每场耗时 2 小时，保留原来的货箱和收藏。':
+  (S.quiet?'各驻地都已暂停，仍可主动体验窗外的险情。':(S.skyHold||S.weatherWatch?'结束观景后，':'')+'只有耗时行动可能引来预警。停在这里看雪、听歌，车里始终安全。');
+ return '<div class="airBand"><div class="airStation"><div><small>舒适生存　 /　'+regions[S.site][0]+'</small><h3>'+headline+'</h3></div>'+
+  '<div class="airRow"><small>'+caption+complete+' / 8</small><div aria-hidden="true">'+lamps+'</div></div></div>'+
+  '<p>'+description+'</p><div class="flex">'+(!open?prime('在这里再开一轮','nextRound'):'')+
+  btn(S.quiet?'恢复各地值守':'暂停各地值守','quiet')+(p.settled.length?navTo('换个地方','map'):'')+'</div></div>'
+}
 function scenarioPicker(){
  const intros={storm:'断桥上的雷暴与折断的电杆',ice:'冻雨敲窗，远处的供暖站停了',flood:'洪水涌上高架，漂流箱靠近',horde:'丧尸穿过雪幕，逼近房车',ash:'灰烬弥漫，车单贴上玻璃',virus:'雾里停着一辆失联巴士',infection:'隔离门后传来救援呼叫',radiation:'冷却塔旁卷起一堵尘墙'};
  const symbols=['bolt','snow','rain','danger','peak','radio','lamp','danger'];
@@ -60,8 +73,8 @@ function scenarioPicker(){
   const repeat=here().settled.includes(id);
   return btn(svg(symbols[i])+'<span><strong>'+distress[id][0]+'</strong><small>'+text+'</small></span><em>'+(repeat?'重温':'体验')+' ›</em>','warn',id)
  });
- return '<div class="between"><h3>在'+spotName()+'体验末日</h3><div class="flex">'+(here().settled.length?navTo('换个地方','map'):'')+btn(S.quiet?'恢复随机险情':'暂停随机险情','quiet')+'</div></div>'+
-  '<p>点一个场景就能坐到窗前。无需装备，没有倒计时。按 X 选择应对，首次结束会推进 2 小时，重温免费。</p>'+
+ return comfortReceiver()+
+  '<p>点选场景到窗前，按 X 应对。初次处理耗时 2 小时，重温不扣时间和物资。</p>'+
   '<div class="scenarioGrid">'+cards.join('')+'</div>'
 }
 function getFitItem(id){

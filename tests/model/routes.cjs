@@ -4,7 +4,7 @@ const dir=path.resolve(__dirname,process.argv[2]||'../..');
 const read=file=>fs.readFileSync(path.join(dir,file),'utf8');
 const part=(file,a,b)=>{const str=read(file);let i=str.indexOf(a),j=b?str.indexOf(b,i):str.length;assert(i>=0&&j>i,'source '+a);return str.slice(i,j)};
 const source=[
-'const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));let rain=false,lit=true,level=0,wet=0,high=true,inMotion=false,terminal=false,player,fridge=false,category,activeSeconds=0,drink,fridgeStep=null,muted=true,guestQuality=null,touch=false,snapshotWanted=null,awakeTime=1; const flight={active:false},tour={active:false},northPier={replay(){},arrive(){}},firGrid={replay(){},arrive(){}},animators=[];',
+'const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));let rain=false,lit=true,level=0,wet=0,high=true,inMotion=false,terminal=false,player,fridge=false,category, drink,fridgeStep=null,muted=true,guestQuality=null,touch=false,snapshotWanted=null,awakeTime=1; const flight={active:false},tour={active:false},northPier={replay(){},arrive(){}},firGrid={replay(){},arrive(){}},animators=[];',
 'const ui=()=>{}, redraw=()=>{},audiomix=()=>{},cue=()=>{},msg=()=>{},coveSound=()=>{},release=()=>{},shuffle=()=>{},clear=()=>{},size=()=>{},place=()=>{},teleport=()=>{};',
 'const mock=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},click(){},append(){},appendChild(){},querySelectorAll(){return []},addEventListener(){},setAttribute(){},getContext(){return {drawImage(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}}},toDataURL(){return "data:image/jpeg;base64,AAAAA"}}); const tau=2*Math.PI,destinations={},cam={aspect:1.5},canvas={width:960,height:600}, window=mock(),dom=new Map(),$=id=>{if(!dom.has(id))dom.set(id,mock());return dom.get(id)},document={createElement:t=>t==="dialog"?$("coveStation"):mock(),body:mock()};const modal=id=>{$(id).open=true;terminal=true},closeModal=()=>{$("coveStation").open=false;terminal=false},hiddenUI=()=>false;',
 read('src/travel/roadside-stops.js'),
@@ -18,7 +18,7 @@ read('src/systems/day-plan.js'),
 read('src/systems/survival.js'),'activateJourney(0);',
 part('src/systems/workshop.js','function newWorks()','function worksBin('),
 part('src/ui/journal.js','function updateRoad()','function sayRoad('),
-part('src/ui/journal.js','function takePhoto()','function roadTick'),
+part('src/ui/journal.js','function takePhoto()',"book.addEventListener('click'"),
 part('src/ui/journal.js','function applyRoadQuality('),
 read('src/ui/side-stories.js'),
 read('src/ui/observation.js'),

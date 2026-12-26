@@ -26,7 +26,7 @@ function simulate(){
   pauseActive:false,titlePrefs:{sound:false},storedTrip:null,protectedRoad:null,msg:noop,
   tour:{prepare(){context.quiet=true},exit(){context.quiet=false},jump:i=>jumps.push(i)},
   awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,bedView:()=>null,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
-  frameMove:noop,windowDesk:{frame:noop},roadTick:noop,lights:noop,animators:[],prompts:noop,draw:()=>actual++,
+  frameMove:noop,windowDesk:{frame:noop},lights:noop,animators:[],prompts:noop,draw:()=>actual++,
   snapshotWanted:false,phoneShot:null,lerp
  };
  vm.runInNewContext(read('src/diagnostics/benchmark.js')+'\n'+loop+'\nrequestAnimationFrame(loop);this.stats=framePace.sample;this.probe=benchmark;',context);

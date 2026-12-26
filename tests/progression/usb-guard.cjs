@@ -60,8 +60,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   for(const f of result.floors)assert(f.inside&&f.hit,f.id+' clipped or blocked at '+width);
   await snap(name)
  }
- // Use the real rendered buttons in one event-loop task so the foreground
- // one-minute charging tick cannot land between exact 10-minute simulations.
+ // Check the exact balance after each explicit 10-minute boost.
  const steps=async refs=>p.evaluate(({refs,saveKey})=>refs.map(ref=>{
   const button=document.querySelector('#book[open] button[data-do="usbUI"][data-ref="'+ref+'"]');
   if(!button||!button.getClientRects().length||button.disabled)throw Error('Unavailable USB control '+ref);
@@ -98,7 +97,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   await act('floor:36');await book.locator('.bookfoot.err').waitFor();
   assert.match(await book.innerText(),/未能保存/);await state(24,'待接线',0);
   const [plug,...ticks]=await steps(['plug:mac',...Array(5).fill('boost')]);
-  assert.equal(plug.watts,30);assert.equal(plug.status,'正在充电');
+  assert.equal(plug.watts,30);assert.equal(plug.status,'随行动充电');
   for(const [i,t] of ticks.entries()){
    const left=20-5*i;
    assert.deepEqual(t,{energy:24,reserve:left*3600,mac:21+5*i,partial:0,
@@ -114,7 +113,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   const reopened=await state(24,'留电待机',0);assert.deepEqual(reopened.usb,stopped.usb);assert.deepEqual(reopened.bag,stopped.bag);
   console.log('PASS one vehicle point for five 5 Wh boosts, prepaid reserve, standby, persistence and three layouts');
   const [lowered,boosted,paused]=await steps(['floor:12','boost','pause']);
-  assert.equal(lowered.status,'正在充电');assert.equal(lowered.watts,30);
+  assert.equal(lowered.status,'随行动充电');assert.equal(lowered.watts,30);
   assert.equal(boosted.energy,23);assert.equal(boosted.reserve,72000);assert.equal(boosted.mac,46);
   assert.equal(paused.status,'已暂停');assert.equal(paused.watts,0);
   await act('floor:36');const manual=await state(36,'已暂停',0);
@@ -123,8 +122,9 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   const filled=await state(36,'已暂停',0);assert.deepEqual(filled.usb,manual.usb);
   assert.equal(filled.bag.energy,manual.bag.energy+36);assert.equal(filled.turn,manual.turn+1);
   await act('floor:0');await state(0,'已暂停',0);
-  await act('pause');await state(0,'正在充电',30);
-  await p.waitForFunction(({k,amount})=>JSON.parse(localStorage.getItem(k)).usb.reserve<amount,{k:await journey.key(p),amount:filled.usb.reserve});
+  await act('pause');await state(0,'随行动充电',30);
+  await wait(2450);assert.equal((await read()).usb.reserve,filled.usb.reserve);
+  await act('boost');assert((await read()).usb.reserve<filled.usb.reserve);
   assert.equal(balance(await read()),balance(filled));
   // A second branch starts in automatic standby, without a user pause.
   await load(stopped);await state(24,'留电待机',0);await crank();
@@ -136,21 +136,23 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   await snap('recharged');assert.deepEqual(errors,[]);
   console.log('PASS lower floor, manual pause precedence, automatic restart after recharging and energy conservation')
 
-  // In a real foreground session the last 4 Wh must run out, even below
-  // the selected threshold. A side glance should agree with the bench.
+  // Reading the meter never spends prepaid energy. An explicit boost can
+  // consume the last 4 Wh even below the selected threshold.
   await load({...stopped,bag:{...stopped.bag,energy:22},usb:{...stopped.usb,reserve:14400}});
   await state(24,'使用余量',30);await snap('credit');
   await key('Escape');await key('p');await p.click('#startGame');
   await p.locator('#deskCharge').waitFor();await wait(900);await key('4');
   const panel=p.locator('#deskReadout');await panel.waitFor();
-  await panel.filter({hasText:'留电待机'}).waitFor({timeout:35000});
-  assert.match(await panel.innerText(),/0 W.*留电待机.*24/);
-  const dry=await read();assert.equal(dry.usb.reserve,0);assert.equal(dry.bag.energy,22);
-  assert.equal(charge(dry),charge(stopped)+14400);await snap('card-view');
+  await wait(8650);assert.match(await panel.innerText(),/30 W.*使用余量.*24/);
+  const onDesk=await read();assert.equal(onDesk.usb.reserve,14400);assert.equal(onDesk.bag.energy,22);
+  assert.equal(charge(onDesk),charge(stopped));await snap('card-view');
   await p.setViewportSize({width:390,height:844});await wait(850);
   const area=await panel.boundingBox();assert(area.x>=0&&area.x+area.width<=391&&area.y+area.height<=845);
   await snap('card-phone');await p.setViewportSize({width:1920,height:1080});
   await key('4');await wait(1050);await key('Escape');await open();
+  await state(24,'使用余量',30);await act('boost');
+  const dry=await read();assert.equal(dry.usb.reserve,0);assert.equal(dry.bag.energy,22);
+  assert.equal(charge(dry),charge(stopped)+14400);
   await state(24,'留电待机',0);await act('view');await wait(1700);
   await key('h');await wait(2300);await snap('stand');await key('h');
   const guest=async text=>{
@@ -164,6 +166,6 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   assert.deepEqual((await read()).usb,dry.usb);
   await key('Escape');await guest('回到了自己的房车');
   assert.deepEqual((await state(24,'留电待机',0)).usb,dry.usb);
-  assert.deepEqual(errors,[]);console.log('PASS real foreground credit, desk, 3D stand and guest isolation')
+  assert.deepEqual(errors,[]);console.log('PASS action-based credit, desk, 3D stand and guest isolation')
  }catch(e){await snap('failure').catch(()=>{});console.error(errors.slice(0,4));throw e}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

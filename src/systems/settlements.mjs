@@ -13,7 +13,7 @@ export const snowStops=[112,479,886,1318,1632];
 export const snowText=['细雪从窗框的背风面落下来。','逆风卷起路上的积雪，先遮住远处的楼。','风把雪打成了一堵墙。留意雪后那盏微弱的灯。','风变轻了，边角的霜还没化。','屋顶积了一层白，远处又能看到路了。'];
 export const rainNames=['风起','雨幕','峰值','雨歇','余波'];
 
-export function blankPlace(){return {marked:false,found:false,restored:false,trace:'',salvage:'',backlog:[],settled:[],display:false}}
+export function blankPlace(){return {marked:false,found:false,restored:false,trace:'',salvage:'',backlog:[],settled:[],duty:[],display:false}}
 
 // The three original desk slots remain the exchange anchors. Only the first
 // two objects can have centimetre offsets and 15 degree turns from their slot.
@@ -90,12 +90,21 @@ export function restoreValley(out,raw,ev,{verifyStops,coveRestore}){
   p.display=p.found&&flag(src.display);p.restored=p.found&&flag(src.restored);
   p.trace=ev(src.trace)?src.trace:i===out.site&&ev(raw.aftermath)?raw.aftermath:'';
   p.settled=kinds(src.settled);
+  if(src.duty!==undefined){
+   p.duty=kinds(src.duty);
+   if(!Array.isArray(src.duty)||p.duty.length!==src.duty.length||p.duty.length&&p.settled.length!==8)
+    throw Error('无法识别当地的预警轮次。')
+  }
   if(p.settled.includes('storm')&&flag(src.guide))p.guide=true;
   if(p.settled.includes('flood')&&flag(src.floatLamp))p.floatLamp=true;
   const waiting=kinds([src.salvage,...kinds(src.backlog)]).filter(k=>p.settled.includes(k));
   p.salvage=waiting.shift()||'';p.backlog=waiting;
   return p
  });
+ if(raw.event?.renewed!==undefined){
+  if(raw.event.renewed!==true||!out.event||here(out).duty[0]!==out.event.kind)throw Error('预警与驻地轮次不符。');
+  out.event.renewed=true
+ }
  out.aftermath=out.places[out.site].trace;
  if(out.event?.kind==='flood'&&[1,2].includes(raw.event.haul))out.event.haul=raw.event.haul;
  out.demister=out.places[0].found&&flag(raw.demister);out.defog=out.demister&&flag(raw.defog);
@@ -135,7 +144,11 @@ export function salvageGoods(k){
  return ({infection:{cloth:4,food:2,water:3},virus:{wire:4,steel:2,cash:14},radiation:{fuel:2,steel:4,wire:3},storm:{wire:3,cash:16},horde:{cloth:2,food:2},flood:{steel:4,food:4,fuel:2,cash:16},ice:{cloth:3,wire:2},ash:{wire:2,steel:3}})[k]||{}
 }
 
-export function incidentRepeat(S){return !!S.event&&here(S).settled.includes(S.event.kind)}
+export function incidentRepeat(S){return !!S.event&&!S.event.renewed&&here(S).settled.includes(S.event.kind)}
+export function localSignal(s){
+ const p=here(s);
+ return p.settled.length<8||p.duty.length>0
+}
 
 export function worldAct(S,verb,arg,check,{spend,gain,frameSites}){
  const at=here(S),x=landmarks[S.site];

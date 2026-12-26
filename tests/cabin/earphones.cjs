@@ -106,7 +106,7 @@ function monitor(prefs){
   await p.touchscreen.tap(559,355);await panel.waitFor();await selected('pair','buds');await snap('docked-case');
   await pair('max');await key('Escape');await key('4');await act('use:max');await act('use:max');await act('listen');
   await pair('max');await selected('fit','off');assert(await option('fit','hush').isDisabled());await snap('empty');
-  await key('Escape');await act('plug:max');await act('pause');await wait(2300);await act('pause');await act('listen');
+  await key('Escape');await act('plug:max');await act('pause');await wait(2300);assert.equal((await data(save)).usb.battery.max,0);await act('boost');await act('pause');await act('listen');
   await pair('max');await fit('hush');await selected('fit','hush');await key('Escape');
   const after=await data(save);assert(after.usb.battery.max>0);assert.equal(after.usb.links[0].device,'max');
   assert.equal(after.hour,before.hour);assert.equal(after.turn,before.turn);assert.deepEqual(await data(prefs),levels);

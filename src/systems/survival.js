@@ -169,7 +169,7 @@ function validateRoad(obj){
  known(obj.agenda,{...shape.agenda,action:null}); // Never restore a suggested command.
  known(obj.blend,{base:0,milk:0,sips:0,served:0});
  known(obj.warmSeat,{style:0,until:0});
- known(obj.event,{kind:0,called:0,answered:0,notice:0,haul:0});
+ known(obj.event,{kind:0,called:0,answered:0,notice:0,haul:0,renewed:0});
  if(Array.isArray(obj.places))for(const place of obj.places)known(place,{...shape.places[0],guide:0,floatLamp:0});
  if(Array.isArray(obj.drinks))for(const item of obj.drinks)known(item,{...shape.drinks[0],temp:0});
  if(Array.isArray(obj.photos))for(const item of obj.photos)if(typeof item==='object')known(item,{caption:0,src:0});
@@ -242,13 +242,28 @@ function gain(goods){
  for(let [key,n] of Object.entries(goods))S.bag[key]+=n;S.bag.energy=Math.min(powerMax(),S.bag.energy)
 }
 function spend(cost){if(!affordable(cost))throw Error(shortOf(cost));for(let k in cost)S.bag[k]-=cost[k]}
+function shuffledFront(){
+ const kinds=Object.keys(distress);
+ for(let i=kinds.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]]
+ }
+ return kinds
+}
 function scheduleEvent(kind){
  if(S.event)throw Error('先在「险情」中安顿当前的突发事件。');
- if(!kind){
-  S.queue=S.queue.filter(k=>!here().settled.includes(k));if(!S.queue.length){S.queue=Object.keys(distress).filter(k=>!here().settled.includes(k));if(!S.queue.length)return;for(let i=S.queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]]}}
+ const p=here();
+ if(kind!==undefined&&!Object.hasOwn(distress,kind))throw Error('请选择一种险情。');
+ const renewed=!kind&&p.duty.length>0;
+ if(renewed)kind=p.duty[0];
+ else if(!kind){
+  S.queue=S.queue.filter(k=>!p.settled.includes(k));
+  if(!S.queue.length)S.queue=shuffledFront().filter(k=>!p.settled.includes(k));
+  if(!S.queue.length)return;
   kind=S.queue.shift()
  }else S.queue=S.queue.filter(k=>k!==kind);
- S.event={kind};if(incidentRepeat())return;S.seen[kind]=(S.seen[kind]||0)+1;logLine('收到预警 · '+distress[kind][0])
+ S.event=renewed?{kind,renewed:true}:{kind};
+ if(incidentRepeat())return;
+ S.seen[kind]=Math.min(1e8,(S.seen[kind]||0)+1);logLine('收到预警 · '+distress[kind][0])
 }
 // Keep each perk on its own journey. Preview-only rooms are visual.
 const bathRates=['未安装','静水','细流','涌泉'],bathCost={steel:2,wire:2,cloth:1};
@@ -285,7 +300,7 @@ function passTime(h=2,work=7,allow=true,driving=false){
  if(S.charging&&S.battery<100&&has('charger')&&S.bag.energy>=2){S.bag.energy-=2;S.battery=Math.min(100,S.battery+35)}
  usbAdvance(h*3600);
  worksAdvance(h,work);
- if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&here().settled.length<8&&S.turn>=S.next)scheduleEvent();
+ if(allow&&!S.quiet&&!S.skyHold&&!S.weatherWatch&&!S.event&&settlementsMod.localSignal(S)&&S.turn>=S.next)scheduleEvent();
 }
 function job(){
  const idx=(S.site+S.jobs)%6;
@@ -336,6 +351,7 @@ function incidentHeating(way){
 }
 function incidentPay(way){
  if(incidentRepeat())return {};
+ if(S.event?.renewed)return {cash:way==='aid'?26:way==='device'?12:6};
  return way==='aid'?{cash:26,rep:2}:way==='device'?{cash:12,rep:2}:{cash:6,rep:1}
 }
 function targets(){
@@ -631,23 +647,32 @@ function transact(verb,arg){
   case 'power':gain({energy:36});passTime(2,5);tone='power';line='收起手摇发电机。当前电量 '+S.bag.energy+'。';break;
   case 'repair':check(S.hull<100,'车况完好');spend({steel:1});S.hull=Math.min(100,S.hull+36);line='检查密封条，更换护板。车况 '+S.hull+'%。';break;
   case 'relief':check(S.bag.food<2||S.bag.water<1||S.bag.energy<8||S.hull<50,'应急补给留待储备不足时使用');passTime(2,0);gain({food:3,water:2,energy:16,steel:1});S.hull=Math.min(100,S.hull+16);S.relief++;line='沿途互助箱送来了基础补给。';tone='safe';break;
+  case 'nextRound':{
+   check(!S.event&&!settlementsMod.localSignal(S)&&!S.travel,'等本地这一轮结束后再开启。');
+   here().duty=shuffledFront();S.next=S.turn+3;S.quiet=false;
+   line=regions[S.site][0]+'再次值守。三次耗时行动后可能收到第一场预警。停留不计时。';tone='incoming';break
+  }
   case 'warn':scheduleEvent(arg);line=distress[arg][0]+' · '+distress[arg][1];tone='alert';effect='window';break;
   case 'respond':{
    check(S.event,'暂时没有险情');
+   check(['wait','device','aid'].includes(arg),'请选择应对方式。');
    if(incidentRepeat()){
     if(S.shadeBack)S.blinds=true;S.shadeBack=false;
     S.event=null;line='预警回放已结束。物资、时间和车况均未改变。';tone='safe';return {line,tone,effect}
    }
    let k=S.event.kind,story=distress[k],loss=lossFor(arg),reward=incidentPay(arg),heat=incidentHeating(arg);
    if(arg==='device')check(has(story[2]),'需要'+story[7]);
-   spend(incidentCost(arg));if(arg==='device'&&k==='storm')S.blinds=true;gain(reward);let real=Math.min(loss,S.hull-35);S.hull=Math.max(35,S.hull-loss);
+   spend(incidentCost(arg));if(arg==='device'&&k==='storm')S.blinds=true;gain(reward);let real=Math.max(0,Math.min(loss,S.hull-35));S.hull=Math.max(35,S.hull-loss);
    S.bag.energy-=heat.cost;
-   const at=here();at.settled.push(k);at.trace=k;
+   const at=here(),again=!!S.event.renewed;
+   if(again)at.duty.shift();else at.settled.push(k);
+   at.trace=k;
    if(k==='storm'&&arg==='device')at.guide=true;
    if(k==='flood'&&(arg==='device'||S.event.haul===2))at.floatLamp=true;
-   if(!at.salvage)at.salvage=k;else at.backlog.push(k);
+   if(!again){if(!at.salvage)at.salvage=k;else at.backlog.push(k)}
    S.rescues++;S.aftermath=k;S.event=null;passTime(2,4,false);S.next=S.turn+4+Math.floor(Math.random()*3);tone='safe';
-   line=story[5]+(k==='flood'?(at.floatLamp?' 取下的浮灯挂在窗前。':' 无人机能带回箱上的浮灯。'):'')+' 新增一处灾后回收点。'+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');break}
+   line=story[5]+(k==='flood'?(at.floatLamp?' 取下的浮灯挂在窗前。':' 无人机能带回箱上的浮灯。'):'')+(again?' 本轮已安顿 '+(8-at.duty.length)+' / 8 场。':' 新增一处灾后回收点。')+joinGoods(reward)+(real>0?'，车况 −'+real:'，车体无损')+(heat.note?'。'+heat.note:'');
+   if(!settlementsMod.localSignal(S))line+='。本地这一轮已结束。想再经历一轮，按 X 开启。';break}
   case 'claim':{let i=+arg,[name,,ok,bonus]=targets()[i];check(ok&&!S.claimed.includes(i),'暂不可领取');S.claimed.push(i);gain(bonus);tone='safe';line=name+' · '+joinGoods(bonus);break}
   case 'phone':{check(has('phone'),'请先购买卫星手机');check(S.battery>=15,'请先给手机充电');check(S.mail<messages.length&&S.mail<=S.bag.rep,'新邮件还在路上');const m=messages[S.mail++];S.battery-=15;gain(m[2]);tone='phone';line=m[0]+' 捎来了 '+joinGoods(m[2]);break}
   case 'charge':check(has('phone'),'请先购买手机');if(has('charger')){S.charging=!S.charging;line=S.charging?'已接通桌面充电座。':'已移开充电器。'}else{check(S.battery<100,'电量已满');spend({energy:8});S.battery=Math.min(100,S.battery+25);line='用行车电源临时充电 +25%'}tone='power';break;
@@ -664,7 +689,7 @@ function transact(verb,arg){
    if(fresh){S.comfortMask|=16;fed(0,11)}
    return {line:'翻到《'+roadTales[S.bookLeaf][0]+'》'+(fresh?' · 精力 +11':''),tone:'leafTurn'}
   }
-  case 'quiet':S.quiet=!S.quiet;line=S.quiet?'暂停随机险情，仍可主动追踪预警。':'恢复随机险情。';if(!S.quiet){S.next=S.turn+3;if(S.skyHold||S.weatherWatch)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
+  case 'quiet':S.quiet=!S.quiet;line=S.quiet?'已暂停各地的随机险情。随时可以看窗外。':'恢复各地未结束的轮次。';if(!S.quiet){S.next=S.turn+3;if(S.skyHold||S.weatherWatch)line='随机险情已开启，结束观景后生效。'}tone='safe';break;
   case 'match':S.wins++;if(S.wonDay!==S.day){S.wonDay=S.day;let n=has('computer')?24:12;gain({cash:n});line='今日翻牌首胜 · 路票 +'+n}else line='又完成了一盘。明天还有首胜奖励。';tone='safe';break;
   default:throw Error('未知操作')
  }

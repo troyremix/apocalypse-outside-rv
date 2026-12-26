@@ -23,7 +23,7 @@ fs.mkdirSync(out,{recursive:true});
  const balance=s=>s.bag.energy*90000+s.usb.reserve+s.usb.battery.mac*3600+s.usb.progress.mac;
  async function inspect(name){
   await shown('#pc[open].chargeView');await panel.waitFor();await wait(1050);
-  // Read both in one browser task. Allow a render frame after each charging tick.
+  // The projected wattage must agree with the saved connection.
   await p.waitForFunction(()=>{
    const s=JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'));
    const line=document.getElementById('deskReadout').innerText.replace(/\s/g,'');
@@ -71,7 +71,7 @@ fs.mkdirSync(out,{recursive:true});
   await toggle.click();await inspect('from-window');await toggle.click();await restored(start,true);
   await key('Space');await restored(start);
   const end=await read();assert.equal(balance(end),balance(start));
-  assert(end.usb.battery.mac>start.usb.battery.mac);
+  assert.deepEqual(end.usb,start.usb);assert.equal(end.bag.energy,start.bag.energy);
   for(const k of ['turn','day','hour','sips','wins'])assert.equal(end[k],start[k],k);
   await key('4');await shown('#pc.chargeView');await key('t');await shown('#pc.deskSky:not(.chargeView)');
   await restored(start);assert.equal((await read()).sips,end.sips+1);

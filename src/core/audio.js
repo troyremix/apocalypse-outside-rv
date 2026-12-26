@@ -503,6 +503,54 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
        wash(979,386,.148*lean,.527,d+.184,p,farField,1.148,.093,.26)
       }
      }
+    }else if(n===2){
+     const pan=source?steer(6.6,-11):steer(-4.96,-12.2);
+     wash(576,196,.338-.113*age.snow,2.56,.026,pan,farField,1.44,.33,.62);
+     if(source){
+      // Two loose bolts rattle against the edge of the road sign.
+      wash(277,844,.162+.131*age.post,1.66,.133,pan,farField,2.86,.45,.53);
+      tone(188,.039+.021*age.post,1.54,.237,'hinge',pan,farField,.202,94);
+      for(const [d,k] of [[.29,.74],[.338,.47],[1.173,1],[1.205,.61],[1.326,.43]]){
+       const hit=k*(.733+.36*age.post);
+       air(2068,.37*hit,.117,d,pan,farField,1.49,.003);
+       air(568,.31*hit,.293,d,pan,farField,4.63,.005);
+       for(const [hz,v,s] of [[157,.073,.344],[331,.036,.419],[726,.023,.274],[1354,.018,.191]])
+        tone(hz,v*hit,s*(1-.372*age.rime),d,'sine',pan,farField,.004,hz*.976)
+      }
+     }else{
+      tone(239,.073,1.639,.201,'hinge',pan,farField,.306,92);
+      wash(143,61,.47,1.415,.144,pan,farField,1.68,.421,.516);
+      for(const [i,d] of [.54,.85,.911,1.204,1.671].entries()){
+       const hz=[947,1556,671,1338,761][i];
+       tone(hz,.051*age.rime,.24,d,'sine',pan,farField,.005,hz*.93);
+       air(844,.13*age.rime,.15,d,pan,farField,2.1)
+      }
+     }
+    }else if(n===4){
+     if(!source){
+      const a=steer(-4,-20),b=steer(2,-13);
+      wash(341,765,.231,2.13,.059,a,farField,1.75);
+      if(!age.broken){
+       for(const hz of [118,127,242])tone(hz,.045,2.17,.073,'sine',a,farField,.43,hz*.884);
+       for(const d of [.261,.856,1.454])tone(163,.052,.652,d,'wood',b,farField,.093,102)
+      }else{
+       wash(166,513,.279,1.29,.328,b,farField,1.13);
+       for(const [i,d] of [.191,.414,.717,1.609].entries()){
+        const pan=i<2?a:b;
+        tone(391+i*41,.059,.589,d,'sine',pan,farField,.007,164+i*25);
+        air(1411,.161,.136,d,pan,farField,2.3,.008)
+       }
+      }
+     }else{
+      const a=steer(8.24,-11.3);
+      wash(317,716,.334,2.404,.026,a,farField,3.85,.32,.462);
+      for(let i=0;i<7;i++){
+       const t=.074+i*(.229+.116*age.iceLock);
+       air(787,.152*(1-age.iceLock),.17,t,a,farField,2.43,.082);
+       tone(318,.07*(1-age.iceLock),.26,t,'sine',a,farField,.014,234)
+      }
+      wash(1513,564,.184*age.iceLock,.738,1.022,a,farField,6.4,.221,.318)
+     }
     }
     break
    }

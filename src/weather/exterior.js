@@ -304,7 +304,7 @@ animators.push(()=>{
  vergeMat.transparent=true;vergeMat.depthWrite=false;vergeMat.uniforms=ground.uniforms;
  vergeMat.fragmentShader=ground.fragmentShader.replace(',1.);',',(.9-.10*wet)*(1.-smoothstep(9.,16.,abs(p.x)))*(1.-smoothstep(7.1,15.,abs(p.y))));');
  const verge=surface(far,0,-1.15,-8.82,32,12.2,vergeMat,0,-Q);
- animators.push(()=>{verge.visible=!!S.detour&&S.detour!==1&&S.detour!==5});
+ animators.push(()=>{verge.visible=S.detour===3||S.detour>=6});
  const outsideMetal=mat(0x696762,{metalness:.48,roughness:.56});
  for(let i=-16;i<=16;i+=2){
   box(far,i,-.64,-2.72,.07,.83,.07,outsideMetal);box(far,i,-.64,8.65,.07,.83,.07,outsideMetal)

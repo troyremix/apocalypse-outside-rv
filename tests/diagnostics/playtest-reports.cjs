@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL,fileURLToPath}=require('node:url'),assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'../..')),file=s=>path.join(root,s),uri=f=>pathToFileURL(file(f)).href,read=f=>fs.readFileSync(file(f),'utf8');
 const game=read('build.cjs').match(/process\.argv\[2\]\|\|'([^']+\.html)'/)[1],version=read('src/diagnostics/playtest.js').match(/coachEdition='([^']+)'/)[1];
-assert.equal(version,'07.75.0');assert.equal(game,'窗外是末日·雪幕.html');
+assert.equal(version,'07.76.0');assert.equal(game,'窗外是末日·雪幕.html');
 assert(read('src/core/game-loop.js').includes("#playtest")&&read('src/core/game-loop.js').includes("#performance"));
 assert(read('src/diagnostics/benchmark.js').includes('edition:coachEdition'));
 const mk=(edition,sec,item='dock')=>({edition,session:'local-playtest',seconds:sec,sit:null,returnToWindow:null,deskLook:null,stuck:null,build:{at:0,action:'build',item},answers:{view:'隔离回归 · 虚拟记录 · 不做人工判定'}});

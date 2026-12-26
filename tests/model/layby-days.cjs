@@ -17,6 +17,43 @@ test('inland stops use no rise, each shore ages by calendar without a visit coun
   assert.equal(conditions(n,10000).rise,before.rise)
  }
 });
+test('snowbanks deepen once per calendar day and a buried plough never resets',()=>{
+ for(const n of [2,4]){
+  let prev=conditions(n,1);
+  const story=new Set([prev.note]);
+  assert.equal(prev.snow,0);assert.equal(prev.rime,0);
+  for(let d=2;d<=103;d++){
+   const next=conditions(n,d);
+   story.add(next.note);assert.deepEqual(conditions(n,d),next);
+   if(d<=100)assert(next.snow>prev.snow);
+   for(const k of n===2?['post','snow','rime']:['split','snow','rime','iceLock']){
+    assert(next[k]>=prev[k]&&next[k]<=1+1e-9,k+' on day '+d)
+   }
+   prev=next
+  }
+  assert.equal(story.size,5);
+  const aged=conditions(n,100000);
+  for(const k of ['rime','snow',n===2?'post':'split'])assert(Math.abs(aged[k]-1)<1e-9)
+ }
+});
+test('both halves meet through day 31, then part irreversibly, clear of the abutments',()=>{
+ let gap=0;
+ for(let d=1;d<=100;d++){
+  const {pitch,stretch,broken,iceLock}=conditions(4,d);
+  assert.equal(iceLock===1,d>=27);
+  assert.equal(broken,d>=32);
+  const opening=12.66*(1-Math.cos(pitch)*stretch);
+  assert(Math.sin(pitch)*6.33<5.58);
+  assert(pitch<Math.PI/2);
+  if(!broken)assert(Math.abs(opening)<1e-8);
+  else{
+   assert(opening>1&&opening>=gap&&opening<6.52);
+   if(d<=91)assert(opening>gap);
+   gap=opening
+  }
+ }
+ assert(gap>6.34)
+});
 test('drifting debris clears both souvenirs, the rescue box and adjacent objects',()=>{
  const p={};
  for(let i=0;i<2400;i++){

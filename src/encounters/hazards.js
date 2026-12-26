@@ -19,7 +19,7 @@
  const outdoorShader=new T.ShaderMaterial({
   vertexColors:true,uniforms:oceanUniforms,
   vertexShader:`varying vec3 world,base,norm,local;
-   void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;base=color;local=position;norm=normalize(mat3(modelMatrix)*normal);
+   void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;base=color;local=position;norm=normalize((vec4(normalMatrix*normal,0.)*viewMatrix).xyz);
    gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
    uniform float time,rain,seaLevel,wharfGlow,quaySalt,firSnow;
@@ -65,6 +65,29 @@
       float dust=wn(uv*69.)*.37+.63*wn(uv*29.);
       tint*=mix(vec3(1.),vec3(.36,.186,.121),smoothstep(.52,.78,dust));
       tint*=vec3(.29,.38,.425);
+    }
+    if(base.b<0.){
+     float cleft=wn(world.xz*2.82+vec2(world.y*.186,-world.y*.46));
+     float shale=wn(world.xy*vec2(1.2,8.6)+world.z*.63);
+     float crack=1.-smoothstep(.021,.104,abs(cleft-.526));
+     float scree=wn(world.yz*vec2(5.,3.)+world.x*.863);
+     float vein=wn(world.xz*1.6+vec2(.44,-1.)*world.y*.709+.14*scree);
+     tint=vec3(.106,.124,.147)*(.236+.467*shale+.23*weathering+.57*vein)*(1.-.543*crack);
+     float cap=smoothstep(.37,.826,n.y+.31*shale-.187*cleft+.234*(vein-.5));
+     tint=mix(tint,vec3(.551,.62,.696)*(.617+.461*scree),cap*(1.-.753*rain));
+     tint=mix(tint,vec3(.258,.316,.376),1.-smoothstep(-11.73,-2.47,world.y+vein));
+     n=normalize(n+vec3(vein-.5,scree-.5,shale-.5)*.366);
+    }
+    if(base.r<0.){
+     // Negative red marks the packed snow surface. Sample in world space,
+     // independent of the local y scale used for an accumulating drift.
+     vec2 wind=vec2(world.x+.21*world.z,world.z+.47*world.y);
+     float rake=wn(wind*vec2(1.91,9.61)+.16*trunk);
+     float powder=.63*wn(wind*24.1+world.y*7.)+.37*wn(wind*82.);
+     float crust=smoothstep(.087,1.,n.y+.126*(rake-.5));
+     tint=mix(vec3(.328,.425,.51),vec3(.743,.805,.852),crust)*(.789+.143*rake+.23*powder);
+     tint*=(.697+.303*smoothstep(-1.14,-.482,world.y))*(.211+.789*base.g);
+     n=normalize(n+vec3(rake-.5,0.,powder-.5)*.069);
     }
     vec3 lightDir=normalize(vec3(-.46,.91,-.71));
     float key=max(0.,dot(n,lightDir));
@@ -124,7 +147,8 @@
    const rgb=new Float32Array(p.count*3);
    for(let i=0;i<p.count;i++){
     const grain=(Math.sin(p.getX(i)*167+p.getY(i)*91)*.46+Math.cos(p.getZ(i)*157+p.getX(i)*78)*.45)*rough;
-    color.toArray(rgb,i*3);
+    color.toArray(rgb,i*3);if(o.userData.rock)rgb[i*3+2]=-1;
+    if(o.userData.powder){rgb[i*3]=-1;rgb[i*3+1]=1}
     for(let k=0;k<3;k++)rgb[3*i+k]*=1+grain;
    }
    geo.setAttribute('color',new T.BufferAttribute(rgb,3));

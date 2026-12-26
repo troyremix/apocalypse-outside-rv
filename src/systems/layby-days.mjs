@@ -6,6 +6,35 @@ function ramp(d,a,b){
 }
 export function conditions(id,day){
  const out={id,day,rise:0};
+ if(id===2||id===4){
+  out.snow=.22*ramp(day,1,9)+.29*ramp(day,8,25)+.34*ramp(day,20,55)+.15*ramp(day,50,100);
+  out.rime=.37*ramp(day,1,14)+.39*ramp(day,10,43)+.24*ramp(day,41,93);
+  if(id===2){
+   out.post=ramp(day,13,62);
+   out.views=['除雪车','北线里程牌'];
+   out.note=[
+    '铲刀还露在外面。路边停着一辆落满雪的养护车。',
+    '车辙模糊了，冰挂从除雪车的顶灯旁垂下来。',
+    '雪快埋到轮轴了，北线的里程牌也在歪。',
+    '前窗下堆满了雪。快看不见除雪车的铲刀了。',
+    '冰挂连成了帘子。还能认出路边斜着的北线牌。'
+   ][day<6?0:day<18?1:day<35?2:day<70?3:4]
+  }else{
+   out.broken=day>=32;
+   out.split=out.broken?.38+.62*ramp(day,32,91):0;
+   out.pitch=.046+.157*out.snow+out.split*.851;
+   out.stretch=out.broken?1:1/Math.cos(out.pitch);
+   out.iceLock=ramp(day,6,27);
+   out.views=['峡谷旧吊桥','测风架'];
+   out.note=[
+    '峡谷上还有一座木索桥。风杯转得很快。',
+    '木板之间积了雪，索桥的中段开始下垂。',
+    '风杯冻在支架上了，山谷里的桥索还绷着。',
+    '木桥从中间断开了，脚下的观景台还很稳。',
+    '桥的两头垂在雾里。观测镜依旧朝着云海。'
+   ][day<7?0:day<27?1:day<32?2:day<69?3:4]
+  }
+ }
  if(id===1||id===5){
   const metro=id===1;
   const inundation=.23*ramp(day,1,10)+.26*ramp(day,9,26)+.29*ramp(day,23,59)+.22*ramp(day,50,100);

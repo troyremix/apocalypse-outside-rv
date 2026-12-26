@@ -71,6 +71,8 @@ function layBox(){
 // Each sight line is relative to the landmark's local axes. The physical
 // window, glass and desk are still rendered when looking through these views.
 const stopViews={
+ 2:[[-5.14,.37,-4.936,26.7],[2.419,.717,-2.86,27.4]],
+ 4:[[-8.456,-1.733,-3.883,30.4],[2.712,.864,-1.14,26.3]],
  1:[[-2.07,1.02,-1.46,23.3],[3.69,.841,-2.14,24.2]],
  5:[[-3.27,.461,-2.91,24.6],[3.64,1.08,-6.28,26.8]]
 };

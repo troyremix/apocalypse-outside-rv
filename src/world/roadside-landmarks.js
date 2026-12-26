@@ -193,45 +193,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
     else moveCase(t,sea);
     reflection.set(focus.point.x,focus.point.y,focus.point.z,done?-.78:0)
    })
-  }else if(n===2){
-   // Frosted road-maintenance trailer, cooler wedged under a fallen boom.
-   const flat=group(root,0,-.493,-.329,-.068);
-   box(flat,0,-.122,0,3.56,.28,1.83,dark,.042);
-   box(flat,0,.042,0,3.674,.097,1.871,alloy);
-   for(let j of sides){
-    for(let k of sides){
-     const x=j*1.167;
-     cyl(flat,x,-.722,k*.874,.536,.332,rubber,.529,22,Q);
-     cyl(flat,x,-.722,k*1.06,.317,.086,alloy,.303,14,Q);
-     for(let v=0;v<6;v++)bolt(flat,x+.169*Math.sin(v*tau/6),-.722+.169*Math.cos(v*tau/6),k*1.116,.034)
-    }
-    box(flat,j*1.727,.569,0,.091,1.07,1.81,alloy);
-    box(flat,1.16*j,-.386,0,.194,.393,1.71,ink);
-    rod(flat,[1.17*j,-.652,.87],[1.17*j,-.652,-.87],.131,dark,10);
-    ball(flat,1.162*j,-1.287,1.043,.889,.207,.431,0xbdc6c9,16);
-    for(let i=0;i<4;i++)ball(flat,1.176*j-.437+r()*.842,-1.217,1.039+r()*.219,.237+r()*.23,.144+r()*.127,.164+r()*.12,0xd8dee0,10);
-    box(flat,j*1.502,-.148,.962,.246,.164,.089,rust);
-    signal(flat,j*1.502,-.12,1.056,.054,red,.21,.69,1.23)
-   }
-   stripes(flat,0,-.135,.957,2.024,.211);
-   box(flat,0,.602,-.863,3.53,1.067,.096,dark);
-   for(let j=0;j<4;j++)box(flat,0,.178+j*.254,-.798,3.52,.036,.062,alloy);
-   pack(flat);
-   trunk(prises,0,-.056,0,1.256,0x245e99);
-   box(prises,0,.242,0,1.346,.151,.661,0xe4e3d9,.035);bolt(prises,0,-.095,.3,.071,canvas);
-   const boom=stripes(root,.185,.697,.36,4.25,.333,-.201);
-   box(fixed,-1.662,.304,.355,.186,1.449,.307,ochre);
-   for(let j=-3;j<=3;j++){
-    const x=j*3.08+1.371;
-    stripes(root,x,-.617,-3.284,2.936,.344,.062*Math.cos(j));
-    for(let k of sides)box(fixed,x+k*1.18,-1.194,-3.283,.147,1.494,.191,alloy)
-   }
-   for(let j=0;j<14;j++){
-    const x=(r()-.5)*19;ball(fixed,x,floor+.05,-2.22-r()*3.51,.72+r()*2.47,.23+r()*.589,1.25,0xbec9cf,10)
-   }
-   railLamp(fixed,-6,floor,-3.54);cyl(fixed,3.484,-.26,-2.93,.091,3.83,alloy,.091,10);
-   stencil(fixed,3.484,1.515,-2.83,2.89,.81,'北  线   /   72','#354d56');
-   updates.push((t,done)=>{prises.visible=!done;boom.rotation.z=done?.415:-.201;boom.position.y=done?1.782:.697})
+  }else if(n===2||n===4){
+   winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,railLamp,railing,stripes,pedestal,trunk});
   }else if(n===3){
    // A tapered fabric windsock articulates in six sections. Approach lights
    // wake in sequence on the runway when the receiver comes back online.
@@ -268,36 +231,7 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
     sock.rotation.y=-.248+.236*Math.sin(t*.93);
     sections.forEach((b,i)=>{b.rotation.z=.151*Math.sin(t*4.27-i*.974)-.051-(i?.004:.134*(1-gustForce()));b.rotation.y=.064*Math.cos(t*3.55-i*.931)})
    })
-  }else if(n===4){
-   pedestal(fixed,6.842,3.293,-.92,-1.308);
-   railing(root,-3.14,-1.264,-1.89,6.281);
-   for(let j of sides)railing(root,3.148*j,-1.264,.648,2.531,Q);
-   const scope=group(root,0,.016,0,-.528);
-   cyl(fixed,0,-.885,0,.142,.801,alloy,.108);
-   cyl(fixed,0,-1.175,0,.351,.141,dark,.304);
-   cyl(fixed,0,-.479,0,.212,.183,moss,.211);
-   for(let i of sides){
-    box(scope,i*.398,-.186,0,.101,.656,.194,alloy,.032);
-    cyl(scope,i*.461,0,0,.148,.064,ochre,.139,16,0,Q);
-    cyl(scope,i*.153,0,.136,.164,.777,moss,.128,18,Q);
-    cyl(scope,i*.153,0,.524,.129,.117,ink,.128,16,Q);
-    cyl(scope,i*.153,0,.592,.083,.049,0x648388,.069,16,Q);
-    ring(scope,i*.153,0,.608,.107,.018,alloy)
-   }
-   box(scope,0,.038,-.14,.694,.487,.592,moss,.104,3);
-   stencil(scope,0,.196,.193,.427,.133,'VISTA   04','#7e704f');
-   pack(scope);
-   box(fixed,1.652,-.618,0,.089,1.364,.087,alloy);
-   stencil(fixed,1.652,.092,.057,1.677,.578,'云 顶   2 804 m','#5a5340');
-   for(let i=0;i<15;i++){
-    const x=(r()-.5)*18;
-    ball(fixed,x,floor-.774,-3.52-r()*5.39,1.41+r(),.91+r()*1.62,2.545,0x5e615c,8)
-   }
-   for(let j=-3;j<=3;j++)signal(root,j*.922,-.226,-1.9,.054,amber,.88,.04);
-   updates.push((t,done)=>{scope.rotation.y=done?.493:-.528;scope.rotation.x=done?.149:-.055})
-  }
-
-  else if(n===5){
+  }else if(n===5){
    // A moored bell buoy, with a second much taller shore beacon.
    const float=group(root),buoy=group(float);
    cyl(buoy,0,-.742,0,.412,.489,moss,.741,22);
@@ -535,7 +469,7 @@ function buildScenery(pack,glowMap,stencil,hull,reflection){
    const done=recovered(n);
    for(const fn of updates)fn(t,done,sea);
    for(const l of lit){
-    const wave=l.phase>0?.45+.55*Math.sin(t*3.21+l.phase):1;
+    const wave=l.phase>0?.50+.50*Math.sin(t*3.21+l.phase):1;
     const power=l.voltage*(done?l.on:l.off)*(done?.948:wave)*(.72+.28*skyNight());
     l.m.color.setHex(l.tint).multiplyScalar(.028+3.57*power);l.light.opacity=.854*power
    }

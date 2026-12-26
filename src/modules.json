@@ -42,6 +42,7 @@
   "encounters/heating-station.js",
   "encounters/aftermath.js",
   "encounters/storm-mast.js",
+  "world/winter-turnout.js",
   "world/roadside-landmarks.js",
   "encounters/quarantine.js",
   "world/forest-road.js",

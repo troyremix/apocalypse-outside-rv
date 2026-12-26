@@ -26,8 +26,8 @@ function simulate(){
   pauseActive:false,titlePrefs:{sound:false},storedTrip:null,protectedRoad:null,msg:noop,
   tour:{prepare(){context.quiet=true},exit(){context.quiet=false},jump:i=>jumps.push(i)},
   awakeTime:0,tm:{},wet:0,windowRain:()=>true,level:1,lit:true,bedView:()=>null,tea:1,open:0,fridge:false,door:{rotation:{}},pi:Math.PI,
-  frameMove:noop,windowDesk:{frame:noop},lights:noop,animators:[],prompts:noop,draw:()=>actual++,
-  snapshotWanted:false,phoneShot:null,lerp
+  prepareCabinViews:()=>assert.equal(actual,0),frameMove:noop,windowDesk:{frame:noop},lights:noop,animators:[],prompts:noop,draw:()=>actual++,
+  snapshotWanted:false,phoneShot:null,homeAlbum:{open:false,pending:false},lerp
  };
  vm.runInNewContext(read('src/diagnostics/benchmark.js')+'\n'+loop+'\nrequestAnimationFrame(loop);this.stats=framePace.sample;this.probe=benchmark;',context);
  function at(ms){
@@ -63,6 +63,15 @@ for(const [hz,expected] of [[60,60],[75,75],[90,90],[100,100],[120,120],[144,72]
  rates.push({hz,interactive,quiet})
 }
 console.table(rates);
+{
+ const s=simulate();s.advance(120,1);
+ const start=s.draws();
+ s.context.homeAlbum.open=true;s.advance(120,5);
+ assert(Math.abs(s.draws()-start-150)<=1,'album in the foreground');
+ s.context.homeAlbum.open=false;s.advance(120,1);
+ const next=s.draws();s.advance(120,1);
+ assert.equal(s.draws()-next,120,'return from album')
+}
 
 {
  const sim=simulate(),ctx=sim.context;

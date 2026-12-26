@@ -62,6 +62,7 @@
   "world/lower-pier.js",
   "travel/drone.js",
   "ui/journal.js",
+  "ui/home-album.js",
   "ui/departure-menu.js",
   "ui/storm-watch.js",
   "ui/day-plan.js",

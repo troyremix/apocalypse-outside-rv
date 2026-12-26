@@ -1,5 +1,6 @@
 // Pure ES Module: daily agenda topic selection, save normalization and outline planning.
 // A day's theme is stable while you work; inventory and payments remain authoritative in the game.
+export * as album from './home-prints.mjs';
 export function dayTopic(s){
  const owned=id=>s.gear.includes(id);
  if(s.detour)return 'layby';

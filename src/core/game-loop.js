@@ -115,6 +115,7 @@ const obstacles=[
   if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')||(bookTab==='rig'&&e.code==='Digit2')))closeModal();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
+  if(e.code==='KeyK'&&e.shiftKey&&!inMotion){homeAlbum.show();return}
   if(e.code==='KeyM'&&e.shiftKey&&!inMotion){earphones.open();return}
   if(e.code==='KeyR'&&e.shiftKey&&!inMotion&&player==='bed'&&has('books')){bedBook.open();return}
   if(e.code==='KeyB'&&e.shiftKey&&!inMotion){bedSwitch.toggle();return}
@@ -205,10 +206,12 @@ const obstacles=[
   frameMove(dt);if($('pc').open)windowDesk.frame(dt);if(paneTrial)glassTrial.frame();lights(dt);
   for(let fn of animators)fn(awakeTime,dt);
   if(!flight.active)prompts();
+  if(count===0)prepareCabinViews();
   draw();framePace.drew();
   if(benchmark.active)benchmark.frame(performance.now());
   if(snapshotWanted)savePicture();
   if(phoneShot)savePhoneShot();
+  if(homeAlbum.pending)homeAlbum.expose();
   if(count===1){$('load').classList.add('done');canvas.focus();
    const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;
    // A local test invitation only opens the information sheet. Start remains a separate choice.

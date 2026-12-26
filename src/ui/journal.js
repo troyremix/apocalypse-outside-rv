@@ -357,7 +357,7 @@ function notesView(){
  if(storedTrip)return pane('满配参观','这里的操作不会改变你的旅程','所有设备均可使用。回到自己的房车后，可以导入或导出存档。',prime('回到我的房车','visit'),'base');
  if(fieldTrial)return pane('本机试玩','这是一辆临时房车','正式旅程仍留在本机。按 F8 记录体验或结束这次试玩。',btn('打开试玩记录','trialData')+navTo('查看相册','album'),'diary');
  if(roadConflict)return pane('本页暂停自动保存','其他页面已更改本机存档','这辆车仍可继续游玩。请先导出本页进度，然后刷新页面读取本机存档。刷新会丢弃本页未导出的更改。',prime('导出本页进度','export'),'diary',true);
- let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('存档管理','slots')+navTo('我的相册','album'),'diary');
+ let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('存档管理','slots')+btn('我们的家　Shift + K','homeAlbum')+navTo('我的相册','album'),'diary');
  if(protectedRoad!==null)txt=pane('旧档已保护','无法读取上次的存档','目前的进度只在本页生效。你可以把无法读取的原始记录下载留存，到存档管理选择一个独立的新旅程。',prime('下载原始文件','recover')+btn('存档管理','slots'),'diary',true)+txt;
  const stops=dispatches.map((d,i)=>hasNote(i)?btn(d[1],'busStop',i):'').filter(Boolean);
  if(stops.length)txt+=rowBox('letter','末班车手记　·　'+stops.length+' / 3',stops.length===3?'北线最后一趟车，一路上的三份留言。':'在各驻地的「灰烬天幕」中，寻找同一班车留下的手记。',stops.join(''));
@@ -402,10 +402,10 @@ function otherView(){
   return pane('旅途藏书　 /　'+(1+S.bookLeaf)+'　·　'+roadTales.length,tales[0],'<span class="journalText">'+tales.slice(1).join('<br><br>')+'</span>',btn('上一章','read','back')+btn('下一章','read')+prime('靠在床头读','bedBook')+navTo('放回书架','home'),'diary')
  }
  if(bookTab==='album'){
-  if(!has('photo'))return pane('窗景相册','收藏一片窗外的风景','添置电子相框后，按 K 拍摄当前画面。拍下的窗景可一键导出复古胶片明信片。',btn('选购相框','cat','数码'),'camera');
+  if(!has('photo'))return pane('窗景相册','收藏一片窗外的风景','添置电子相框后，按 K 拍摄当前画面。拍下的窗景可一键导出复古胶片明信片。',btn('选购相框','cat','数码')+btn('我们的家','homeAlbum'),'camera');
   const pic=S.photos[detailPic];
   if(pic)return '<img class="spreadPhoto" src="'+pic.src+'"><div class="between">'+escHTML(pic.caption)+'<div class="flex">'+prime('导出胶片明信片','postcard',String(detailPic))+btn('返回相册','pic',-1)+'</div></div>';
-  return pane('相册　 /　'+S.photos.length+'　·　6','为这一刻留一张照片','取景时按 K（靠窗躺下时也可拍摄）。最近六张保存在存档里，支持导出带驻地与天气印章的胶片明信片。',prime('拍下眼前的风景','photo'),'camera')+gridBox(S.photos.map((p,i)=>'<div class="sheet"><img class="spreadPhoto" src="'+p.src+'"><div class="flex">'+btn(escHTML(p.caption)+'　放大','pic',i)+btn('导出明信片','postcard',String(i))+'</div></div>'))
+  return pane('相册　 /　'+S.photos.length+'　·　6','为这一刻留一张照片','取景时按 K（靠窗躺下时也可拍摄）。最近六张保存在存档里，支持导出带驻地与天气印章的胶片明信片。',prime('拍下眼前的风景','photo')+btn('我们的家','homeAlbum'),'camera')+gridBox(S.photos.map((p,i)=>'<div class="sheet"><img class="spreadPhoto" src="'+p.src+'"><div class="flex">'+btn(escHTML(p.caption)+'　放大','pic',i)+btn('导出明信片','postcard',String(i))+'</div></div>'))
  }
  if(bookTab==='whitebird'){
   const body='<span class="journalText">穿过山腹隧道的那一刻，压了整季的灰云裂开了一道暖金色的缝。<br><br>雨刷停在挡风玻璃下方，海湾里的水第一次映出天光。旧车票背面那行“白鸟湾，靠窗”，原来真的在这里。<br><br>你依然可以随时开回松岭、北港或枞林，在熟悉的窗边煮汤、听雨、等下一场雪。</span>';
@@ -934,6 +934,7 @@ book.addEventListener('click',async e=>{
  case 'cafe':closeModal();cafe.show();break;
  case 'passenger':closeModal();frontSeat.go();break;
  case 'play':closeModal();if(player==='desk'){modal('pc');$('startGame').click()}else teleport('desk',()=>{modal('pc');$('startGame').click()});break;
+ case 'homeAlbum':homeAlbum.show(x==='first');break;
  case 'photo':takePhoto();break;
  case 'postcard':exportPostcard(+x);break;
  case 'pic':detailPic=+x;renderBook();break;

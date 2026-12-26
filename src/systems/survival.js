@@ -89,7 +89,7 @@ function newRoad(){
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
  s.cropKind=0;s.nextCrop=0;s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
- s.vigil=null;s.agenda=dayRecord(s);return s
+ s.vigil=null;s.homePrints=[];s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
@@ -158,6 +158,7 @@ function validateRoad(obj){
  if(o.event?.kind==='virus'&&obj.event.answered===true)o.event.answered=true;
  o.seen=Object.fromEntries(Object.entries(obj.seen||{}).filter(([k,v])=>ev(k)&&natural(v)));
  if(!ev(o.aftermath))o.aftermath='';o.queue=o.queue.filter(ev).slice(0,8);o.claimed=o.claimed.filter(natural);o.log=o.log.filter(x=>typeof x==='string').slice(0,48).map(x=>x.slice(0,210));
+ o.homePrints=dayPlanMod.album.restore(obj.homePrints);
  o.photos=o.photos.filter(x=>x&&typeof x.caption==='string'&&typeof x.src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,280000}$/.test(x.src)).slice(0,6).map(({caption,src})=>({caption:caption.slice(0,90),src}));
  const meals=['','stew','bun','pie','salad'];
  if(Object.hasOwn(obj,'boxedDish')&&!meals.includes(obj.boxedDish))throw Error('无法识别冰箱餐盒中的餐点。');

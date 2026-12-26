@@ -586,6 +586,16 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     tone(connect?988:392,.01,.33,.154,'sine',-.23,room,.012);
     break
    }
+   case 'printShutter':
+    air(2310,.078,.037,.006,.075,room,1.32,.002);
+    tone(802,.044,.068,.011,'wood',.086,room,.002,237);
+    air(1148,.082,.053,.121,-.02,room,1.4,.003);
+    tone(341,.059,.089,.114,'wood',-.04,room,.002,131);
+    wash(2130,540,.022,.44,.23,-.09,room,.81,.09,.35);break;
+   case 'printPaper':
+    wash(1240,2964,.037,.21,0,-.19,room,.78,.13,.36);
+    wash(2325,634,.028,.324,.077,.17,room,1.11,.111,.38);
+    tone(265,.025,.085,.245,'wood',.16,room,.003,158);break;
    case 'cabinetTouch':{
     const p=steer(-2.117,-1.43);
     air(2164,.048,.054,0,p,room,1.18,.002);

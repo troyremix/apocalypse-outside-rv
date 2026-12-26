@@ -28,10 +28,10 @@ function cabinDetail(key,home){
  if(rigPreview)return card('试住中','回到自己的车，再动用仓里的材料。',prime('退出试住','rigPreviewExit'));
  if(key==='lamp'){
   if(has('light'))return card('窗边的琥珀灯',(!S.lights?'总灯已关，按 L 可以重新点亮车厢。':S.amberOff?'小灯关着，吊灯仍由全车照明控制。':'灯光落在木纹上。点一下桌灯，就能单独开关。')+' 开关不耗电。',
-   prime('坐到灯旁','deskHome')+btn(S.amberOff?'打开桌灯开关':'关掉桌灯','amber'));
+   prime('坐到灯旁','deskHome')+btn(S.amberOff?'打开桌灯开关':'关掉桌灯','amber')+btn('拍下窗边','homeAlbum','first'));
   const light=blueprints.light,price=discount(light.price);
   return recipe('给书桌添一盏琥珀灯','把小灯安在茶杯旁，沙发和床边也会多两盏纸罩吊灯。舒适 +'+light.cozy+'。可用材料制作，也可直接购置。',light.parts,
-   prime('制作并点灯','build','light'),btn('购置 · '+price+' 路票','buy','light','',S.bag.cash<price)+desk,'不耗时')
+   prime('制作并点灯','build','light'),btn('购置 · '+price+' 路票','buy','light','',S.bag.cash<price)+desk+btn('先拍一张','homeAlbum','first'),'不耗时')
  }
  if(key==='window'){
   const dusk=S.hour>=6&&S.hour<21;

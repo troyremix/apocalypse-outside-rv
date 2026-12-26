@@ -195,6 +195,36 @@ batch(A);
   if(pauseActive)draw()
  }
  addEventListener('resize',size);size();
+ // Queue the programs used when turning around or photographing the
+ // opposite wall. Sending the whole visible set before the first draw lets
+ // the driver compile variants together. Keep hidden rooms out of the set.
+ function prepareCabinViews(){
+  const previous=renderer.getRenderTarget();
+  function prepare(world,buffer){
+   const visible=new T.Group();
+   world.traverseVisible(obj=>{
+    if(obj.isMesh||obj.isPoints||obj.isLine||obj.isSprite)visible.children.push(obj)
+   });
+   // Non-owning list, without changing parentage or duplicating lights.
+   renderer.setRenderTarget(buffer);
+   renderer.compile(visible,cam,world)
+  }
+  const shadow=renderer.shadowMap.needsUpdate;
+  try{
+   prepare(scene,target);prepare(skyScene,worldRT);
+   // Some drivers still resolve locations and upload textures lazily at
+   // the first draw. Use the existing buffers under the loading screen.
+   // This camera never replaces the player's view or advances a frame.
+   const other=cam.clone(),[,x,y,z,a,b,f]=dayPlanMod.album.frames[2];
+   other.position.set(x,y,z);other.rotation.set(b,a,0,'YXZ');
+   other.aspect=16/9;other.fov=f;other.updateProjectionMatrix();
+   renderer.shadowMap.needsUpdate=false;
+   renderer.render(skyScene,other);
+   renderer.setRenderTarget(target);renderer.render(scene,other)
+  }finally{
+   renderer.shadowMap.needsUpdate=shadow;renderer.setRenderTarget(previous)
+  }
+ }
  function draw(){
   if(flight.active){flight.draw();return}
   const modalCover=typeof book!=='undefined'&&book?.open&&!benchmark.active&&!paneTrial;

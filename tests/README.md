@@ -109,6 +109,8 @@
 
 配电盒测试在 `tests/cabin/service-box.cjs` 与 `tests/cabin/service-box-touch.cjs`。分别覆盖步行触达、点按、短拖回弹、两条抢修路径、应急照明、写入回滚，以及四种触屏画幅的按钮可点区域。单独运行 `tests/performance/service-box.cjs` 记录主灯切换、合闸和走回过道后的原生 1440p 帧间隔。
 
+成长相册通过 `tests/model/home-prints.cjs` 检查格式、八张上限、旧档和备份容量。离线运行 `tests/progression/home-album.cjs`、`tests/progression/album-lenses.cjs` 和 `tests/progression/album-backup.cjs` 检查首次点灯的前后对照、截图配准、触摸、题字、导出和满册回导。`tests/progression/album-space.cjs` 使用隔离浏览器的实际存储上限，验证六档共存、空间用尽时仍可冲印、释放空间重试和另一页编辑冲突。单独运行 `tests/performance/home-album.cjs` 测原生 1440p 打开相册前后、切换主灯和另存八张的开销。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

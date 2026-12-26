@@ -10,7 +10,7 @@
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  let impactTime=-1e4,hazardTime=0,nextImpact=2.28,tapper=0,echo=false;
  const windNow={value:.41},burst={value:0},washCenter={value:.24},seaLevel={value:-1.31};
- const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,
+ const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,quaySalt,
   floatWake:floatLine.wake,floatGlow:floatLine.light,
   berth:northPier.wake,wharfGlow:northPier.lamplight,craneLight:northPier.worklamp,parcels:northPier.drift};
  function pulse(kind,x,y,t){
@@ -22,7 +22,7 @@
    void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;base=color;local=position;norm=normalize(mat3(modelMatrix)*normal);
    gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
-   uniform float time,rain,seaLevel,wharfGlow;
+   uniform float time,rain,seaLevel,wharfGlow,quaySalt;
    uniform vec4 berth,craneLight,floatGlow;
    void main(){
     vec3 view=cameraPosition-world;
@@ -34,6 +34,15 @@
     float streak=wn(uv*vec2(26.,1.18))*.56+.44*wn(uv*vec2(94.,3.22));
     float oxidation=smoothstep(.57,.81,.57*streak+.43*trunk);
     vec3 tint=mix(base,vec3(.129,.053,.025),oxidation*.92)*(.21+1.14*weathering);
+    if(quaySalt>0.&&abs(world.x)>2.6&&(world.z< -14.||world.x< -19.)){
+      // Mineral tide marks and long iron-oxide runs on the unserviced piers.
+      float brine=world.y-seaLevel+.21*weathering-.13*trunk;
+      float patina=smoothstep(.67-.34*quaySalt,.86-.24*quaySalt,.36*streak+.33*trunk+.31*weathering);
+      tint=mix(tint,vec3(.137,.047,.021)*(.36+streak),quaySalt*patina);
+      float scum=1.-smoothstep(.11,.46,abs(brine-.394));
+      tint=mix(tint,vec3(.365,.339,.288)*(.52+.48*trunk),scum*quaySalt*(.16+.51*streak));
+      tint*=1.-quaySalt*.49*(1.-smoothstep(-.215,.195,brine));
+    }
     float stone=smoothstep(.04,.167,length(base));
     float freeze=(1.-rain)*(1.-pall.z)*(.64+.33*rime)*(1.-cinder);
     float accumulation=smoothstep(.57,.99,n.y+.51*(weathering-.39));
@@ -161,7 +170,8 @@
  }
  // Flapping cloth uses world-wind values shared by the galley windows.
  function pennant(g,x,y,z,w,height){
-  const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:oceanUniforms,
+  const tear={value:0};
+  const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...oceanUniforms,tear},
    vertexShader:`uniform float time,windNow;varying vec2 u;varying float f;
     void main(){
       u=uv;vec3 q=position;
@@ -170,14 +180,15 @@
       q.y+=(1.-uv.x)*(.11*f-.28*(1.-windNow));
       gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
     }`,
-   fragmentShader:skyParams+`varying vec2 u;varying float f;uniform float rain;
+   fragmentShader:skyParams+`varying vec2 u;varying float f;uniform float rain,tear;
     void main(){
       float cut=wn(vec2(u.y*13.,4.))*.21+wn(vec2(u.y*72.,0.))*.108;
-      if(u.x<cut||length(u-vec2(.48,.61))<.083*wn(u*14.))discard;
+      cut+=tear*(.19+.32*wn(vec2(u.y*16.,.19))+.15*wn(vec2(u.y*3.1,.52)));
+      if(u.x<cut||length(u-vec2(.48,.61))<(.083+.29*tear)*wn(u*14.))discard;
       vec3 c=mix(vec3(.26,.048,.018),vec3(.49,.47,.35),step(.41,u.y)*step(u.y,.613));
       gl_FragColor=vec4(noct(c*(.61+f*.43)*(1.-rain*.63)),1.);
     }`});
-  mesh(group(g),new T.PlaneGeometry(w,height,38,3),m,x-w*.5,y,z)
+  mesh(group(g),new T.PlaneGeometry(w,height,38,3),m,x-w*.5,y,z);return tear
  }
  function beam(g,x,y,z,dist,phase){
   const mount=group(g,x,y,z),shell=group(mount);
@@ -200,7 +211,29 @@
   mesh(mount,new T.CylinderGeometry(.125,dist*.118,dist,32,1,true),fog,0,0,dist*.5+.176,-Q);
   scanners.push({mount,phase,glint})
  }
- const liningSteel=0x36362d;
+ const liningSteel=0x36362d,portCranes=[],aprons=[];
+ const {pivot,deck:pivotY,reach,axle,rope}=dayPlanMod.pier.hoist;
+ let portDay=-1;
+ function shiftBerth(t,gust){
+  if(portAge.day!==portDay){
+   portDay=portAge.day;
+   for(const {root,i} of aprons){
+    const a=dayPlanMod.pier.cargo(portDay,i);
+    root.rotation.set(a.pitch,0,a.roll);root.position.set(i*5.4+a.offset,-2.945-a.drop,-16)
+   }
+   for(const [j,link] of portCranes.entries()){
+    const {major,arm,mast,search,lamp,tear,direction}=link,age=portAge.cranes[j];
+    major.rotation.z=age.roll;major.position.y=-5-age.drop;
+    arm.rotation.z=age.angle-direction*age.roll;
+    search.visible=age.search;mast.visible=age.red;lamp.visible=age.lamp;tear.value=age.tear
+   }
+  }
+  for(let j=0;j<portCranes.length;j++){
+   const angle=portAge.cranes[j].angle;
+   // A weighted hook stays plumb, even as its derrick comes down.
+   portCranes[j].pendant.rotation.z=-angle+.019*gust*Math.sin(t*1.45+j*1.73)*T.MathUtils.smoothstep(angle,-.62,-.41)
+  }
+ }
  for(const [x,z,s,direction] of [[-9,-20,1,1],[13,-33,.84,-1],[-29,3,1.11,1]]){
   const major=group(dock,x,-5,z,direction*.32);
   major.scale.setScalar(s);
@@ -213,10 +246,10 @@
    box(major,0,9.8,u*1.43,4.55,.4,.54,oxide);
   }
   box(major,0,10.3,0,3.1,.31,4.17,steel);
-  box(major,-1,10.92,.72,1.66,1.27,1.78,warm);
-  box(major,-1,11.03,1.62,1.45,.65,.08,steel);
-  for(const j of [-1,0,1])box(major,-1+.498*j,11.03,1.682,.035,.64,.04,oxide);
-  ladder(major,.41,6.03,1.586,4.39,.443);
+  box(major,-direction,10.92,.72,1.66,1.27,1.78,warm);
+  box(major,-direction,11.03,1.62,1.45,.65,.08,steel);
+  for(const j of [-1,0,1])box(major,-direction+.498*j,11.03,1.682,.035,.64,.04,oxide);
+  ladder(major,.41*direction,6.03,1.586,4.39,.443);
   for(let i=-4;i<=4;i++)rod(major,[i*.44,6.28,1.61],[i*.44,7.24,1.61],.018,steel,5);
   rod(major,[-1.84,7.22,1.61],[1.84,7.22,1.61],.023,steel,6);
   for(const d of [-1,1]){
@@ -224,11 +257,19 @@
    tube(major,[[d*2.32,3.46,1.71],[d*1.63,4.03,2.07],[d*.65,7.26,1.5]],.024,steel,12);
    rod(major,[d*.14,6.5,1.52],[-d*1.17,9.47,1.48],.064,steel,6)
   }
+  const search=group(major),lamp=group(major);
   if(x<0){
-   stencil(major,.52,9.82,1.727,1.51,.45,'B-09');
-   beam(major,.94,10.67,1.79,14,.18);
+   stencil(major,.52,9.82,1.727,1.51,.45,x===-9?'B-09':'B-12');
+   beam(search,.94,10.67,1.79,14,.18);
+   cyl(major,.94,10.67,1.77,.168,.134,steel,.168,16,Q)
   }
-  const arm=group(major,0,11.54,0,direction===1?0:pi);
+  // A pair of pivot cheeks carries the jib clear of the service cabin.
+  for(const w of [-.714,.714]){
+   rod(major,[direction*.66,10.32,w],[direction*pivot,pivotY,w],.134,oxide,8);
+   rod(major,[direction*pivot,10.32,w],[direction*pivot,pivotY,w],.15,steel,8)
+  }
+  cyl(major,direction*pivot,pivotY,0,.179,1.81,steel,.179,12,Q);
+  const arm=group(major,direction*pivot,pivotY,0,direction===1?0:pi);
   for(const z0 of [-.61,.61]){
    rod(arm,[0,0,z0],[-.54,4.84,z0],.115,steel);
    rod(arm,[-5,0,z0],[-.54,4.84,z0],.07,steel);
@@ -240,37 +281,57 @@
    }
   }
   box(arm,-4.25,.12,0,2.3,1.43,1.68,steel);
-  for(const w of [-.24,.24])rod(arm,[8.4,1.26,w],[8.4,-2.45,w],.023,steel,6);
-  for(const s of [-1,1])ring(arm,8.37,1.21,.687*s,.227,.062,steel,0,0,tau,16);
+  const pendant=group(arm,reach,axle,0),mast=group(arm);
+  for(const w of [-.24,.24])rod(pendant,[0,0,w],[0,.36-rope,w],.023,steel,6);
+  for(const s of [-1,1])ring(arm,reach,axle,.687*s,.227,.062,steel,0,0,tau,16);
+  cyl(arm,reach,axle,0,.13,1.52,steel,.13,12,Q);
   for(let j=-4;j<9;j++)box(arm,j+.2,(j+.2)*.12+.299,0,.042,.091,1.23,steel);
-  pennant(arm,-.52,4.47,.67,1.31,.46);
+  const tear=pennant(arm,-.52,4.47,.67,1.31,.46);
   stripe(arm,-4.26,.27,.846,1.73,.248);
   tube(arm,[[-3,.25,1.19],[-2,-.72,1.16],[.17,.03,.71]],.025,steel,13);
   tube(arm,[[-2.5,.25,1.19],[-2.15,-1.14,1.16],[.17,.03,.71]],.023,liningSteel,13);
-  box(arm,8.4,-2.4,0,.59,.35,.79,oxide);
-  ring(arm,8.4,-2.76,0,.23,.052,steel,0,0,pi*1.61,12);
-  if(x>0)arm.rotation.z=-.11;
-  pack(arm);pack(major);
-  beacon(arm,-.54,4.9,0,.12,true);beacon(major,-1,11.1,1.68,.14)
+  box(pendant,0,.36-rope,0,.59,.35,.79,oxide);
+  ring(pendant,0,-rope,0,.23,.052,steel,0,0,pi*1.61,12);
+  ball(arm,-.54,4.9,0,.11,.08,.11,steel,8);
+  ball(major,-direction,11.1,1.68,.125,.102,.125,liningSteel,8);
+  pack(pendant);pack(arm);pack(major);
+  beacon(mast,-.54,4.9,0,.12,true);beacon(lamp,-direction,11.1,1.68,.14);
+  portCranes.push({major,arm,pendant,mast,search,lamp,tear,direction})
  }
+ const {tiers,tierHeight,shelfY}=dayPlanMod.pier;
  for(let i=-4;i<=4;i++){
-  const x=i*5.4;
-  box(dock,x,-4.31,-15.27,5.33,4,1.64,stone);
-  for(let j=0;j<(i%3===0?1:2);j++){
-   const k=[steel,oxide,warm][Math.floor(rand()*3)],y=-2.12+j*1.71;
-   const stack=group(dock,x,y,-16);
-   if(i===-1&&j===1)stack.rotation.z=.191;
-   if(i===2)stack.rotation.y=.095;
-   box(stack,0,0,0,5.2,1.61,1.6,k);
+  const apron=group(dock,i*5.4,-2.945,-16);
+  box(apron,0,-2,.18,5.28,4,2.34,stone);
+  for(let j=0;j<tiers(i);j++){
+   const k=[steel,oxide,warm][Math.floor(rand()*3)],y=shelfY(j);
+   const stack=group(apron,0,y,0);
+   box(stack,0,0,0,5.2,tierHeight,1.6,k);
    for(let q=-12;q<=12;q++)box(stack,q*.2,0,.82,.056,1.46,.095,k);
    for(const s of [-1,1]){
     box(stack,0,s*.761,.84,5.21,.071,.11,steel);
     box(stack,s*2.53,0,.837,.083,1.59,.121,steel);
+    for(const up of [-1,1]){
+     box(stack,s*2.499,up*.708,.882,.174,.137,.095,liningSteel);
+     box(stack,s*2.499,up*.708,.935,.089,.053,.019,0x171d20)
+    }
+    for(const w of [-.42,.42]){
+     box(stack,s*2.615,0,w,.036,1.44,.038,steel);
+     box(stack,s*2.643,-.134,w,.035,.065,.283,liningSteel)
+    }
    }
-   if(j===1)stencil(stack,-1.495,.194,.883,1.17,.414,'NR '+(43+i),'#393d3f');
+   if(j===1)stencil(stack,-1.495,.194,.891,1.17,.414,'NR '+(43+i),'#393d3f');
    // The centre slip is open water; N09 clears both container ends.
-   if(i===0)dock.remove(stack);else pack(stack)
+   if(i!==0)pack(stack)
   }
+  if(i===0)dock.remove(apron);
+  else{pack(apron);aprons.push({root:apron,i})}
+ }
+ // Independent piles keep both of the tug's old moorings above the tide.
+ for(const s of [-1,1]){
+  const {x,y,z}=dayPlanMod.pier.bollard(s);
+  cyl(dock,x,y-2.91,z,.203,5.921,steel,.286,14);
+  cyl(dock,x,y+.088,z,.26,.087,oxide,.269,14);
+  for(let i=0;i<3;i++)cyl(dock,x,y-.32-i*.183,z,.217+i*.002,.071,i%2?steel:warm,undefined,14)
  }
  pack(dock);
  // Keep the original berth for the delivery crate. The tug uses the centre
@@ -1267,6 +1328,7 @@
   h.blow.value+=dt*(h.surge.value*10.1+h.rime.value*4.6+h.cinder.value*1.52)*(.87+.17*Math.sin(time*.94));
   h.port.value=+(S.site===1&&!S.detour);h.dam.value=+(S.site===2&&!S.detour);
   dock.visible=S.site===1&&!S.detour;barrier.visible=S.site===2&&!S.detour;
+  if(dock.visible)shiftBerth(time,gust);
   lightAmber.color.setHex(0xffb763).multiplyScalar(.4+1.32*skyNight());
   lightRed.color.setHex(0xdf3218).multiplyScalar(.53+Math.pow(Math.max(0,Math.cos(time*1.91)),7.)*4);
   const beach=S.detour===1||S.detour===5;

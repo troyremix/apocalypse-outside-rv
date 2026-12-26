@@ -39,7 +39,13 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
  const forceMap={infection:.55,virus:.18,radiation:.93,ice:1,storm:1,ash:.61,horde:.72,flood:.81};
  function gustForce(){return gale.value}
  let phaseWind=0;
-const passWear={value:new T.Vector4()};
+const passWear={value:new T.Vector4()},quaySalt={value:0};
+let portAge=dayPlanMod.pier.harbour(0);
+animators.push(()=>{
+ const day=S.site===1&&!S.detour&&!S.travel&&!tour.active&&!citySky?S.day:0;
+ if(portAge.day===day)return;
+ portAge=dayPlanMod.pier.harbour(day);quaySalt.value=portAge.rust
+});
 let lastPassDay=-1;
 animators.push(()=>{
  const day=S.site===0&&!S.detour&&!S.travel&&!tour.active&&!citySky?S.day:0;

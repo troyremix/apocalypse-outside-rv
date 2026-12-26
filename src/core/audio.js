@@ -477,6 +477,29 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'harbourView':{
+    const p=source?steer(14.65,-31.6):steer(-8,-20),age=dayPlanMod.pier.harbour(S.day);
+    const crane=age.cranes[source?1:0];
+    if(crane.lamp){
+     // The winch spins down. Its two gear trains run at slightly different rates.
+     for(const hz of [96,100])tone(hz,.064*(1-age.outage),2.11,.09,'motor',p,farField,.39,hz*.71);
+     for(const [i,lag] of [.44,.703,1.037,1.482].entries()){
+      const level=.041-i*.004;
+      tone(452,level,.326,lag,'sine',p,farField,.014,375);
+      air(1223,level*2.64,.156,lag,p,farField,2.46,.021)
+     }
+     wash(374,242,.142,1.54,.06,p,farField,4.1,.17,.68);
+     air(613,.093,.31,1.34,p,farField,1.8,.014)
+    }else if(crane.angle>-.64){
+     for(const hz of [342,539,723])tone(hz,.033,1.47,.18,'sine',p,farField,.141,hz*.76);
+     wash(704,381,.249,1.33,.05,p,farField,5.1,.21,.44);
+     air(1193,.15,.37,.773,p,farField,1.79,.031)
+    }
+    wash(267,149,.062+.207*age.outage,2.19,.26,-p,farField,1.73,.35,.61);
+    air(918,.046+.13*age.rust,.71,1.06,p,farField,1.51,.232);
+    if(crane.angle<=-.64)wash(541,1189,.19,.794,1.239,p,farField,1.22,.14,.32);
+    break
+   }
    case 'passView':{
     const p=source?steer(-11.45,-40):steer(4.8,-31);
     // The low transformer beat goes silent as the unprotected feeders fail.

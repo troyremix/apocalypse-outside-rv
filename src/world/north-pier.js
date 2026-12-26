@@ -457,6 +457,7 @@ const northPier=(()=>{
   const m1=(c[k]-a[k])/(c[0]-a[0]),m2=(d[k]-b[k])/(d[0]-b[0]);
   return lerp(b[k],c[k],u*u*(3-2*u))+u*v*span*(m1*v-m2*u)
  }
+ const mooringPosts=[-1,1].map(dayPlanMod.pier.bollard);
  function animateShip(a,t,Y,force,active){
   const home=a.playing||a.run>0,run=a.run,r=run*seconds;
   const underway=home?(.22+.78*ease(r,0,4))*(1.-ease(r,13,20.7)):0;
@@ -486,7 +487,8 @@ const northPier=(()=>{
    o.visible=!home||pull>.002;
    if(!o.visible)continue;
    const start=point.set(s*1.712,.514,.726).applyMatrix4(ship.matrix);
-   const x1=home?cap.bx:s>0?9.97:-6.27,z1=home?cap.bz:-14.97,y1=home?Y+.342:.16;
+   const tie=mooringPosts[+(s>0)];
+   const x1=home?cap.bx:tie.x,z1=home?cap.bz:tie.z,y1=home?Y+.342:tie.y;
    const cast=Math.sin(pull*pi),sag=home?lerp(.682,.208,ease(r,21.964,23.922)):.317+.46*force+.07*Math.cos(t*1.379);
    const stroke=lines[i],u=home?pull:1;
    stroke.first.value.copy(start);

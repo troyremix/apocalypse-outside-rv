@@ -89,6 +89,22 @@ function fieldPick(r){
  if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
  return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
 }
+function harbourLedger(){
+ if(S.site!==1||S.detour||citySky||storedTrip)return '';
+ const ship=S.cove?.home?'N09 就泊在近处。':here().restored?'你接通的引航灯还亮着。':'';
+ return rowBox('peak','北港码头 · 第 '+S.day+' 天',dayPlanMod.pier.harbour(S.day).note+ship,
+  btn('看 B-09 吊机','harbourView','west')+btn('看东堤和货场','harbourView','east')+btn('回到书桌','deskHome'))
+}
+function harbourView(which){
+ if(S.site!==1||S.detour||citySky||inMotion)return;
+ if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
+ if(terminal)closeModal();
+ const east=which==='east',eye=V(.16,1.368,-.835),v=(east?V(16.51,4.65,-31.6):V(-7.36,4.75,-20.1)).sub(eye);
+ teleport('desk',()=>{
+  cue('harbourView',east);
+  msg('北港 · 第 '+S.day+' 天　'+dayPlanMod.pier.harbour(S.day).note+'　Q 返回手记',4600)
+ },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),east?33.8:41.6])
+}
 function winterLedger(){
  if(S.site!==0||S.detour||citySky||storedTrip)return '';
  const {note}=dayPlanMod.passWinter(S.day);
@@ -117,7 +133,7 @@ function windowPage(){
   lined?'转动桌灯左边的黄铜窗扣，调整窗框传来的风声。两档都保持密封。':'夹层玻璃能减轻内侧霜雾。坐到茶杯旁，听听同一阵风穿过两种车窗。',
   (lined?btn(S.paneEcho?'压紧 · 隔音':'松一档 · 听雪','paneEcho'):btn('试装听风','tryFrame','frame'))+
   btn('靠近窗扣','paneSeat')+(has('light')?btn(S.amberOff?'打开琥珀灯':'关掉琥珀灯','amber'):'')
- )+winterLedger()+snowMail()+coveNote();
+ )+harbourLedger()+winterLedger()+snowMail()+coveNote();
  if(post.found)html+=rowBox('bolt',S.demister?'窗底除雾条 · '+(S.defog?'加热中':'已关闭'):'从红箱里找到了密封材料','装在窗框底下，能让水汽慢慢散开。反复使用不收费。',S.demister?btn(S.defog?'关掉除雾':'加热除雾','misttoggle'):prime('装上除雾条','mistkit'));
  html+=subhead('车窗外　/　天气和天光');
  html+=rowBox('eye','车窗内侧','按住 Shift 拖动，或拿起绒布，在玻璃上擦出一块清楚的地方。',btn('拿起绒布','cloth'));

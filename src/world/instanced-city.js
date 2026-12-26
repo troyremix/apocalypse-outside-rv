@@ -1,5 +1,5 @@
 // Procedural GPU-instanced 3D apocalyptic skyline, harbor silhouettes, and alpine pine ridges.
-// Adds genuine 3D parallax around the RV (including 360-degree rooftop Sky-Loft views) in <12 draw calls.
+// Adds genuine 3D parallax around the RV (including 360-degree rooftop Sky-Loft views) in shared batches.
 const instancedWorld=(()=>{
  const root=group(far);
  const siteGroups=[group(root),group(root),group(root)];
@@ -112,6 +112,11 @@ const instancedWorld=(()=>{
     float up=smoothstep(.4,.85,wNorm.y);
     float ndl=dot(wNorm,normalize(vec3(-.3,.8,-.5)))*.4+.6;
     vec3 base=vCol*ndl;
+    if(port>.5){
+     vec2 uv=vec2(wp.x+wp.z*.61,wp.y+.13*wp.z);
+     float wear=.61*wn(uv*vec2(11.2,1.13))+.39*wn(uv*vec2(4.3,.51));
+     base=mix(base,vec3(.111,.039,.015)*ndl,smoothstep(.61,.83,wear)*.68)*(.78+wear*.39);
+    }
     base=mix(base,vec3(.70,.76,.82),up*(1.-rain)*(1.-cinder)*.75);
     vec3 c=noct(base*mix(vec3(1.),vec3(.35,.22,.18),cinder))+arc*vec3(.14,.20,.28);
     float d=length(wp-cameraPosition);
@@ -166,8 +171,8 @@ const instancedWorld=(()=>{
   if(!list.length)return null;
   const inst=new T.InstancedMesh(geo,material,list.length);
   for(let i=0;i<list.length;i++){
-   const [x,y,z,sx,sy,sz,ry,hex]=list[i];
-   dummy.position.set(x,y,z);dummy.rotation.set(0,ry||0,0);dummy.scale.set(sx,sy,sz);
+   const [x,y,z,sx,sy,sz,ry,hex,rz]=list[i];
+   dummy.position.set(x,y,z);dummy.rotation.set(0,ry||0,rz||0);dummy.scale.set(sx,sy,sz);
    dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
    col.setHex(hex);inst.setColorAt(i,col)
   }
@@ -286,41 +291,105 @@ const instancedWorld=(()=>{
 
  // --- SITE 1 (北港码头): distant harbor gantry cranes, stacked weathered containers & breakwater towers ---
  {
-  const containers=[],gantries=[],masts=[];
+  const containers=[],gantries=[],masts=[],lanes=[];
+  // Real lengths and aligned corner castings keep tiers off neighbouring bays.
+  function store(x,z,y,heading,paint){
+   containers.push([x,y,z,6.1,2.45,2.45,heading,paint]);
+   const c=Math.cos(heading),s=Math.sin(heading);
+   for(const u of [-1,1]){
+    containers.push([x+u*3.001*c,y,z-u*3.001*s,.118,2.452,2.553,heading,0x353e43]);
+    containers.push([x,y+u*1.144,z,6.06,.157,2.504,heading,0x474341])
+   }
+   for(let j=-6;j<=6;j++){
+    const q=j*.44;
+    containers.push([x+c*q+s*1.23,y,z-s*q+c*1.23,.117,2.149,.154,heading,paint])
+   }
+  }
   const cTones=[0x7a4234,0x3f5463,0x6e6246,0x495b52,0x6b4f45,0x52595e];
   for(const side of [-1,1]){
    for(let i=0;i<22;i++){
-    const x=side*(20+rand()*28),z=-22-rand()*36;
+    const x=side*(20+(i%4)*9.12+.23*rand()-(i===18?1.77:0)+(side>0&&i===12?2.1:0)),z=-20-Math.floor(i/4)*4.01-.23*rand();
     const tiers=1+Math.floor(rand()*3);
     for(let k=0;k<tiers;k++){
-     containers.push([x,-1.6+k*2.55,z,6.1,2.45,2.45,side*.12+(rand()-.5)*.18,cTones[Math.floor(rand()*cTones.length)]])
+     const shade=rand();
+     store(x,z,-1.6+k*2.453,side*.09,cTones[(Math.floor(rand()*cTones.length)+(shade>.78?1:0))%cTones.length])
     }
    }
    // Tall port gantry cranes on distant breakwater
    for(let j=0;j<4;j++){
-    const gx=side*(24+j*9.5),gz=-42-rand()*16;
-    gantries.push([gx-2.2,6.5,gz,.75,18,.75,0,0x694537]);
-    gantries.push([gx+2.2,6.5,gz,.75,18,.75,0,0x694537]);
-    gantries.push([gx,14.5,gz,15.5,1.1,1.2,0,0x784e3d]);
-    gantries.push([gx,11.2,gz,5.4,1.2,2.4,0,0x484f52]);
-    masts.push([gx,17.2,gz,.18,4.2,.18,0,0x3a4044]);
-    beacons.push({g:siteGroups[1],x:gx,y:19.4,z:gz,ph:j*1.6+side})
+    const gx=side*(24+j*9.5),gz=-46-(j%2)*9-rand()*2;
+    const index=lanes.length,lane={index,gx,gz,first:gantries.length};
+    const rust=0x674137,dark=0x353d42;
+    const bar=(a,b,c,d,z,w,color,depth=w)=>{
+     gantries.push([gx+(a+c)/2,(b+d)/2,gz+z,Math.hypot(c-a,d-b),w,depth,0,color,Math.atan2(d-b,c-a)])
+    };
+    for(const z of [-.92,.92]){
+     for(const u of [-1,1]){
+      bar(u*2.46,-3,u*1.88,14.74,z,.38,rust);
+      bar(u*2,8.67,-u*2,4.1,z,.133,dark);
+      bar(u*1.92,8.99,-u*1.82,13.69,z,.119,dark);
+      bar(0,17.19,u*6.57,14.95,z,.084,dark)
+     }
+     for(const h of [4.39,8.76,13.71])bar(-2.49,h,2.49,h,z,.23,dark);
+     for(const h of [13.85,14.98])bar(-7.79,h,7.79,h,z,.188,rust);
+     for(let k=-7;k<7;k++)bar(k,13.85+(k%2?0:1.13),k+1,13.85+(k%2?1.13:0),z,.093,rust);
+     bar(0,14.87,0,17.2,z,.167,dark)
+    }
+    bar(-2.47,10.96,2.47,10.96,0,.468,dark,2.65);
+    bar(-1.79,12.12,.84,12.12,0,1.87,0x855e49,2.16);
+    bar(-1.68,12.45,.67,12.45,1.085,.565,dark,.089);
+    bar(-.64,15.19,.64,15.19,0,.51,dark,2.13);
+    bar(-7.75,14.29,-6.17,14.29,0,1.44,dark,2.08);
+    lane.end=gantries.length;lanes.push(lane);
+    masts.push([gx,17.2,gz,.15,4.2,.15,0,dark]);
+    beacons.push({g:siteGroups[1],x:gx,y:19.4,z:gz,ph:j*1.6+side,lane})
    }
   }
   // Rear pier container stacks & harbor lighthouse tower (visible from Rear Glass Veranda & Sky-Loft)
   for(let i=0;i<14;i++){
-   const x=24+rand()*24,z=-14+rand()*30;
+   const x=24+i%4*7.46+rand()*.27,z=-13+Math.floor(i/4)*7.62+rand()*.42;
    const tiers=1+Math.floor(rand()*3);
    for(let k=0;k<tiers;k++){
-    containers.push([x,-1.6+k*2.55,z,6.1,2.45,2.45,(rand()-.5)*.22,cTones[Math.floor(rand()*cTones.length)]])
+    const shade=rand();
+    store(x,z,-1.6+k*2.453,.08*Math.sin(i),cTones[(Math.floor(rand()*cTones.length)+(shade>.78?1:0))%cTones.length])
    }
   }
-  // Distant breakwater lighthouse on the far right-rear horizon
-  masts.push([42,7.2,-36,3.4,19,3.4,0,0x8a8275]);
-  beacons.push({g:siteGroups[1],x:42,y:17.2,z:-36,ph:0});
-  makeInst(siteGroups[1],boxGeo,facadeMat,containers);
-  makeInst(siteGroups[1],boxGeo,steelMat,gantries);
-  makeInst(siteGroups[1],cylGeo,steelMat,masts)
+  // A gallery around the Fresnel lens and a rust-red daymark on the shaft.
+  const lightSteel=0x333a40;
+  for(const [y,width,height,c] of [
+   [5.9,3.42,16.6,0x968e7a],[8.88,3.47,2.21,0x8c4937],[3.7,3.47,1.84,0x8c4937],
+   [13.7,3.71,.42,lightSteel],[14.5,4.32,.67,0x534e47],[14.96,5.04,.26,lightSteel],
+   [15.42,2.89,.75,0x6e5950],[17.91,3.35,.282,lightSteel],[18.29,2.73,.49,0x702f24],
+   [18.656,1.81,.334,0x6c402f],[19.211,.22,1.35,lightSteel]
+  ])masts.push([42,y,-36,width,height,width,0,c]);
+  for(let i=0;i<14;i++){
+   const a=i*tau/14,b=a+pi/14,c=Math.cos(a),s=Math.sin(a);
+   masts.push([42+2.31*c,15.612,-36+2.31*s,.069,1.14,.069,0,lightSteel]);
+   masts.push([42+1.373*c,16.83,-36+1.373*s,.109,2.18,.109,0,lightSteel]);
+   for(const y of [15.651,16.174])gantries.push([42+2.253*Math.cos(b),y,-36+2.253*Math.sin(b),1.068,.061,.061,-b-Q,lightSteel])
+  }
+  for(const y of [2.1,6.4,12.2])gantries.push([41.07,y,-34.584,.421,1.201,.136,-.58,lightSteel]);
+  beacons.push({g:siteGroups[1],x:42,y:19.91,z:-36,ph:0});
+  makeInst(siteGroups[1],boxGeo,steelMat,containers);
+  const bridges=makeInst(siteGroups[1],boxGeo,steelMat,gantries);
+  const towers=makeInst(siteGroups[1],cylGeo,steelMat,masts);
+  const transform=new T.Matrix4(),tmp=new T.Matrix4();
+  // Only the first eight masts belong to the moving gantries.
+  const bind=inst=>Array.from({length:inst.count},(_,i)=>{const m=new T.Matrix4();inst.getMatrixAt(i,m);return m});
+  const frames=bind(bridges),poles=bind(towers);
+  let lastDay=-1;
+  animators.push(()=>{
+   if(lastDay===portAge.day)return;
+   lastDay=portAge.day;
+   for(const {index,first,end,gx,gz,sp} of lanes){
+    const {drop,angle,light}=dayPlanMod.pier.outerBerth(lastDay,index);
+    transform.makeTranslation(gx,-2.5-drop,0).multiply(tmp.makeRotationZ(angle)).multiply(tmp.makeTranslation(-gx,2.5,0));
+    for(let i=first;i<end;i++)bridges.setMatrixAt(i,tmp.multiplyMatrices(transform,frames[i]));
+    towers.setMatrixAt(index,tmp.multiplyMatrices(transform,poles[index]));
+    sp.position.set(gx,19.4,gz).applyMatrix4(transform);sp.visible=light
+   }
+   bridges.instanceMatrix.needsUpdate=towers.instanceMatrix.needsUpdate=true
+  })
  }
 
  // --- SITE 2 (枞林水电站): dense layered 360° 3D alpine conifer mountain ridge & steel transmission pylons ---
@@ -361,6 +430,7 @@ const instancedWorld=(()=>{
  const beaconSprites=beacons.map(b=>{
   const sp=new T.Sprite(new T.SpriteMaterial({map:beaconTex,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
   sp.position.set(b.x,b.y,b.z);sp.scale.set(1.8,1.8,1);
+  if(b.lane)b.lane.sp=sp;
   b.g.add(sp);return {sp,ph:b.ph}
  });
 
@@ -380,14 +450,15 @@ const instancedWorld=(()=>{
  }
 
  // Sweeping harbor lighthouse cone at North Port (Site 1)
- const lhPivot=group(siteGroups[1],42,16.8,-36);
+ const lhPivot=group(siteGroups[1],42,16.8,-36),lhLens=basic(0xffd998);
+ cyl(lhPivot,0,0,0,1.274,2.022,lhLens,1.274,14);
  const lhGeo=new T.ConeGeometry(4.2,44,18,1,true);
  lhGeo.rotateX(Q);lhGeo.translate(0,0,-22);
  const lhMat=new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
   uniforms:{alpha:{value:0}},
   vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'uniform float alpha;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(abs(dot(vN,vV)),1.6);float fade=smoothstep(0.,.12,1.-vUv.y)*pow(vUv.y,1.3);gl_FragColor=vec4(1.,.91,.72,alpha*edge*fade*.28);}'
+  fragmentShader:'uniform float alpha;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(abs(dot(vN,vV)),1.6);float fade=smoothstep(.0,.23,vUv.y)*pow(vUv.y,1.3);gl_FragColor=vec4(1.,.91,.72,alpha*edge*fade*.28);}'
  });
  lhPivot.add(new T.Mesh(lhGeo,lhMat));
 
@@ -412,6 +483,7 @@ const instancedWorld=(()=>{
   }
   if(S.site===1){
    lhPivot.rotation.y=t*.42;
+   lhLens.color.setHex(0xffda94).multiplyScalar((.224+nF*.32)*(1+2.3*Math.pow(Math.max(0,Math.cos(t*.42-2.28)),11)));
    lhMat.uniforms.alpha.value=.25+.75*nF
   }
  });

@@ -113,6 +113,12 @@
 
 `tests/travel/keepsake-trip.cjs` 仅用开局物资，经沉没都市和杉林服务区收下两枚旅途纪念章，核对时钟、燃料和重复摆放。`tests/model/fridge-magnets.cjs` 检查十九件收藏、沿途解锁、旋转和边界。断网运行 `tests/cabin/fridge-collection.cjs`、`tests/cabin/keepsake-hinge.cjs`、`tests/cabin/fridge-touch.cjs` 与 `tests/progression/fridge-prints.cjs` 检查触摸、门铰链、库存单、照片删除和存档写入失败。单独运行 `tests/performance/fridge-collection.cjs` 检查第一次贴相纸、满门和反复看近景的开销。
 
+## 北港沉降与画布绘制
+
+`node --test tests/model/harbour-days.cjs` 检查 100 天的吊钩深度、堆叠、系泊、灯光时序与上限。`node tests/weather/harbour-days.cjs "窗外是末日·雪幕.html" tests/artifacts/harbour-days` 验证次日写入失败、往返、回读、百叶、昼夜、末次吊装及进港奖励。联跑 weather/harbor-salt、travel/lower-pier、travel/hard-arrival 和 weather/pass-winter。
+
+单独运行 `node tests/performance/harbour-days.cjs "窗外是末日·雪幕.html" tests/artifacts/harbour-perf`。在离线测试页装入前用 `scene-sample.watch` 记录 WebGL 2 默认帧缓冲的全屏三角形提交时间。输出含 `source: webgl2-canvas` 时，mean 与 slowest 按提交间隔计算，callbacks 另记浏览器回调。一般场景脚本未启用此项时沿用回调间隔。两种方法都无法测量实际显示器刷新。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

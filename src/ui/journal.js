@@ -896,6 +896,7 @@ book.addEventListener('click',async e=>{
  case 'floatView':floatLine.view();break;
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
  case 'passView':passView(x);break;
+ case 'harbourView':harbourView(x);break;
  case 'observe':overlook();break;
  case 'cloth':paneCloth.start();break;
  case 'coveBuild':installCove();break;

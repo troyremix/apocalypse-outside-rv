@@ -97,6 +97,25 @@ export function bedPreferences(raw){
  return {lights,mood,dim,blinds,shade}
 }
 export const rigFabrics=['跟随木饰面','栗棕格纹','雾蓝亚麻','冷杉绿绒'];
+// Drop the handle into the fork only after the scoop clears the bucket.
+// Mutate the reusable scene transform, also sampled by the clearance test.
+export function ladlePose(cup,phase,ease){
+ const take=ease(.126,.651,phase)-ease(2.22,2.878,phase);
+ const dip=ease(.48,.87,phase)-ease(.94,1.43,phase);
+ const tip=ease(1.44,1.98,phase)-ease(2.04,2.39,phase);
+ const up=ease(0,.25,phase)-ease(2.78,3.18,phase);
+ cup.position.set(.42-.316*take,.733+.131*up-.329*dip-.114*take+.034*tip,.592-.632*take);
+ cup.rotation.set(.49*dip+.04*take,-.54*take,1.48*tip-.41*dip,'YXZ');
+ return tip
+}
+// Local left edge of the central aisle. The moving circle has a 22.2 cm
+// radius, including the overhang of the pail shelf and the stone footstep.
+export function terraceEdge(theme,z){
+ if(theme!==2)return -.633;
+ const dz=Math.max(0,.975-z,z-2.325);
+ return Math.max(-.59+.222,Math.abs(z-2.092)<.375?-.5675+.222:-Infinity,
+  dz<.222?-.39+Math.sqrt(.222**2-dz**2):-Infinity)
+}
 export const terraceThemes=[
  ['水培玻璃温室','原装水培菜架 + 鲜蔬采收 + 暖座茶几'],
  ['雪夜壁炉茶室','落地铸铁暖火壁炉 + 柴火架 + 围炉低茶台'],

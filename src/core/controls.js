@@ -215,6 +215,7 @@ const paths={
    const target=passengerTray.hit(ray.ray)||lapThrow.hit(ray.ray);
    if(target)return target
   }
+  if(player==='onsen')return terrace.hit(ray.ray);
   if(!skyLoft.active){const bay=terrace.hit(ray.ray);if(bay)return bay}
   if(typeof skyLoft!=='undefined'){
    const loft=skyLoft.hit(ray.ray);

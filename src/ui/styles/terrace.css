@@ -1,0 +1,5 @@
+#bathTap{position:absolute;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));bottom:max(86px,11vh);pointer-events:auto;font-size:13px}
+@media(max-width:700px),(pointer:coarse){
+ #bathTap kbd{display:none}
+ #bathTap{left:auto;right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom))}
+}

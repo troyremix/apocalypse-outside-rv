@@ -87,6 +87,10 @@
 
 - `node --test tests/model/bed-book.cjs` 检查旧书签、倒翻、跨页恢复限制和险情。用 `node tests/cabin/bed-book.cjs` 实测购买与缝制、冬被、收书起身、六幅插画、翻页、双击、窄屏、保存失败和重读。用 `node tests/cabin/bed-touch.cjs` 补测 375 × 812 下模拟触控点按。相邻测试为 `tests/cabin/bed-switch.cjs` 和 `tests/cabin/passenger.cjs`。另行单独运行 `node tests/performance/bedtime.cjs`，以 2560 × 1440 记录拉被和翻书时的浏览器回调间隔、长帧和最慢 1% 的均值。
 
+### 雪松汤池
+
+`node tests/cabin/cedar-bath.cjs` 用合成旧档走过舱门，测试入浴、配件安装、拨阀、舀水、写入失败、暂停、起身、读档、折叠与换房。用 `node tests/cabin/bath-touch.cjs` 验证 375 × 812 触控模拟。单独运行 `node tests/performance/bath.cjs` 采集原装汤池首次舀水和循环阀调档的 1440p 帧间隔。模型测试 `tests/model/cedar-bath.cjs` 覆盖动作收益、成本、池边逐毫米通行净距及木勺浸水和归位过程中的间隙。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

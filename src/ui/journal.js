@@ -173,7 +173,15 @@ function tradeView(){
  return text+subhead('沿途商队　·　每份价格以路票结算')+gridBox(Object.entries(offers).map(([k,[n,c]])=>tileBox(k==='water'?'rain':k==='green'?'leaf':k==='food'?'food':'box',stores[k]+' × '+n,'库存 '+S.bag[k],btn('买入 · '+discount(c),'stock',k)+btn('卖出 · '+Math.floor(c*.66),'sell',k))))
 }
 function sideRoom(){
- const deck=S.deck;
+ const deck=S.deck,theme=S.rig.terraceTheme;
+ if(deck&&theme===2){
+  const fit=S.bathFlow;
+  return rowBox('leaf','观雪暖雾汤屋　·　'+(S.expanded?'已展开':'已收拢'),
+   (S.expanded?touch?'入浴后轻点舀水，点起身离开。':'入浴后按 E 舀水，C 起身。':'展开后就能入浴。')+'每次耗时行动后第一次舀水恢复 '+bathRest()+' 精力。'+
+   (fit?'转动黄铜阀切换静水、细流和涌泉。池水循环，不耗库存。':'可用 '+joinGoods(bathCost,'、')+' 装暖泉循环阀。开阀后恢复量升至 12。'),
+   (S.expanded?prime('泡汤观雪','bathEnter'):'')+btn('走进汤屋','walkin')+btn(S.expanded?'收起 · U':'展开 · U','slideOut')+
+   (fit?S.expanded?btn('暖泉 · '+bathRates[fit],'springTurn'):'':btn('安装暖泉循环阀','springFit'))+navTo('改换侧舱','rig'))
+ }
  return rowBox('leaf','观景温室　·　'+(deck?S.expanded?'已展开':'已收拢':'侧舱扩建'),deck?'从侧门走进去。水培叶菜 '+S.crop+' / 4，展开时主动行动可促进生长。':(has('bench')?'用 8 金属、4 元件、4 织物扩建玻璃温室。':'先在工坊制作工作台，再扩建玻璃温室。'),deck?prime('走进温室','walkin')+btn(S.expanded?'收起 · U':'展开 · U','slideOut')+(S.expanded&&S.crop===4?btn('摘菜','gardenPick'):''):has('bench')?prime('建造温室','extend'):btn('前往工坊','cat','工坊'))
 }
 function warmerRow(){
@@ -542,6 +550,7 @@ function roadAction(act,arg=''){
  const bite=act==='eat'&&!terminal?S.dish:'';
  const warn=line=>{if(galleyHob.active)galleyHob.notice(line);else if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
+  if((act==='springFit'||act==='springTurn')&&rigPreview)throw Error('请先按 2 退出改装预览，再调节汤池。');
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
   if((act==='cook'||act==='braiser')&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
   const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
@@ -552,7 +561,7 @@ function roadAction(act,arg=''){
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
-  const homeAction=['read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
+  const homeAction=['springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
@@ -578,7 +587,13 @@ function roadAction(act,arg=''){
   }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
-  // The bookmark does not change the route, weather or dashboard texture.
+  // Neither the valve nor the bookmark changes the route, weather or
+  // dashboard texture. Leave the 1120 px map on the GPU.
+  if(act==='springTurn'||act==='springFit'){
+   cue(result.tone);
+   if(book.open){ui();sayRoad(result.line)}
+   return
+  }
   if(act==='read'&&bedBook.active){cue(result.tone);return}
   if(checkpoint)refreshRoad(false);else updateRoad();
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
@@ -847,6 +862,7 @@ book.addEventListener('click',async e=>{
  case 'coveShelf':coveView.shelf();break;
  case 'coveBell':harborShelf.ring();break;
  case 'parcel':parcel.open(x);break;
+ case 'bathEnter':if(player==='onsen')closeModal();else terrace.soak();break;
  case 'walkin':terrace.visit();break;
  case 'parkBoth':{
   if(e.detail>1||!['fold','open'].includes(x))break;

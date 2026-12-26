@@ -120,6 +120,7 @@ const obstacles=[
   if(e.code==='KeyV'&&e.shiftKey&&player==='bed'){bedTuck.toggle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='rocker'){snowBay.toggleThrow();return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
+  if(e.code==='KeyE'&&player==='onsen'&&(e.shiftKey||hiddenUI())){terrace.use(e.shiftKey?'valve':'scoop');return}
   if(e.code==='KeyE'&&e.shiftKey&&player==='rocker'){snowBay.toggleTray();return}
   if(e.code==='KeyT'&&player==='winterSeat'&&!winterSeat.dining){msg('正在试坐。按 2 安装餐座后可以把热饮带上楼。');return}
   if(hiddenUI()){

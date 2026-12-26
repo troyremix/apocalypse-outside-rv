@@ -464,6 +464,16 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    for(let j=0;j<9;j++)tone(random(530,853),.017,.14,.31+j*.093,'sine',.13,room,.009,random(1020,1530))
   }
  }
+ function bubbles(pan,count,delay,level){
+  // The resonant air pocket rises rapidly in pitch as it pinches free.
+  for(let i=0;i<count;i++){
+   const d=delay+i*.049+random(0,.031),t=ctx.currentTime+d;
+   const h=(i%3===0?random(337,470):random(605,1040)),src=oscillator(h,'sine');
+   src.frequency.setValueAtTime(h,t);
+   src.frequency.exponentialRampToValueAtTime(h*random(1.21,1.57),t+.024);
+   envelope(src,src,room,level*random(.55,1),random(.062,.179),d,.003,clamp(pan+random(-.128,.128),-1,1))
+  }
+ }
  function cue(id,source){
   if(!playing())return;
   switch(id){
@@ -785,6 +795,28 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
     wash(260,620,.14,.85,.04,.18,room,1.3,.18,.52);
     break
    }
+   case 'bathValve':{
+    const p=steer(-3.98,3.75),n=S.bathFlow;
+    tone(1612,.069,.18,0,'sine',p,room,.002,1200);
+    air(3270,.153,.144,.016,p,room,1.33,.003);
+    wash(930,380,.085,.215,.013,p,room,.86,.06,.29);
+    tone(630,.073,.148,.18,'sine',p,room,.002,409);
+    if(n>1)wash(305,710,.13,.77,.14,p,room,1.7,.09,.52);
+    break
+   }
+   case 'bathDip':
+    tone(570,.062,.174,0,'wood',-.34,room,.003,427);
+    wash(245,586,.055,.21,0,-.32,room,2.3,.08,.28);break;
+   case 'bathFill':
+    wash(328,1140,.174,.52,0,-.15,room,1.55,.11,.43);
+    bubbles(-.16,7,.04,.047);
+    wash(854,467,.09,.51,.25,-.11,room,.95,.085,.26);break;
+   case 'bathPour':
+    wash(739,1543,.116,.435,.07,.09,room,1.03,.16,.62);
+    wash(526,294,.142,.763,.1,.08,room,1.53,.16,.39);
+    bubbles(.048,11,.162,.041);
+    bubbles(.034,2,.791,.052);
+    break;
    case 'onsenScoop':{
     // Warm cedar hot-spring water scoop & gentle splash
     wash(460,1180,.17,1.05,0,-.15,room,1.45,.16,.58);
@@ -2261,12 +2293,12 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    }
   }
 
-  const oPan=steer(-3.56,3.30);
+  const oPan=steer(-3.78,3.89),flow=Math.max(0,S.bathFlow-1);
   const inTub=player==='onsen';
-  fade(onsenBed.gain,onsenOn?(inTub?.115:.075):0,.28);
+  fade(onsenBed.gain,onsenOn?(inTub?1:.67)*(.012+.076*flow):0,.28);
   fade(onsenBed.pan,oPan,.16);
-  if(onsenOn&&t>=nextSplash){
-   nextSplash=t+random(.75,2.25);
+  if(onsenOn&&flow&&t>=nextSplash){
+   nextSplash=t+random(.75,2.25)/flow;
    const hz=random(310,690);
    tone(hz,inTub?.013:.009,random(.09,.17),0,'sine',oPan+random(-.2,.2),room,.008,hz*random(1.38,1.72));
    if(Math.random()<.45)wash(random(520,820),random(280,440),inTub?.055:.035,random(.55,1.15),.04,oPan,room,1.6,.24,.56)

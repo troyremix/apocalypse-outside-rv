@@ -22,7 +22,7 @@ const terrace=(()=>{
  hearthLight.position.set(X-.92,.62,Z+1.48);scene.add(hearthLight);
  const hearthFlames=[],onsenWisps=[];
  const hearthEmberMat=basic(0xff6b22);
- let onsenWaterMat=null,lastTheme=-1,onsenBoost=0;
+ let cedarBath,lastTheme=-1,onsenBoost=0;
  deck.visible=plants.visible=fruit.visible=doorframe.visible=false;
  let installed=false,lastSave=null,previous=-1,amount=0,passed=0,active=false,ready=false,displayMap,temperature=-1,lastNight=-1;
  function finishBatch(g,x=0,y=0,z=0){batch(g);g.position.set(x,y,z)}
@@ -277,37 +277,11 @@ const terrace=(()=>{
    // Rim coping & brass corner straps
    for(const sz of [-1.18,1.18])grainBox(onsen,0,.575,sz,1.02,.045,.16,oak,.01);
    for(const sx of [-.42,.42])grainBox(onsen,sx,.575,0,.16,.045,2.42,oak,.01);
-   // Brass hot-water spout + cedar bath bucket + bamboo ladle
-   tube(onsen,[[-.44,.58,-.84],[-.34,.74,-.84],[-.22,.72,-.84],[-.18,.62,-.84]],.018,brass,12);
-   cyl(onsen,.42,.65,.88,.088,.11,cedar,.078,22);
-   ring(onsen,.42,.63,.88,.085,.006,brass,Q);
-   ring(onsen,.42,.68,.88,.088,.006,brass,Q);
-   rod(onsen,[.36,.71,.78],[.54,.72,.96],.007,oak);
+   // Fittings are batched separately, after the tub.
    // Slate stepping bench beside tub
    box(onsen,.58,.11,.15,.26,.22,1.35,stone,.016);
    batch(onsenGroup);
-   // Live animated rippling warm-water surface shader with dual-layer caustics & Fresnel reflection
-   onsenWaterMat=new T.ShaderMaterial({
-    transparent:true,uniforms:{time:tm,night:horizon.night},
-    vertexShader:'varying vec2 vUv;varying vec3 wp;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`uniform float time,night;varying vec2 vUv;varying vec3 wp;
-     void main(){
-      vec2 p=vUv*vec2(5.5,12.);
-      float w1=sin(p.x*2.1+time*1.35)*cos(p.y*1.6-time*1.05);
-      float w2=sin(p.x*3.8-p.y*2.9+time*1.85)*cos(p.x*1.4+p.y*2.2-time*.9);
-      float caustic=pow(max(0.,(w1+w2)*.38+.52),3.2);
-      vec3 V=normalize(cameraPosition-wp);
-      float fres=pow(1.-clamp(V.y,.05,1.),3.);
-      vec3 deep=mix(vec3(.13,.26,.28),vec3(.07,.15,.18),night);
-      vec3 warmBounce=vec3(.96,.74,.48)*(.12+.22*caustic);
-      vec3 skyRef=mix(vec3(.42,.54,.64),vec3(.18,.26,.36),night)*fres*.48;
-      float edge=smoothstep(.0,.12,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));
-      gl_FragColor=vec4(deep+warmBounce+skyRef,.84+.11*edge);
-     }`
-   });
-   const water=new T.Mesh(new T.PlaneGeometry(.74,2.24),onsenWaterMat);
-   water.rotation.x=-Q;water.position.set(-1.10,.49,1.50);
-   onsenGroup.add(water);
+   cedarBath=makeCedarBath(onsenGroup,smooth);
    for(let i=0;i<16;i++){
     const sp=new T.Sprite(new T.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false}));
     sp.renderOrder=4;vfx.add(sp);
@@ -399,8 +373,8 @@ const terrace=(()=>{
   if(!installed){
    installed=true;destinations.terrace=[X+1.014,1.205,Z+.593,pi-.436,-.115,66];
    exits.terrace=[X+.245,3.187,pi-.213];names.terrace='温室暖座';
-   destinations.onsen=[X-1.06,1.02,Z+1.52,-1.25,-.06,70];
-   exits.onsen=[X-.22,Z+1.52,-Q];names.onsen='观雪汤池'
+   destinations.onsen=[X-1.117,.939,Z+.862,pi-.036,-.251,67];
+   exits.onsen=[X-.116,Z+1.52,Q];names.onsen='观雪汤池'
   }
   const usable=S.deck&&!S.travel;
   const want=usable&&S.expanded?1:0;
@@ -426,6 +400,7 @@ const terrace=(()=>{
   reading.intensity=1.16*level*slide;
   deck.visible=stretch>.003;
   const theme=activeRig()?.terraceTheme||0;
+  if(cedarBath)cedarBath.advance(deck.visible&&theme===2&&active,dt);
   if(!deck.visible){plants.visible=fruit.visible=false;hearthLight.intensity=0;onsenBoost=0;for(const w of onsenWisps)w.sp.visible=false;return}
   if(player==='onsen'&&theme!==2&&!inMotion)approach();
   const growth=clamp(S.crop||0,0,4)/4;
@@ -437,6 +412,7 @@ const terrace=(()=>{
   fruit.visible=theme===0&&growth>=.75;fruit.scale.set(1,plants.scale.y,stretch);
   if(theme===1&&stretch>.5){
    const t=awakeTime,flick=.82+.18*Math.sin(t*13.7)+.1*Math.cos(t*22.3);
+   hearthLight.color.setHex(0xff7f36);hearthLight.position.set(X-.92,.62,Z+1.48);
    hearthLight.intensity=2.4*flick*slide;
    hearthEmberMat.color.setHex(0xff6b22).multiplyScalar(.85+.4*flick);
    for(const f of hearthFlames){
@@ -449,6 +425,10 @@ const terrace=(()=>{
    for(const f of hearthFlames)f.sp.visible=false
   }
   const showSteam=theme===2&&active;
+  if(showSteam){
+   hearthLight.position.set(X-1.296,.881,Z+2.588);
+   hearthLight.color.setHex(0xffbd79);hearthLight.intensity=.04+.67*level
+  }
   onsenBoost=Math.max(0,onsenBoost-(dt||.016)*.12);
   for(const w of onsenWisps){
    w.sp.visible=showSteam;
@@ -456,7 +436,9 @@ const terrace=(()=>{
    const u=(w.ph+awakeTime*.22)%1;
    w.sp.position.set(X+w.ox+.06*Math.sin(awakeTime*1.3+w.ph*9)*u,.52+u*(.92+.28*onsenBoost),Z+w.oz+.05*Math.cos(awakeTime*1.1+w.ph*7)*u);
    w.sp.scale.set(.26+u*(.42+.18*onsenBoost),.26+u*(.46+.18*onsenBoost),1);
-   w.sp.material.opacity=(.18+.11*onsenBoost)*(1-u)*smooth(0,.22,u)
+   const near=smooth(.25,.96,w.sp.position.distanceTo(cam.position));
+   w.sp.material.rotation=(u*.63+w.ph*4.8)*((w.ph*16)%2?1:-1);
+   w.sp.material.opacity=near*(.092+.075*onsenBoost+.014*Math.max(S.bathFlow-1,0))*(1-u)*smooth(0,.22,u)
   }
   if(previous!==S.crop||lastTheme!==theme){lastTheme=theme;renderer.shadowMap.needsUpdate=true}
   status()
@@ -535,6 +517,9 @@ const terrace=(()=>{
    const e=x-X-1.252,f=z-Z-1.492,r=Math.sqrt(e*e+f*f);
    if(r<.517&&r>.0001){x+=e*(.517/r-1);z+=f*(.517/r-1)}
   }
+  // The stone step projects 21 cm beyond the coping. Match the rounded
+  // corners of the swept .222 m walking radius on both ends of the step.
+  x=Math.max(x,X+rvModsMod.terraceEdge(activeRig()?.terraceTheme,z-Z));
   pos.x=clamp(x,X-.633,X+1.306);pos.z=clamp(z,2.147,4.295);return true
  }
  const bounds=(x,y,z,w,h,d)=>new T.Box3().setFromCenterAndSize(V(X+x,y,Z+z),V(w,h,d));
@@ -545,16 +530,14 @@ const terrace=(()=>{
   ['sit',bounds(1,.576,.542,1.024,1.062,.714),'坐进温室暖座'],
   ['sit',bounds(1.273,.41,1.483,.609,.797,.594),'坐进温室暖座']
  ];
- const cross=V();
+ const cross=V(),valveBox=bounds(-1.516,.736,1.96,.205,.188,.194);
  function hit(r){
   if(!S.deck||S.travel||(player!=='walk'&&player!=='onsen'))return null;
   if(player==='onsen'){
    if((activeRig()?.terraceTheme||0)!==2||!active)return null;
-   if(r.intersectBox(points[2][1],cross)){
-    const t=cross.distanceTo(r.origin);
-    if(t>=.01&&t<=2.2)return {kind:'terrace:scoop',t,name:'舀一勺热汤浇肩 · 解乏'}
-   }
-   return null
+   if(S.bathFlow&&r.intersectBox(valveBox,cross))return {kind:'terrace:valve',t:cross.distanceTo(r.origin),name:'转动铜阀 · '+bathRates[S.bathFlow%3+1]};
+   if(cedarBath.busy)return null;
+   return {kind:'terrace:scoop',t:1,name:'舀一勺热水'+(S.comfortMask&8||S.spirit>=100?'':' · 精力 +'+Math.min(100-S.spirit,bathRest()))}
   }
   let best=null;
   for(const [id,box,label] of points){
@@ -571,18 +554,32 @@ const terrace=(()=>{
   }
   return best
  }
+ function soak(){
+  if(!S.deck||!S.expanded||S.travel||flight.active||inMotion||activeRig()?.terraceTheme!==2)return;
+  if(!active){sayRoad('侧舱正在展开。舱门滑开后就能泡汤。');return}
+  if(terminal)closeModal();if(hiddenUI())silent(false);
+  recordSeat('onsen');cue('onsenScoop');
+  const intro=touch?'轻点舀水'+(S.bathFlow?'，点暖泉调水声':'')+'，点起身离开汤池':'靠在雪松木池边 · E 舀水'+(S.bathFlow?'，Shift + E 调水声':'')+'，C 起身';
+  teleport('onsen',()=>msg(intro,3050))
+ }
  function use(id){
   const key=id.replace(/^terrace:/,'');
   if(!S.deck||S.travel||inMotion||terminal)return;
   if(key==='panel'||key==='gate'){msg(toggle());return}
   if(!active||!S.expanded)return;
-  if(key==='scoop'){
-   onsenBoost=1;cue('onsenScoop');
-   if(cabinRest('onsen')){
-    msg('舀一勺温热雪松汤水浇在肩头，寒意散尽，精力 +8。',3800)
-   }else{
-    msg('热雾扑面，三面落地玻璃外风雪正紧，汤池里格外暖和。',3400)
+  if(key==='valve'||key==='scoop'){
+   if(player!=='onsen'||activeRig()?.terraceTheme!==2)return;
+   if(key==='valve'){
+    if(S.bathFlow)roadAction('springTurn');else if(!hiddenUI())msg('可以在起居页安装暖泉循环阀。');
+    return
    }
+   if(cedarBath.busy)return;
+   const old=S.spirit,rested=cabinRest('onsen');
+   if(rested===null){msg('本次未能保存，精力和休息次数已恢复。',3800);return}
+   if(touch)$('toast').classList.remove('live');
+   cedarBath.scoop();onsenBoost=1;
+   cue('bathDip');
+   if(S.spirit>old&&!hiddenUI()&&!touch)msg('在热水里松一松肩膀　·　精力 +'+(S.spirit-old),1900);
    return
   }
   if(key==='pick'){
@@ -596,10 +593,10 @@ const terrace=(()=>{
     }
     return
    }
-   if(theme===2){recordSeat('onsen');cue('onsenScoop');teleport('onsen',()=>msg('泡进热气氤氲的观雪汤池 · 对准汤池按 E 舀汤解乏，按 C 起身',4200));return}
+   if(theme===2){soak();return}
    if(S.crop>=4)roadAction('gardenPick');
    else msg('水培架 · 已生长 '+(S.crop||0)*25+'%　成熟后再来采收。')
   }else if(key==='sit'){recordSeat('terrace');teleport('terrace')}
  }
- return {visit,hit,use,toggle,park,walk,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
+ return {visit,soak,hit,use,toggle,park,walk,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
 })();

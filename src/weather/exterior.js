@@ -38,6 +38,15 @@ const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
  const forceMap={infection:.55,virus:.18,radiation:.93,ice:1,storm:1,ash:.61,horde:.72,flood:.81};
  function gustForce(){return gale.value}
  let phaseWind=0;
+const passWear={value:new T.Vector4()};
+let lastPassDay=-1;
+animators.push(()=>{
+ const day=S.site===0&&!S.detour&&!S.travel&&!tour.active&&!citySky?S.day:0;
+ if(day===lastPassDay)return;
+ lastPassDay=day;
+ const {snow,outage,road,hotel}=dayPlanMod.passWinter(day);
+ passWear.value.set(snow,outage,road,hotel)
+});
  const waveHit={deckSeal,brassHeat,paneAlert,paneSoot,...climateFx,...horizon,gale,time:tm,windClock,tapWindow,hitMode,rain:climate,pressure:hazardWeight,shelterFront};
  animators.push((time,dt)=>{
   hazardWeight.value=lerp(hazardWeight.value,S.event?forceMap[S.event.kind]:.79*squall.value.x+wet*(.061+.67*downpour.value*downpour.value)+.088,1.-Math.exp(-dt*1.5));

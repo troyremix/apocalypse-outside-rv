@@ -447,6 +447,18 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'passView':{
+    const p=source?steer(-11.45,-40):steer(4.8,-31);
+    // The low transformer beat goes silent as the unprotected feeders fail.
+    const wear=dayPlanMod.passWinter(S.day);
+    if(wear.outage<.76){
+     for(const hz of [100,102])tone(hz,.024*(1-wear.outage),3.8,.13,'sine',p,farField,.45)
+    }else{
+     wash(241,197,.071,1.71,.15,p,farField,3.1,.29,.42);
+     air(657,.09,.23,.53,p,farField,2.41,.02)
+    }
+    break
+   }
    case 'amberTap':{
     const p=steer(.026,-1.53);
     air(1630,.23,.038,0,p,room,1.76,.002);

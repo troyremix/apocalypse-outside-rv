@@ -301,7 +301,9 @@
   const airState=airborne.value.copy(squall.value);
   airState.x=Math.max(airState.x,base*(.34+.27*crest));
   airState.y=Math.max(airState.y,base*.066);
-  airState.w=Math.max(airState.w,base*.72);
+  // Packed ice remains when the live squall ends. Do not feed it into
+  // the airborne particle or sound envelopes. Rain darkens the crust.
+  airState.w=Math.max(airState.w,base*.72,passWear.value.x*(.97-.13*wet));
   const {x,y,w}=airState;
   const air=Math.max(x,y,wet*force)>.009;
   ledge();

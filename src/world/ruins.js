@@ -59,7 +59,8 @@
   for(let k=0;k<2;k++){
    tube(lampPole,[[.01,4.327-k*.23,0],[-2.89,3.106,.235],[-5.091,2.914-.39*k,-.347],[-6.867,2.278-k*.34,-.49]],.013+k*.007,coal,34)
   }
-  pack(lampPole);beacon(lampPole,0,5.017,1.562,.067);
+  pack(lampPole);
+  const streetGlow=group(lampPole);beacon(streetGlow,0,5.017,1.562,.067);
   for(const z of [-5.3,5.3]){
    for(const x of [-.28,.28]){
     cyl(tower,x,2.48,z,.069,4.99,dull,.069,8);
@@ -113,11 +114,12 @@
    const nF=horizon.night.value;
    // Abandoned car hazard flasher pulses intermittently (7s burst every ~29s)
    const cyc=t%29;
-   const blink=cyc<7.2&&Math.sin(t*7.6)>.18?(.55+.45*nF):0;
+   streetGlow.visible=passWear.value.y<.57;
+   const blink=passWear.value.y<.75&&cyc<7.2&&Math.sin(t*7.6)>.18?(.55+.45*nF):0;
    hazardMat.opacity=blink;wreckBlinkA.visible=wreckBlinkB.visible=blink>.02;
    // Streetlamp electrical short-circuit sputter in rain/wind
    const sCyc=(t*1.17+5.3)%17.5;
-   const sputter=sCyc<.65&&Math.sin(t*53)*Math.cos(t*37)>.35?(1+.8*wet):0;
+   const sputter=streetGlow.visible&&sCyc<.65&&Math.sin(t*53)*Math.cos(t*37)>.35?(1+.8*wet):0;
    sparkMat.opacity=Math.min(1,sputter);
    lampSpark.scale.setScalar(.7+sputter*.9);
    sparkLight.intensity=sputter*2.4*(.45+.55*nF)

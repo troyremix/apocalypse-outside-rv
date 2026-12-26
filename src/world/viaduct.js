@@ -3,6 +3,18 @@
 // Collapse the static survey, down to the hanging rods, into one draw.
 {
  const works=new T.Group();
+ // Vertex attributes preserve a local pivot after the meshes are baked.
+ // No extra draw per piece, and the light lenses move with their bracket.
+ const hinges=new Map(),netLights=new Map(),banks=new Set();
+ function snowbank(root,x,y,z,w,d,h){
+  const geo=new T.PlaneGeometry(w,d,44,10).rotateX(-Q),a=geo.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const u=a.getX(i),v=a.getZ(i),edge=(1-(2*u/w)**8)*(1-(2*v/d)**4);
+   a.setY(i,Math.max(0,edge)*h*(.88+.16*Math.cos(u*2+v)+.112*Math.sin(u*4-v*2.91)+.05*Math.sin(u*11+v*3)))
+  }
+  geo.computeVertexNormals();
+  const b=mesh(root,geo,0xc7d0d4,x,y,z);banks.add(b)
+ }
  let state=77419;
  const dice=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
  const concrete=0x717775,beam=0x414746,corroded=0x635144,steelwork=0x41494a,
@@ -95,6 +107,30 @@
  tube(pole,[[0,0,0],[0,2.84,0],[-.62,4.35,0],[-1.31,4.71,0],[-2.63,4.71,0]],.081,steelwork,21);
  box(pole,-2.56,4.59,0,1.19,.251,.48,beam,.086).rotation.z=.19;
  tube(pole,[[-2.39,4.53,0],[-1.98,3.41,.22],[-2.34,2.56,.37],[-2.63,2.01,.35]],.029,rub,17);
+ // Maintenance lamps sit on the deck, independent of the player's
+ // restored circuit across the valley. One joint yields at its base.
+ hinges.set(pole,.514);
+ rod(pole,[-2.72,4.731,0],[-2.17,4.59,0],.091,steelwork);
+ rod(pole,[-1.24,4.68,0],[-2.55,4.62,0],.071,steelwork);
+ netLights.set(box(pole,-2.53,4.535,.247,1.025,.115,.031,0xb69067),.43);
+ const railLight=group(east,1.68,.054,3.32);
+ hinges.set(railLight,.83);
+ cyl(railLight,0,1.85,0,.077,3.7,steelwork,.056,10);
+ cyl(railLight,0,.54,0,.131,1.06,corroded,.11,10);
+ for(let k=0;k<3;k++)cyl(railLight,0,.48+k*.17,0,.138,.073,tarnish,.138,10);
+ rod(railLight,[0,2.86,0],[-.857,3.655,0],.034,steelwork,7);
+ box(railLight,-.56,3.65,0,1.31,.116,.128,beam);
+ box(railLight,-1.18,3.524,0,.959,.18,.443,beam,.043);
+ netLights.set(box(railLight,-1.18,3.436,.026,.842,.123,.413,0xc1a073),.76);
+ tube(railLight,[[0,3.56,0],[.21,2.61,.12],[.15,1.83,.22],[.27,1.54,.34]],.024,rub,10);
+ for(let j=0;j<4;j++){
+  const u=4.10+j*2.41;
+  netLights.set(box(east,u,.675,3.389,.115,.26,.088,tarnish),.31+j*.115)
+ }
+ snowbank(east,10.42,.048,2.34,20.1,2.16,1.12);
+ snowbank(east,6.95,.049,-1.945,13.12,2.19,.78);
+ snowbank(west,-9,.048,2.01,16.8,2.82,1.41);
+ snowbank(bus,0,2.6,0,7.37,2.23,.467);
  const van=group(west,-4.79,.42,.43,-.28);
  box(van,0,.18,0,4.18,.739,1.78,0x505951,.13);
  box(van,.11,.88,0,2.94,.754,1.65,windowTint,.17);
@@ -145,6 +181,13 @@
     part(x,y+.815,.684,2.085,.136,.422,rim);
     part(x,y+1.45,.069,.09,1.78,.107,beam);
     if(dice()>.28)part(x+.391,y+1.538,.062,.793,1.459,.063,windowTint);
+    if(i===3||i===5||i===6){
+     // Interior panes lie behind the jambs. A thin horizontal transom
+     // and the remaining mullion break the light into smaller patches.
+     netLights.set(box(hotel,x,y+1.55,-.155,1.92,1.394,.051,windowTint),
+      i===5?(x<-4?.12:.285):i===3?.41:x<-4?.47:.72);
+     part(x,y+1.88,.107,1.93,.068,.077,beam)
+    }
     if(i%3!==1)continue;
     part(x,y+1.537,.731,.94,1.404,.14,lining).rotation.z=.217
    }
@@ -167,6 +210,7 @@
    if(i===3||i===4||i===6){
     const tilt=i===4?-.312:0;
     const ledge=group(hotel,-4.25,y,1.276);ledge.rotation.z=tilt;
+    if(i===6)hinges.set(ledge,-.49);
     box(ledge,0,-.12,0,5.85,.233,1.358,wall);
     for(let j=0;j<=7;j++)box(ledge,-2.828+j*.808,.45,.634,.066,.92,.083,steelwork);
     box(ledge,0,.94,.641,5.78,.091,.116,corroded);
@@ -200,7 +244,7 @@
  // Unmoored fire escape. Two stringers and one handrail have stayed
  // connected at the landing, but the foot hangs clear of the next slab.
  const stair=group(hotel,2.41,19.58,-.66,.19);
- stair.rotation.z=-1.032;
+ stair.rotation.z=-1.032;hinges.set(stair,-.575);
  for(const s of [-.583,.583]){
   box(stair,2.017,0,s,4.417,.168,.131,corroded);
   for(const x of [.086,1.39,2.718,4.118])box(stair,x,.519,s,.079,1.04,.081,beam);
@@ -228,23 +272,69 @@
  }
 
  works.updateMatrixWorld(true);
+ // Keep light pools and lens haze registered to the poles on the
+ // sloping deck. The sprite is depth tested in the outdoor pass.
+ const glow=canvasMap(96,96,(c,w,h)=>{
+  const g=c.createRadialGradient(48,48,0,48,48,48);
+  for(const [r,a] of [[0,1],[.08,.66],[.24,.21],[.6,.048],[1,0]])g.addColorStop(r,'rgba(255,237,193,'+a+')');
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ });
+ const pools=[railLight,pole].map((root,i)=>{
+  const bulb=[...netLights.keys()].find(b=>b.parent===root);
+  const spot=new T.Sprite(new T.SpriteMaterial({map:glow,blending:T.AdditiveBlending,transparent:true,depthWrite:false,color:0xffbb73}));
+  spot.scale.set(3.91,3.12,1);far.add(spot);
+  const hinge=new T.Vector3().setFromMatrixPosition(root.matrixWorld);
+  const shift=new T.Vector3().setFromMatrixPosition(bulb.matrixWorld).sub(hinge);
+  return {hinge,shift,spot,angle:hinges.get(root),power:netLights.get(bulb),value:new T.Vector4()}
+ });
  const parts=[];
  works.traverse(o=>{
   if(!o.isMesh)return;
   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry;
+  const localY=banks.has(o)?g.attributes.position.clone():null;
   g.applyMatrix4(o.matrixWorld);g.deleteAttribute('uv');
   const colors=new Float32Array(g.attributes.position.count*3);
   for(let i=0;i<colors.length;i+=3)o.material.color.toArray(colors,i);
+  let root=o;
+  while(root!==works&&!hinges.has(root))root=root.parent;
+  const angle=hinges.get(root)||0;
+  const hinge=new T.Vector3().setFromMatrixPosition(root.matrixWorld);
+  const tag=netLights.get(o)||(banks.has(o)?-1:0);
+  const rig=new Float32Array(g.attributes.position.count*4);
+  for(let i=0;i<rig.length;i+=4){
+   rig[i]=localY?localY.getY(i/4):hinge.x;rig[i+1]=hinge.y;
+   rig[i+2]=angle;rig[i+3]=tag
+  }
+  g.setAttribute('fixture',new T.BufferAttribute(rig,4));
   g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g)
  });
- const roadMat=new T.ShaderMaterial({vertexColors:true,uniforms:waveHit,
+ const roadMat=new T.ShaderMaterial({vertexColors:true,uniforms:{...waveHit,passWear,poolA:{value:pools[0].value},poolB:{value:pools[1].value}},
   vertexShader:`varying vec3 n,wp,base;
+   attribute vec4 fixture;
+   varying float supply;uniform vec4 passWear,squall;
    void main(){
-    wp=position;n=normal;base=color;
-    gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+    wp=position;n=normal;base=color;supply=fixture.w;
+    if(fixture.z!=0.){
+     float a=fixture.z*(fixture.z>0.?passWear.z:passWear.w);
+     mat2 bend=mat2(cos(a),sin(a),-sin(a),cos(a));
+     wp.xy=bend*(wp.xy-fixture.xy)+fixture.xy;
+     n.xy=bend*n.xy;
+    }
+    if(supply<0.){
+     float depth=max(passWear.x,squall.w);
+     wp.y-=(1.-depth)*fixture.x;
+     n.xz*=depth;
+    }
+    gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
    }`,
   fragmentShader:environmentCode+`
    varying vec3 n,wp,base;
+   varying float supply;uniform vec4 passWear,poolA,poolB;
+   float pool(vec4 src,vec3 N){
+    vec3 v=src.xyz-wp;
+    float d=dot(v,v);
+    return src.w*smoothstep(-.24,.85,v.y)*(.13+.87*max(dot(N,normalize(v)),0.))*exp(-d*.072);
+   }
    void main(){
     vec3 N=normalize(n);
     vec2 uv=vec2(wp.x+.39*wp.z,wp.y);
@@ -252,7 +342,8 @@
     float sky=smoothstep(-.39,.92,N.y+.17*(streak-.48));
     float exposure=(.47+.39*sky+.12*N.x+.11*streak)*(1.-.48*rain);
     vec3 c=base*exposure*(.58+.67*streak);
-    float snow=max(squall.w,.88*shelterFront.w);
+    float snow=max(max(squall.w,.88*shelterFront.w),passWear.x);
+    if(supply<0.&&max(passWear.x,squall.w)<.09)discard;
     c=mix(c,vec3(.53,.606,.654)*(.63+.37*streak),snow*smoothstep(.41,.89,sky));
     float roadFog=wn(vec2(uv.x*.17+windClock*.36,wp.y*.51+.99))-.5;
     float height=1.-smoothstep(-5.,1.72,wp.y+1.54*roadFog);
@@ -271,9 +362,26 @@
     vec3 air=ambientFog()*(.73+.19*roadFog);
     air=mix(air,vec3(.117,.072,.047),cinder*.71+pall.z*.42);
     vec3 shaded=noct(c)+arc*(.08+.48*sky);
+    if(supply>passWear.y){
+     float tint=weathered>.4?.38+.39*wn(wp.xy*vec2(5.1,1.3))+.16*streak:1.;
+     shaded+=vec3(1.23,.69,.31)*(.14+night*.96)*tint;
+    }
+    if(wp.z>-38.&&passWear.y<.76){
+     float field=pool(poolA,N)+pool(poolB,N);
+     shaded+=vec3(.97,.51,.21)*field*(.21+.79*night)*(.053+base*.62);
+    }
     gl_FragColor=vec4(mix(shaded,air,clamp(distanceFog+curtain,.07,1.)),1.);
    }`
  });
  const crossing=new T.Mesh(mergeGeometries(parts,false),roadMat);far.add(crossing);
- animators.push(()=>{crossing.visible=S.site===0&&!S.travel&&!S.detour&&!flight.active})
+ animators.push(()=>{
+  crossing.visible=S.site===0&&!S.travel&&!S.detour&&!flight.active;
+  for(const {spot,power,angle,shift,hinge,value} of pools){
+   const f=angle*passWear.value.z,c=Math.cos(f),s=Math.sin(f);
+   spot.visible=crossing.visible&&power>passWear.value.y;
+   spot.material.opacity=.024+.47*skyNight();
+   value.set(hinge.x+shift.x*c-shift.y*s,hinge.y+shift.x*s+shift.y*c,hinge.z+shift.z,+spot.visible);
+   spot.position.set(value.x,value.y-.042,value.z+.29)
+  }
+ })
 }

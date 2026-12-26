@@ -22,6 +22,20 @@ export function dayRecord(s,previous){
   jobs:count('jobs'),mail:count('mail'),haul:count('haul'),ate:sameDay&&previous.ate===true}
 }
 
+// Regional wear belongs to the journey calendar. This also gives old trips
+// the same landscape without storing meshes or mutating the weather clock.
+export function passWinter(day){
+ const span=(a,b)=>Math.min(1,Math.max(0,(day-a)/(b-a)));
+ const snow=.49*span(1,3)+.33*span(3,9)+.18*span(9,24);
+ const outage=.29*span(1,3)+.52*span(3,7)+.19*span(7,15);
+ const road=.39*span(3,5)+.61*span(5,10),hotel=span(6,14);
+ const note=day>=14?'旅馆的外梯只剩上端挂在墙上。积雪越过了断桥的护栏。':
+  day>=7?'桥灯全灭了。旧旅馆的外梯正在向下倾斜。':
+  day>=4?'桥头的灯杆歪了，积雪盖住了路沿。':
+  day>=2?'护栏边的雪又厚了一层。旧旅馆少了几扇亮窗。':
+  '断桥上还停着一辆巴士。天黑后，桥边和旧旅馆里还能看到灯光。';
+ return {snow,outage,road,hotel,note}
+}
 export function dayHours(h){return String(h).padStart(2,'0')+':00'}
 
 export function dayPeriod(h){return h<6||h>=22?'深夜':h<10?'早晨':h<12?'上午':h<14?'中午':h<18?'午后':h<20?'傍晚':'夜晚'}

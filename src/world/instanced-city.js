@@ -10,9 +10,9 @@ const instancedWorld=(()=>{
  // Shared procedural apocalyptic concrete/facade shader with rain streaks, snow-capped roofs,
  // scattered flickering warm survivor windows, and seamless distance fog into the sky dome.
  const facadeMat=new T.ShaderMaterial({
-  uniforms:{...horizon,rain:climate,time:tm},
+  uniforms:{...horizon,rain:climate,time:tm,passWear},
   vertexShader:`
-   varying vec3 wp,wNorm,vCol;varying vec2 vUv;varying float vSeed;
+   varying vec3 wp,wNorm,vCol;varying vec2 vUv;flat varying float vSeed;
    void main(){
     vUv=uv;
     #ifdef USE_INSTANCING_COLOR
@@ -31,8 +31,8 @@ const instancedWorld=(()=>{
     gl_Position=projectionMatrix*viewMatrix*w;
    }`,
   fragmentShader:skyParams+`
-   uniform float rain,time;
-   varying vec3 wp,wNorm,vCol;varying vec2 vUv;varying float vSeed;
+   uniform float rain,time;uniform vec4 passWear;
+   varying vec3 wp,wNorm,vCol;varying vec2 vUv;flat varying float vSeed;
    void main(){
     float up=smoothstep(.45,.88,wNorm.y);
     // Concrete panel grid, brutalist floor-slab ledges & weathered vertical rain-grime streaks
@@ -61,7 +61,7 @@ const instancedWorld=(()=>{
      base=mix(base,base*.26+vec3(.018,.028,.038),inWin*mask*.84);
      // Subtle warm tungsten & occasional cool emergency-lamp survivor windows veiled by fog at dusk/night
      float cellR=wh(id+vec2(vSeed*43.,7.7));
-     float alive=step(.948,cellR);
+     float alive=step(.948,cellR)*step(passWear.y*.97,wh(id+vec2(8.4,vSeed*9.)));
      float pulse=.88+.12*sin(time*(.9+wh(id)*1.8)+vSeed*12.);
      float shadeY=.55+.45*(1.-f.y);
      litWin=inWin*mullion*mask*alive*pulse*shadeY*(.24+.76*night);
@@ -77,7 +77,7 @@ const instancedWorld=(()=>{
     base+=vec3(.18,.24,.30)*fres;
     // Seamless exponential distance fog into exterior atmosphere (including soft mist veil over lit windows)
     float d=length(wp-cameraPosition);
-    float fogAmt=clamp(1.-exp(-.00028*d*d)-.02,0.,.94);
+    float fogAmt=clamp(1.-exp(-mix(.000188,.00028,max(port,dam))*d*d)-.02,0.,.94);
     vec3 fogCol=noct(mix(mix(vec3(.50,.58,.67),vec3(.11,.15,.18),rain),vec3(.26,.13,.07),cinder))+arc*vec3(.12,.16,.21);
     vec3 c=noct(base*mix(vec3(1.),vec3(.36,.24,.20),cinder));
     c+=winCol*litWin*(1.-fogAmt*.56);
@@ -407,7 +407,7 @@ const instancedWorld=(()=>{
     p.sp.position.set(p.x-u*(4.5+wind*6.5),p.y+u*9.5,p.z+Math.sin(t*.4+p.ph*6)*.9);
     const sz=2.2+u*6.8;
     p.sp.scale.set(sz,sz*.75,1);
-    p.sp.material.opacity=(1-u)*Math.min(1,u*5)*(.26-.14*nF)
+    p.sp.material.opacity=(1-u)*Math.min(1,u*5)*(.26-.14*nF)*(1.-passWear.value.y)
    }
   }
   if(S.site===1){

@@ -71,6 +71,8 @@
 
 运行 `node tests/progression/first-night.cjs` 验证第一晚的真实操作、留餐和重开、旧档、预警、配额回退与桌灯声画。原无人机路线见 `npm run test:day`。内置性能测试可在 tests 目录用 `node performance/frame-rate.cjs ../窗外是末日·雪幕.html fine --1440p` 指定原生 2560 × 1440。
 
+运行 `node tests/weather/pass-winter.cjs` 验证松岭同机位跨日变化、写入失败、两地往返、重新打开、雨雪切换、旧旅程和邻楼。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

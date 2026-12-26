@@ -1,11 +1,11 @@
 // node tests/cabin/dining-layout.cjs [offline HTML] [screenshot directory]
 // Import a synthetic rain-night trip in an isolated, offline Chrome context.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/dining-layout'));
-const saveKey='weather.rover07.snowlight.v3';
 const home={lamp:[-576,-1156],tray:[-364,-1154]};
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
@@ -16,7 +16,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#dineEdit[open]');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const control=name=>panel.locator('#dine'+name),op=n=>control(n).click(),tap=n=>control(n).tap();
@@ -65,8 +65,7 @@ fs.mkdirSync(out,{recursive:true});
   // A pre-layout trip should retain its existing desk furniture and start in the original pose.
   await act('tab','notes');const old=await read();delete old.diningLayout;
   Object.assign(old,{site:1,visit:3,hour:20,sunMin:1200,sunRun:false,wet:true,shower:900,quiet:true,skyHold:true,sips:2,lights:true});
-  await p.locator('#savein').setInputFiles({name:'dining.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1300);await check(old,home);
+  await journey.importRoad(p,old,'dining.json');await check(old,home);
   await key('2');await sit();await key('j');await act('cook','stew');await book.waitFor({state:'hidden'});
   await wait(1500);const meal=await read();assert.equal(meal.dish,'stew');await view('before');
   const lamp={...home,lamp:[-566,-1156]},both={...lamp,tray:[-364,-1144]};
@@ -86,7 +85,7 @@ fs.mkdirSync(out,{recursive:true});
     if(name===k){Storage.prototype.setItem=original;throw new DOMException('quota','QuotaExceededError')}
     return original.call(this,name,value)
    }
-  },saveKey);
+  },await journey.key(p));
   await op('Apply');await wait(350);await check(meal,both);
   if(await panel.isVisible())await close(true);
   await key('2');await act('rig','toggle:winterroom');

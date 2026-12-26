@@ -1,19 +1,20 @@
 // One local, isolated Playwright browser with two tabs on the same file.
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const filename=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),uri=require('node:url').pathToFileURL(filename).href,store='weather.rover07.snowlight.v3';
+const filename=path.resolve(process.argv[2]||'../窗外是末日·雪幕.html'),uri=require('node:url').pathToFileURL(filename).href;
 const report={sha256:require('node:crypto').createHash('sha256').update(fs.readFileSync(filename)).digest('hex'),errors:[]};
 (async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const context=await b.newContext({viewport:{width:880,height:620},acceptDownloads:true,offline:true});
  const ready=async p=>{await p.waitForSelector('#load.done',{state:'attached',timeout:55000});await p.waitForTimeout(1200)};
  const open=async()=>{const p=await context.newPage();p.setDefaultTimeout(19000);p.setDefaultNavigationTimeout(90000);p.on('pageerror',e=>report.errors.push(e.message));p.on('console',e=>{if(e.type()==='error')report.errors.push(e.text().slice(0,260))});await p.goto(uri);await ready(p);return p};
- const st=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),store),key=(p,c)=>p.keyboard.press(c),act=(p,name,n='')=>p.locator('#book [data-do="'+name+'"][data-ref="'+n+'"]').first().click(),tab=(p,n)=>act(p,'tab',n);
+ const st=p=>journey.read(p),key=(p,c)=>p.keyboard.press(c),act=(p,name,n='')=>p.locator('#book [data-do="'+name+'"][data-ref="'+n+'"]').first().click(),tab=(p,n)=>act(p,'tab',n);
  const wait=ms=>new Promise(res=>setTimeout(res,ms));
  const snap=(p,name)=>p.screenshot({path:name+'.jpg',quality:88});
  const check=async(p,sel,re)=>assert.match(await p.locator(sel).innerText(),re);
  const book=async(p,k='b')=>{await key(p,k);await p.waitForSelector('#book[open]')};
  const close=async p=>{await key(p,'Escape');await wait(300)};
- const upload=async (p,data)=>{await book(p);await tab(p,'notes');await p.locator('#savein').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await act(p,'replace','read');await wait(2200)};
+ const upload=async (p,data)=>{await book(p);await tab(p,'notes');await journey.importRoad(p,data);};
  const save=()=>fs.writeFileSync('tabcheck-result.json',JSON.stringify(report,null,2));
  const add=(k,v)=>{report[k]=v;console.log(k,v);save()};
  let a,stale;
@@ -25,9 +26,10 @@ const report={sha256:require('node:crypto').createHash('sha256').update(fs.readF
  await a.evaluate(()=>{for(let key of ['k','y'])dispatchEvent(new KeyboardEvent('keydown',{key,code:'Key'+key.toUpperCase()}))});
  await wait(1850);await check(a,'#location',/松岭/);assert(!(await a.locator('#location').innerText()).includes('参观'));
  assert.deepEqual(await st(a),before);assert.equal(await a.locator('#quality').textContent(),setting);add('guest',{before:setting,during:switched,after:setting,afterPhotos:(await st(a)).photos.length});
- stale=await open();await book(stale);await tab(stale,'notes');await tab(stale,'reset');
+ stale=await open();await book(stale);await tab(stale,'notes');await journey.open(stale);await stale.click('#tripNew');
  await book(a);await tab(a,'shop');await act(a,'build','bench');await close(a);const saved=await st(a);assert.deepEqual(saved.gear,['bench']);
- await stale.getByText('本页暂停自动保存',{exact:true}).waitFor();await snap(stale,'stale-warning');
+ await stale.click('#tripConfirm');await stale.locator('#tripStatus').filter({hasText:'其他页面'}).waitFor();
+ await stale.click('#tripCancel');await stale.click('#tripBack');await stale.getByText('本页暂停自动保存',{exact:true}).waitFor();await snap(stale,'stale-warning');
  const [backup]=await Promise.all([stale.waitForEvent('download'),act(stale,'export')]);let staleBackup=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));assert.deepEqual(staleBackup,before);
  await close(stale);await key(stale,'l');await wait(530);assert.deepEqual(await st(a),saved);await stale.close();await wait(640);assert.deepEqual(await st(a),saved);add('crossTab',{updated:saved.gear,backup:staleBackup.gear,survivedStaleClose:(await st(a)).gear});
  let test=structuredClone(saved);test.fast=!setting.includes('流畅');test.gear.push('frame','shutter');test.blinds=true;test.site=1;Object.assign(test.places[1],{found:true,restored:true,marked:true});test.cove.dock=true;test.quiet=true;test.skyHold=true;

@@ -10,6 +10,7 @@
   "systems/charging.js",
   "systems/day-plan.js",
   "systems/survival.js",
+  "ui/journeys.js",
   "weather/weather-clock.js",
   "weather/exterior.js",
   "weather/post-snow.js",

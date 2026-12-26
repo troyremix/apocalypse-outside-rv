@@ -1,10 +1,11 @@
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||'../窗外是末日·雪幕.html')).href;
 (async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking']});
  const p=await b.newPage({viewport:{width:390,height:844},offline:true,hasTouch:true,isMobile:true,deviceScaleFactor:1}),errors=[];
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,1900))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,500))});p.setDefaultTimeout(35000);p.setDefaultNavigationTimeout(50000);
- const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3'))),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
+ const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),snap=async(n,ms=320)=>{await wait(ms);await p.screenshot({path:'qa'+n+'.jpg',quality:94})},click=s=>p.locator(s).first().click(),read=sel=>p.locator(sel).innerText(),st=()=>journey.read(p),act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=x=>act('tab',x),ready=()=>p.waitForSelector('#load.done',{state:'attached',timeout:46000});
  try{
 
  const tap=s=>p.locator(s).first().tap(),nav=(a,x='')=>tap('#book button[data-do="'+a+'"][data-ref="'+x+'"]');
@@ -29,7 +30,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  };
  await fit();await tap('#deskLook');await wait(1170);assert.equal(await p.locator('#tiles .open').count(),1);await tap('#deskLeave');await wait(820);
  const f=await st();f.gear=['bench','phone','photo','computer','shutter'];f.blinds=true;f.places[0].found=true;f.places[0].marked=true;
- await tap('#bookOpen');await nav('tab','notes');await p.locator('#savein').setInputFiles({name:'ready.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(f))});await nav('replace','read');await wait(1990);
+ await tap('#bookOpen');await nav('tab','notes');await journey.importRoad(p,f,'ready.json');
  assert((await st()).blinds);await tap('#bookOpen');await nav('tab','home');await nav('play');await wait(1140);await tap('#deskLook');await wait(1050);await tap('#deskZoom');await wait(1130);
  assert.equal(await read('#pcFocus'),'升起百叶');await tap('#pcFocus');await wait(1540);assert(!(await st()).blinds);
  for(const [width,height] of [[320,568],[390,844],[844,390],[667,375],[720,540],[844,1024],[1024,768]]){

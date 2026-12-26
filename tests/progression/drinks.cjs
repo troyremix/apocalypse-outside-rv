@@ -1,6 +1,7 @@
 // Exercise the shipped, offline HTML in a disposable browser profile.
 // No debug scene API, time acceleration or direct storage writes.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(80000);
- const key=k=>p.keyboard.press(k),read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const key=k=>p.keyboard.press(k),read=()=>journey.read(p);
  const snap=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:92});
  // Observe Web Audio in the isolated tab with Chrome output muted. No microphone.
  await p.addInitScript(()=>{
@@ -50,8 +51,7 @@ fs.mkdirSync(out,{recursive:true});
  const restore=async data=>{
   if(!await book.isVisible())await key('b');
   await btn('tab','notes').click();
-  await p.locator('#savein').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await btn('replace','read').click();await book.waitFor({state:'hidden'});await p.waitForTimeout(900)
+  await journey.importRoad(p,data);
  };
  try{
   await p.goto(pathToFileURL(game).href);await ready();await key('b');

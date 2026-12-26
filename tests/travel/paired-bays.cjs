@@ -1,13 +1,14 @@
 // node tests/travel/paired-bays.cjs "game.html" "fresh-evidence-directory"
 // Play the offline build using its own controls and a disposable Chrome profile.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {createHash}=require('node:crypto');
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/paired-bays'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3',both=8320,loft=128;
+const both=8320,loft=128;
 const fields=['site','detour','day','hour','turn','legs','bag','gear','deck','expanded','crop',
  'craftSide','rig','travel','express','warmSeat','rocker','bayCabinet','teaTray','reserve'];
 function check(actual,base,changes={}){
@@ -24,7 +25,7 @@ function check(actual,base,changes={}){
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultNavigationTimeout(120000);p.setDefaultTimeout(20000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),slot);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),layout=p.locator('#craftLayout'),stairs=p.locator('#loftBtn');
  const bench=p.locator('#use').filter({hasText:'工作台'});
  const button=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first();
@@ -90,9 +91,7 @@ function check(actual,base,changes={}){
   Object.assign(q,{craftSide:1,quiet:true,express:true,deck:true,expanded:true,crop:1,gear:['bench'],hour:21});
   q.bag.fuel=5;
   await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'paired-bays.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))});
-  await act('replace','read');await book.waitFor({state:'hidden'});
-  await p.locator('#matte:not(.black)').waitFor({state:'attached'});await wait(1200);
+  await journey.importRoad(p,q,'paired-bays.json');
   const initial=check(await read(),q);
   await p.evaluate(k=>{
    const write=Storage.prototype.setItem;
@@ -100,7 +99,7 @@ function check(actual,base,changes={}){
     if(key===k&&window.blockWrites){window.failures++;throw new DOMException('Full','QuotaExceededError')}
     return write.call(this,key,value)
    }
-  },slot);
+  },await journey.key(p));
   await enter();await capture('workshop');await reject(initial,true);
   await map();await act('parkBoth','fold');await button('parkBoth','open').waitFor();
   const folded=check(await read(),initial,{rig:{...initial.rig,equipped:loft},expanded:false});

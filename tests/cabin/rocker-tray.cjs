@@ -1,12 +1,12 @@
 // The only save used here belongs to a fresh offline Playwright context.
 // Older journeys are imported from memory through the game's own journal.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rocker-tray'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3';
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking','--mute-audio']});
  const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1600,height:900}}),errors=[];
@@ -14,16 +14,16 @@ const slot='weather.rover07.snowlight.v3';
  p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,420))});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
- await p.addInitScript(slot=>{
+ await p.addInitScript(keys=>{
   const set=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){
-   if(window.noSpace&&k===slot)throw new DOMException('Full','QuotaExceededError');
+   if(window.noSpace&&keys.includes(k))throw new DOMException('Full','QuotaExceededError');
    return set.call(this,k,v)
   }
- },slot);
+ },journey.keys);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
  const quota=flag=>p.evaluate(f=>window.noSpace=f,flag);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),slot);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),dialog=p.locator('#bayEdit[open]'),tray=p.locator('#trayToggle');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const snap=async name=>{await wait(320);await p.screenshot({path:path.join(out,name+'.jpg'),quality:96});console.log(name)};
@@ -40,8 +40,7 @@ const slot='weather.rover07.snowlight.v3';
  async function load(old){
   if(!await book.count())await key('b');
   await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'before-tray.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1300);
+  await journey.importRoad(p,old,'before-tray.json');
   return check(old,{teaTray:0})
  }
  async function enter(trial=false){

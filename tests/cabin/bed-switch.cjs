@@ -1,11 +1,11 @@
 // node tests/cabin/bed-switch.cjs [offline HTML] [images]
 // Fresh profile only. The trip is created in-game and edited via the file import UI.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/bed-switch'));
-const saveKey='weather.rover07.snowlight.v3';
 const defaults={lights:true,mood:0,dim:2,blinds:false,shade:false};
 const personal={lights:true,mood:1,dim:1,blinds:true,shade:true};
 fs.mkdirSync(out,{recursive:true});
@@ -16,19 +16,19 @@ fs.mkdirSync(out,{recursive:true});
  p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
- await p.addInitScript(saveKey=>{
+ await p.addInitScript(keys=>{
   const set=Storage.prototype.setItem,fade=AudioParam.prototype.setTargetAtTime;
   Storage.prototype.setItem=function(k,...args){
-   if(k===saveKey&&window.refuseWrite)throw new DOMException('quota','QuotaExceededError');
+   if(keys.includes(k)&&window.refuseWrite)throw new DOMException('quota','QuotaExceededError');
    return set.call(this,k,...args)
   };
   AudioParam.prototype.setTargetAtTime=function(value,t,tc){
    if(Math.abs(tc-.116)<1e-6&&value>10)window.glassHz=value;
    return fade.call(this,value,t,tc)
   }
- },saveKey);
+ },journey.keys);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#nightPanel[open]');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const choice=(a,n)=>panel.locator('[data-bed="'+a+'"][data-val="'+n+'"]');
@@ -50,8 +50,7 @@ fs.mkdirSync(out,{recursive:true});
  async function failure(on){await p.evaluate(v=>window.refuseWrite=v,on)}
  async function install(s){
   await key('b');await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1450)
+  await journey.importRoad(p,s,'synthetic.json');
  }
  async function fit(width,height,name){
   await p.setViewportSize({width,height});await wait(400);await snap(name);

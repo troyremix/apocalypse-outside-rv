@@ -1,5 +1,6 @@
 // Exercise only the public controls and save import of the offline HTML.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(page);
  const cafe=page.locator('#cafe[open]'),book=page.locator('#book[open]'),drawer=page.locator('#reserve[open]');
  const btn=(name,x='')=>book.locator('button[data-do="'+name+'"][data-ref="'+x+'"]').first();
  const ready=async()=>{
@@ -23,8 +24,7 @@ fs.mkdirSync(out,{recursive:true});
  };
  const restore=async data=>{
   await key('b');await btn('tab','notes').click();
-  await page.locator('#savein').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await btn('replace','read').click();await book.waitFor({state:'hidden'});await wait(900)
+  await journey.importRoad(page,data);
  };
  const show=async()=>{if(!await cafe.isVisible())await key('Shift+t');await cafe.waitFor()};
  const close=async()=>{if(await cafe.isVisible())await page.click('#cafeExit');await cafe.waitFor({state:'hidden'})};

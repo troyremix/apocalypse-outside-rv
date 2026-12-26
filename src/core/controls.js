@@ -284,7 +284,7 @@ const paths={
  if(!document.fullscreenEnabled)$('fs').hidden=true;
  $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('请使用浏览器的全屏功能。')}};
  document.querySelectorAll('.close').forEach(b=>{b.innerHTML=svg('close');b.onclick=closeModal});
- for(let d of document.querySelectorAll('dialog')){
+ for(let d of document.querySelectorAll('dialog:not(#journeys)')){
   d.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
   d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()}})
  }

@@ -1,11 +1,11 @@
 // node tests/cabin/lunch-box.cjs [offline HTML] [screenshot directory]
 // Start a new trip in an isolated, temporary Chrome context. Import synthetic fixtures only.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/lunch-box'));
-const saveKey='weather.rover07.snowlight.v3';
 assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking','--mute-audio']});
@@ -15,7 +15,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),shelf=p.locator('#chiller[open]');
  const btn=(a,x='')=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first();
  const act=(a,x)=>btn(a,x).click(),tab=x=>book.locator('.jNav [data-do=tab][data-ref="'+x+'"]').click();
@@ -46,8 +46,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   async function load(id,food=12){
    const s={...start,quiet:true,boxedDish:id,bag:{...start.bag,food,energy:0,green:8,water:12}};
    if(!await book.count())await key('b');
-   await tab('notes');await p.locator('#savein').setInputFiles({name:'meal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-   await act('replace','read');await book.waitFor({state:'hidden'});await wait(1150);
+   await tab('notes');await journey.importRoad(p,s,'meal.json');
    await verify('',id)
   }
   for(const [id,name] of [['stew','山野炖汤'],['pie','奶油蔬菜派'],['salad','温室沙拉'],['bun','黄油小面包']]){

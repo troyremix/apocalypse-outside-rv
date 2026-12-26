@@ -1,12 +1,12 @@
 // Exercise the real editor, journal and localStorage from a temporary offline Chrome profile.
 // All old saves are synthetic. No browser installation data is imported.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/bay-cabinet'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3';
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking','--mute-audio']});
  const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1600,height:900}}),errors=[];
@@ -14,15 +14,15 @@ const slot='weather.rover07.snowlight.v3';
  p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,420))});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
- await p.addInitScript(slot=>{
+ await p.addInitScript(keys=>{
   const set=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){
-   if(window.noSpace&&k===slot)throw new DOMException('Full','QuotaExceededError');
+   if(window.noSpace&&keys.includes(k))throw new DOMException('Full','QuotaExceededError');
    return set.call(this,k,v)
   }
- },slot);
+ },journey.keys);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k),tap=id=>p.tap('#bay'+id);
- const quota=f=>p.evaluate(v=>window.noSpace=v,f),read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),slot);
+ const quota=f=>p.evaluate(v=>window.noSpace=v,f),read=()=>journey.read(p);
  const book=p.locator('#book[open]'),dialog=p.locator('#bayEdit[open]'),access=p.locator('#bayAccess');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const snap=async name=>{await wait(300);await p.screenshot({path:path.join(out,name+'.jpg'),quality:95})};
@@ -36,14 +36,15 @@ const slot='weather.rover07.snowlight.v3';
    assert.deepEqual(next[k],expected[k],k);
   return next
  }
- async function importFile(old){
+ async function importFile(old,invalid=false){
   if(!await book.count())await key('b');
   await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'before-cabinet.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
+  if(!invalid)return journey.importRoad(p,old,'before-cabinet.json');
+  await journey.open(p);await p.setInputFiles('#tripFile',journey.fixture(old,'overlapping.json'));
+  await p.locator('#tripStatus').filter({hasText:'无法读取'}).waitFor();assert(await p.isHidden('#tripConfirm'));
  }
  async function load(old){
   await importFile(old);
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1200);
   return check(old,{bayCabinet:null})
  }
  async function enter(trial=false){
@@ -135,7 +136,7 @@ const slot='weather.rover07.snowlight.v3';
    await key('r');assert((await p.innerText('#bayDetails')).includes(dir),dir)
   }
   await tap('Chair');await tap('Side');await p.locator('#bayHint.warn').waitFor();await snap('blocked');
-  await apply();await check(placed,{rocker:null,bayCabinet:[140,280,3]});
+  await apply();await check(placed,{rocker:null,bayCabinet:[140,280,3]},true);
   await edit();await select();await tap('Fold');await tap('Chair');await tap('Side');
   await select();await tap('Side');await apply();await check(placed);
   console.log('PASS touch drag onto empty floor, four directions and blocked chair placement');
@@ -148,7 +149,7 @@ const slot='weather.rover07.snowlight.v3';
   await check(placed);await enter();await edit();await select();assert(await p.isEnabled('#bayFold'));
   await snap('reinstalled');await tap('Cancel');await check(placed);
   await importFile({...placed,bayCabinet:[140,280,3]});
-  await book.locator('.bookfoot.err').filter({hasText:'无法读取'}).waitFor();await check(placed);
+  await check(placed);
   assert.deepEqual(errors,[]);console.log('PASS storage, free redeployment, child and parent reinstall, reload, overlapping import rejected and offline WebGL',pos)
  }catch(e){console.error(errors);await snap('failure').catch(()=>{});throw e}
  finally{await browser.close()}

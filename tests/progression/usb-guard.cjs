@@ -1,11 +1,11 @@
 // node tests/progression/usb-guard.cjs [offline HTML] [screenshot directory]
 // The only imported fixtures are copies of this temporary browser's own new trip.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/usb-guard'));
-const saveKey='weather.rover07.snowlight.v3';
 assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking','--mute-audio']});
@@ -15,7 +15,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),guard=book.locator('.usbGuard');
  const btn=ref=>book.locator('button[data-do="usbUI"][data-ref="'+ref+'"]').first();
  const act=ref=>btn(ref).click(),tab=id=>book.locator('.jNav [data-do="tab"][data-ref="'+id+'"]').click();
@@ -29,9 +29,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
  const balance=s=>s.bag.energy*90000+s.usb.reserve+charge(s);
  async function load(s){
   await tab('notes');
-  await p.setInputFiles('#savein',{name:'usb-test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await book.locator('button[data-do="replace"][data-ref="read"]').click();
-  await book.waitFor({state:'hidden'});await p.locator('#matte.black').waitFor({state:'detached'});
+  await journey.importRoad(p,s,'usb-test.json');await p.locator('#matte.black').waitFor({state:'detached'});
   await wait(650);await open()
  }
  async function state(floor,status,watts){
@@ -63,14 +61,14 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
  }
  // Use the real rendered buttons in one event-loop task so the foreground
  // one-minute charging tick cannot land between exact 10-minute simulations.
- const steps=refs=>p.evaluate(({refs,saveKey})=>refs.map(ref=>{
+ const steps=async refs=>p.evaluate(({refs,saveKey})=>refs.map(ref=>{
   const button=document.querySelector('#book[open] button[data-do="usbUI"][data-ref="'+ref+'"]');
   if(!button||!button.getClientRects().length||button.disabled)throw Error('Unavailable USB control '+ref);
   button.click();
   const s=JSON.parse(localStorage.getItem(saveKey)),text=field=>document.querySelector('#book [data-usb-'+field+']').textContent;
   return {energy:s.bag.energy,reserve:s.usb.reserve,mac:s.usb.battery.mac,partial:s.usb.progress.mac,
    status:text('stat'),budget:text('budget').replace(/\s/g,''),watts:Number(text('total'))}
- }),{refs,saveKey});
+ }),{refs,saveKey:await journey.key(p)});
  async function crank(){
   await tab('camp');await book.locator('[data-do="power"]').first().click();await tab('usb')
  }
@@ -95,7 +93,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
     if(name===k){Storage.prototype.setItem=original;throw new DOMException('quota','QuotaExceededError')}
     return original.call(this,name,value)
    }
-  },saveKey);
+  },await journey.key(p));
   await act('floor:36');await book.locator('.bookfoot.err').waitFor();
   assert.match(await book.innerText(),/未能保存/);await state(24,'待接线',0);
   const [plug,...ticks]=await steps(['plug:mac',...Array(5).fill('boost')]);
@@ -125,7 +123,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   assert.equal(filled.bag.energy,manual.bag.energy+36);assert.equal(filled.turn,manual.turn+1);
   await act('floor:0');await state(0,'已暂停',0);
   await act('pause');await state(0,'正在充电',30);
-  await p.waitForFunction(({k,amount})=>JSON.parse(localStorage.getItem(k)).usb.reserve<amount,{k:saveKey,amount:filled.usb.reserve});
+  await p.waitForFunction(({k,amount})=>JSON.parse(localStorage.getItem(k)).usb.reserve<amount,{k:await journey.key(p),amount:filled.usb.reserve});
   assert.equal(balance(await read()),balance(filled));
   // A second branch starts in automatic standby, without a user pause.
   await load(stopped);await state(24,'留电待机',0);await crank();

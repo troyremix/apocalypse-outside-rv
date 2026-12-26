@@ -1,0 +1,169 @@
+// Trip bodies stay in the existing portable JSON format. Never bind two worlds to one page.
+const journeys=(()=>{
+ const dialog=$('journeys'),ids=[0,1,2,3,4,5],recentKey=saveKey+'.recent',tabKey=saveKey+'.active',nextKey=saveKey+'.enter';
+ const invalid='无法读取这个存档。原旅程已保留。',failed='未能保存。请检查浏览器存储空间，或先导出备份。';
+ const label=i=>'旅程 '+String(i+1).padStart(2,'0'),metaKey=i=>tripKey(i)+'.info';
+ let cards=[],prompt=null,generation=0,change=null;
+ function pick(tab=false){
+  try{
+   const v=tab?sessionStorage.getItem(tabKey):localStorage.getItem(recentKey);
+   if(v!==null&&ids.includes(+v))return +v
+  }catch{}
+  return tab?pick():0
+ }
+ function mark(i){
+  try{sessionStorage.setItem(tabKey,i)}catch{}
+  try{localStorage.setItem(recentKey,i)}catch{}
+ }
+ function info(i){
+  try{
+   const m=JSON.parse(localStorage.getItem(metaKey(i)));
+   if(m&&typeof m.name==='string')return {name:m.name.slice(0,24),when:Number.isFinite(m.when)?m.when:0}
+  }catch{}
+  return {name:label(i),when:0}
+ }
+ function touch(i,name=info(i).name){
+  try{localStorage.setItem(metaKey(i),JSON.stringify({name,when:Date.now()}))}catch{}
+ }
+ function body(i){
+  const v=localStorage.getItem(tripKey(i));
+  return i===0&&v===null&&!localStorage.getItem(saveKey+'.retired')?localStorage.getItem(legacyKey):v
+ }
+ function read(i){
+  const raw=body(i);if(raw===null)return null;
+  let s=null;
+  try{s=validateRoad(JSON.parse(raw))}catch{}
+  return {i,raw,...info(i),detail:s?summary(s):'',valid:!!s}
+ }
+ function summary(s){return (turnouts[s.detour-1]?.name||regions[s.site][0])+'　·　第 '+s.day+' 天　·　'+String(s.hour).padStart(2,'0')+':00'}
+ function list(){return ids.map(read).filter(Boolean)}
+ function download(raw,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download=name+'.json';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
+ }
+ function fail(message=failed){$('tripStatus').textContent=message;return false}
+ function reset(){
+  generation++;prompt=null;$('tripEditor').hidden=true;$('tripShelf').hidden=false;
+  $('tripFile').value='';$('tripStatus').textContent=''
+ }
+ function render(){
+  reset();
+  const holder=$('tripList');holder.replaceChildren();
+  try{cards=list()}catch{cards=[];fail('无法访问浏览器存储，请检查本机权限。')}
+  $('tripCount').textContent=cards.length+' / '+ids.length;
+  if(!cards.length)holder.textContent='还没有旅程。可从松岭出发，或从旧版游戏导出 JSON 后在这里导入。';
+  for(const c of cards){
+   const el=document.createElement('article'),active=c.i===activeTrip;
+   el.dataset.slot=c.i;el.className=active?'current':'';
+   el.innerHTML='<span class="tripNo"></span><div class="tripInfo"><strong></strong><small></small><time></time></div><div class="tripActions"></div>';
+   el.firstChild.textContent=String(c.i+1).padStart(2,'0');
+   el.querySelector('strong').textContent=c.name;
+   el.querySelector('small').textContent=c.detail||'无法读取 · 可导出原件';
+   el.querySelector('time').textContent=(active?'当前旅程　':'')+(c.when?new Date(c.when).toLocaleString('zh-CN',{hour12:false}):'');
+   for(const [op,text] of [['load','载入'],['rename','改名'],['export','导出'],['delete','删除']]){
+    if(active&&(op==='delete'||op==='load')||!c.valid&&op==='load')continue;
+    const button=document.createElement('button');
+    button.type='button';button.dataset.trip=op;button.textContent=text;
+    button.onclick=()=>action(c,op);el.lastChild.append(button)
+   }
+   holder.append(el)
+  }
+  requestAnimationFrame(()=>{if(dialog.open)$('tripScroll').hidden=holder.scrollHeight<=holder.clientHeight})
+ }
+ function open(){
+  render();if(!dialog.open)dialog.showModal()
+ }
+ function edit(op,title,detail,c=null,data=null){
+  prompt={op,c,data};$('tripShelf').hidden=true;$('tripEditor').hidden=false;
+  $('tripTitle').textContent=title;$('tripInfo').textContent=detail;$('tripStatus').textContent='';
+  $('tripConfirm').textContent=({create:'开始旅程',import:'导入并载入',rename:'保存名称',delete:'确认删除'})[op];
+  $('tripConfirm').classList.toggle('danger',op==='delete');
+  $('tripBackup').hidden=op!=='delete';$('tripName').hidden=op==='delete';
+  $('tripName').value=c?.name||label(ids.find(i=>!cards.some(k=>k.i===i)));
+  if(op==='delete')$('tripCancel').focus();else $('tripName').select()
+ }
+ function unchanged(c){
+  if(body(c.i)===c.raw)return true;
+  render();return fail('其他页面已更改此旅程。请重新选择。')
+ }
+ function action(c,op){
+  try{
+   if(op==='export')return download(c.raw,c.name+(c.valid?'':'-原始档'));
+   if(!unchanged(c))return;
+   if(op==='load')return enter(c);
+   edit(op,op==='delete'?'删除「'+c.name+'」？':'修改旅程名称',(c.detail||'无法读取的旅程')+(op==='delete'?'。删除后无法撤销，建议先导出备份。':''),c)
+  }catch{fail()}
+ }
+ function create(data=null){
+  if(cards.length===ids.length)return fail('旅程位置已满，请先备份并删除一段不再需要的旅程。');
+  if(data)edit('import','导入旧旅程',summary(data)+'。将使用独立空位。',null,data);
+  else edit('create','从松岭隘口出发','第 1 天，清晨 08:00。新旅程将使用独立空位。')
+ }
+ // A stale tab must not overwrite a newer revision just because the player wants to leave.
+ function flush(){
+  if(activeTrip<0||protectedRoad!==null)return true;
+  return saveRoad()||fail(roadConflict?'其他页面已修改旅程，请先导出本页进度。':failed)
+ }
+ function enter(c,flushed=false){
+  if(leavingTrip||(!flushed&&!flush())||!unchanged(c))return;
+  if(change)return change(c);
+  // Consume once on reload. No pending timers, WebGL resources or audio nodes cross slots.
+  sessionStorage.setItem(nextKey,String(c.i));
+  mark(c.i);leavingTrip=true;location.reload()
+ }
+ function confirm(){
+  if(!prompt||leavingTrip)return;
+  const {op,c,data}=prompt,name=$('tripName').value.trim();
+  try{
+   if(c&&!unchanged(c))return;
+   if(op!=='delete'&&!name)return fail('请输入旅程名称。');
+   if(op==='rename'){
+    localStorage.setItem(metaKey(c.i),JSON.stringify({name,when:c.when}));render();return
+   }
+   if(op==='delete'){
+    if(c.i===activeTrip)return;
+    // Retire the legacy fallback without ever erasing the original v2.
+    if(c.i===0&&localStorage.getItem(legacyKey)!==null)localStorage.setItem(saveKey+'.retired','1');
+    localStorage.removeItem(tripKey(c.i));localStorage.removeItem(metaKey(c.i));
+    render();return
+   }
+   if(!flush())return;
+   const i=ids.find(n=>body(n)===null);
+   if(i===undefined)return fail('旅程位置已满，请返回列表。');
+   const raw=JSON.stringify(data||newRoad());
+   localStorage.setItem(tripKey(i),raw);touch(i,name);
+   enter({i,raw},true)
+  }catch{fail()}
+ }
+ dialog.innerHTML='<div class="tripTop"><div><small>07　 /　 旅途记录　　<span id="tripCount"></span></small><h2 id="tripHeading">存档管理</h2></div><button id="tripBack">返回　×</button></div>'+
+ '<div id="tripShelf"><div id="tripList" tabindex="0" aria-label="旅程列表"></div><small id="tripScroll" hidden>↕　滚动查看其他旅程</small><div class="tripButtons"><button id="tripNew">＋　新旅程</button><button id="tripImport">导入旧旅程</button><input id="tripFile" type="file" accept=".json,application/json" hidden></div><p>存档保存在此浏览器。移动文件或更新版本前，请逐一导出备份。</p></div>'+
+ '<div id="tripEditor" hidden><h3 id="tripTitle"></h3><p id="tripInfo"></p><input id="tripName" aria-label="旅程名称" maxlength="24" autocomplete="off"><div class="tripButtons"><button id="tripConfirm"></button><button id="tripBackup">导出备份</button><button id="tripCancel">取消</button></div></div><div id="tripStatus" role="alert"></div>';
+ $('tripNew').onclick=()=>create();$('tripConfirm').onclick=confirm;$('tripCancel').onclick=render;
+ $('tripBackup').onclick=()=>action(prompt.c,'export');
+ $('tripName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();confirm()}};
+ $('tripBack').onclick=()=>prompt?render():dialog.close();
+ dialog.oncancel=e=>{if(prompt){e.preventDefault();render()}};
+ dialog.onclose=()=>{generation++;cards=[];prompt=null};
+ dialog.addEventListener('keydown',e=>e.stopPropagation());
+ $('tripImport').onclick=()=>$('tripFile').click();
+ $('tripFile').onchange=async e=>{
+  const file=e.target.files[0],request=++generation;e.target.value='';
+  if(!file)return;
+  try{
+   if(file.size>3000000)throw Error();
+   const data=validateRoad(JSON.parse(await file.text()));
+   if(dialog.open&&request===generation&&!prompt)create(data)
+  }catch{if(dialog.open&&request===generation&&!prompt)fail(invalid)}
+ };
+ function consume(){
+  try{
+   const id=sessionStorage.getItem(nextKey);sessionStorage.removeItem(nextKey);
+   if(id!==null&&ids.includes(+id))return read(+id)
+  }catch{}
+  return null
+ }
+ return {open,create,consume,mark,pick,read,list,summary,download,touch,onSelect:fn=>change=fn}
+})();
+activateJourney(journeys.consume()?.i??journeys.pick(true));
+if(protectedRoad===null){journeys.mark(activeTrip);if(roadRevision!==null)journeys.touch(activeTrip)}

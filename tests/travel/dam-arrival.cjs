@@ -1,6 +1,7 @@
 // Isolated, real-time final approach from Pine Pass. Import in-memory fixtures
 // through the journal. No browser profile, localStorage writes or timer edits.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -16,7 +17,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('pageerror',e=>errors.push(e.message));
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,360))});
- const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const state=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#runPanel'),short=p.locator('#crossing');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const open=async tab=>{
@@ -27,8 +28,7 @@ fs.mkdirSync(out,{recursive:true});
  const snap=async name=>{await p.screenshot({path:path.join(out,name+'.jpg'),quality:95});console.log(name)};
  async function load(data){
   await open('notes');
-  await p.locator('#savein').setInputFiles({name:'approach.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1200);
+  await journey.importRoad(p,data,'approach.json');
   const before=await state();
   assert.equal(before.site,0);assert(!before.express&&!before.event&&before.quiet);
   assert.deepEqual(before.cove,data.cove);assert.equal(before.places[2].restored,data.places[2].restored)

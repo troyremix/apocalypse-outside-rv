@@ -1,5 +1,6 @@
 // Build a winter room, then import the same trip with a second upstairs cabin.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(90000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),winter=1024,sky=128;
  const action=(name,ref)=>book.locator('[data-do="'+name+'"]'+(ref?'[data-ref="'+ref+'"]':''));
  const stock=p.locator('#use').filter({hasText:'库存'});
@@ -41,8 +42,7 @@ fs.mkdirSync(out,{recursive:true});
  async function importTrip(s){
   await key('b');await book.waitFor();
   await action('tab','notes').first().click();
-  await p.locator('#savein').setInputFiles({name:'upstairs.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await action('replace','read').click();await book.waitFor({state:'hidden'});await wait(1100)
+  await journey.importRoad(p,s,'upstairs.json');
  }
  try{
   await p.goto(pathToFileURL(game).href);await ready();await workshop();

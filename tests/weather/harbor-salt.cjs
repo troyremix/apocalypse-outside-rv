@@ -1,6 +1,7 @@
 // Start with a flood at a different stop. Resolve both Northport warnings
 // through the real handbook and capture the same seated, unobstructed view.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -15,7 +16,7 @@ fs.mkdirSync(out,{recursive:true});
  p.setDefaultTimeout(18000);p.setDefaultNavigationTimeout(90000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
  const book=p.locator('#book[open]'),act=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const shot=async name=>{await p.screenshot({path:path.join(out,name+'.jpg'),quality:96});console.log(name)};
  async function ready(){
   await p.locator('#load.done').waitFor({state:'attached',timeout:65000});
@@ -27,8 +28,7 @@ fs.mkdirSync(out,{recursive:true});
   Object.assign(s,{site:1,visit:3,hour:9,sunMin:540,sunRun:false,wet:true,shower:1580,quiet:true,skyHold:true});
   Object.assign(s.places[0],{settled:['flood'],trace:'flood',salvage:'flood'});
   s.seen.flood=1;s.rescues=1;
-  await p.locator('#savein').setInputFiles({name:'northport.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1200);
+  await journey.importRoad(p,s,'northport.json');
   const trip=await read();assert.equal(trip.site,1);
   assert.deepEqual(trip.places[0].settled,['flood']);
   assert.deepEqual(trip.places[1].settled,[]);assert.equal(trip.places[1].trace,'')

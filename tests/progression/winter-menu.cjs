@@ -1,5 +1,6 @@
 // Disposable offline journey. Edge cases use synthetic copies through the real import dialog.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const html=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -11,7 +12,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/winter
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(21000);p.setDefaultNavigationTimeout(95000);
  const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#winterStock[open]'),shelf=p.locator('#use').filter({hasText:'库存'});
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const buy=panel.locator('#winterBuy'),back=panel.locator('#winterBack'),greens=panel.locator('#winterGreens');
@@ -76,8 +77,7 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/winter
   const trial=structuredClone(installed);
   Object.assign(trial.bag,{food:0,water:0,green:0,energy:0,cash:70},changes);trial.gear=gear;
   await key('b');await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'test-menu.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(trial))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1400);
+  await journey.importRoad(p,trial,'test-menu.json');
   await key('2');await enter();const s=await check(trial);
   await open();await selectMenu();return s
  }
@@ -105,13 +105,13 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/winter
   await snap('empty');
   await layout(390,844,'portrait');await layout(844,390,'landscape');await p.setViewportSize(desktop);await wait(400);
   await back.click();await closed(empty);await open();await selectMenu();
-  await p.evaluate(()=>{
+  await p.evaluate(key=>{
    const raw=Storage.prototype.setItem;
    Storage.prototype.setItem=function(k,v){
-    if(k==='weather.rover07.snowlight.v3'){Storage.prototype.setItem=raw;throw new DOMException('quota','QuotaExceededError')}
+    if(k===key){Storage.prototype.setItem=raw;throw new DOMException('quota','QuotaExceededError')}
     return raw.call(this,k,v)
    }
-  });
+  },await journey.key(p));
   await buy.click();assert.match(await text(status),/已恢复|未能保存|未扣/);
   assert.deepEqual(await read(),empty,'quota failure must preserve the entire saved trip');
   assert.match(await text(panel.locator('#winterCash')),/70/);await checkQuote(all,23,true);await snap('failed-save');

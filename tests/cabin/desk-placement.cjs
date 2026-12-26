@@ -1,5 +1,6 @@
 // Use the journal importer and physical layout controls in an offline, disposable trip.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(90000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#arrange[open]');
  const click=(a,n)=>panel.locator('[data-'+a+'="'+n+'"]').click();
  const op=n=>click('op',n),prop=i=>click('prop',i);
@@ -33,9 +34,7 @@ fs.mkdirSync(out,{recursive:true});
   await key('b');await book.waitFor();
   const s=await read();delete s.deskPose;
   await book.locator('[data-do="tab"][data-ref="notes"]').first().click();
-  await p.locator('#savein').setInputFiles({name:'slots.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await book.locator('[data-do="replace"][data-ref="read"]').click();
-  await book.waitFor({state:'hidden'});await wait(1100);
+  await journey.importRoad(p,s,'slots.json');
   assert.deepEqual(await pose(),home,'an older trip restores its slots at zero offset')
  }
  try{

@@ -1,5 +1,6 @@
 // Drive the shipped offline game without test hooks or writes to browser storage.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(page);
  const drawer=page.locator('#reserve[open]'),tray=page.locator('#bottles[open]');
  const book=page.locator('#book[open]'),shelf=page.locator('#chiller[open]');
  const btn=(name,x='')=>book.locator('button[data-do="'+name+'"][data-ref="'+x+'"]').first();
@@ -26,8 +27,7 @@ fs.mkdirSync(out,{recursive:true});
  const restore=async data=>{
   if(!await book.isVisible())await key('b');
   await btn('tab','notes').click();
-  await page.locator('#savein').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await btn('replace','read').click();await book.waitFor({state:'hidden'});await wait(900)
+  await journey.importRoad(page,data);
  };
  const check=async(rows,counts,cash)=>{
   const state=await read();

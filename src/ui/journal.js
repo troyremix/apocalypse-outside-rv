@@ -28,7 +28,7 @@ Object.assign(paths,{
  food:'M3 10h18q-1 10-9 10T3 10M9 7Q6 4 9 2m5 5q-3-3 0-5M6 21h12'
 });
 const book=$('book'),escHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-let bookTab='camp',category='常用',snapshotWanted=null,activeSeconds=0,nextWarning=145,detailPic=-1,imported=null,guestQuality=null;
+let bookTab='camp',category='常用',snapshotWanted=null,activeSeconds=0,nextWarning=145,detailPic=-1,guestQuality=null;
 const pageNames={...pages,stops:['沿途驻车','map'],tune:['长波调谐','sound'],reading:['窗下阅读','diary'],album:['窗景相册','camera'],ending:['长夜广播','radio'],whitebird:['白鸟湾，靠窗','peak'],letter:['回信','letter'],reset:['重新出发','base'],import:['确认读档','diary']};
 function btn(title,act,arg='',type='',disabled=false){return `<button data-do="${act}" data-ref="${arg}" class="${type}" ${disabled?'disabled':''}>${title}</button>`}
 const navTo=(label,target,hot=false)=>btn(label,'tab',target,hot?'main':''),prime=(label,act,arg='')=>btn(label,act,arg,'main');
@@ -305,8 +305,8 @@ function notesView(){
  if(storedTrip)return pane('满配参观','这里的操作不会改变你的旅程','所有设备均可使用。回到自己的房车后，可以导入或导出存档。',prime('回到我的房车','visit'),'base');
  if(fieldTrial)return pane('本机试玩','这是一辆临时房车','正式旅程仍留在本机。按 F8 记录体验或结束这次试玩。',btn('打开试玩记录','trialData')+navTo('查看相册','album'),'diary');
  if(roadConflict)return pane('本页暂停自动保存','其他页面已更改本机存档','这辆车仍可继续游玩。请先导出本页进度，然后刷新页面读取本机存档。刷新会丢弃本页未导出的更改。',prime('导出本页进度','export'),'diary',true);
- let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('导入','import')+navTo('我的相册','album')+navTo('新旅程','reset'),'diary');
- if(protectedRoad!==null)txt=pane('旧档已保护','无法读取上次的存档','目前的进度只在本页生效。你可以把无法读取的原始记录下载留存，导入有效的备份，或确认新建旅程后恢复自动保存。',prime('下载原始文件','recover')+btn('导入备份','import')+navTo('新旅程','reset'),'diary',true)+txt;
+ let txt=pane('07 号房车　/　累计 '+S.turn+' 次行动','路上第 '+S.day+' 天','迁营 '+S.legs+' 次　·　搜寻 '+S.haul+' 次　·　险情 '+S.rescues+' 次　·　委托 '+S.jobs+' 份　·　翻牌 '+S.wins+' 盘\n'+(savedOK?'存档跟随当前浏览器和游戏文件。换电脑或更换游戏版本前请先导出。':'当前浏览器无法自动保存，请及时导出存档。'),prime('导出存档','export')+btn('存档管理','slots')+navTo('我的相册','album'),'diary');
+ if(protectedRoad!==null)txt=pane('旧档已保护','无法读取上次的存档','目前的进度只在本页生效。你可以把无法读取的原始记录下载留存，到存档管理选择一个独立的新旅程。',prime('下载原始文件','recover')+btn('存档管理','slots'),'diary',true)+txt;
  const stops=dispatches.map((d,i)=>hasNote(i)?btn(d[1],'busStop',i):'').filter(Boolean);
  if(stops.length)txt+=rowBox('letter','末班车手记　·　'+stops.length+' / 3',stops.length===3?'北线最后一趟车，一路上的三份留言。':'在各驻地的「灰烬天幕」中，寻找同一班车留下的手记。',stops.join(''));
  if(S.wayReply===3)txt+=rowBox('letter','松岭夜班　/　下雪那天',snowLetter,snowStation()?btn('去灯前','signalView'):navTo('查看路线','map'));
@@ -358,10 +358,6 @@ function otherView(){
   const pic=S.photos[detailPic];
   if(pic)return '<img class="spreadPhoto" src="'+pic.src+'"><div class="between">'+escHTML(pic.caption)+'<div class="flex">'+prime('导出胶片明信片','postcard',String(detailPic))+btn('返回相册','pic',-1)+'</div></div>';
   return pane('相册　 /　'+S.photos.length+'　·　6','为这一刻留一张照片','取景时按 K（靠窗躺下时也可拍摄）。最近六张保存在存档里，支持导出带驻地与天气印章的胶片明信片。',prime('拍下眼前的风景','photo'),'camera')+gridBox(S.photos.map((p,i)=>'<div class="sheet"><img class="spreadPhoto" src="'+p.src+'"><div class="flex">'+btn(escHTML(p.caption)+'　放大','pic',i)+btn('导出明信片','postcard',String(i))+'</div></div>'))
- }
- if(bookTab==='reset'||bookTab==='import'){
-  const reset=bookTab==='reset';
-  return pane('确认更换存档',reset?'从松岭隘口重新出发？':'载入第 '+imported.day+' 天的旅程？','这会覆盖本机当前的旅程。需要保留进度时，请先导出存档。',btn('导出当前存档','export')+prime(reset?'确认开始新旅程':'确认载入','replace',reset?'new':'read')+navTo('取消','notes'),'diary',true)
  }
  if(bookTab==='whitebird'){
   const body='<span class="journalText">穿过山腹隧道的那一刻，压了整季的灰云裂开了一道暖金色的缝。<br><br>雨刷停在挡风玻璃下方，海湾里的水第一次映出天光。旧车票背面那行“白鸟湾，靠窗”，原来真的在这里。<br><br>你依然可以随时开回松岭、北港或枞林，在熟悉的窗边煮汤、听雨、等下一场雪。</span>';
@@ -697,7 +693,9 @@ function savePicture(){
   c.width=Math.round(c.width*.82);c.height=Math.round(c.height*.82);
   c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',.57)
  }
- S.photos.unshift({src,caption:clockLabel()+' · '+spotName()+' · '+(S.event?distress[S.event.kind][0]:rain?'雨':'雪')});S.photos=S.photos.slice(0,6);saveRoad();cue('phone');msg('照片已放进车内相框 · 旅记中可查看。')
+ const previous=S.photos;S.photos=[{src,caption:clockLabel()+' · '+spotName()+' · '+(S.event?distress[S.event.kind][0]:rain?'雨':'雪')},...previous.slice(0,5)];
+ if(!storedTrip&&!fieldTrial&&!saveRoad()){S.photos=previous;msg('照片未保存，旧相册已保留。请检查存档空间或导出备份。',4800);return}
+ cue('phone');msg('照片已放进车内相框 · 旅记中可查看。')
 }
 function roadTick(dt){
  if(inMotion||flight.active||terminal||S.travel||hiddenUI()||bedView()||S.event||S.quiet||S.weatherWatch||S.skyHold||document.hidden||here().settled.length>=8)return;
@@ -841,39 +839,21 @@ book.addEventListener('click',async e=>{
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([roadSnapshot()],{type:'application/json'}));
   link.download='07号房车-第'+S.day+'天-'+S.turn+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),20000);break
  }
- case 'import':$('savein').click();break;
- case 'replace':
-  if(storedTrip||fieldTrial)break;
-  const candidate=bookTab==='reset'&&x==='new'?newRoad():bookTab==='import'&&x==='read'?imported:null;
-  if(!candidate)break;
-  if(!writeRoad(JSON.stringify(candidate))){
-   imported=null;showBook('notes');sayRoad('未能保存，当前旅程已保留。请先导出备份。',true);break
-  }
-  S=candidate;
-  applyRoadQuality(!touch&&!S.fast);
-  rigPreview=null;
-  protectedRoad=null;imported=null;activeSeconds=0;category='常用';player='walk';fridge=false;updateRoad();closeModal();teleport('walk');shuffle();$('pcBack').click();msg('欢迎回到 07 号房车。');break;
+ case 'slots':if(!fieldTrial&&!storedTrip)journeys.open();break;
  default:roadAction(a,x)
  }
 });
-$('savein').onchange=async()=>{
- let f=$('savein').files[0];$('savein').value='';if(!f)return;
- imported=null;
- try{if(f.size>3000000)throw Error('存档过大。');imported=validateRoad(JSON.parse(await f.text()));showBook('import')}
- catch{sayRoad('无法读取这个存档。当前游戏已保留。',true)}
-};
 $('bookOpen').onclick=()=>showBook();
 $('objective').onclick=()=>showBook($('objective').dataset.dest);
 $('warning').onclick=() => showBook('danger');
 $('pcWindow').onclick=()=>showBook('window');$('pcRoad').onclick=()=>showBook('map');$('pcOrder').onclick=()=>showBook('trade');$('pcAlerts').onclick=()=>showBook('danger');
 window.addEventListener('pagehide',saveRoad);
 window.addEventListener('storage',e=>{
- if(e.key!==null&&e.key!==saveKey||roadConflict)return;
+ if(e.key!==null&&e.key!==slotKey&&!(activeTrip===0&&roadRevision===null&&e.key===legacyKey)||roadConflict)return;
  checkRoadRevision();
  if(!roadConflict||storedTrip||fieldTrial)return;
  roadHUD();
  if(book.open){
-  if(bookTab==='reset'||bookTab==='import'){bookTab='notes';imported=null}
   renderBook('其他页面已更改存档。本页暂停自动保存，请到旅记导出备份。',true,true)
  }
 });

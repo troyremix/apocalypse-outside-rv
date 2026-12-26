@@ -1,5 +1,6 @@
 // Import isolated trip fixtures through the journal, then use the real desk camera.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(90000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),pc=p.locator('#pc[open]'),focus=pc.locator('#pcFocus');
  const act=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  async function shot(name){
@@ -30,8 +31,7 @@ fs.mkdirSync(out,{recursive:true});
   // A trip predating the reading lamp and phone wallpaper still has the old power flag.
   delete s.readLow;delete s.usb.wallpaper;
   await key('b');await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'kitchen.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1300);
+  await journey.importRoad(p,s,'kitchen.json');
   const actual=await read();
   assert.equal(actual.places[0].restored,restored);
   assert.equal(actual.hour,hour);assert.equal(actual.wet,wet);assert.deepEqual(actual.bag,s.bag)

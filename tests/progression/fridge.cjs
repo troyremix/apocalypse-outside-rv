@@ -1,5 +1,6 @@
 // Test only the public controls of the offline game, in a disposable profile.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(page);
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
  const tray=page.locator('#bottles[open]'),book=page.locator('#book[open]'),shelf=page.locator('#chiller[open]');
  const slot=i=>shelf.locator('[data-cool="'+i+'"]');
@@ -84,8 +85,7 @@ fs.mkdirSync(out,{recursive:true});
   const [file]=await Promise.all([page.waitForEvent('download'),btn('export').click()]);
   const trip=JSON.parse(fs.readFileSync(await file.path(),'utf8'));assert.deepEqual(trip.drinks,packed.drinks);
   trip.bag.energy=0;
-  await page.locator('#savein').setInputFiles({name:'outage.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(trip))});
-  await btn('replace','read').click();await book.waitFor({state:'hidden'});await wait(900);
+  await journey.importRoad(page,trip,'outage.json');
   await until(4,22);await key('8');await tray.waitFor();
   assert.match(await page.innerText('#bottleNotes'),/23 °C/);
   await key('9');await shelf.waitFor();await wait(1400);await snap('outage');

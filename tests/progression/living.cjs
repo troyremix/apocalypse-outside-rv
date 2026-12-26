@@ -1,5 +1,6 @@
 // Fresh offline game. Build both cabins, traverse the corridor on foot,
 // take dinner upstairs, stow and refit, drive and import an exported backup.
+const journey=require('../helpers/journey-import.cjs');
 const path=require('node:path');
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),url=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -12,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^http/.test(r.url()))errors.push(r.url())});
  p.setDefaultNavigationTimeout(90000);p.setDefaultTimeout(24000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const state=()=>journey.read(p);
  const snap=async n=>{await wait(440);await p.screenshot({path:path.join(out,n+'.jpg'),quality:92});console.log(n)};
  const act=(name,x='')=>p.locator('#book[open] [data-do="'+name+'"][data-ref="'+x+'"]').first().click();
  const rig=x=>act('rig',x),tab=x=>act('tab',x);
@@ -40,8 +41,8 @@ fs.mkdirSync(out,{recursive:true});
   await tab('map');await act('go','1');await p.locator('#runSkip').waitFor();await wait(2600);await key('Escape');await p.locator('#runSkip').waitFor({state:'hidden'});await wait(2000);
   const end=await check('harbor',{site:1,legs:1,turn:2,hour:13,fuel:3});await snap('harbor');
   await key('b');await tab('notes');const [f]=await Promise.all([p.waitForEvent('download'),act('export')]);const raw=fs.readFileSync(await f.path());
-  assert.deepEqual(JSON.parse(raw).bag,end.bag);await tab('reset');await act('replace','new');await wait(1600);assert.equal((await state()).rig.owned,0);
-  await key('b');await tab('notes');await p.locator('#savein').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:raw});await act('replace','read');await wait(1700);
+  assert.deepEqual(JSON.parse(raw).bag,end.bag);await journey.newTrip(p);assert.equal((await state()).rig.owned,0);
+  await key('b');await tab('notes');await journey.importRoad(p,raw,'backup.json');
   await p.reload();await ready();await check('reload');assert.deepEqual(errors,[]);console.log('PASS')
  }catch(e){await snap('fail');throw e}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

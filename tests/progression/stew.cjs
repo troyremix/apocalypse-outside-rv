@@ -1,5 +1,6 @@
 // Exercise both entrances to the existing recipe, using only a disposable trip.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -13,7 +14,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultNavigationTimeout(90000);p.setDefaultTimeout(18000);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),shelf=p.locator('#chiller[open]'),tray=p.locator('#chiller[open].preparing');
  const prep=shelf.locator('#stewPrep'),cook=shelf.locator('#stewCook'),back=shelf.locator('#stewBack');
  const act=(a,x)=>book.locator('button[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
@@ -26,8 +27,7 @@ fs.mkdirSync(out,{recursive:true});
  }
  async function loadTrip(s){
   await key('b');await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'pantry.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1050)
+  await journey.importRoad(p,s,'pantry.json');
  }
  async function open(){
   await key('9');await prep.waitFor();await wait(1100)

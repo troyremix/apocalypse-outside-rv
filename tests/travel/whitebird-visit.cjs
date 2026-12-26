@@ -1,12 +1,12 @@
 // Real-time Whitebird drive. A temporary offline context, a synthetic unlocked
 // journey and the normal import dialog keep all user profiles out of scope.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/whitebird-visit'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3';
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-first-run','--disable-background-networking','--mute-audio']});
  const p=await browser.newPage({offline:true,viewport:{width:1600,height:900}}),errors=[],writes=[];
@@ -20,20 +20,20 @@ const slot='weather.rover07.snowlight.v3';
  });
  // Observe successful writes, including pagehide. Only reject the explicit
  // arrival failure case. Restore capacity before reloading the journey.
- await p.addInitScript(slot=>{
+ await p.addInitScript(keys=>{
   const write=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){
-   if(k===slot&&window.failArrival){
+   if(keys.includes(k)&&window.failArrival){
     window.rejectedArrival=true;
     throw new DOMException('Full','QuotaExceededError')
    }
    const result=write.call(this,k,v);
-   if(k===slot)console.debug('journey-write '+JSON.parse(v).whitebird);
+   if(keys.includes(k))console.debug('journey-write '+JSON.parse(v).whitebird);
    return result
   }
- },slot);
+ },journey.keys);
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
- const read=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),slot);
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),panel=p.locator('#runPanel'),phase=p.locator('#runPhase');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const snap=async name=>{await wait(240);await p.screenshot({path:path.join(out,name+'.jpg'),quality:95})};
@@ -44,9 +44,7 @@ const slot='weather.rover07.snowlight.v3';
  async function load(state){
   if(!await book.count())await key('b');
   await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'three-relays.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(state))});
-  await act('replace','read');await book.waitFor({state:'hidden'});
-  await p.locator('#matte:not(.black)').waitFor({state:'attached'});await wait(850);
+  await journey.importRoad(p,state,'three-relays.json');
   const before=await read();
   for(const k of ['day','hour','site','turn','legs','bag','linked','whitebird','expanded','deck','crop','craftSide','rig'])
    assert.deepEqual(before[k],state[k],k);

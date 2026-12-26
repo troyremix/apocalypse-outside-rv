@@ -1,11 +1,11 @@
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/departure'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3';
 const digest=createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs,turn:s.turn,
  layout:s.craftSide,owned:s.rig.owned,equipped:s.rig.equipped,travel:s.travel});
@@ -21,7 +21,7 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
  const wait=ms=>p.waitForTimeout(ms),key=k=>p.keyboard.press(k);
  const book=p.locator('#book[open]'),bench=p.locator('#use').filter({hasText:'工作台'}),layout=p.locator('#craftLayout');
  const act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
- const state=()=>p.evaluate(slot=>JSON.parse(localStorage.getItem(slot)),slot);
+ const state=()=>journey.read(p);
  const ready=async()=>{await p.locator('#load.done').waitFor({state:'attached',timeout:99000});await wait(1050);if(await p.isVisible('#soundLater'))await p.click('#soundLater')};
  async function enter(){
   await key('2');await book.waitFor();await book.locator('[data-do="craftBayGo"]').first().click();
@@ -40,8 +40,7 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
     gear:['bench','garden','charger'],charging:true,battery:20,grow:1,hour:21});
   q.bag.fuel=5;
   await act('tab','notes');
-  await p.locator('#savein').setInputFiles({name:'two-cabins.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(q))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await p.locator('#matte:not(.black)').waitFor({state:'attached'});await wait(1200);
+  await journey.importRoad(p,q,'two-cabins.json');
   const before=await state();assert.deepEqual(summary(before),summary(q));
   await enter();assert.deepEqual(summary(await state()),summary(before));
   console.log('PASS swapped layout, E opens craft desk');
@@ -59,7 +58,7 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
     if(key===k&&window.blockWrites)throw new DOMException('Full','QuotaExceededError');
     return write.call(this,key,val)
    }
-  },slot);
+  },await journey.key(p));
   async function reject(a,x,base){
    await quota(true);await act(a,x);
    await book.locator('.bookfoot.err').filter({hasText:'仍在原地'}).waitFor();
@@ -105,13 +104,11 @@ const summary=s=>({site:s.site,day:s.day,hour:s.hour,fuel:s.bag.fuel,legs:s.legs
   // A separate page saves a valid, newer revision before this page departs.
   await map();await act('tab','notes');
   const full={...home,bag:{...home.bag,fuel:10}};
-  await p.locator('#savein').setInputFiles({name:'filled.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(full))});
-  await act('replace','read');await book.waitFor({state:'hidden'});
-  await p.locator('#matte:not(.black)').waitFor({state:'attached'});await wait(1200);
+  await journey.importRoad(p,full,'filled.json');
   await map();const current=await state(),other=await context.newPage();
   await other.goto(pathToFileURL(file).href,{timeout:100000});
   const updated={...current,bag:{...current.bag,fuel:8}};
-  await other.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[slot,updated]);
+  await other.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[await journey.key(p),updated]);
   await book.locator('.bookfoot.err').filter({hasText:'其他页面'}).waitFor();
   await act('go',0);
   await book.locator('.bookfoot.err').filter({hasText:'仍在原地'}).waitFor();

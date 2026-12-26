@@ -1,5 +1,6 @@
 // Exercise the temporary city skies through the offline UI, without editing the save.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -12,7 +13,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(80000);
- const key=k=>p.keyboard.press(k),read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const key=k=>p.keyboard.press(k),read=()=>journey.read(p);
  const snap=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:92});
  const book=p.locator('#book[open]'),plan=book.locator('.dayPlan');
  const button=(act,x='')=>book.locator('button[data-do="'+act+'"][data-ref="'+x+'"]').first();
@@ -85,10 +86,9 @@ fs.mkdirSync(out,{recursive:true});
   await key('7');await city(false);await key('l');
   assert.deepEqual(await read(),held);
 
-  // Replacing the journey while viewing must not restore anything from day two.
+  // Importing a journey while viewing must not restore anything from day two.
   await key('7');await city(true);await key('b');await button('tab','notes').click();
-  await p.locator('#savein').setInputFiles({name:'morning.json',mimeType:'application/json',buffer:fs.readFileSync(await file.path())});
-  await button('replace','read').click();await city(false);
+  await journey.importRoad(p,fs.readFileSync(await file.path()),'morning.json');await city(false);
   await p.waitForTimeout(1300);await today(8);check(await read(),1,8,0,!lit);
   // Reproduce the original defect without a manual save between entering and refreshing.
   await close();await key('7');await city(true);await p.reload();await ready();

@@ -1,5 +1,6 @@
 // Public controls and save import only. A temporary offline profile keeps player saves untouched.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(90000);
  const key=k=>page.keyboard.press(k),wait=t=>page.waitForTimeout(t);
  const snap=name=>page.screenshot({path:path.join(out,name+'.jpg'),quality:95});
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(page);
  const book=page.locator('#book[open]'),heat=page.locator('#seatHeat'),fit=page.locator('#seatFit');
  const btn=(name,x='')=>book.locator('button[data-do="'+name+'"][data-ref="'+x+'"]').first();
  const ready=async()=>{
@@ -23,8 +24,7 @@ fs.mkdirSync(out,{recursive:true});
  };
  const restore=async data=>{
   await key('b');await btn('tab','notes').click();
-  await page.locator('#savein').setInputFiles({name:'trip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await btn('replace','read').click();await book.waitFor({state:'hidden'});await wait(900)
+  await journey.importRoad(page,data);
  };
  const passenger=async(control=heat)=>{await key('Shift+c');await control.waitFor();await wait(750)};
  const guest=async text=>{await key('y');await page.locator('#toast').filter({hasText:text}).waitFor({state:'attached'})};

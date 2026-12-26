@@ -80,6 +80,8 @@ function newRoad(){
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
+const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
+let activeTrip=-1,slotKey='',leavingTrip=false;
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy+(S.warmSeat?2:0),dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
  const natural=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e8;
@@ -162,8 +164,8 @@ function weatherInfo(){return ({infection:['3','CORDON'],virus:['−7','SILENCE'
 function loadRoad(){
  let item=null;
  try{
-  roadRevision=item=localStorage.getItem(saveKey);
-  if(item===null)legacyRevision=item=localStorage.getItem(legacyKey);
+  roadRevision=item=localStorage.getItem(slotKey);
+  if(activeTrip===0&&item===null&&!localStorage.getItem(saveKey+'.retired'))legacyRevision=item=localStorage.getItem(legacyKey);
   if(item!==null){
    const trip=validateRoad(JSON.parse(item));
    // Copy on first open, even if the player makes no moves. Never write v2.
@@ -173,7 +175,7 @@ function loadRoad(){
  }catch{savedOK=false;protectedRoad=item}
  return newRoad()
 }
-var S=loadRoad();
+var S;
 function roadSnapshot(){
  // The player can look out during a task without changing the shutter setting.
  return JSON.stringify({...S,blinds:!!(S.blinds||coveView.originalShade),travel:false})
@@ -181,27 +183,30 @@ function roadSnapshot(){
 function checkRoadRevision(){
  if(roadConflict)return false;
  try{
-  if(localStorage.getItem(saveKey)===roadRevision&&
-     (roadRevision!==null||localStorage.getItem(legacyKey)===legacyRevision))return true;
+  if(localStorage.getItem(slotKey)===roadRevision&&
+     (activeTrip!==0||roadRevision!==null||localStorage.getItem(saveKey+'.retired')||localStorage.getItem(legacyKey)===legacyRevision))return true;
   roadConflict=true
  }catch{}
  savedOK=false;return false
 }
 function saveRoad(){
- if(storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
+ if(leavingTrip||storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
  return writeRoad(roadSnapshot())
 }
 function writeRoad(next){
  try{
   if(!checkRoadRevision())return;
-  if(next!==roadRevision){localStorage.setItem(saveKey,next);roadRevision=next}
+  if(next!==roadRevision){localStorage.setItem(slotKey,next);roadRevision=next;if(typeof journeys!=='undefined')journeys.touch(activeTrip)}
   savedOK=true;return true
  }catch{savedOK=false}
 }
 function alignRoad(){
  rain=S.event?['flood','storm','infection'].includes(S.event.kind):S.wet;lit=S.lights
 }
-alignRoad();wet=rain?1:0;level=lit?1:0;if(S.fast)high=false;
+function activateJourney(id){
+ activeTrip=id;slotKey=tripKey(id);
+ S=loadRoad();alignRoad();wet=rain?1:0;level=lit?1:0;if(S.fast)high=false
+}
 function logLine(line){S.log.unshift('第 '+S.day+' 天　'+line);S.log.length=Math.min(48,S.log.length)}
 function clockLabel(){return '第 '+S.day+' 天　'+('0'+S.hour).slice(-2)+':00'}
 const joinGoods=(bag,sep=' · ')=>Object.entries(bag).filter(([k,n])=>n).map(([k,n])=>stores[k]+' '+n).join(sep);

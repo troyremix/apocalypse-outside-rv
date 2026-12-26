@@ -1,6 +1,7 @@
 // Tap the actual mug and the actual dish, in a rainy Northport evening.
 // The test works offline and imports only its own synthetic trip.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
  p.on('request',r=>{if(/^https?:/i.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(18000);p.setDefaultNavigationTimeout(90000);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
- const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const read=()=>journey.read(p);
  const book=p.locator('#book[open]'),act=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first().click();
  const snap=async name=>{await p.screenshot({path:path.join(out,name+'.jpg'),quality:97});console.log(name)};
  const drinking=p.locator('body.drinking');
@@ -31,8 +32,7 @@ fs.mkdirSync(out,{recursive:true});
   await act('tab','notes');
   const s=await read();
   Object.assign(s,{site:1,visit:3,hour:20,sunMin:1200,sunRun:false,wet:true,shower:900,quiet:true,skyHold:true,sips:2});
-  await p.locator('#savein').setInputFiles({name:'northport.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1350);
+  await journey.importRoad(p,s,'northport.json');
   await key('2');await act('winterSeatGo');await book.waitFor({state:'hidden'});await wait(1200);
   await key('j');await act('cook','stew');await book.waitFor({state:'hidden'});
   await wait(1500);const full=await check(2);

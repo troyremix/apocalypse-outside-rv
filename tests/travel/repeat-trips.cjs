@@ -2,6 +2,7 @@
 // Exercise the normal game UI offline. No injected game code, timer changes,
 // localStorage writes, URL flags, or altered asset paths. The two references
 // are save files exported by the game, loaded again via its import dialog.
+const journey=require('../helpers/journey-import.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
@@ -23,7 +24,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
  p.on('console',m=>{if(m.type()==='error')issue(m.text().slice(0,500))});
  const wait=t=>p.waitForTimeout(t),key=k=>p.keyboard.press(k),click=s=>p.locator(s).first().click(),read=s=>p.locator(s).innerText();
  const act=(a,x='')=>click('#book button[data-do="'+a+'"][data-ref="'+x+'"]'),tab=t=>act('tab',t);
- const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('weather.rover07.snowlight.v3')));
+ const st=()=>journey.read(p);
  const ready=async()=>{await p.waitForSelector('#load.done',{state:'attached',timeout:48000});await wait(680)};
  const opened=()=>p.locator('#book[open]').count();
  const page=async t=>{if(!await opened()){await key('b');await p.waitForSelector('#book[open]')}await tab(t)};
@@ -39,7 +40,7 @@ function save(){fs.writeFileSync(out('summary.json'),JSON.stringify(stats,null,2
   const data=JSON.parse(fs.readFileSync(out(name+'.json'),'utf8'));assert.deepEqual(data,await st());return data
  };
  const load=async(name,expected)=>{
-  await page('notes');await p.setInputFiles('#savein',out(name+'.json'));await act('replace','read');
+  await page('notes');await journey.importFile(p,out(name+'.json'));
   await p.waitForSelector('#book[open]',{state:'hidden'});await wait(950);assert.deepEqual(await st(),expected)
  };
  const readyBack=async()=>{

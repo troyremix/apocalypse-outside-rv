@@ -145,3 +145,5 @@ node weather/rain-shader.cjs
 node performance/suspend.cjs
 node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 ```
+
+运行 `node tests/progression/journey-slots.cjs` 检查六个旅程位置、图片备份、名称和跨页写入保护。请使用含 v07.27.0、v07.52.0 标签的完整仓库。

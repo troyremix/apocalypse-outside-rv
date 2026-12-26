@@ -1,12 +1,12 @@
 // Isolated offline journey. The second route starts from a journal import
 // of the first trip just before the recovery, minus the new save field.
 'use strict';
+const journey=require('../helpers/journey-import.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
 const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const game=path.resolve(process.argv[2]||path.join(__dirname,'../../窗外是末日·雪幕.html'));
 const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/lower-pier'));
 fs.mkdirSync(out,{recursive:true});
-const slot='weather.rover07.snowlight.v3';
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-background-networking','--no-first-run']});
  const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1600,height:900}}),errors=[];
@@ -14,15 +14,15 @@ const slot='weather.rover07.snowlight.v3';
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.setDefaultTimeout(23000);p.setDefaultNavigationTimeout(100000);
- await p.addInitScript(k=>{
+ await p.addInitScript(keys=>{
   const write=Storage.prototype.setItem;
   Storage.prototype.setItem=function(name,v){
-   if(name===k&&window.failSave)throw new DOMException('Full','QuotaExceededError');
+   if(keys.includes(name)&&window.failSave)throw new DOMException('Full','QuotaExceededError');
    return write.call(this,name,v)
   }
- },slot);
+ },journey.keys);
  const quota=on=>p.evaluate(on=>window.failSave=on,on);
- const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),slot);
+ const state=()=>journey.read(p);
  const key=k=>p.keyboard.press(k),wait=ms=>p.waitForTimeout(ms);
  const book=p.locator('#book[open]'),air=p.locator('#aerial'),target=p.locator('#airQuest');
  const button=(a,x='')=>book.locator('[data-do="'+a+'"][data-ref="'+x+'"]').first();
@@ -84,8 +84,7 @@ const slot='weather.rover07.snowlight.v3';
 
   const old={...initial};delete old.pierTaken;
   await key('b');await tab('notes');
-  await p.locator('#savein').setInputFiles({name:'older.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
-  await act('replace','read');await book.waitFor({state:'hidden'});await wait(1300);await check(initial);
+  await journey.importRoad(p,old,'older.json');await check(initial);
   await key('q');await act('pierQuote');await snap('confirmation');await act('pierCancel');await check(initial);
   await act('pierQuote');await quota(true);await act('pierRecover','auto');
   await book.locator('.bookfoot.err').waitFor();await snap('quota');await check(initial);

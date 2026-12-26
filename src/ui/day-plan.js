@@ -135,9 +135,10 @@ function goalProduction(missing,parts){
 function goalMillWarning(parts){
  if(!S.works.mill||!has('bench')||rigPreview)return '';
  const job=worksOrders().mill[S.works.mill-1];
- if(worksBlock(job))return '';
+ const blocked=worksBlock(job);
  const input=Object.keys(job.cost).find(k=>parts[k]&&S.bag[k]-job.cost[k]<parts[k]);
  if(!input)return '';
+ if(blocked)return S.works.guard?'<div class="goalSupply">'+job.title+'暂停中，改装所需的'+stores[input]+'会先留下。'+navTo('查看排班','works')+'</div>':'';
  return '<div class="goalCaution">'+job.title+'还在运行。下一批将用掉 '+job.cost[input]+' '+stores[input]+
   '，可能影响这次改装。'+navTo('调整排班','works')+'</div>'
 }

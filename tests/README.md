@@ -83,6 +83,8 @@
 
 运行 `node tests/travel/freight.cjs "窗外是末日·雪幕.html" 输出目录` 检查三地实飞、开箱、近看、五格货舱、自动留样、窄屏和失败回退。用 `node tests/helpers/freight-routes.cjs 输出.json` 导出 144 组同起点的交易模拟，再用 `node tests/travel/freight-pairs.cjs "窗外是末日·雪幕.html" 输出目录` 实跑其中 3 组 9 条路线。模型按指定拿货顺序比较时间，计入往返和手摇补电，不穷举每种配货组合。
 
+- 运行 `node --test tests/model/supply.cjs` 检查清单保护、同一小时多台设备竞争余料、旧排班、温室收放和连续 100 天两餐。运行 `node tests/progression/supply.cjs` 检查实际铜柄、界面、旧存档、写入失败、水电不足、补货续工、声效与两餐。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

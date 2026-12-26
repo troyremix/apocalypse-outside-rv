@@ -1,9 +1,10 @@
-const decorLabels={paneEcho:'转动隔音窗扣',light:'开关琥珀桌灯',phone:'卫星短信',charger:'手机与充电',computer:'使用工作站',power:'管理能源',garden:'照料水培架',oven:'烹调晚餐',radio:'开关音响',filter:'查看净水',shutter:'开合风暴百叶',frame:'检查窗框',brace:'查看险情',bench:'展开建造清单',books:'翻开藏书',plant:'照料绿植',photo:'打开相册',quilt:'卧室与休息',pillow:'卧室与休息',rug:'布置房车'};
+const decorLabels={paneEcho:'转动隔音窗扣',light:'开关琥珀桌灯',phone:'卫星短信',charger:'手机与充电',computer:'使用工作站',power:'管理能源',garden:'照料水培架',tender:'拨动采收器铜柄',oven:'烹调晚餐',radio:'开关音响',filter:'查看净水',shutter:'开合风暴百叶',frame:'检查窗框',brace:'查看险情',bench:'展开建造清单',books:'翻开藏书',plant:'照料绿植',photo:'打开相册',quilt:'卧室与休息',pillow:'卧室与休息',rug:'布置房车'};
 function useDecor(id){
  if(id==='light')return roadAction('amber');
  if(id==='paneEcho')return roadAction('paneEcho');
  if(id==='usb')return showBook('usb');
  if(id==='works')return showBook('works');
+ if(id==='tender')return roadAction('ws_tend',S.works.tend?'0':'1');
  if(id==='computer')return game();
  if(id==='shutter'||id==='radio')return roadAction(id==='radio'?'music':'blinds');
  showBook(({phone:'phone',charger:'phone',power:'camp',frame:'danger',brace:'danger',bench:'shop',books:'reading',photo:'album'})[id]||'home')
@@ -228,7 +229,7 @@ function homeView(){
   btn('取出上桌','unpackMeal','','main',!!S.dish)+btn('查看冰箱 · 9','chill'));
  txt+=rowBox('moon','床边看雪','靠在床头调灯、看风雪。看多久都不消耗旅程时间。',prime(player==='bed'?'床边开关':'去床边','bedWatch')+btn('设置夜灯','nightSetup'));
  txt+=rowBox('bed','短短的好梦','小憩 2 小时，睡眠 8 小时。舒适越高，精力恢复越快。',btn('小憩','nap')+btn('睡觉','sleep')+btn('吃罐头 · 1 食材','snack'));
- txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':''):btn('查看工坊','cat','工坊'));
+ txt+=rowBox('leaf','水培架'+(has('garden')?'　'+S.grow+' / 3':''),has('garden')?'每三次行动成熟，消耗 1 净水再播种，收获 5 鲜蔬、2 食材。':'先建造工作台和净水器，就能搭建水培架。',has('garden')?btn('收获再种','plant','',S.grow===3?'main':'')+btn(S.works.tender?'采收设置':'安装采收器','tab','works'):btn('查看工坊','cat','工坊'));
  txt+=gridBox([tileBox('lamp','慢生活','让音响放首曲子，或在灯下翻一页山路短篇。',(has('radio')?btn(S.music?'停下音乐':'播放音乐','music'):btn('选音响','cat','数码'))+(has('books')?navTo('读书','reading'):btn('选藏书','cat','起居'))+btn('玩翻牌','play')),
  tileBox('bed','织物配色','添置软枕或冬被后，可更换卧室织物颜色。',has('quilt')||has('pillow')?['栗棕','雾蓝','冷杉绿'].map((c,i)=>btn(c,'style',i,S.style===i?'chosen':'')).join(''):btn('挑选寝具','cat','卧室'))]);
  txt+=rowBox('moon','窗外的时间','安静等到下一次日出或入夜，恢复 20 精力，不消耗食材。',btn('等到入夜','linger','night')+btn('等到天亮','linger','day'));
@@ -554,7 +555,7 @@ function roadAction(act,arg=''){
   // Commit the arrival, agenda, fuel and timed systems together before
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
+  const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
@@ -582,6 +583,7 @@ function roadAction(act,arg=''){
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   if(checkpoint)refreshRoad(false);else updateRoad();
+  if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(bite)supperHit.bite(bite);
   if(act==='braiser'){cue('potCover');galleyHob.installed(result.line);return}
   if(act==='cook'&&galleyHob.active)galleyHob.exit();

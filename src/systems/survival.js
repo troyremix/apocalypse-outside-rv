@@ -27,7 +27,7 @@ function plan(id,title,cat,tip,price,parts,pre='',shield=0,cozy=0,standing=0){
 plan('bench','折叠工作台','工坊','展开工具抽屉，解锁车体工程与电器。',44,{steel:3,wire:1});
 plan('power','储能电源','工坊','电量上限升至 160，安装时充满。',76,{steel:4,wire:4},'bench');
 plan('solar','折叠太阳能板','工坊','每次推进至白昼额外发电 9。',95,{steel:4,wire:5},'power');
-plan('filter','净水器','工坊','每次行动自动过滤 1 份净水。',49,{steel:2,wire:2,cloth:1},'bench');
+plan('filter','净水器','工坊','每次行动过滤 1 份净水，可在仓库设定补水目标。',49,{steel:2,wire:2,cloth:1},'bench');
 plan('garden','窗台水培架','工坊','三次行动成熟，可收获鲜蔬。',74,{steel:3,wire:3},'filter',0,2);
 plan('cargo','无人机扩容箱','工坊','每趟飞行可带回 5 箱，快速回收额外获得 2 件主产物。',79,{steel:5,cloth:2,wire:2},'bench');
 plan('engine','节油动力组','工坊','迁营燃料减半，电机返充 16。',102,{steel:6,wire:3},'bench');
@@ -94,7 +94,7 @@ function validateRoad(obj){
   if(value&&typeof value==='object'&&Object.keys(value).some(k=>!Object.hasOwn(fields,k)))throw Error('存档含当前版本不认识的字段。')
  };
  known(obj,{...shape,cupHeat:0,drape:0});
- known(obj.bag,shape.bag);
+ known(obj.bag,shape.bag);known(obj.works?.top,shape.works.top);
  if(obj.rig!=null){
   if(typeof obj.rig!=='object'||Array.isArray(obj.rig))throw Error('无法识别车辆改装。');
   known(obj.rig,shape.rig)
@@ -250,7 +250,7 @@ function passTime(h=2,work=7,allow=true,driving=false){
  S.turn++;S.comfortMask=0;S.hour+=h;S.day+=Math.floor(S.hour/24);S.hour%=24;
  if(S.warmSeat&&S.warmSeat.until<=drinkMod.clock(S))S.warmSeat.until=0;
  S.hunger=Math.max(0,S.hunger-(work?Math.ceil(h*2.4):0));S.spirit=Math.max(0,S.spirit-work);
- if(has('filter'))gain({water:1});
+ if(has('filter')&&S.bag.water<(S.works.top.water||1e8))gain({water:1});
  if(!driving&&work>0&&S.site===2&&S.cove.town&&!S.detour)gain({energy:4});
  if(S.deck&&S.expanded&&work>0)S.crop=Math.min(4,S.crop+1);
  if(has('garden'))S.grow=Math.min(3,S.grow+1);

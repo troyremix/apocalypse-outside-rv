@@ -236,6 +236,61 @@ const decoratePick=(()=>{
   batchLocal(stem);
  }
  hit('garden',.86,1.58,1.605,.853,.377,.263);
+ // Clip the little metering unit to the oak lip. Its lever is outside the
+ // planter's pick box. The leaves and pots behind it remain hand pickable.
+ const tender=group(scene,.86,1.452,1.478,pi),plate=group(tender);
+ box(plate,0,0,.015,.278,.099,.033,iron,.011,3);
+ box(plate,0,0,.032,.266,.09,.008,bronze,.007,3);
+ box(plate,0,0,.037,.259,.083,.006,enamel,.006,3);
+ for(const d of [-1,1]){
+  for(const h of [-1,1]){
+   cyl(plate,d*.116,h*.029,.041,.004,.003,brass,.004,12,Q);
+   box(plate,d*.116,h*.029,.0426,.004,.0008,.0003,ebony)
+  }
+  tube(plate,[[d*.13,0,.014],[d*.173,0,.014],[d*.215,.018,.012],[d*.239,.037,-.008],[d*.239,.043,-.055]],.0049,bronze,24);
+  for(let j=0;j<3;j++)cyl(plate,d*(.14+.004*j),0,.014,.008,.0028,brass,.008,16,0,Q)
+ }
+ box(plate,.03,.001,.04,.138,.057,.006,ebony,.006,2);
+ face(plate,.03,.001,.0435,.132,.052,.003,labelScreen(456,180,(c,w,h)=>{
+  c.fillStyle='#19201e';c.fillRect(0,0,w,h);
+  c.fillStyle='#e1d7be';c.font='bold 51px "Microsoft YaHei", sans-serif';
+  c.fillText('窗 台 采 收',28,65);
+  c.font='bold 32px monospace';c.fillStyle='#bea579';c.fillText('07',382,61);
+  c.fillRect(25,85,406,2);
+  c.font='32px "Microsoft YaHei", sans-serif';c.fillText('生长',26,142);c.fillText('阀',312,142)
+ }));
+ const leds=Array.from({length:4},(_,i)=>{
+  const mat=basic(0x43544b);
+  box(plate,i===3?.079:-.003+.018*i,-.01,.0446,.012,.007,.0014,mat,.0006);
+  return mat
+ });
+ cyl(plate,-.076,0,.042,.031,.006,iron,.031,40,Q);
+ ring(plate,-.076,0,.046,.028,.0018,brass);
+ for(let i=-2;i<=2;i++){
+  const a=i*.64;
+  box(plate,-.076-.022*Math.sin(a),.022*Math.cos(a),.0453,.0016,.005,.0009,i===2?sage:ivory).rotation.z=a
+ }
+ const lever=group(tender,-.076,0,.047);
+ cyl(lever,0,0,.006,.014,.016,brass,.014,32,Q);
+ box(lever,0,.014,.014,.012,.04,.011,bronze,.004);
+ box(lever,0,.029,.015,.02,.022,.016,brass,.005,3);
+ for(let i=0;i<4;i++)box(lever,0,.023+i*.0036,.023,.015,.0012,.001,bronze,.0004);
+ batchLocal(plate);batchLocal(lever);
+ hit('garden',.86,1.452,1.44,.278,.104,.072,2.34,()=>S.works.tender,'tender');
+ let seenTender=null,pumpState='';
+ function tendGarden(dt){
+  const w=S.works,show=has('garden')&&w.tender,angle=w.tend?1.27:-1.27;
+  if(tender.visible!==show)renderer.shadowMap.needsUpdate=true;
+  tender.visible=show;
+  if(!show){seenTender=null;return}
+  lever.rotation.z=seenTender!==S?angle:angle+(lever.rotation.z-angle)*Math.exp(-dt*21);
+  seenTender=S;
+  const key=[S.grow,S.crop,S.expanded,w.tend,w.top.green,w.reserve,w.floor,S.bag.energy,S.bag.water,S.bag.green,S.bag.food].join('/');
+  if(key===pumpState)return;pumpState=key;
+  for(let i=0;i<3;i++)leds[i].color.setHex(i<S.grow?0xc1d9a2:0x405044);
+  const pause=workshopMod.basket(S,worksContext()).block;
+  leds[3].color.setHex(!w.tend?0x5a5642:pause&&!pause.startsWith('生长')?0xffb45b:0x8ddab1)
+ }
  // Music receiver with a walnut sleeve and two warm backlit VU meters.
  const hifi=group(item('radio'),-2.556,.892,-1.555);
  grainBox(hifi,0,.145,0,.567,.285,.232,oak,.019);
@@ -610,6 +665,7 @@ const decoratePick=(()=>{
   cord.visible=has('charger')&&has('phone')&&S.charging;
   chargingLed.color.setHex(cord.visible?0x91dd9e:0xbe9958);
   if(has('radio'))updateVu(t);
+  tendGarden(dt);
   sprout.visible=has('garden');
   if(growth!==S.grow){
    growth=S.grow;dirty=true;

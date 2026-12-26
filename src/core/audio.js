@@ -743,6 +743,20 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    case 'power':
     air(1340,.13,.14);air(230,.61,.26,.046);
     tone(121,.046,.89,.05,'motor',-.12,room,.091,182);break;
+   case 'valve':
+   case 'harvest':{
+    const p=steer(.86,1.45),cut=id==='harvest';
+    // Spring detent, a short run of the dosing pump, then water on felt.
+    air(2890,.09,.064,.009,p,room,1.5);
+    tone(574,.024,.074,.012,'sine',p,room,.003,240);
+    air(1010,.12,.067,.074,p,room,1.7);
+    if(cut){
+     tone(84,.032,.73,.14,'motor',p,room,.08,147);
+     air(2130,.104,.71,.21,p,room,.77,.18);
+     for(let i=0;i<6;i++)tone(480+i%3*78,.018,.117,.36+i*.1,'sine',p,room,.008,1030-i*37)
+    }
+    break
+   }
    case 'plant':
     air(988,.16,.89,0,-.27,room,1,.19);
     for(let j=0;j<7;j++)tone(random(355,650),.021,.18,.15+random(0,.51),'sine',random(-.3,.3),room,.01,985);

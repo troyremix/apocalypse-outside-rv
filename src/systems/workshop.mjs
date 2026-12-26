@@ -31,8 +31,11 @@ export function receipt(raw,stores){
  return out
 }
 export const powerFloors=Object.freeze([12,24,36]);
+export const tenderPrice=Object.freeze({steel:2,wire:1});
+export const targets=Object.freeze([0,6,12,24]);
+const freshTargets=()=>({cloth:0,wire:0,steel:0,water:0,food:0,green:6});
 export function newWorks(){
- return {route:0,mill:0,airTime:[0,0,0],shopTime:[0,0,0,0],reserve:12,floor:2,trips:0,batches:0}
+ return {route:0,mill:0,airTime:[0,0,0],shopTime:[0,0,0,0],reserve:12,floor:2,trips:0,batches:0,guard:true,top:freshTargets(),tender:false,tend:0,baskets:0}
 }
 
 export function readWorks(raw){
@@ -44,6 +47,11 @@ export function readWorks(raw){
  w.airTime=[4,5,6].map((t,i)=>natural(src.airTime?.[i],t-1));
  w.shopTime=[3,3,2,2].map((t,i)=>natural(src.shopTime?.[i],t-1));
  w.trips=natural(src.trips);w.batches=natural(src.batches);
+ w.guard=src.guard!==false;
+ w.tender=src.tender===true;
+ w.tend=w.tender?natural(src.tend,2):0;
+ w.baskets=natural(src.baskets);
+ for(const k of Object.keys(w.top))if(targets.includes(src.top?.[k]))w.top[k]=src.top[k];
  return w
 }
 
@@ -69,23 +77,39 @@ export function worksOrders(S){
  ]}
 }
 
-export function worksBlock(S,job,{has,stores}){
+// A soft target stops new batches. Never split an indivisible harvest
+// or discard the bonus from a flight. The first yield is its primary item.
+export function worksBlock(S,job,{has,stores,kit}){
  const w=S.works;
  if(!job)return '未排班';
  if(job.open===false)return '到访后开放';
  if(!has('bench'))return '需工作台';
+ const primary=Object.keys(job.yield)[0],target=w.top[primary];
+ if(target&&S.bag[primary]>=target)return stores[primary]+'已够 '+target;
  for(const [k,n] of Object.entries(job.cost)){
-  const low=n+(k==='energy'?w.reserve:w.floor);
+  const base=k==='energy'?w.reserve:w.floor,part=w.guard&&kit?.[k]||0;
+  if(part>base&&S.bag[k]<part+n)return '改装留 '+part+' '+stores[k];
+  const low=base+n;
   if(!(S.bag[k]>=low))return '需备足 '+low+' '+stores[k]
  }
  for(const [k,n] of Object.entries(job.yield))if(S.bag[k]>1e8-n)return '货架已满';
  return ''
 }
 
+// The deck is optional. In combined mode use its ripe crop first, saving
+// water in the window trough. Cut at most one basket per active action.
+export function basket(S,ctx){
+ const w=S.works,deck=w.tend===2&&S.deck&&S.expanded&&S.crop===4;
+ const job=deck?{title:'温室采收',cost:{energy:1},yield:{green:6,food:3}}:
+  {title:'窗台采收',cost:{water:1,energy:1},yield:{green:5,food:2}};
+ const block=!w.tend?'已停机':!ctx.has('garden')?'需水培架':worksBlock(S,job,ctx)||
+  (!deck&&S.grow<3?'生长中 '+S.grow+' / 3':'');
+ return {job,block,deck}
+}
 export function worksAdvance(S,hours,work,ctx){
  const {has,spend,gain,joinGoods,logLine}=ctx;
  const w=S.works;
- if(!w||(!w.route&&!w.mill)||!has('bench')||!(work>0)||!Number.isSafeInteger(hours)||hours<1||hours>24)return;
+ if(!w||(!w.route&&!w.mill&&!w.tend)||!has('bench')||!(work>0)||!Number.isSafeInteger(hours)||hours<1||hours>24)return;
  const orders=worksOrders(S),results=[];
  // An hour of active work advances both lines. Take the drone's delivery
  // first, then reevaluate the workshop against the newly updated inventory.
@@ -101,6 +125,15 @@ export function worksAdvance(S,hours,work,ctx){
  for(let i=0;i<hours;i++){
   tick('route',w.airTime,'trips');
   tick('mill',w.shopTime,'batches')
+ }
+ if(w.tend){
+  const {job,block,deck}=basket(S,ctx);
+  if(!block){
+   spend(job.cost);gain(job.yield);
+   if(deck)S.crop=0;else S.grow=0;
+   w.baskets=Math.min(1e8,w.baskets+1);
+   results.push(job.title+' · '+joinGoods(job.yield))
+  }
  }
  if(results.length)logLine('仓库收货　'+results.join('　／　'))
 }
@@ -118,8 +151,38 @@ export function worksAct(S,verb,arg,ctx){
  }
  if(verb==='ws_charge')return transact('power','');
  if(verb==='ws_stop'){
-  w.route=w.mill=0;
-  return reply('航线和车间已停机。工时保留，原料留在仓库。')
+  w.route=w.mill=w.tend=0;
+  return reply('航线、车间和采收器已停机。工时保留，原料留在仓库。')
+ }
+ if(verb==='ws_guard'){
+  requireValue(ref==='0'||ref==='1');
+  w.guard=ref==='1';
+  return reply(w.guard?'自动加工会先留足当前改装清单。':'清单保护已关闭，仍会保留通用底数。')
+ }
+ if(verb==='ws_target'){
+  const [k,n]=ref.split('/'),limit=Number(n);
+  requireValue(Object.hasOwn(w.top,k)&&targets.includes(limit)&&ref===k+'/'+limit);
+  w.top[k]=limit;
+  return reply(stores[k]+(limit?'达到 '+limit+' 后暂停，取用后按需补货。':'按整批连续补货。'))
+ }
+ if(verb==='ws_fit'){
+  requireValue(!w.tender,'采收器已经装好了。');
+  requireValue(has('bench')&&has('garden'),'先装好折叠工作台和窗台水培架。');
+  ctx.spend(tenderPrice);w.tender=true;
+  return reply('采收器已接入水培架。拨下铜柄就能开机。','craft')
+ }
+ if(verb==='ws_meals'){
+  requireValue(w.tender&&has('bench')&&has('garden'),'先安装窗台采收器。');
+  requireValue(!w.mill||w.mill===3,'车间有其他排班。请先确认是否要停机。');
+  w.tend=w.tend||1;w.mill=3;
+  Object.assign(w.top,{green:6,food:6,water:12});
+  return reply('两餐补给已排好。劳作时自动收菜、烘干。做什么菜由你决定。','valve')
+ }
+ if(verb==='ws_tend'){
+  requireValue(w.tender&&has('bench')&&has('garden'),'先安装窗台采收器。');
+  requireValue(ref==='0'||ref==='1'||ref==='2'&&S.deck);
+  w.tend=Number(ref);
+  return reply(w.tend?'下次劳作收菜，满篮或缺料会自动暂停。':'已切换为手动收菜。','valve')
  }
  if(verb==='ws_power'||verb==='ws_floor'){
   const power=verb==='ws_power',value=Number(ref);
@@ -138,5 +201,5 @@ export function worksAct(S,verb,arg,ctx){
  requireValue(job.open!==false,'先到访'+regions[index-1]?.[0]+'再开启航线。');
  w[key]=index;
  const reason=worksBlock(S,job,ctx);
- return reply(job.title+(reason?'已排班。'+reason+'，补齐后自动继续。':air?'已起飞。返航时扣除电量。':'已启动。完成一批时才会取用材料。'),air?'launch':'craft')
+ return reply(job.title+(reason?'已排班。'+reason+'，条件合适会自动继续。':air?'已起飞。返航时扣除电量。':'已启动。完成一批时才会取用材料。'),air?'launch':'craft')
 }

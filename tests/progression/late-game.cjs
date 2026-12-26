@@ -22,7 +22,9 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await p.keyboard.down('w');await wait(1560);await p.keyboard.up('w');await wait(260);await key('h');await snap('Wintersun');await key('h');
  await key('u');await wait(1770);assert.equal((await st()).expanded,false);await snap('Folds');
  await key('b');await tab('home');await act('suite');await wait(610);await click('#outfitter [data-finish="1"]');await click('#outfitter [data-module="1"]');await snap('Birch');await click('#outfitter [data-op="apply"]');await wait(655);
- console.log('furniture',(await st()).furniture,(await st()).interior);assert.equal((await st()).interior,1);assert.equal((await st()).furniture,1);await key('Escape');await wait(450);
+ console.log('furniture',(await st()).furniture,(await st()).interior);assert.equal((await st()).interior,1);assert.equal((await st()).furniture,1);
+ // Apply already closes the outfitter. Escape in the cabin now pauses.
+ await p.locator('#outfitter[open]').waitFor({state:'hidden'});await wait(450);
  for(let n of [6,7]){
   await key('o');await act('layby',n);await wait(3150);await key('q');await act('layKit',n);await act('layFind',n);await wait(1050);let z=await st();console.log(n,z.finds);assert(z.finds&(1<<(n-1)));
  }

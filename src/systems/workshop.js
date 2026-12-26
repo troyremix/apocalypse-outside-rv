@@ -3,10 +3,15 @@
 function newWorks(){return workshopMod.newWorks()}
 function readWorks(raw){return workshopMod.readWorks(raw)}
 function worksOrders(){return workshopMod.worksOrders(S)}
-function worksBlock(job){return workshopMod.worksBlock(S,job,{has,stores})}
-function worksAdvance(hours,work){return workshopMod.worksAdvance(S,hours,work,{has,stores,spend,gain,joinGoods,logLine})}
+function worksContext(){
+ // Only live equipment counts. Omit the travel quote from the hourly path.
+ const kit=S.works.guard&&S.rigGoal?rvModsMod.rigPlan(S,discount)?.parts:null;
+ return {has,stores,spend,gain,joinGoods,logLine,kit}
+}
+function worksBlock(job){return workshopMod.worksBlock(S,job,worksContext())}
+function worksAdvance(hours,work){return workshopMod.worksAdvance(S,hours,work,worksContext())}
 let worksFocus='steel';
-function worksAct(verb,arg){return workshopMod.worksAct(S,verb,arg,{offers,stores,has,regions,transact,setFocus:v=>{worksFocus=v}})}
+function worksAct(verb,arg){return workshopMod.worksAct(S,verb,arg,{...worksContext(),offers,regions,transact,setFocus:v=>{worksFocus=v}})}
 
 // The illustrated bins are rebuilt from quantities on each visit. Materials
 // have distinct silhouettes even when the interface is reduced to 320 px.
@@ -90,7 +95,7 @@ function worksView(){
   wire:'用来接通家电、修复中继站和拆解旧件。',
   cloth:'用来缝制寝具、安装保温层和集露。',
   food:'烹饪和支援沿途居民都能用上。',
-  water:'炖汤、拌沙拉和沿途互助都需要净水。',
+  water:'炖汤、沙拉和再种要用水。补水目标同时控制净水器和纤维集露。',
   green:'可做蔬菜派，也能烘干留作食材。',
   fuel:'迁营一次消耗 '+tripCost().fuel+' 份燃料。',
   energy:'可储存 '+powerMax()+' 电量。手摇发电会推进 2 小时。'
@@ -108,8 +113,30 @@ function worksView(){
   trade=btn('买 '+n+' 份 · '+cost+' 路票','ws_buy',focus,'purchase',S.bag.cash<cost)+btn('卖 '+n+' 份 · '+back+' 路票','ws_sell',focus,'',S.bag[focus]<n)
  }
  const rack='<div class="wsRack"><div class="wsRackHead"><h3>随车仓库</h3><small>选中货格查看用途与价格</small></div><div class="wsBins">'+bins+'</div><div class="wsTrade"><p><b>'+stores[focus]+' '+S.bag[focus]+'</b>　'+details[focus]+'</p><div class="flex">'+trade+'</div></div></div>';
- const on=w.mill||w.route;
- const brief=enabled?'无人机和车间可同时开工。切换或停机后保留各项进度。':'安装折叠工作台，解锁自动回收和加工。货架随时可以取用。';
+ const on=w.mill||w.route||w.tend;
+ const plan=S.rigGoal&&rvModsMod.rigPlan(S,discount),kit=plan&&joinGoods(plan.parts);
+ const hold='<div class="wsLedger"><article><strong>改装清单</strong>　'+(kit?plan.item.name+' · '+kit:'在「改装」选定目标，自动加工会给它留料。')+
+  '<p>'+(w.guard?'自动取料时，清单和原料留底取较大值。':'清单保护已关，车间可能取走备料。')+'</p></article>'+
+  btn(w.guard?'已保护 · 解除':'保护清单','ws_guard',w.guard?0:1,w.guard?'chosen':'')+'</div>';
+ const green=has('garden'),have=green&&enabled,need=shortOf(workshopMod.tenderPrice);
+ const tender=workshopMod.basket(S,worksContext());
+ const busy=w.mill&&w.mill!==3;
+ const meals=w.tend&&w.mill===3&&w.top.food===6&&w.top.green===6&&w.top.water===12;
+ const preset=w.tender?'<div class="wsMeal"><p>两餐补给　·　'+(busy?'车间有其他排班，请先停机。':
+  '采收、烘干，鲜蔬和食材各补到 6，净水补到 12。'+(has('solar')?'可试试炖汤配沙拉。':'留意用电。'))+
+  '</p>'+btn(meals?'已排好':'安排两餐补给','ws_meals','',meals?'chosen':'',busy||meals)+'</div>':'';
+ const picker='<div class="wsLedger wsPicker"><article><strong>'+svg('leaf')+'窗台采收器</strong>　'+
+  (w.tender?(tender.block||'下次劳作采收')+' · 已收 '+w.baskets+' 篮':have?'金属 2 · 元件 1'+(need?'　'+need:''):'需要水培架和工作台')+
+  '<p>每篮用 1 电。窗台用 1 水再种，收 5 鲜蔬、2 食材。'+(S.deck?'两处联动优先收展开的温室，免水，收 6 鲜蔬、3 食材。':'')+
+  '每次劳作至多一篮。'+(w.top.green?'鲜蔬满 '+w.top.green+' 暂停。':'鲜蔬不限量。')+'</p></article><div class="flex">'+
+  (!w.tender?have?btn('安装','ws_fit','','main',!!need):btn('查看工坊','cat','工坊'):
+    btn('手动','ws_tend',0,!w.tend?'chosen':'')+btn('只收窗台','ws_tend',1,w.tend===1?'chosen':'')+
+    (S.deck?btn('两处联动','ws_tend',2,w.tend===2?'chosen':''):'')+btn('鲜蔬目标','ws_focus','green'))+'</div>'+preset+'</div>';
+ const top=Object.hasOwn(w.top,focus)?'<div class="wsLedger wsTarget"><article><strong>'+stores[focus]+' · 补到</strong>　'+
+  (w.top[focus]?S.bag[focus]>=w.top[focus]?'暂时够用':'还差 '+(w.top[focus]-S.bag[focus])+' 份':'连续生产')+
+  '<p>仅限主产物。整批入库，低于目标自动续工。选上方货格可分别调整。</p></article><div class="flex">'+
+  workshopMod.targets.map(n=>btn(n||'不限','ws_target',focus+'/'+n,n===w.top[focus]?'chosen':'')).join('')+'</div></div>':'';
+ const brief=enabled?'无人机和车间可同时开工。切换或停机后保留各项进度。':'装好折叠工作台，解锁回收和加工。货架随时可以取用。';
  const action=!enabled?btn('前往工坊','cat','工坊','main'):on?btn('全部停机','ws_stop'):'';
  const briefLine='<div class="wsBrief"><p>'+brief+'</p>'+action+btn('分柜理货','foodStow','cold')+'</div>';
  function groupView(key){
@@ -130,7 +157,7 @@ function worksView(){
   return '<div><small>'+title+'</small>'+options.map(n=>btn(n,'ws_'+id,n,w[key]===n?'chosen':'')).join('')+'</div>'
  }
  const limits='<div class="wsLimits">'+mode('电量留底','reserve','power',workshopMod.powerFloors)+mode('每种原料留底','floor','floor',[0,2,4])+'</div>';
- const note='回收物资、做饭、迁营和手摇发电会累计工时。休息和观景时不计时。返航或完工才扣料，若会低于留底就暂停，补够后继续。手动取用不受限制。';
+ const note='回收、做饭、迁营和手摇发电计入工时。先到货，再加工，最后收菜。库存不足时保留进度。留底只约束这三类作业，手动取用和其他设备独立结算。';
  return `<style>
 #book .warehouse{margin:0;--ws-hair:1px solid #bcad8b33}
 #book .warehouse h3{font:18px/1.5 var(--serif);letter-spacing:.1em;color:#eee2c6}
@@ -180,6 +207,17 @@ function worksView(){
 #book .wsLimits>div{display:flex;align-items:center;gap:5px}
 #book .wsLimits button{min-height:30px;min-width:35px;padding:4px 9px;font-size:12px}
 #book .wsLimits small{margin-right:5px}
+#book .warehouse .wsLedger{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:12px 15px;border-radius:8px;border:var(--ws-hair);background:#1c211f;margin-top:10px}
+#book .warehouse .wsPicker{background:linear-gradient(105deg,#334236,#242823)}
+#book .warehouse .wsTarget{margin-top:2px;background:#282621}
+#book .wsLedger article{flex:1 1 270px;color:#e1c597;font-size:13px}
+#book .wsLedger article p{font-size:12px;line-height:1.6;margin-top:4px}
+#book .wsLedger article strong{font:16px var(--serif);letter-spacing:.08em;color:#ede4cb}
+#book .wsLedger article strong svg{vertical-align:middle;margin-right:6px;color:#b8cba3}
+#book .wsLedger button{min-height:32px;padding:4px 10px;font-size:12px}
+#book .wsLedger .flex{gap:5px}
+#book .wsMeal{display:flex;flex-wrap:wrap;gap:7px 14px;flex-basis:100%;align-items:center;border-top:var(--ws-hair);padding-top:8px}
+#book .wsMeal p{flex:1 1 180px;font-size:12px}
 #book .warehouse .wsNote{font-size:12px;margin:11px 1px 0;color:#b1b4aa}
 @media(max-width:880px) and (min-width:691px),(max-width:610px){
  #book .wsPlan{grid-template-columns:auto}
@@ -201,7 +239,7 @@ function worksView(){
  #book .wsLimits{gap:8px}
  #book .wsLimits button{min-height:32px}
 }
-</style>`+'<section class="warehouse">'+rack+flightRecord()+(S.places.some(v=>v.found)?rowBox('box','回收舱','冰箱下方放着无人机从各地带回的货箱。',S.places.map((v,i)=>v.found?btn(landmarks[i].tag,'parcel',i):'').join('')):'')+briefLine+'<div class="wsPlan">'+groupView('route')+groupView('mill')+'</div>'+limits+'<p class="wsNote">'+note+'</p></section>'
+</style>`+'<section class="warehouse">'+rack+top+picker+hold+flightRecord()+(S.places.some(v=>v.found)?rowBox('box','回收舱','冰箱下方放着无人机从各地带回的货箱。',S.places.map((v,i)=>v.found?btn(landmarks[i].tag,'parcel',i):'').join('')):'')+briefLine+'<div class="wsPlan">'+groupView('route')+groupView('mill')+'</div>'+limits+'<p class="wsNote">'+note+'</p></section>'
 }
 
 // The reader and its shallow parts tray ride on the existing fold-out
@@ -262,7 +300,7 @@ const worksPick=(()=>{
    const show=S.bag[k]>=min;
    if(show!==part.visible){part.visible=show;renderer.shadowMap.needsUpdate=true}
   }
-  const key=[w.mill,w.route,S.freight,...w.airTime,...w.shopTime,w.floor,w.reserve,S.visit,S.bag.steel,S.bag.wire,S.bag.energy,S.bag.cloth,S.bag.green].join('/');
+  const key=[w.mill,w.route,S.freight,...w.airTime,...w.shopTime,w.floor,w.reserve,w.guard,S.rigGoal,S.rig.owned,...Object.values(w.top),S.bag.food,S.bag.water,S.visit,S.bag.steel,S.bag.wire,S.bag.energy,S.bag.cloth,S.bag.green].join('/');
   if(cache===key)return;cache=key;
   const c=phosphor.image.getContext('2d'),plans=worksOrders();
   const active=!!(w.route&&!worksBlock(plans.route[w.route-1])||w.mill&&!worksBlock(plans.mill[w.mill-1]));

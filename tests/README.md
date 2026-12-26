@@ -91,6 +91,10 @@
 
 `node tests/cabin/cedar-bath.cjs` 用合成旧档走过舱门，测试入浴、配件安装、拨阀、舀水、写入失败、暂停、起身、读档、折叠与换房。用 `node tests/cabin/bath-touch.cjs` 验证 375 × 812 触控模拟。单独运行 `node tests/performance/bath.cjs` 采集原装汤池首次舀水和循环阀调档的 1440p 帧间隔。模型测试 `tests/model/cedar-bath.cjs` 覆盖动作收益、成本、池边逐毫米通行净距及木勺浸水和归位过程中的间隙。
 
+### 雪夜壁炉茶室
+
+`node tests/cabin/fireside.cjs` 覆盖步行及起居入口、铜柄、同机位火势、余量、续杯、拒绝写入、换座、起身、重开、收舱和换房。`node tests/cabin/fireside-touch.cjs` 在模拟窄屏上从特调换回原杯。`node tests/performance/fireside.cjs` 单独测量 1440p 的调火、举杯与翻壶。模型测试补充了转轴、壶嘴、液流与三种宽度下杯把的轨迹。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

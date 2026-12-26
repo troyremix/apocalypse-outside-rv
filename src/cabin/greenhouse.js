@@ -20,8 +20,9 @@ const terrace=(()=>{
  const hydroGroup=group(deck),hearthGroup=group(deck),onsenGroup=group(deck);
  const hearthLight=new T.PointLight(0xff7f36,0,4.2,1.65);
  hearthLight.position.set(X-.92,.62,Z+1.48);scene.add(hearthLight);
- const hearthFlames=[],onsenWisps=[];
- const hearthEmberMat=basic(0xff6b22);
+ const onsenWisps=[];
+ let fire;
+ const fireCup=V(X-1.18+.146,.342,Z+1.48-.564);
  let cedarBath,lastTheme=-1,onsenBoost=0;
  deck.visible=plants.visible=fruit.visible=doorframe.visible=false;
  let installed=false,lastSave=null,previous=-1,amount=0,passed=0,active=false,ready=false,displayMap,temperature=-1,lastNight=-1;
@@ -230,40 +231,7 @@ const terrace=(()=>{
    nameplate(f,0,0,0,.183,.05,inkMap(385,104,'#ddc9a1','#443627',s<0?'LETTUCE':s<.8?'MINT':'TOMATO'))
   }
   batch(furn);batch(hydroGroup);batch(pack);
-  // Alternate Theme 1: Fireside Glass Tea Lounge (cast-iron panoramic fireplace + tea brazier)
-  {
-   const slate=pbrSlate,cast=pbrCastIron;
-   const hearth=group(hearthGroup,-1.18,0,1.48,Q);
-   box(hearth,0,.035,0,2.24,.07,.82,slate,.014);
-   // Freestanding cast-iron panoramic hearth facing into the glass room
-   for(const sx of [-.26,.26])for(const sz of [-.2,.2])cyl(hearth,sx,.14,sz,.024,.18,cast,.02,10);
-   box(hearth,0,.49,0,.64,.56,.48,cast,.028,3);
-   box(hearth,0,.79,0,.69,.045,.53,cast,.014);
-   rim(hearth,0,.51,.245,.42,.32,.024,.024,.016,brass);
-   face(hearth,0,.51,.248,.38,.28,.01,hearthEmberMat);
-   cyl(hearth,0,1.56,-.04,.068,1.52,cast,.068,18);
-   ring(hearth,0,.83,-.04,.082,.014,brass,Q);
-   // Stacked birch/walnut logs & low fireside tea bench
-   box(hearth,-.68,.18,0,.48,.03,.42,cast,.006);
-   for(let k=0;k<6;k++)cyl(hearth,-.68+(k%3-1)*.13,.24+Math.floor(k/3)*.078,0,.038,.36,wood,.036,10,Q);
-   grainBox(hearth,.72,.28,0,.66,.042,.44,oak,.01);
-   for(const sx of [-.26,.26])for(const sz of [-.16,.16])cyl(hearth,.72+sx,.14,sz,.022,.28,bronze,.018,10);
-   // Cast-iron tea kettle on side bench
-   lathe(hearth,.72,.30,0,[[0,.001],[.075,.001],[.095,.05],[.09,.10],[.055,.12],[0,.12]],cast,28);
-   ring(hearth,.72,.42,0,.048,.006,brass,Q);
-   const flameTex=canvasMap(96,96,(c)=>{
-    const g=c.createRadialGradient(48,60,4,48,50,42);
-    g.addColorStop(0,'rgba(255,248,210,1)');g.addColorStop(.35,'rgba(255,152,48,.82)');
-    g.addColorStop(.75,'rgba(218,58,20,.28)');g.addColorStop(1,'rgba(180,25,10,0)');
-    c.fillStyle=g;c.fillRect(0,0,96,96)
-   });
-   for(let i=0;i<3;i++){
-    const sp=new T.Sprite(new T.SpriteMaterial({map:flameTex,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));
-    sp.scale.set(.18+i*.03,.24+i*.03,1);
-    hearthGroup.add(sp);hearthFlames.push({sp,ph:i*2.1})
-   }
-   batch(hearthGroup)
-  }
+  fire=makeFireside(hearthGroup,smooth,fireCup);
   // Alternate Theme 2: Panoramic Cedar Onsen Bathhouse (steaming hot-spring soaking tub)
   {
    const cedar=pbrHinoki,stone=pbrSlate;
@@ -373,6 +341,8 @@ const terrace=(()=>{
   if(!installed){
    installed=true;destinations.terrace=[X+1.014,1.205,Z+.593,pi-.436,-.115,66];
    exits.terrace=[X+.245,3.187,pi-.213];names.terrace='温室暖座';
+   destinations.fireside=[X+.137,.803,Z+1.35,Q-.032,-.176,61];
+   exits.fireside=[X+.12,Z+1.48,Q];names.fireside='雪夜壁炉茶室';
    destinations.onsen=[X-1.117,.939,Z+.862,pi-.036,-.251,67];
    exits.onsen=[X-.116,Z+1.52,Q];names.onsen='观雪汤池'
   }
@@ -401,8 +371,9 @@ const terrace=(()=>{
   deck.visible=stretch>.003;
   const theme=activeRig()?.terraceTheme||0;
   if(cedarBath)cedarBath.advance(deck.visible&&theme===2&&active,dt);
+  if(fire)fire.advance(deck.visible&&theme===1&&stretch>.5,active&&player==='fireside',dt);
   if(!deck.visible){plants.visible=fruit.visible=false;hearthLight.intensity=0;onsenBoost=0;for(const w of onsenWisps)w.sp.visible=false;return}
-  if(player==='onsen'&&theme!==2&&!inMotion)approach();
+  if((player==='onsen'&&theme!==2||player==='fireside'&&theme!==1)&&!inMotion)approach();
   const growth=clamp(S.crop||0,0,4)/4;
   deck.scale.z=stretch;
   hydroGroup.visible=theme===0;
@@ -411,19 +382,9 @@ const terrace=(()=>{
   plants.visible=theme===0;plants.scale.set(1,.16+.84*growth,stretch);
   fruit.visible=theme===0&&growth>=.75;fruit.scale.set(1,plants.scale.y,stretch);
   if(theme===1&&stretch>.5){
-   const t=awakeTime,flick=.82+.18*Math.sin(t*13.7)+.1*Math.cos(t*22.3);
-   hearthLight.color.setHex(0xff7f36);hearthLight.position.set(X-.92,.62,Z+1.48);
-   hearthLight.intensity=2.4*flick*slide;
-   hearthEmberMat.color.setHex(0xff6b22).multiplyScalar(.85+.4*flick);
-   for(const f of hearthFlames){
-    f.sp.visible=true;
-    f.sp.position.set(-.96,.52+.03*Math.sin(t*11+f.ph),1.48+.06*Math.sin(t*8+f.ph));
-    f.sp.material.opacity=.62+.28*Math.sin(t*15+f.ph)
-   }
-  }else{
-   hearthLight.intensity=0;
-   for(const f of hearthFlames)f.sp.visible=false
-  }
+   hearthLight.color.setHex(0xff9446);hearthLight.position.set(X-.655,.595,Z+1.48);
+   hearthLight.intensity=fire.glow*slide
+  }else hearthLight.intensity=0;
   const showSteam=theme===2&&active;
   if(showSteam){
    hearthLight.position.set(X-1.296,.881,Z+2.588);
@@ -450,7 +411,7 @@ const terrace=(()=>{
  }
  function inside(){
   return active&&S.deck&&S.expanded&&!S.travel&&pos.y<2.6&&
-   (player==='terrace'||player==='onsen'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72)
+   (player==='terrace'||player==='onsen'||player==='fireside'||player==='walk'&&pos.z>1.446&&pos.x>X-1.72&&pos.x<X+1.72)
  }
  // Commit both switches in one revision, before relocating a seated player,
  // moving either door or playing the actuator. The rooms share no stock copy.
@@ -530,9 +491,18 @@ const terrace=(()=>{
   ['sit',bounds(1,.576,.542,1.024,1.062,.714),'坐进温室暖座'],
   ['sit',bounds(1.273,.41,1.483,.609,.797,.594),'坐进温室暖座']
  ];
+ const lipOfCup=new T.Box3().setFromCenterAndSize(fireCup.clone().add(V(0,.08,0)),V(.2,.2,.235));
+ const draftBox=bounds(-1.025,.571,1.48,.47,.83,.78);
  const cross=V(),valveBox=bounds(-1.516,.736,1.96,.205,.188,.194);
  function hit(r){
-  if(!S.deck||S.travel||(player!=='walk'&&player!=='onsen'))return null;
+  if(!S.deck||S.travel)return null;
+  if(player==='fireside'){
+   if(activeRig()?.terraceTheme!==1||!active)return null;
+   if(r.intersectBox(lipOfCup,cross))return living.busy?null:{kind:'terrace:tea',t:cross.distanceTo(r.origin),name:cupAction()};
+   if(r.intersectBox(draftBox,cross))return {kind:'terrace:draft',t:cross.distanceTo(r.origin),name:S.fireOpen?'收小风门 · 留一炉文火':'推开风门 · 拨旺松木'};
+   return null
+  }
+  if(player!=='walk'&&player!=='onsen')return null;
   if(player==='onsen'){
    if((activeRig()?.terraceTheme||0)!==2||!active)return null;
    if(S.bathFlow&&r.intersectBox(valveBox,cross))return {kind:'terrace:valve',t:cross.distanceTo(r.origin),name:'转动铜阀 · '+bathRates[S.bathFlow%3+1]};
@@ -549,10 +519,23 @@ const terrace=(()=>{
    const t=cross.distanceTo(r.origin);
    if(t<.01||t>2.477||best&&t>=best.t)continue;
    const theme=activeRig()?.terraceTheme||0;
-   const name=id==='pick'?(theme===1?'添柴烤火 · 暖身':theme===2?'泡进观雪暖雾汤池':S.crop<4?'查看水培架 · '+(S.crop||0)*25+'%':label):label;
+   const name=id==='pick'?(theme===1?'坐到壁炉旁 · 拨旺炉火':theme===2?'泡进观雪暖雾汤池':S.crop<4?'查看水培架 · '+(S.crop||0)*25+'%':label):label;
    best={kind:'terrace:'+id,t,name}
   }
   return best
+ }
+ function serving(){
+  return player==='fireside'&&active&&S.deck&&S.expanded&&!S.travel&&activeRig()?.terraceTheme===1
+ }
+ function teaSeat(tend=false){
+  if(!S.deck||!S.expanded||S.travel||flight.active||inMotion||activeRig()?.terraceTheme!==1)return;
+  if(!active){sayRoad('侧舱正在展开，舱门打开后就能入座。');return}
+  if(terminal)closeModal();if(hiddenUI())silent(false);
+  teleport('fireside',()=>{
+   if(!serving())return;
+   msg(touch?'点铜柄调风门，点热饮喝茶。':'坐在炉边 · E 推拉风门，T 喝一口，C 起身',3020);
+   if(tend)roadAction('fireAir','tend')
+  })
  }
  function soak(){
   if(!S.deck||!S.expanded||S.travel||flight.active||inMotion||activeRig()?.terraceTheme!==2)return;
@@ -567,6 +550,11 @@ const terrace=(()=>{
   if(!S.deck||S.travel||inMotion||terminal)return;
   if(key==='panel'||key==='gate'){msg(toggle());return}
   if(!active||!S.expanded)return;
+  if(key==='tea'||key==='draft'){
+   if(!serving())return;
+   if(key==='draft')roadAction('fireAir');else sip();
+   return
+  }
   if(key==='valve'||key==='scoop'){
    if(player!=='onsen'||activeRig()?.terraceTheme!==2)return;
    if(key==='valve'){
@@ -584,19 +572,11 @@ const terrace=(()=>{
   }
   if(key==='pick'){
    const theme=activeRig()?.terraceTheme||0;
-   if(theme===1){
-    cue('stoke');
-    if(cabinRest('hearth')){
-     msg('拨旺壁炉里的松木炭火，屋里暖意融融，精力 +5。',3800)
-    }else{
-     msg('拨旺壁炉里的松木炭火，落地玻璃外大雪纷飞，屋里暖意融融。',3800)
-    }
-    return
-   }
+   if(theme===1){teaSeat(true);return}
    if(theme===2){soak();return}
    if(S.crop>=4)roadAction('gardenPick');
    else msg('水培架 · 已生长 '+(S.crop||0)*25+'%　成熟后再来采收。')
   }else if(key==='sit'){recordSeat('terrace');teleport('terrace')}
  }
- return {visit,soak,hit,use,toggle,park,walk,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
+ return {visit,soak,teaSeat,hit,use,toggle,park,walk,get serving(){return serving()},cupPoint:fireCup,get open(){return passed>.01||!!(S.deck&&S.expanded&&!S.travel)},get inside(){return inside()}}
 })();

@@ -49,6 +49,7 @@
   "encounters/hazards.js",
   "encounters/ashfall.js",
   "cabin/cedar-bath.js",
+  "cabin/fireside.js",
   "cabin/greenhouse.js",
   "cabin/curtains.js",
   "core/lighting.js",

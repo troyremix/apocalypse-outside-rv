@@ -187,8 +187,8 @@ const living=(()=>{
    msg('保存失败，杯中余量和体力已保留。');return false
  }
  function refill(saved=false){
-   sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
-   S.sips=0;tea=2;if(!saved)saveRoad();cue('cupPour',drinkCup.position)
+   sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,hearth:terrace.serving,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
+   S.sips=0;tea=2;if(!saved)saveRoad();if(!terrace.serving)cue('cupPour',drinkCup.position)
  }
  function sip(){
    if(sipTimer||fillTimer)return false;
@@ -208,22 +208,24 @@ const living=(()=>{
      S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4)
     }
    }))return false;
-   sipTimer={save:S,time:0,start,seat:player,heading:snowBay.serving?snowBay.yaw:atFront()?pi/2:0};cue('cuff');
+   sipTimer={save:S,time:0,start,seat:player,heading:snowBay.serving?snowBay.yaw:atFront()||terrace.serving?pi/2:0};cue('cuff');
    body.classList.add('drinking');ui();
    return true
  }
  function animateCup(dt){
    const rocker=snowBay.serving,front=!paneTrial&&atFront();
-   const restYaw=rocker?snowBay.yaw:front?pi/2:0,restPitch=rocker?snowBay.pitch:0;
+   const fireside=terrace.serving;
+   const restYaw=rocker?snowBay.yaw:front||fireside?pi/2:0,restPitch=rocker?snowBay.pitch:0;
    deskHome.y=top+.011+(S.cupHeat?.031:0);
    const upstairs=player==='winterSeat'&&winterSeat.dining&&!S.travel;
-   home.copy(rocker?snowBay.coaster:upstairs?winterSeat.cupPoint:front?passengerTray.cupPoint:deskHome);
+   home.copy(rocker?snowBay.coaster:fireside?terrace.cupPoint:upstairs?winterSeat.cupPoint:front?passengerTray.cupPoint:deskHome);
    let fraction=leftInCup(),tilt=0,actionTime=-1;
    cupGrip.rest();
    if(fillTimer){
     fillTimer.time+=dt;
-    fraction=lerp(fillTimer.start,1,ease(fillTimer.time/1.06));
-    if(fillTimer.time>1.06||fillTimer.save!==S){fillTimer=null;fraction=leftInCup()}
+    const pouring=fireside&&fillTimer.hearth;
+    fraction=lerp(fillTimer.start,1,ease(pouring?(fillTimer.time-.64)/.84:fillTimer.time/1.06));
+    if(fillTimer.time>(pouring?2.06:1.06)||fillTimer.save!==S){fillTimer=null;fraction=leftInCup()}
    }
    if(sipTimer&&(sipTimer.save!==S||sipTimer.seat!==player||(player==='rocker'&&!rocker)||inMotion||S.travel||dialog.open)){
     sipTimer=null;body.classList.remove('drinking');renderer.shadowMap.needsUpdate=true
@@ -235,7 +237,7 @@ const living=(()=>{
     const roll=ease((t-.624)/.428)*(1-ease((t-1.204)/.36));
     const near=ease((t-.541)/.554)*(1-ease((t-1.185)/.492));
     fraction=lerp(sipTimer.start,fraction,ease((t-.931)/.431));
-    const gripOffset=upstairs||rocker?.024*clamp((.75-cam.aspect)/.25,0,1):0;
+    const gripOffset=upstairs||rocker||fireside?.024*clamp((.75-cam.aspect)/.25,0,1):0;
     destination.set(.011-.016*near-gripOffset,-.153-.013*near,-.368+.112*near).applyQuaternion(cam.quaternion).add(cam.position);
     drinkCup.position.lerpVectors(home,destination,raise);
     drinkCup.position.y+=.132*Math.sin(pi*raise);
@@ -245,7 +247,7 @@ const living=(()=>{
     if(rocker){
      drinkCup.position.x+=.56*arc*Math.cos(restYaw);
      drinkCup.position.z-=.56*arc*Math.sin(restYaw)
-    }else if(front)drinkCup.position.z-=arc;else drinkCup.position.x+=upstairs?-.52*arc:arc;
+    }else if(front||fireside)drinkCup.position.z-=arc;else drinkCup.position.x+=upstairs?-.52*arc:arc;
     const nod=.192*raise+roll*(.187+.312*(1-sipTimer.start));
     // Walking accumulates whole turns. Follow the nearest equivalent yaw
     // across the ±pi seam, then rebase at full lift so a turn made while
@@ -625,5 +627,5 @@ const living=(()=>{
    if(dialog.open)preview();
    else if(viewport)leave()
  });
- return {open:edit,use,hit,sip,refill,cabinet,updateCup(dt){animateCup(dt);syncCupSteam()},get busy(){return !!(sipTimer||fillTimer)}};
+ return {open:edit,use,hit,sip,refill,cabinet,get firePour(){return fillTimer?.save===S&&fillTimer.hearth?fillTimer.time:-1},updateCup(dt){animateCup(dt);syncCupSteam()},get busy(){return !!(sipTimer||fillTimer)}};
 })();

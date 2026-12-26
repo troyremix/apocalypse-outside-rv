@@ -14,7 +14,7 @@ const ctx={T,V,pi,cam,drinkCup,arm,hand,sleeve,drinkMod:require('../../src/syste
  paneTrial:null,thumb:obj(),fingers:Array.from({length:4},obj),
  clamp:T.MathUtils.clamp,lerp:T.MathUtils.lerp,player:'walk',top:.751,brew:obj(),
  body:{classList:{add:noop,remove:noop}},renderer:{shadowMap:{}},S:{sips:0},inMotion:false,
- storedTrip:null,fieldTrial:null,snowBay:{serving:false},dialog:{open:false},saveRoad:()=>true,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,
+ storedTrip:null,fieldTrial:null,snowBay:{serving:false},terrace:{serving:false,cupPoint:V(-3.499,.342,2.716)},dialog:{open:false},saveRoad:()=>true,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,
  $:()=>({checked:true}),poleSequence:{impulse:()=>0}};
 const rig=vm.runInNewContext([
  section('src/cabin/cup-grip.js','arm.position.set(.137','// Open glove'),
@@ -120,3 +120,25 @@ for(let turn=0;turn<4;turn++)for(const [w,h] of [[1600,900],[390,844]]){
  }
 }
 console.log('PASS rocker contact, heading, handle framing and interrupted writes');
+
+// Use the built-in tea stool and saucer transforms, including portrait framing.
+ctx.player='fireside';ctx.snowBay.serving=false;ctx.winterSeat.dining=false;ctx.terrace.serving=true;
+const sideX=-2.465,sideZ=1.8;
+const fireView=section('src/cabin/greenhouse.js','destinations.fireside=','exits.fireside=');
+const bounds=vm.runInNewContext(fireView,{destinations:{},X:sideX,Z:sideZ,Q:pi/2});
+const center=section('src/cabin/greenhouse.js','const fireCup=',';')+';';
+ctx.terrace.cupPoint=vm.runInNewContext(center+'fireCup',{V,X:sideX,Z:sideZ});
+for(const [w,h] of [[1440,810],[375,812],[360,800]])for(let sips=0;sips<=3;sips++){
+ cam.aspect=w/h;
+ vm.runInNewContext(camera,{player:ctx.player,cam,innerWidth:w,innerHeight:h,normalFov:bounds[5],
+  yaw:bounds[3],pitch:bounds[4],pos:V(...bounds.slice(0,3)),clamp:ctx.clamp,pi,Math});
+ cam.updateMatrixWorld();ctx.S={sips,turn:1,spirit:71};
+ rig.animateCup(0);assert(drinkCup.position.equals(ctx.terrace.cupPoint));assert(rig.sip());
+ for(let i=0;i<152;i++){
+  rig.animateCup(1/60);
+  const handle=drinkCup.localToWorld(V(.114,.097,0)).project(cam);
+  assert(Math.abs(handle.x)<1,'fireplace handle at '+w+' px, frame '+i+' ('+handle.x+')');
+ }
+ assert(drinkCup.position.equals(ctx.terrace.cupPoint));assert.equal(ctx.S.sips,sips+1)
+}
+console.log('PASS fireside handle and return to the coaster');

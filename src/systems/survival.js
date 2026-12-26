@@ -88,7 +88,7 @@ function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
  s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;s.braiser=false;s.freight=0;s.lastFlight=null;s.bins=rvModsMod.provisions.choices();
- s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
+ s.fireOpen=false;s.bathFlow=0;s.bookLeaf=0;s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
@@ -130,6 +130,7 @@ function validateRoad(obj){
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
+ if(obj.fireOpen!==undefined&&typeof obj.fireOpen!=='boolean'||o.fireOpen&&!o.deck)throw Error('无法识别茶室风门。');
  if(o.bathFlow>3||o.bathFlow&&!o.deck)throw Error('无法识别汤池循环阀。');
  if(o.bookLeaf>=roadTales.length)throw Error('无法识别藏书书签。');
  if(o.comfortMask>31)throw Error('无法识别车内休息记录。');
@@ -252,12 +253,16 @@ function scheduleEvent(kind){
 const bathRates=['未安装','静水','细流','涌泉'],bathCost={steel:2,wire:2,cloth:1};
 function bathRest(){return S.bathFlow>=2?12:8}
 const restPerks={coffee:[1,6,'rearveranda'],stove:[2,5,'skyloft'],hearth:[4,5],onsen:[8,8]};
-function cabinRest(kind){
+function claimRest(kind){
  const [bit,amount,room]=restPerks[kind];
  if(S.comfortMask&bit||room&&!rigHas(S.rig,room))return false;
- const old=S.spirit,mask=S.comfortMask;
  S.comfortMask|=bit;
- S.spirit=Math.min(100,old+(kind==='onsen'?bathRest():amount));
+ S.spirit=Math.min(100,S.spirit+(kind==='onsen'?bathRest():amount));
+ return true
+}
+function cabinRest(kind){
+ const old=S.spirit,mask=S.comfortMask;
+ if(!claimRest(kind))return false;
  if(!storedTrip&&!fieldTrial&&!saveRoad()){
   S.comfortMask=mask;S.spirit=old;return null
  }
@@ -480,6 +485,14 @@ function transact(verb,arg){
    const item=beacons[arg];check(item&&!has(arg),'设备已安装');check(has('bench'),'请先造折叠工作台');spend(item[2]);S.beacons|=item[0];
    line='已安装'+item[1]+'。'+item[3];break}
   case 'extend':check(!S.deck,'观景温室已装好');check(has('bench'),'先造折叠工作台');spend({steel:8,wire:4,cloth:4});S.deck=true;S.crop=1;line='侧舱已装好，按 U 打开玻璃温室。';break;
+  case 'fireAir':{
+   check(S.deck&&S.expanded&&S.rig.terraceTheme===1,'先展开雪夜壁炉茶室。');
+   check(!arg||arg==='tend','请选择炉门下方的铜柄。');
+   S.fireOpen=arg==='tend'||!S.fireOpen;
+   const was=S.spirit;
+   if(S.fireOpen)claimRest('hearth');
+   return {line:S.fireOpen?'风门推开，松木烧旺了。'+(was<S.spirit?'　精力 +'+(S.spirit-was):''):'收小风门，听一会儿余烬的轻响。',tone:'ironDraft'}
+  }
   case 'springFit':
    check(S.deck&&S.rig.terraceTheme===2,'先把侧舱改成观雪暖雾汤屋。');
    check(!S.bathFlow,'暖泉循环阀已装好。');

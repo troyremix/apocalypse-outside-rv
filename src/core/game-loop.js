@@ -51,8 +51,8 @@ const obstacles=[
   if(earphones.frame())return;
   if(bedBook.frame(dt)||player==='bed'&&bedSwitch.preview())return;
   // A slight turn toward the mug keeps both targets in reach on narrow screens.
-  const narrow=player==='winterSeat'||player==='rocker'?clamp((.79-cam.aspect)/.33,0,1):0;
-  cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:-.17)*narrow,0,'YXZ');
+  const narrow=player==='winterSeat'||player==='rocker'||player==='fireside'?clamp((.79-cam.aspect)/.33,0,1):0;
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:player==='fireside'?-.06:-.17)*narrow,0,'YXZ');
   const portrait=innerWidth<innerHeight;
   const angle=portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi);
   if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
@@ -119,6 +119,7 @@ const obstacles=[
   if(e.code==='Digit1'&&!inMotion&&S.drape!==undefined&&!tour.active){windowDrape.cycle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='bed'){bedTuck.toggle();return}
   if(e.code==='KeyV'&&e.shiftKey&&player==='rocker'){snowBay.toggleThrow();return}
+  if(e.code==='KeyT'&&!e.shiftKey&&player==='fireside'){terrace.use('tea');return}
   if(e.code==='KeyT'&&!e.shiftKey&&player==='rocker'){snowBay.drinkHere();return}
   if(e.code==='KeyE'&&player==='onsen'&&(e.shiftKey||hiddenUI())){terrace.use(e.shiftKey?'valve':'scoop');return}
   if(e.code==='KeyE'&&e.shiftKey&&player==='rocker'){snowBay.toggleTray();return}
@@ -126,6 +127,7 @@ const obstacles=[
   if(hiddenUI()){
    if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);
    else if(e.code==='KeyC'&&!e.shiftKey&&!inMotion&&player!=='walk'){silent(false);seatToggle()}
+   else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='fireside')terrace.use('draft');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='rocker')snowBay.use('rock');
    else if(e.code==='KeyR')weather();
    else if(e.code==='KeyM')soundToggle();

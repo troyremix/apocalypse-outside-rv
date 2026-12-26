@@ -174,6 +174,12 @@ function tradeView(){
 }
 function sideRoom(){
  const deck=S.deck,theme=S.rig.terraceTheme;
+ if(deck&&theme===1){
+  return rowBox('seat','雪夜壁炉茶室　·　'+(S.expanded?S.fireOpen?'旺火':'文火':'已收拢'),
+   (touch?'坐近些，点铜柄调火，点热饮喝茶。':'坐近些，按 E 调风门，T 喝茶或续杯。')+
+   '和书桌共用一杯，空杯后可以用翻壶架续满。每次耗时行动后首次拨旺炉火恢复 5 点精力。',
+   (S.expanded?prime('围炉喝茶','fireSeat'):'')+btn('走进茶室','walkin')+btn(S.expanded?'收起 · U':'展开 · U','slideOut')+navTo('改换侧舱','rig'))
+ }
  if(deck&&theme===2){
   const fit=S.bathFlow;
   return rowBox('leaf','观雪暖雾汤屋　·　'+(S.expanded?'已展开':'已收拢'),
@@ -550,6 +556,7 @@ function roadAction(act,arg=''){
  const bite=act==='eat'&&!terminal?S.dish:'';
  const warn=line=>{if(galleyHob.active)galleyHob.notice(line);else if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
+  if(act==='fireAir'&&rigPreview)throw Error('请先退出改装预览。');
   if((act==='springFit'||act==='springTurn')&&rigPreview)throw Error('请先按 2 退出改装预览，再调节汤池。');
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
   if((act==='cook'||act==='braiser')&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
@@ -561,7 +568,7 @@ function roadAction(act,arg=''){
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
   const supply=['kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
-  const homeAction=['springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
+  const homeAction=['fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
@@ -589,6 +596,11 @@ function roadAction(act,arg=''){
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   // Neither the valve nor the bookmark changes the route, weather or
   // dashboard texture. Leave the 1120 px map on the GPU.
+  if(act==='fireAir'){
+   cue(result.tone);
+   if(!hiddenUI()&&result.line.includes('精力'))msg(result.line,2450);
+   return
+  }
   if(act==='springTurn'||act==='springFit'){
    cue(result.tone);
    if(book.open){ui();sayRoad(result.line)}
@@ -862,6 +874,7 @@ book.addEventListener('click',async e=>{
  case 'coveShelf':coveView.shelf();break;
  case 'coveBell':harborShelf.ring();break;
  case 'parcel':parcel.open(x);break;
+ case 'fireSeat':if(player==='fireside')closeModal();else terrace.teaSeat();break;
  case 'bathEnter':if(player==='onsen')closeModal();else terrace.soak();break;
  case 'walkin':terrace.visit();break;
  case 'parkBoth':{

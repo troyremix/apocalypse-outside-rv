@@ -1,5 +1,11 @@
-#bathTap{position:absolute;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));bottom:max(86px,11vh);pointer-events:auto;font-size:13px}
+#hud:has(#fireTea:not([hidden])) #use{top:calc(50% + 27vh)}
+#hud:has(#fireTea:not([hidden])) #toast{bottom:auto;top:max(101px,17%)}
+@media(max-height:500px){
+ #hud:has(#fireTea:not([hidden])) #use{top:calc(50% + 12vh)}
+ #hud:has(#fireTea:not([hidden])) #toast{top:68px}
+}
+#bathTap,#fireTea{position:absolute;left:max(clamp(15px,2.5vw,50px),env(safe-area-inset-left));bottom:max(86px,11vh);pointer-events:auto;font-size:13px}
 @media(max-width:700px),(pointer:coarse){
- #bathTap kbd{display:none}
- #bathTap{left:auto;right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom))}
+ #bathTap kbd,#fireTea kbd{display:none}
+ #bathTap,#fireTea{left:auto;right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom))}
 }

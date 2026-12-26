@@ -111,6 +111,7 @@ export function ladlePose(cup,phase,ease){
 // Local left edge of the central aisle. The moving circle has a 22.2 cm
 // radius, including the overhang of the pail shelf and the stone footstep.
 export function terraceEdge(theme,z){
+ if(theme===1)return -.548; // slate slab ends 77 cm left of centre
  if(theme!==2)return -.633;
  const dz=Math.max(0,.975-z,z-2.325);
  return Math.max(-.59+.222,Math.abs(z-2.092)<.375?-.5675+.222:-Infinity,

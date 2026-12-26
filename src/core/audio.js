@@ -783,6 +783,22 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
    case 'drive':
     air(157,.42,.66);tone(29,.054,1.7,.06,'motor',0,room,.22,74);
     air(724,.19,.76,.14,-.31);break;
+   case 'potTilt':{
+    const p=source?steer(source.x,source.z):.34;
+    tone(376,.041,.15,.05,'wood',p,room,.002,215);
+    wash(812,390,.038,.47,.08,p,room,3.85,.12,.46);break
+   }
+   case 'ironDraft':{
+    const p=steer(-3.36,3.29);
+    wash(790,338,.095,.224,0,p,room,2.1,.09,.39);
+    air(2314,.164,.057,.163,p,room,1.17,.002);
+    tone(280,.068,.226,.177,'wood',p,room,.003,129);
+    if(S.fireOpen){
+     wash(201,482,.27,1.45,.152,p,room,.86,.19,.56);
+     for(let i=0;i<8;i++)air(random(1420,4560),random(.084,.21),random(.031,.069),.24+random(0,1.4),p+random(-.13,.13),room,1.57,.003)
+    }
+    break
+   }
    case 'stoke':{
     // Cast-iron wood stove log thud + crisp pine resin crackles
     air(195,.46,.28,0,.18,room,.95,.006);
@@ -2280,15 +2296,15 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
   const vinylOn=active&&typeof rearVeranda!=='undefined'&&rearVeranda.vinyl&&earPoint().x>3.2;
 
   const hPan=inLoft?steer(1.82,-.94):steer(-3.64,3.28);
-  const distance=inLoft?1-.74*T.MathUtils.smoothstep(Math.abs(pos.z),1.15,3.5):1;
+  const distance=inLoft?1-.74*T.MathUtils.smoothstep(Math.abs(pos.z),1.15,3.5):S.fireOpen?1.28:.69;
   fade(hearthBed.gain,hearthOn?.20*distance:0,.24);
   fade(hearthBed.pan,hPan,.16);
   if(hearthOn&&t>=nextCrackle){
-   nextCrackle=t+random(.24,1.05);
+   nextCrackle=t+random(.24,1.05)/(inLoft?1:distance);
    const burst=Math.random()<.32?2:1;
    for(let k=0;k<burst;k++){
     const d=k*random(.03,.08);
-    air(random(1900,4700),random(.045,.12),random(.016,.042)*distance,d,hPan+random(-.14,.14),room,2.3,.001);
+    air(random(1900,4700),random(.045,.12)*(inLoft?1:1.22*distance),random(.016,.042)*distance,d,hPan+random(-.14,.14),room,2.3,.001);
     if(Math.random()<.4)tone(random(540,1180),.007*distance,.035,d,'wood',hPan,room,.002,310)
    }
   }

@@ -60,6 +60,7 @@
   "ui/journal.js",
   "ui/departure-menu.js",
   "ui/day-plan.js",
+  "ui/cabin-day.js",
   "ui/charging.js",
   "systems/window-observation.js",
   "ui/side-stories.js",

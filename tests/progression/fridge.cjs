@@ -25,7 +25,7 @@ fs.mkdirSync(out,{recursive:true});
   await wait(850);if(await page.isVisible('#soundLater'))await page.click('#soundLater')
  };
  const until=async(step,hour)=>{
-  await key('b');await btn('dayStep',step).click();await btn('until',hour).click();
+  await key('b');if(await btn('dayView','route').count())await btn('dayView','route').click();await btn('dayStep',step).click();await btn('until',hour).click();
   await book.waitFor();assert.equal((await read()).hour,hour);
   await key('b');await book.waitFor({state:'hidden'});await wait(600)
  };

@@ -112,7 +112,9 @@ const out=path.resolve(process.argv[3]||path.join(__dirname,'../artifacts/rig-go
   await tab('rig');await act('rigGoal','fairy');await doGoal('rig','buy:fairy');
   const bought=await check(eaten,{rigGoal:'fairy',rig:craft(eaten,both|16)},{cash:-28});
   await doGoal('rigGoal');await p.reload();await enterGame(p);await ready();await today();await check(bought,{rigGoal:''});
-  assert.equal(await goal.count(),0);assert.equal(await plan.locator('.dayCover h3').innerText(),ordinary);
+  assert.equal(await goal.count(),0);
+  assert.equal(await plan.locator('.dayCover h3').innerText(),'早安，松岭');
+  assert.equal(await plan.locator('.dayStep.selected').innerText(),'留一份早餐');
   assert.deepEqual(errors,[]);console.log('PASS free reinstall, paid alternative, cancellation persisted and offline console clean')
  }catch(e){await snap('failure').catch(()=>{});console.error(errors.slice(0,4));throw e}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

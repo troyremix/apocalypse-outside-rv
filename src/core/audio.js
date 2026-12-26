@@ -447,6 +447,12 @@ const {catBus,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'amberTap':{
+    const p=steer(.026,-1.53);
+    air(1630,.23,.038,0,p,room,1.76,.002);
+    tone(S.amberOff?324:481,.041,.126,.023,'wood',p,room,.003,219);
+    air(618,.15,.05,.033,p,room,2.31,.002);break
+   }
    case 'baySlide':{
     // A short gear motor and the two rollers under the workshop floor.
     const p=source?.31:-.2;

@@ -22,7 +22,7 @@ function cook(id){
 function move(verb,dish,boxedDish){
  const before=structuredClone(g.s);
  act(verb);
- assert.deepEqual(g.s,{...before,dish,boxedDish,log:g.s.log});
+ assert.deepEqual(g.s,{...before,dish,boxedDish,boxedDay:boxedDish?before.day:0,log:g.s.log});
  reject(verb);roundtrip()
 }
 function eat(id,boxedDish){

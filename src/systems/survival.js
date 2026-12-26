@@ -42,7 +42,7 @@ plan('charger','桌面充电座','数码','连接后每次行动给手机充 35%
 plan('computer','窗边工作站','数码','行情分析使所有采购便宜 20%，每次翻牌首胜报酬翻倍。',126,{wire:7,steel:4},'power',0,3,2);
 plan('radio','胡桃木音响','数码','播放原创器乐小曲，打开或关上百叶时仍能听见。',64,{wire:3,steel:1,cloth:1},'',0,3);
 plan('photo','电子相框','数码','记录窗景，按 K 拍摄。相册保存最近六张照片。',55,{wire:3,cloth:2},'phone',0,2);
-plan('light','琥珀氛围灯','起居','点亮一角，夜里也有一小团暖光。',35,{wire:1,steel:1,cloth:1},'',0,2);
+plan('light','琥珀氛围灯','起居','纸罩吊灯和书桌上的琥珀小灯。轻点桌灯，单独开关。',35,{wire:1,steel:1,cloth:1},'',0,2);
 plan('oven','嵌入式烤箱','起居','烤黄油面包、蔬菜派和补给干粮。',48,{steel:3,wire:2},'bench',0,2);
 plan('plant','常绿盆栽','起居','把一点绿意带进来。',24,null,'',0,2);
 plan('books','旅途藏书','起居','解锁三则山路短篇。读完恢复精力。',33,null,'',0,2);
@@ -76,6 +76,7 @@ const messages=[
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
+ s.dayView='';s.amberOff=false;s.boxedDay=0;
  s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
@@ -103,9 +104,12 @@ function validateRoad(obj){
   if(typeof def==='number'&&!natural(val))throw Error('存档数字无效。');
   return typeof val===typeof def?val:def
  };
- const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
+ const o=clean({...shape,bedPreset:null,usb:null,rig:null,agenda:null,reserve:null},{...freshValley(),boxedDay:0,errands:0,whitebird:false,comfortMask:0,teaTray:0,craftSide:0,...obj,cove:coveBase(obj.cove),table:resumeCards(obj.table),works:readWorks(obj.works)});
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
  if(obj.pierTaken!==undefined&&typeof obj.pierTaken!=='boolean')throw Error('无法识别北港栈桥回收记录。');
+ if(!['','home','route'].includes(o.dayView)||o.boxedDay>o.day)throw Error('无法识别驻车生活记录。');
+ if(!o.boxedDish)o.boxedDay=0;
+ if(!o.gear.includes('light'))o.amberOff=false;
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
@@ -497,7 +501,7 @@ function transact(verb,arg){
    check(S[src],pack?'桌上还没有做好的餐点。':'餐盒已经空了。');
    check(!S[dst],pack?'餐盒里已有一餐，先取出再收。':'桌上还有一餐，先享用再取出。');
    const name=pantry[S[src]][0];
-   S[dst]=S[src];S[src]='';
+   S[dst]=S[src];S[src]='';S.boxedDay=pack?S.day:0;
    return pack?{tone:'latch',effect:'boxed',line:name+'已收入冰箱。明天再吃也可以。'}:
     {tone:'cupDown',effect:'unboxed',line:name+'已上桌，按 J 享用。'}
   }
@@ -511,6 +515,13 @@ function transact(verb,arg){
   case 'eat':{
    check(S.dish,'厨房还没开火。打开手册的「起居」页可以做饭。');
    const [name,,a,b,,desc]=pantry[S.dish];fed(a,b);S.agenda.ate=true;line=name+' · '+desc+' 饱腹 +'+a+'，精力 +'+b;S.dish='';tone='food';break}
+  case 'dayView':
+   check(arg==='home'||arg==='route','请选择驻车生活或沿途行程。');
+   S.dayView=arg;return {tone:'latch',line:arg==='home'?'回到自己的安排，随时可以换。':'已切换到沿途行程，随时可以回家。'};
+  case 'amber':
+   check(has('light'),'先装好琥珀氛围灯。');
+   S.amberOff=!S.amberOff;
+   return {tone:'amberTap',line:S.amberOff?'关掉了桌边的小灯。':S.lights?'琥珀灯亮了。':'桌灯开关已打开，按 L 恢复车内照明。'};
   case 'until':{
    const target=+arg;
    check([10,14,18,22].includes(target)&&target>S.hour,'已过这个时间，可以随时继续。');

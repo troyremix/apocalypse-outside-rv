@@ -69,6 +69,8 @@
 
 除 `npm test` 外，表中命令都需要本机 Chrome 和 Playwright。在仓库根目录执行 `npm install --no-save --package-lock=false playwright`。浏览器使用独立的临时环境，自动化结果不能计入真人试玩人数。
 
+运行 `node tests/progression/first-night.cjs` 验证第一晚的真实操作、留餐和重开、旧档、预警、配额回退与桌灯声画。原无人机路线见 `npm run test:day`。内置性能测试可在 tests 目录用 `node performance/frame-rate.cjs ../窗外是末日·雪幕.html fine --1440p` 指定原生 2560 × 1440。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

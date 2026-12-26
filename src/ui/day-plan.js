@@ -6,6 +6,7 @@ function journalNavigation(){
 }
 function dayHint(){
  if(S.rigGoal)return '改装目标 · '+rigById(S.rigGoal).name;
+ const home=dayPlanMod.cabinDay(S);if(home)return cabinHint(home);
  const {tasks,focus}=dailyOutline(),t=tasks[focus];
  if(t.key==='fly'&&here().marked)return '航图已标记 · '+t.name;
  if(t.key==='meal'&&S.dish)return '窗边用餐 · 坐下后按 J';
@@ -206,7 +207,9 @@ function goalView(){
   '<h3>'+title+'</h3><p>'+intro+'</p>'+needs+sources+goalMillWarning(kit)+stepPrice+'<div class="flex">'+ops+navTo('换个目标','rig')+'</div></section>'
 }
 function todayPage(){
- const plan=dailyOutline();
+ const plan=dailyOutline(),home=dayPlanMod.cabinDay(S);
+ if(home)return goalView()+cabinPage(home,plan);
+ const back=!S.site&&!S.detour?btn('驻车生活','dayView','home','daySwitch'):'';
  const selected=daySelection<0?plan.focus:daySelection,t=plan.tasks[selected],warn=S.event&&daySelection<0;
  const filled=plan.tasks.slice(0,3).filter(t=>t.done).length;
  const steps=plan.tasks.map((step,i)=>{
@@ -217,7 +220,7 @@ function todayPage(){
  const tag=filled===3?'今日目标已完成':'目标进度　'+filled+' / 3';
  return goalView()+'<section class="dayPlan"><div class="dayCover '+plan.cover+'"><div><div class="dayStamp">'+
   '第 '+S.day+' 天　 /　'+spotName()+'　 ·　'+dayPeriod(S.hour)+' '+dayHours(S.hour)+'</div>'+
-  '<h3>'+plan.title+'</h3><div class="dayProgress">'+tag+'<i><b style="width:'+filled/3*100+'%"></b></i></div></div></div>'+
+  '<h3>'+plan.title+'</h3><div class="dayProgress">'+tag+'<i><b style="width:'+filled/3*100+'%"></b></i></div></div>'+back+'</div>'+
   '<div class="dayGrid"><div class="dayRoute"><div class="dayKicker">建议日程<span>点选查看</span></div>'+steps+'</div>'+
   '<article class="dayTask" aria-live="polite">'+(warn?dayAlert():dayTask(plan,t))+'</article></div>'+dayStatus(plan)+'</section>'
 }

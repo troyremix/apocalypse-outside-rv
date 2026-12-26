@@ -38,6 +38,7 @@ fs.mkdirSync(out,{recursive:true});
   await p.goto(pathToFileURL(game).href);await enterGame(p);
   await p.locator('#load.done').waitFor({state:'attached',timeout:60000});await wait(850);
   await open();await tab('danger');if(!(await read()).quiet)await button(book,'quiet').click();await tab('start');
+  await button(book,'dayView','route').click();
   const fresh=await check({day:1,hour:8,turn:0,site:0,quiet:true});
   assert.equal(fresh.bag.cash,70);
   for(const [width,height] of [[1440,810],[390,844],[844,390]]){

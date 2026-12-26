@@ -58,7 +58,7 @@ fs.mkdirSync(out,{recursive:true});
 
   // Real progress must survive the city, including a different exit hour from the entry hour.
   await key('7');await city(true);await sky(2);await today(8);
-  await button('mark').click();check(await read(),1,8,0,!lit,true);
+  await button('dayView','route').click();await button('mark').click();check(await read(),1,8,0,!lit,true);
   await button('dayStep',4).click();await button('until',22).click();
   await today(22);check(await read(),1,22,1,!lit,true);
   await button('linger','day').click();await book.waitFor({state:'hidden'});await p.waitForTimeout(900);

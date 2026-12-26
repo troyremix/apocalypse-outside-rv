@@ -206,7 +206,7 @@ const obstacles=[
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
    else if(titlePrefs.sound&&muted)soundToggle();
-   else if(freshHint)msg('按 B 打开今日行程，查看下一步要做什么。',6500)
+   else if(freshHint)msg('车里很安全。按 B 给窗边添盏灯，或先做顿热饭。',6500)
   }
   if(count>14&&count<106&&high&&delta>49)lowCount++;
   if(count===107&&high&&lowCount>58&&!benchmark.active){high=false;size();ui();msg('已调为流畅画质，可在帮助中切换。')}

@@ -24,6 +24,7 @@ const top=.751;
  // The wet road and the high-water line project moving highlights onto
  // the varnish. Evaluate only on this material, in desk/world coordinates.
  const deskMirror={value:new T.Vector4()},deskTide={value:new T.Vector4()},deskPane={value:new T.Vector4()};
+ const deskAmber={value:new T.Vector4()};
  const deskReveal={value:new T.Vector2(-1.56,2.6)};
  animators.push(()=>{
   const front=shelterFront.value;
@@ -33,8 +34,8 @@ const top=.751;
   else deskReveal.value.set(-1.395+1.017*closed,2.361-1.964*closed);
  });
  writingTop.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{deskMirror,deskTide,deskPane,deskReveal});
-  shader.fragmentShader='uniform vec4 deskMirror,deskTide,deskPane;uniform vec2 deskReveal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  Object.assign(shader.uniforms,{deskMirror,deskTide,deskPane,deskReveal,deskAmber});
+  shader.fragmentShader='uniform vec4 deskMirror,deskTide,deskPane,deskAmber;uniform vec2 deskReveal;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     {
      vec3 camRay=normalize(vViewPosition);
      vec3 woodPos=cameraPosition-inverseTransformDirection(camRay,viewMatrix)*length(vViewPosition);
@@ -62,6 +63,14 @@ const top=.751;
      }
      // Contact under the permanent leather coaster, also on low quality.
      outgoingLight*=.61+.39*smoothstep(.096,.129,distance(q,vec2(.21,-1.246)));
+     if(deskAmber.z>.5){
+      vec2 offset=q-deskAmber.xy;
+      float foot=length(offset);
+      vec3 src=normalize(vec3(-offset.x,.11,-offset.y));
+      float ray=pow(max(.0,dot(src,reflection)),13.);
+      outgoingLight+=vec3(.84,.36,.096)*deskAmber.w*ray*exp(-foot*3.6)*finish;
+      outgoingLight*=.18+.82*smoothstep(.062,.096,foot);
+     }
      if(deskTide.z>.001){
       float a=q.x*6.45+q.y*15.36+t*2.76;
       float b=q.y*18.76-q.x*3.36-t*2.45;

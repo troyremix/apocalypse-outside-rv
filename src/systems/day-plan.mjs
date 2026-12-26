@@ -103,6 +103,29 @@ export function plansForDay(S,a,p,x,r,trip,ctx){
  }
 }
 
+// A preference is independent of the day's expedition record. An old trip
+// already following a landmark keeps its itinerary unless the player switches.
+export function cabinDay(s){
+ if(s.detour||s.site!==0||s.dayView==='route')return null;
+ const p=s.places[0];
+ if(!s.dayView&&(p.marked||p.found||p.restored))return null;
+ const lamp=s.gear.includes('light'),ate=s.agenda.ate,boxed=!!s.boxedDish;
+ const night=s.hour>=19||s.hour<6,morning=s.hour>=6&&s.hour<11;
+ const breakfast=morning&&boxed&&s.boxedDay!==s.day;
+ const title=breakfast?'醒来就有早餐':s.day===1&&!lamp?'今晚，想怎样安顿自己的家？':
+  night?(lamp&&!s.amberOff&&s.lights?'窗边还亮着一盏灯':'在车里过一夜'):morning?'早安，松岭':'今天，留在车里';
+ const rows=[
+  ['lamp',lamp?'窗边的琥珀灯':'装一盏暖灯',lamp],
+  ['window','捧杯看窗外',false],
+  ['breakfast',boxed?'冰箱里的餐盒':'留一份早餐',boxed],
+  ['meal',s.dish?'桌上的热饭':ate?'再做一餐':'做一顿热饭',ate&&!s.dish],
+  ['bed',night?'调一盏夜灯':'床边看雪',false]
+ ];
+ const focus=s.dish?3:breakfast?2:!ate&&s.hour>=17&&s.hour<23?3:
+  !lamp&&!ate&&s.hour>=6&&s.hour<22?0:ate&&!boxed?2:night?4:1;
+ return {title,rows,focus,night,breakfast}
+}
+
 export function dailyOutline(S,ctx){
  const {here,landmarks,regions,tripCost,pantry}=ctx;
  const a=S.agenda,p=here(),x=landmarks[S.site],r=regions[S.site],trip=tripCost();

@@ -357,6 +357,37 @@ const decoratePick=(()=>{
  hit('rug',-.199,.038,.455,5.702,.021,1.07);
  // Soft paper pendants, thin shadow ribs, brass collars and floor wash.
  const ambient=item('light'),pearls=[];
+ // A third, switchable practical in the same set. Its 14 cm foot sits
+ // behind the tray, clear of the tea, signal lantern and curtain track.
+ const ax=.026,az=-1.53,small=group(ambient,ax,top,az);
+ const spunBase=metal(0x89603b,.81,.34),edge=metal(0xd6ad70,.7,.29);
+ const diffuser=canvasMap(512,256,(ctx,w,h)=>{
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  for(const [stop,color] of [[0,'#705045'],[.14,'#cb9971'],[.46,'#fff5e0'],[.69,'#ffe1b6'],[1,'#80593b']])grad.addColorStop(stop,color);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=8){
+   ctx.fillStyle='#6f391e35';ctx.fillRect(x,0,2,h);
+   ctx.fillStyle='#fffce944';ctx.fillRect(x+3,0,1,h)
+  }
+ });
+ const milkGlass=new T.MeshStandardMaterial({color:0xd1b492,map:diffuser,roughness:.34,emissive:0xffbb69,emissiveMap:diffuser});
+ cyl(small,0,.003,0,.066,.006,ebony,.066,48);
+ lathe(small,0,0,0,[[.067,.005],[.07,.008],[.07,.013],[.065,.016],[.062,.03],[.054,.035],[0,.035]],spunBase,56);
+ ring(small,0,.012,0,.069,.0018,edge,Q);
+ cyl(small,0,.039,0,.046,.012,bronze,.051,48);
+ lathe(small,0,0,0,[[.047,.043],[.055,.048],[.061,.064],[.064,.099],[.063,.14],[.057,.165],[.049,.176]],milkGlass,64);
+ for(const y of [.044,.175])ring(small,0,y,0,.048,.0031,edge,Q);
+ lathe(small,0,0,0,[[.052,.173],[.056,.177],[.055,.181],[.044,.184],[.021,.189],[0,.189]],spunBase);
+ cyl(small,0,.193,0,.015,.011,edge,.013);
+ for(let j=0;j<6;j++){
+  const a=(j+.5)*tau/6;
+  tube(small,[[.049,.044],[.062,.065],[.065,.124],[.059,.164],[.05,.176]].map(([r,y])=>[r*Math.sin(a),y,r*Math.cos(a)]),.00127,spunBase)
+ }
+ cyl(small,0,.021,.067,.009,.012,edge,.009,24,Q);
+ const smallLight=new T.PointLight(0xffb46b,0,1.18,1.84);
+ smallLight.position.set(ax,top+.114,az);scene.add(smallLight);
+ hit('light',ax,top+.097,az,.132,.194,.132,2.15);
+ let switchFade=0;
  for(let [x,y,z] of [[1.912,1.928,-1.33],[4.07,1.911,1.424]]){
   const bulb=group(ambient,x,y,z),power=litColor(0xffc17e,1.83,.075);
   rod(bulb,[0,.134,0],[0,2.378-y,0],.004,ebony);
@@ -561,6 +592,10 @@ const decoratePick=(()=>{
    sprout.scale.set(.35+.231*growth,.18+.31*growth,.35+.216*growth)
   }
   for(const bulb of pearls)bulb.intensity=has('light')?level*.589:0;
+  switchFade=ambient.visible?lerp(switchFade,S.amberOff?0:1,1-Math.exp(-dt*19)):0;
+  const amber=switchFade*level*(1-.27*((bedView()||activeRig())?.dim||0));
+  smallLight.intensity=amber*.155;milkGlass.emissiveIntensity=amber*3.15;
+  deskAmber.value.set(ax,az,Number(ambient.visible),amber);
   const effStyle=activeRig()?.fabric>=0?activeRig().fabric:(S.style||0);
   if(style!==effStyle){
    style=effStyle;

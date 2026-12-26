@@ -31,7 +31,7 @@ plan('filter','净水器','工坊','每次行动自动过滤 1 份净水。',49,
 plan('garden','窗台水培架','工坊','三次行动成熟，可收获鲜蔬。',74,{steel:3,wire:3},'filter',0,2);
 plan('cargo','无人机扩容箱','工坊','每趟飞行可带回 5 箱，快速回收额外获得 2 件主产物。',79,{steel:5,cloth:2,wire:2},'bench');
 plan('engine','节油动力组','工坊','迁营燃料减半，电机返充 16。',102,{steel:6,wire:3},'bench');
-plan('frame','夹层全景玻璃','加固','叠加窗框与密封条，所有灾变的车体损耗降低。',39,{steel:3,cloth:1},'',2);
+plan('frame','夹层全景玻璃','加固','减轻内雾和积霜，窗下旋钮可听雪或隔音。降低灾变车损。',39,{steel:3,cloth:1},'',2);
 plan('brace','侧门加固','加固','门内加装支撑杆。尸群经过时可以安全发送信号。',49,{steel:3,wire:1},'',2);
 plan('shutter','风暴百叶','加固','按 V 开合，隔绝风声。风暴中可为中继站供电。',80,{steel:5,wire:2,cloth:1},'frame',3);
 plan('seal','水密底舱','加固','保住底舱的物资，并在洪峰中打捞漂流箱。',82,{steel:5,cloth:3},'bench',3);
@@ -76,7 +76,7 @@ const messages=[
 function newRoad(){
  const s={...freshValley(),usb:usbRestore(),rig:rigRestore(),drinks:drinkMod.restore(null,8),works:newWorks(),v:3,aftermath:'',dish:'',day:1,hour:8,sunMin:480,turn:0,site:0,visit:1,bag:{steel:7,wire:5,cloth:5,food:7,water:6,green:0,fuel:5,cash:70,energy:82,rep:0},gear:[],hunger:82,spirit:89,hull:100,battery:80,charging:false,blinds:false,music:false,style:0,grow:0,travel:false,lights:true,readLow:false,wet:false,drink:'热茶',event:null,queue:[],next:3,seen:{},log:['第 1 天　把房车停在松岭。小窗上结了一层细霜。'],rescues:0,haul:0,legs:0,cooked:0,wins:0,claimed:[],mail:0,jobs:0,linked:0,errands:0,whitebird:false,tier:0,read:0,photos:[],wonDay:0,stamp:0,prologue:false,quiet:false,relief:0,fast:false};
  s.reserve=drinkMod.restoreReserve();s.blend=null;s.warmSeat=null;s.comfortMask=0;s.rigGoal='';s.pierTaken=false;s.rocker=null;s.teaTray=0;s.bayCabinet=null;s.boxedDish='';
- s.dayView='';s.amberOff=false;s.boxedDay=0;
+ s.dayView='';s.amberOff=false;s.boxedDay=0;s.paneEcho=false;
  s.bedPreset=rvModsMod.bedPreferences();s.skyShade=false;s.craftSide=0;
  s.agenda=dayRecord(s);return s
 }
@@ -110,6 +110,7 @@ function validateRoad(obj){
  if(!['','home','route'].includes(o.dayView)||o.boxedDay>o.day)throw Error('无法识别驻车生活记录。');
  if(!o.boxedDish)o.boxedDay=0;
  if(!o.gear.includes('light'))o.amberOff=false;
+ if(!o.gear.includes('frame'))o.paneEcho=false;
  o.v=shape.v;
  o.bedPreset=rvModsMod.bedPreferences(obj.bedPreset);
  if(obj.skyShade!==undefined&&typeof obj.skyShade!=='boolean')throw Error('无法识别天窗帘位置。');
@@ -518,6 +519,10 @@ function transact(verb,arg){
   case 'dayView':
    check(arg==='home'||arg==='route','请选择驻车生活或沿途行程。');
    S.dayView=arg;return {tone:'latch',line:arg==='home'?'回到自己的安排，随时可以换。':'已切换到沿途行程，随时可以回家。'};
+  case 'paneEcho':
+   if(!has('frame'))throw Error('先安装夹层全景玻璃。');
+   S.paneEcho=!S.paneEcho;
+   return {tone:'windowCatch',line:(S.paneEcho?'听雪 · 让一点风雪声穿过窗框。':'隔音 · 压紧内衬，风声远了。')+(S.blinds?' 百叶升起后更明显。':'')};
   case 'amber':
    check(has('light'),'先装好琥珀氛围灯。');
    S.amberOff=!S.amberOff;

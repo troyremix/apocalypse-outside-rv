@@ -1,3 +1,4 @@
+const paneLayer={value:new T.Vector2()}; // insulated glass, amber lamp
 const tm={value:0},climate={value:0},watt={value:1},readingSpill={value:1};
  const deckSeal={value:0},baySeal={value:0},craftSeal={value:0},brassHeat={value:0},paneAlert={value:new T.Vector4()},paneSoot={value:new T.Vector4()};
  const pall={value:new T.Vector3()};
@@ -571,11 +572,11 @@ animators.push((t,dt)=>{
  vapourLive.value=active
 });
  function windowPane(g,x,y,z,w,h,r){
-  const glass=new T.ShaderMaterial({uniforms:{...waveHit,iceVeins,vapourLive,vapour:{value:vapourMarks},viewMap:{value:worldRT.texture},surfacePx,realGlass,tCube:{value:cubeRT.texture},sz:{value:new T.Vector2(w,h)},light:watt,readingSpill},
+  const glass=new T.ShaderMaterial({uniforms:{...waveHit,iceVeins,paneLayer,vapourLive,vapour:{value:vapourMarks},viewMap:{value:worldRT.texture},surfacePx,realGlass,tCube:{value:cubeRT.texture},sz:{value:new T.Vector2(w,h)},light:watt,readingSpill},
    depthWrite:true,side:T.DoubleSide,
    vertexShader:`varying vec3 wp,nor;varying vec2 v;
     void main(){wp=(modelMatrix*vec4(position,1.)).xyz;nor=mat3(modelMatrix)*normal;v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat,readingSpill;uniform vec4 tapWindow,paneAlert,paneSoot;
+   fragmentShader:environmentCode+`varying vec3 wp,nor;varying vec2 v;uniform vec2 sz,surfacePx,paneLayer;uniform samplerCube tCube;uniform sampler2D viewMap,clothMap,iceVeins;uniform float clothLive,vapourLive;uniform vec4 vapour[3];uniform float light,realGlass,hitMode,brassHeat,readingSpill;uniform vec4 tapWindow,paneAlert,paneSoot;
    vec3 spot(vec2 p,float k){
     vec2 id=floor(p),xy=fract(p);
     float seed=wh(id+6.);
@@ -647,6 +648,11 @@ animators.push((t,dt)=>{
     if(squall.z>.0001)rippled=mix(rippled,mistNoise,smoothstep(.0,.22,squall.z));
     float radiant=heaterStrip*1.83+.115*rippled-.14;
     float warmPane=step(wp.y,2.45)*step(wp.z,-1.76)*step(-1.6,wp.x)*step(wp.x,2.68);
+    // The spacer conducts some cold along the edge. Inside glass holds
+    // noticeably less fog, while blowing snow on the outer side is intact.
+    float paneWarm=paneLayer.x*(.44+.56*smoothstep(.011,.094,dist+.043*(mistNoise-.5)));
+    float lampDist=length((wp.xy-vec2(.026,.863))*vec2(.81,1.18));
+    float lantern=warmPane*paneLayer.y*exp(-4.85*lampDist);
     float deice=warmPane*smoothstep(.001,.071,heaterStrip)*(1.-smoothstep(radiant-.14,radiant+.39,uv.y));
     if(warmPane>.5&&brassHeat>.002){
      vec2 rel=wp.xy-vec2(.211+uv.y*.092,.851);
@@ -654,6 +660,7 @@ animators.push((t,dt)=>{
      float arcHeat=smoothstep(.0,.35,brassHeat)*(1.-smoothstep(.361*brassHeat-.071,.386*brassHeat+.052,plume));
      deice=max(deice,.962*arcHeat);
     }
+    deice=max(deice,.79*lantern);
     float condensate=warmPane*airMoist*(1.-smoothstep(.03,.316+.076*mistNoise,dist))*(.27+.38*mistNoise+.095*gr);
     condensate+=warmPane*airMoist*wick*.23;
     // Interior condensation and exterior rain live on opposite sides of the pane.
@@ -706,7 +713,7 @@ animators.push((t,dt)=>{
      float inv=1./max(.008,strand.r),birth=strand.g*inv,facet=strand.b*inv;
      float clean=.997*swathe;
      float thaw=smoothstep(.06,.91,deice+.56*(mistNoise-.51)*deice*(1.-deice));
-     float grow=ice*(1.-clean)*(1.-.986*thaw);
+     float grow=ice*(1.-clean)*(1.-.986*thaw)*(1.-.72*paneWarm);
      float feather=smoothstep(birth-.066,birth+.095,grow)*smoothstep(.0,.16,grow);
      float rimDepth=min(min(v.y,1.-v.y)*1.38,min(v.x,1.-v.x)*4.16);
      float rimNoise=wn(uv*vec2(5.3,7.1))*.55+mistNoise*.45;
@@ -740,7 +747,9 @@ animators.push((t,dt)=>{
       frost+=rime*(1.-.85*squall.z)*(.23+.91*crust)*crystal;
       offset+=vec2(needle-.42,gr-.5)*crust*.007;
     }
-    frost*=1.-.98*deice;
+    mist*=1.-.59*paneWarm;
+    frost*=(1.-.98*deice)*(1.-.59*paneWarm);
+    condensate*=1.-.78*paneWarm;
     frost*=1.-.967*pall.z;
     condensate*=1.+.62*pall.y-.86*pall.z;
     mist*=1.-.95*deice;
@@ -857,6 +866,20 @@ animators.push((t,dt)=>{
     }
     float bounce=readingSpill*lampPool*(.032+.74*bead+.044*mistNoise)*light;
     col+=vec3(1.,.53,.185)*bounce;
+    if(warmPane>.5&&paneLayer.y>.001){
+     // Mirror the actual opal lamp in the plane of the glass, rather than
+     // painting its image onto a fixed UV. Ribbing breaks up on wet glass.
+     vec2 q=wp.xy-vec2(.026,.86)+view.xy*(.261/max(.08,-view.z));
+     q+=offset*1.55+vec2(mistNoise-.5,gr-.5)*(.008+.021*condensate);
+     float d=length(q*vec2(1.,.844));
+     float dome=length(max(abs(q)-vec2(.031,.037),0.));
+     float globe=1.-smoothstep(.022,.043+.014*condensate,dome);
+     float mirror=globe*(.74+.09*cos(q.x*490.)+.17*smoothstep(.0,.022,.02-abs(q.y)));
+     mirror+=.32*exp(-d*14.5);
+     vec3 warm=vec3(.94,.473,.164);
+     col+=warm*(lantern*(.049+.57*bead+.19*condensate+.38*lace+.059*gr)+
+      paneLayer.y*mirror*(.109+.087*night+.13*fr+.057*paneWarm));
+    }
     col*=vec3(1.)-vec3(.245,.177,.115)*shelterFront.w*(1.-night);
     col+=min(vec3(1.3),refl)*(.022+fr*.156+.021*night+.01*rain+.09*bead)*(.16+.84*light)*(1.-.9*(1.-readingSpill)*lampPool);
     col+=vec3(.66,.83,.94)*rimWet*(.41-.31*night+arc*.34);

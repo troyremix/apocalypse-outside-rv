@@ -1,6 +1,7 @@
-const decorLabels={light:'开关琥珀桌灯',phone:'卫星短信',charger:'手机与充电',computer:'使用工作站',power:'管理能源',garden:'照料水培架',oven:'烹调晚餐',radio:'开关音响',filter:'查看净水',shutter:'开合风暴百叶',frame:'检查窗框',brace:'查看险情',bench:'展开建造清单',books:'翻开藏书',plant:'照料绿植',photo:'打开相册',quilt:'卧室与休息',pillow:'卧室与休息',rug:'布置房车'};
+const decorLabels={paneEcho:'转动隔音窗扣',light:'开关琥珀桌灯',phone:'卫星短信',charger:'手机与充电',computer:'使用工作站',power:'管理能源',garden:'照料水培架',oven:'烹调晚餐',radio:'开关音响',filter:'查看净水',shutter:'开合风暴百叶',frame:'检查窗框',brace:'查看险情',bench:'展开建造清单',books:'翻开藏书',plant:'照料绿植',photo:'打开相册',quilt:'卧室与休息',pillow:'卧室与休息',rug:'布置房车'};
 function useDecor(id){
  if(id==='light')return roadAction('amber');
+ if(id==='paneEcho')return roadAction('paneEcho');
  if(id==='usb')return showBook('usb');
  if(id==='works')return showBook('works');
  if(id==='computer')return game();
@@ -529,7 +530,7 @@ function roadAction(act,arg=''){
   // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
   const supply=['gather','power','stock','plant','gardenPick','ws_buy','ws_charge','ws_mill','ws_route','ws_stop'].includes(act);
-  const homeAction=['dayView','amber','linger','until','nap','sleep','relief'].includes(act);
+  const homeAction=['dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
   const checkpoint=(homeAction||departing||supply||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const result=transact(act,arg);
   if(checkpoint)syncRoadAgenda();
@@ -728,6 +729,9 @@ book.addEventListener('click',async e=>{
  case 'dayStep':daySelection=+x;renderBook('',false,true);break;
  case 'tab':if(x==='ending')cue('broadcast');showBook(x);break;
  case 'usbUI':usbClick(x,el);break;
+ case 'paneSeat':
+  if(terminal)closeModal();
+  teleport('desk',()=>msg(has('frame')?'轻点窗沿的黄铜旋钮，试试两档声音。':'按 Q 可免费试装夹层玻璃。'),has('photo')?[-.413,1.202,-.858,-.239,-.266,46]:[.44,1.217,-.88,.685,-.247,46]);break;
  case 'tryFrame':glassTrial.show(el);break;
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;

@@ -73,6 +73,8 @@
 
 运行 `node tests/weather/pass-winter.cjs` 验证松岭同机位跨日变化、写入失败、两地往返、重新打开、雨雪切换、旧旅程和邻楼。
 
+`node tests/cabin/window-seal.cjs` 对比雪夜夹层玻璃、灯影、物理窗扣和三个室外声路的截止频率，回归取消、配额失败、旧档、相框和百叶。配合 `tests/cabin/glass-trial.cjs` 覆盖原有购置、制造、横竖屏和重开。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

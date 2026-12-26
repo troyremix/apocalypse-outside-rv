@@ -4,9 +4,9 @@ let entryBrace,wideMonitor;
 const decoratePick=(()=>{
  const installed=new Map(),hotspots=[],materials=new Map();
  const item=id=>{if(!installed.has(id))installed.set(id,group(scene));return installed.get(id)};
- function hit(kind,x,y,z,w,h,d,range=2.66,show=null){
+ function hit(kind,x,y,z,w,h,d,range=2.66,show=null,action=kind){
   const bounds=new T.Box3().setFromCenterAndSize(V(x,y,z),V(w,h,d)).expandByScalar(touch?.026:.004);
-  hotspots.push({kind,bounds,range,show})
+  hotspots.push({kind,bounds,range,show,action})
  }
  function swap(old){
   const n=group(scene);n.attach(old);batch(n);return n
@@ -427,6 +427,30 @@ const decoratePick=(()=>{
  // The same motor drives every window. An articulated slat pack telescopes
  // down from the header with narrow vision slots remaining between its ribs.
  const reinforced=item('frame'),blindHousing=item('shutter'),blinds=[];
+ // A two-stop cam compresses the inner acoustic liner. The weather seal
+ // stays shut. The spindle and lock plate sit in front of the shutter rail.
+ const pinX=-.424,pinY=.828;
+ const surround=group(reinforced,pinX,pinY,-1.732),knob=group(scene,pinX,pinY,-1.704);
+ box(surround,0,0,.006,.175,.055,.021,bronze,.009,4);
+ box(surround,0,0,.018,.164,.047,.008,ebony,.006,3);
+ for(const s of [-1,1]){
+  cyl(surround,.07*s,0,.023,.004,.003,brass,.004,12,Q);
+  box(surround,.07*s,0,.025,.005,.00076,.0005,iron).rotation.z=.45*s
+ }
+ cyl(surround,0,0,.017,.034,.016,spunBase,.034,42,Q);
+ cyl(surround,0,0,.025,.031,.003,iron,.031,42,Q);
+ ring(surround,0,0,.026,.031,.0016,edge);
+ for(let j=-4;j<=4;j++){
+  const a=.256*j,r=.026;
+  box(surround,-r*Math.sin(a),r*Math.cos(a),.027,.00145,j%4?.003:.006,.001,brass).rotation.z=a
+ }
+ cyl(knob,0,0,.003,.019,.009,bronze,.019,36,Q);
+ box(knob,0,.019,.012,.018,.063,.017,brass,.005,4);
+ box(knob,0,.026,.021,.012,.038,.003,enamel,.0015,3);
+ cyl(knob,0,0,.021,.008,.007,spunBase,.008,24,Q);
+ box(knob,0,.041,.023,.006,.002,.001,pale);
+ batchLocal(knob);
+ hit('frame',pinX,pinY+.009,-1.692,.175,.087,.058,2.32,null,'paneEcho');
  const slat=metal(0x5a5e57,.41,.53);
  const tracks=[
   [.52,-1.8,.797,2.24,4.22,0,.16],[-4.35,-1.8,.89,2.16,2.16,0,.119],
@@ -596,6 +620,14 @@ const decoratePick=(()=>{
   const amber=switchFade*level*(1-.27*((bedView()||activeRig())?.dim||0));
   smallLight.intensity=amber*.155;milkGlass.emissiveIntensity=amber*3.15;
   deskAmber.value.set(ax,az,Number(ambient.visible),amber);
+  knob.visible=reinforced.visible;
+  // Restore immediately on load or cancellation. Between trial fits the
+  // same thermal layer drives condensation on all of the coach windows.
+  const fitted=Number(knob.visible),f=dt>0?1-Math.exp(-dt*4.7):1;
+  paneLayer.value.x=paneTrial?lerp(paneLayer.value.x,fitted,f):fitted;
+  paneLayer.value.y=amber;
+  const turn=S.paneEcho&&!paneTrial?-1.024:1.024;
+  knob.rotation.z=dt>0&&!$('steady').checked?lerp(knob.rotation.z,turn,1-Math.exp(-dt*18)):turn;
   const effStyle=activeRig()?.fabric>=0?activeRig().fabric:(S.style||0);
   if(style!==effStyle){
    style=effStyle;
@@ -620,7 +652,7 @@ const decoratePick=(()=>{
    if(!has(a.kind)||(a.show&&!a.show())||!ray.intersectBox(a.bounds,cursor))continue;
    const t=cursor.distanceTo(ray.origin);
    if(t<.009||t>a.range||(best&&best.t<=t))continue;
-   best={kind:a.kind,t}
+   best={kind:a.action,t}
   }
   return best
  }

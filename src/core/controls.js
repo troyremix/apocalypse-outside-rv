@@ -260,6 +260,7 @@ const paths={
  function prompts(){
   tip=pick();
   let title=tip?.name||'';
+  if(tip?.kind==='decor:paneEcho')title='窗扣 · '+(S.paneEcho?'压紧隔音':'松一档听雪');
   if(tip?.kind==='light')title='阅读灯 · 调到'+(S.readLow?'高档':'低档');
   if(tip?.kind==='fridge'&&fridge)title='关上冰箱';
   if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);

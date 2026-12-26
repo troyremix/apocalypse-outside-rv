@@ -274,4 +274,15 @@ assert.equal(upgraded.errands,0);
 assert.equal(upgraded.whitebird,false);
 assert.deepEqual(upgraded.rig,{owned:0,equipped:0,beam:0,mood:0,dim:0,fabric:-1,terraceTheme:0});
 assert.throws(()=>g.validateRoad({...upgraded,errands:8}));
+// Inner cam is local to this journey and must never create an installation.
+fresh();
+assert.throws(()=>act('paneEcho'),/先安装/);
+assert.equal(g.validateRoad({...g.s,paneEcho:true}).paneEcho,false);
+act('build','frame');
+const paneLegacy=copy(g.s);delete paneLegacy.paneEcho;
+assert.equal(g.validateRoad(paneLegacy).paneEcho,false);
+const paneBefore=copy(g.s);
+act('paneEcho');roundtrip();assert.equal(g.s.paneEcho,true);
+assert.throws(()=>act('buy','frame'),/已经安装/);
+act('paneEcho');roundtrip();assert.deepEqual(g.s,paneBefore);
 console.log(JSON.stringify(report,null,2));

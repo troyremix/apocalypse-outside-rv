@@ -112,7 +112,12 @@ function passView(which){
 function windowPage(){
  const post=S.places[0],r=rainIndex(S.shower),caption=rainNames[r];
  const modes=['风里有潮气，云开始贴近楼顶。','雨点连成线，顺着窗框往下淌。','白光掠过山口。等几秒，听远处的雷。','雨柱散开，窗上还挂着水珠。','低处的雾缓缓松开，积水映出天光。'];
- let html=localBox()+winterLedger()+snowMail()+coveNote();
+ const lined=has('frame');
+ let html=localBox()+rowBox('sound',lined?'夹层车窗 · '+(S.paneEcho?'听雪':'隔音'):'书桌旁的车窗',
+  lined?'转动桌灯左边的黄铜窗扣，调整窗框传来的风声。两档都保持密封。':'夹层玻璃能减轻内侧霜雾。坐到茶杯旁，听听同一阵风穿过两种车窗。',
+  (lined?btn(S.paneEcho?'压紧 · 隔音':'松一档 · 听雪','paneEcho'):btn('试装听风','tryFrame','frame'))+
+  btn('靠近窗扣','paneSeat')+(has('light')?btn(S.amberOff?'打开琥珀灯':'关掉琥珀灯','amber'):'')
+ )+winterLedger()+snowMail()+coveNote();
  if(post.found)html+=rowBox('bolt',S.demister?'窗底除雾条 · '+(S.defog?'加热中':'已关闭'):'从红箱里找到了密封材料','装在窗框底下，能让水汽慢慢散开。反复使用不收费。',S.demister?btn(S.defog?'关掉除雾':'加热除雾','misttoggle'):prime('装上除雾条','mistkit'));
  html+=subhead('车窗外　/　天气和天光');
  html+=rowBox('eye','车窗内侧','按住 Shift 拖动，或拿起绒布，在玻璃上擦出一块清楚的地方。',btn('拿起绒布','cloth'));

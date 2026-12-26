@@ -188,7 +188,9 @@ batch(A);
  addEventListener('resize',size);size();
  function draw(){
   if(flight.active){flight.draw();return}
-  const modalCover=typeof book!=='undefined'&&book?.open&&!benchmark.active;
+  const modalCover=typeof book!=='undefined'&&book?.open&&!benchmark.active&&!paneTrial;
+  // Never composite a bloom or occlusion buffer from the previous camera.
+  post.material.uniforms.aoOn.value=high&&!modalCover?1:0;
   const redrawShadow=renderer.shadowMap.needsUpdate;
   renderer.shadowMap.needsUpdate=false;
   const farExt=typeof cyberCity!=='undefined'&&cyberCity&&cyberCity.active;

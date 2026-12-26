@@ -20,7 +20,7 @@ const glassTrial=(()=>{
   $('glassBuild').disabled=!fitted||!affordable(blueprints.frame.parts);
   $('glassBuy').disabled=!fitted||S.bag.cash<discount(blueprints.frame.price);
   const calm=$('steady').checked||drinkMod.cupSips(S)>=4;
-  $('glassCue').textContent=fitted?'夹层窗　·　黄铜压边，敲击声变轻':calm?'原车窗　·　留意窗框下沿和敲击声':'原车窗　·　留意窗扣和杯中倒影';
+  $('glassCue').textContent=fitted?'夹层窗　·　内雾散开，风声变轻':calm?'原车窗　·　留意窗框下沿和敲击声':'原车窗　·　留意窗扣和杯中倒影';
   $('glassTip').textContent=fitted?'点窗型重放同一阵风　·　任选一种安装方式':'点「夹层窗」免费试装　·　再次点击可重放';
   glassSample(trial)
  }
@@ -68,8 +68,11 @@ const glassTrial=(()=>{
   if(trial.owner!==S||!book.open||!trial.view.isConnected){leave(false);return}
   // Look past the tea towards the desk's left-hand brass catch.
   const slim=clamp((1.2-cam.aspect)/.8,0,1);
-  cam.position.set(.68,1.159+.067*slim,-.82);
-  cam.rotation.set(-.323-.052*slim,.923,0,'YXZ');
+  // The electronic frame sits immediately in front of the right side
+  // of the latch; look through the gap by the computer when installed.
+  const album=has('photo');
+  cam.position.set(album?-.413:.68,1.159+.067*slim,-.82);
+  cam.rotation.set(-.323-.052*slim,album?-.21:.923,0,'YXZ');
   cam.fov=42+slim*19;cam.updateProjectionMatrix();cam.updateMatrixWorld();
   const time=(performance.now()-trial.start)/1000;
   trial.pulse=-1;let flex=0;

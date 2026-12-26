@@ -60,7 +60,7 @@ test('curtain and drift never obstruct either recovery, visits share no residual
   'buildScenery(pack,null,()=>({value:0}),{},{},light)'
  ].join('\n'),s);
  const eye=V(-.018,1.342,-.473);
- const tick=(n,d,t)=>{s.layAge=roadside.conditions(n,d);step(t,0);s.far.updateMatrixWorld(true)};
+ const tick=(n,d,t)=>{s.layAge=roadside.conditions(n,d);step(t,-1.31);s.far.updateMatrixWorld(true)};
  const powered=[];
  for(const n of [7,8]){
   s.S.finds=0;

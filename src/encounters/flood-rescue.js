@@ -13,6 +13,15 @@ const floatLine=(()=>{
   const n=S.event.haul||0;
   return {kind:['floatCast','floatReel','floatDone'][n],name:['放出浮索','收索到车边','处理洪峰'][n],t}
  }
+ // The side window catches a line from either guide. Keep the original
+ // framing in the three hubs, including the settled lantern close-up.
+ function watch(){
+  if(!S.detour||S.event?.kind!=='flood'||windowBlinds()||inMotion)return;
+  if(terminal)closeModal();if(hiddenUI())silent(false);
+  const tip=lay().aim[0]<0?2.68:-2.68;
+  const x=-.026,z=-1.281,dx=tip-x,dz=-3.564-z;
+  teleport('desk',null,[x,1.388,z,Math.atan2(-dx,-dz),Math.atan2(-.212,Math.hypot(dx,dz)),53])
+ }
  function view(){
   if(!hasFloatLamp(here())||inMotion)return;
   closeModal();if(hiddenUI())silent(false);
@@ -124,17 +133,52 @@ const floatLine=(()=>{
   stencil(raft,0,.064,.324,.398,.142,'K     /     07','#27322e','#f9edcb');
   const beacon=lampBody(raft,glowMap,false);
   beacon.body.position.set(-.218,.38,.059);
-  const floatGlow=V(),pin=V(),A=V(-.676,1.026,-1.908),P=V(),prev=V(),delta=V(),up=V(0,1,0),m=new T.Object3D();
+  const floatGlow=V(),pin=V(),A=V(-.676,1.091,-1.993),P=V(),prev=V(),delta=V(),up=V(0,1,0),m=new T.Object3D();
   const tether=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,7,1,true),mat(0xa48750),32);
   tether.instanceMatrix.setUsage(T.DynamicDrawUsage);tether.frustumCulled=false;root.add(tether);
   const hook=group(root);
   ring(hook,0,0,0,.045,.014,0xdc8a37,Q,0,tau,18);
   cyl(hook,0,0,0,.026,.105,0x674b31,.021,11);pack(hook);
+  // The line feeds over a swivelling drum bolted below the glass. The
+  // bearing is in coach space, even though the debris layer rides the swell.
+  const mount=group(root),foot=group(mount),swivel=group(mount),spool=group(swivel,0,-.066,.014);
+  const bronze=0xb57d3e,iron=0x404340;
+  box(foot,0,-.353,.138,.319,.116,.074,iron,.011);
+  box(foot,0,-.324,.055,.221,.056,.173,rubber,.007);
+  for(const j of [-1,1]){
+   rod(foot,[j*.083,-.398,.114],[j*.083,-.304,-.035],.016,iron,9);
+   cyl(foot,j*.13,-.347,.099,.019,.027,chrome,.019,6,Q)
+  }
+  cyl(foot,0,-.242,0,.059,.136,iron,.053,16);
+  for(const y of [-.294,-.211,-.179])cyl(foot,0,y,0,.083,.016,y===-.211?bronze:rubber,.081,21);
+  pack(foot);
+  cyl(swivel,0,-.156,0,.087,.031,iron,.086,22);
+  box(swivel,0,-.141,.014,.207,.022,.128,iron,.006);
+  for(const j of [-1,1]){
+   box(swivel,j*.094,-.091,.014,.016,.106,.092,iron,.008);
+   cyl(swivel,j*.098,-.066,.014,.032,.037,bronze,.032,15,0,Q);
+   cyl(swivel,j*.122,-.066,.014,.017,.022,chrome,.017,7,0,Q);
+   cyl(spool,j*.071,0,0,.081,.012,iron,.081,22,0,Q);
+   ring(spool,j*.077,0,0,.069,.007,bronze,0,Q,tau,22);
+   for(let k=0;k<5;k++){
+    const a=tau*k/5;
+    cyl(spool,j*.077,.051*Math.cos(a),.051*Math.sin(a),.008,.007,rubber,.008,8,0,Q)
+   }
+  }
+  cyl(spool,0,0,0,.053,.132,0x605241,.053,24,0,Q);
+  for(let j=-4;j<=4;j++)ring(spool,j*.014,0,0,.058,.008,j%3?0xb59461:0x907149,0,Q,tau,28);
+  pack(swivel);pack(spool);
+  function guide(tip,cast,reel){
+   mount.position.copy(A);
+   swivel.rotation.y=Math.atan2(A.x-tip.x,A.z-tip.z);
+   spool.rotation.x=21.52*reel-37.19*cast
+  }
   function tow(t,level,cast,reel){
-   hook.visible=tether.visible=cast>0;
+   mount.visible=hook.visible=tether.visible=cast>0;
    if(!hook.visible)return;
-   A.y=1.026-level;prev.copy(A);
+   A.y=1.091-level;prev.copy(A);
    pin.set(0,.3,.408).applyQuaternion(raft.quaternion).add(raft.position);
+   guide(pin,cast,reel);
    for(let i=0;i<tether.count;i++){
     const u=cast*(i+1)/tether.count,v=4*u*(1-u);
     P.lerpVectors(A,pin,u);
@@ -146,7 +190,8 @@ const floatLine=(()=>{
    }
    tether.instanceMatrix.needsUpdate=true;hook.position.copy(P);hook.rotation.z=.58*Math.cos(t*3.9)
   }
-  return (live,t,dt,sea,gust,center,impact)=>{
+  const course={x:0,z:0};
+  return (live,t,dt,sea,gust,center,impact,bank)=>{
    if(!live){
     owner=null;shown=false;light.value.set(0,0,0,0);wake.value.set(0,0,0,0);wash.value.set(0,0,0,0);return
    }
@@ -160,8 +205,9 @@ const floatLine=(()=>{
     if(n===2&&throwAge>=1)winchAge=Math.min(4,winchAge+dt)
    }
    const drift=1-smooth(clock,.12,4.68),reel=smooth(winchAge,0,3.24);
-   const x=.123+drift*2.61+.246*Math.cos(t*.834)*(1-.81*reel)-.211*reel;
-   const z=-3.988-drift*2.345+.229*Math.sin(t*.938)*(1-.91*reel)+1.331*reel;
+   dayPlanMod.roadside.lifeline(course,bank,t,drift,reel);
+   const {x,z}=course;
+   A.x=bank?bank*.676:-.676;
    const sample=(a,b)=>height(x+a,z+b,t,horizon.tide.value,gust,center,impact);
    const l=sample(-.38,0),r=sample(.38,0),f=sample(0,.283),b=sample(0,-.283);
    raft.position.set(x,.046+(l+r+f+b)*.25,z);
@@ -176,7 +222,7 @@ const floatLine=(()=>{
    tow(t,sea,smooth(throwAge,0,1),reel);
    if(n!==lastStep&&!inMotion){
     if(n===1||n===2&&throwAge>=1){
-     floatSound(n,x,z);lastStep=n
+     floatSound(n,x,z,A);lastStep=n
     }
    }
    shown=sea>.62;
@@ -184,5 +230,5 @@ const floatLine=(()=>{
    target.max.set(x+.568,sea+raft.position.y+.515,z+.432)
   }
  }
- return {install,light,wake,wash,view,pick,height}
+ return {install,light,wake,wash,view,watch,pick,height}
 })();

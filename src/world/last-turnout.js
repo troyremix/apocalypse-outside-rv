@@ -261,7 +261,7 @@ function lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
   const stockSize=stencil(holder,.041,.167,.176,.28,.113,'8 mm','#162020','#fff3d2',0,.116,.74);
   pack(holder);
   let started=-1,seen=false;
-  updates.push((t,done)=>{
+  updates.push((t,done,water)=>{
    const {damp,outage,rust}=layAge;
    if(done&&started<0)started=seen?t:t-3;
    if(!done)started=-1;
@@ -269,7 +269,7 @@ function lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
    const front=done?clamp((t-started)*.88,0,1):0;
    depth.value=damp;wear.value=rust;
    blind.scale.y=.133+.849*damp;
-   if(!done){
+   if(!done&&water<.46){
     const drive=t*.341+.157*Math.sin(t*2.04)+.008*Math.sin(t*47.);
     wheels[0].rotation.z=drive;wheels[1].rotation.z=drive*2
    }
@@ -402,6 +402,28 @@ function lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
   }
   tent(-3.881,-3.627,.257,true);
   const east=tent(3.256,-3.162,-.153,false);
+  // An independent high-water circuit runs up the front of the east tent.
+  // Both shoes clamp to the ridge pole, above the moving snow skirt.
+  const capLight=group(east,0,3.152,.51);
+  for(const j of sides){
+   rod(capLight,[.414*j,-.207,-.422],[0,-.078,0],.027,steel,8);
+   box(capLight,.405*j,-.208,-.387,.078,.143,.098,coal,.016)
+  }
+  cyl(capLight,0,.208,0,.04,.749,coal,.037,14);
+  for(const y of [-.071,.291,.389])cyl(capLight,0,y,0,.062,.048,ochre,.062,16);
+  cyl(capLight,0,.553,0,.143,.092,green,.116,22);
+  cyl(capLight,0,.834,0,.155,.052,coal,.125,22);
+  cyl(capLight,0,.873,0,.123,.036,ochre,.044,22);
+  for(const y of [.602,.699,.799])ring(capLight,0,y,0,.122,.009,steel,Q,0,tau,24);
+  for(let i=0;i<6;i++){
+   const a=i*tau/6;
+   cyl(capLight,.117*Math.cos(a),.709,.117*Math.sin(a),.008,.228,coal,.008,7)
+  }
+  tube(capLight,[[0,.28,-.034],[-.071,.062,-.041],[-.029,-.061,-.211],[.14,-.163,-.469]],.014,ink,14);
+  pack(capLight);
+  const distressLamp=signal(capLight,0,.697,0,.101,amber,1,.251);
+  distressLamp.halo.position.z=-.129;
+  const castHigh=spill(capLight,0,.673,.062);
   // The seventh place is at the head of the table. Nothing here can be
   // harvested. It is the view in the duty-room photograph, years later.
   const mess=group(east,0,.144,-.608),table=group(mess);
@@ -542,14 +564,18 @@ function lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
   bank(banks,-.347,0,-.178,5.04,.423,2.416,2.3);
   pack(banks,.04);
   updates.push(settle);
-  updates.push((t,done)=>{
+  updates.push((t,done,water)=>{
    const {snow,rime}=layAge;
    depth.value=snow;light.value=done?1:.129;
    banks.scale.y=.046+.954*snow;
    beacon.voltage=done?1:1-.67*rime;
    badge.value=done?.391:0;code.value=done?.667:0;
-   supper.voltage=done?.98:.41;
-   cast(done?1.51:.054)
+   const flooded=T.MathUtils.smoothstep(water,.121,.561);
+   distressLamp.voltage=flooded*(done?.98:.562+.385*Math.cos(t*2.273));
+   supper.voltage=(done?.98:.41)*(1-flooded);
+   // Transfer the pool of light to the snow above the high-water mark.
+   if(flooded>.5)castHigh((done?1.103:.126)*distressLamp.voltage*(2*flooded-1));
+   else cast((done?1.51:.054)*(1-2*flooded))
   })
  }
 }

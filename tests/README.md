@@ -146,6 +146,15 @@
 
 原生 1440p 单独运行 `tests/performance/last-stops.cjs`、`tests/performance/screening.cjs`、`tests/performance/turnout-entry.cjs`。最后一项依次停车 8 次，记录转场遮挡结束后的程序链接、长帧和主线程任务。
 
+## 洪峰里的八个停车点
+
+- `node --test tests/model/layby-days.cjs tests/model/turnout-water.cjs` 检查浮台干舷、浮环与瞄准点、退水复位、漂木间距和实景网格净距。
+- `node tests/weather/turnout-flood.cjs` 用第 100 天合成档在八站分别瞄准漂流箱和纪念物。包括浮索写入失败、重进、回收、浮灯归属。
+- `node tests/weather/floating-porch.cjs` 在服务区、隔离区和商场主动开启洪峰，保存同机位前后截图、接走小满、点灯、退水与重温结果。
+- `node tests/weather/flood-reel.cjs` 校验两侧绞盘方位、棘爪声的调度与停止，以及三处主驻地浮灯归属。
+- `node tests/weather/flood-touch.cjs` 在 390 × 844 触控模拟下检查硬核洪峰、百叶遮挡、回收、应对时限和重开。
+- `node tests/performance/turnout-flood.cjs` 以原生 2560 × 1440 采样四站高水位和两侧绞盘收索时的画布提交。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

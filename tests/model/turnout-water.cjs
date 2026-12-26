@@ -1,0 +1,84 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),vm=require('node:vm');
+const T=require('three'),{mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js');
+const {RoundedBoxGeometry}=require('three/addons/geometries/RoundedBoxGeometry.js');
+const roadside=require('../../src/systems/layby-days.mjs');
+const read=f=>require('node:fs').readFileSync(path.join(__dirname,'../..','src',f),'utf8');
+
+// Measure the actual merged meshes and world-space pickup anchors, including
+// the parts which share the moving platform. Camera and water use metres.
+test('waterline, landmark clearance, pickup height and falling tide at the eight stops',()=>{
+ const init=read('core/init.js'),hazards=read('encounters/hazards.js'),road=read('travel/roadside-stops.js');
+ const V=(...a)=>new T.Vector3(...a);
+ const wet=read('encounters/flood-rescue.js');
+ const height=vm.runInNewContext('('+wet.slice(wet.indexOf('function height('),wet.indexOf('// A caged Fresnel')).trim()+')');
+ const s={
+  T,V,Q:Math.PI/2,tau:Math.PI*2,pi:Math.PI,clamp:T.MathUtils.clamp,mergeGeometries,RoundedBoxGeometry,
+  far:new T.Group(),mats:new Map(),tm:{value:0},climate:{value:0},wet:1,gale:{value:.62},horizon:{tide:{value:1}},catFriend:{porch:()=>()=>{}},gustForce:()=>.7,lerp:T.MathUtils.lerp,floatLine:{height},S:{finds:0},skyNight:()=>1,
+  outdoorShader:new T.MeshBasicMaterial(),canvasMap:()=>null,geomV:'',skyParams:'',dayPlanMod:{roadside},
+  layAge:null,stopFocus:null,light:new T.Vector4()
+ };
+ const step=vm.runInNewContext([
+  init.slice(init.indexOf('function group('),init.indexOf('function batch(')),
+  hazards.slice(hazards.indexOf('function pack('),hazards.indexOf('// Two distant loading')),
+  road.slice(0,road.indexOf('const lay=')),
+  'const recovered=n=>S.finds & (1<<(n-1));',
+  read('world/winter-turnout.js'),read('world/rain-turnout.js'),read('world/last-turnout.js'),read('world/roadside-landmarks.js'),
+  'buildScenery(pack,null,()=>({value:0}),new T.Vector4(),new T.Vector4(),light)'
+ ].join('\n'),s);
+ const point=V();
+ // Sweep the longest log (1.05 m half-length) around the lane with
+ // another 6 cm for the end caps and discretization. Conservatively take
+ // the worst depths of both the straight and curved stretches.
+ const limit=new Map(),smooth=T.MathUtils.smoothstep;
+ for(let j=-375;j<=375;j++){
+  const x=j/20,depth=smooth(x,-1.45,1.59)*(1-smooth(x,4.97,8.6));
+  const point=smooth(x,-17.4,-13.62)*(1-smooth(x,-10.11,-6.62));
+  const z=-4.448-depth*(6.518-4.448)+1.148*point;
+  for(let k=-22;k<=22;k++){
+   const d=Math.sqrt(1.11**2-(k/20)**2);
+   limit.set(j+k,Math.min(limit.get(j+k)||0,z-d))
+  }
+ }
+ const tick=(n,d,t,y)=>{s.layAge=roadside.conditions(n,d);step(t,y);s.far.updateMatrixWorld(true)};
+ for(const day of [1,100]){
+  for(const n of [1,2,3,4,5,6,7,8]){
+   const side=[1,3,6,8].includes(n)?1:-1;
+   tick(n,day,9,-1.31);const dry=s.stopFocus.point.clone(),post=s.light.clone();
+   for(let i=0;i<=120;i++){
+    const t=i*.507,sea=1.03+.078*Math.sin(t*.66);
+    tick(n,day,t,sea);
+    const v=s.stopFocus.point;
+    assert.equal(s.stopFocus.id,n);
+    assert(v.x*side< -1.48&&v.z< -6.115);
+    if(n===6){
+     const h=roadside.landingRise(sea);
+     assert(Math.abs(v.y-dry.y-h)<1e-6);
+     assert(Math.abs(s.light.y-post.y-h)<1e-6);
+     assert(v.y>sea+1.21)
+    }else if([2,4,7].includes(n)){
+     const water=sea+height(v.x,v.z,t,1,.7,0,0);
+     assert(v.y-water>.119&&v.y-water<.19,'ring carries the pickup above the water')
+    }else if(n===8){
+     assert(s.light.y>2.56&&s.light.w>0,'the light illuminates the roof, clear of the table')
+    }
+   }
+   s.far.traverseVisible(o=>{
+    if(!o.isMesh)return;
+    const a=o.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){
+     point.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
+     if(point.y<-.19||point.y>1.94||Math.abs(point.x)>18)continue;
+     // Behind the flotsam lane even at maximum wave amplitude. Leave
+     // headroom for the bend on the unobstructed side of the glass.
+     const edge=limit.get(Math.round(20*point.x*side));
+     if(!(point.z<edge))assert.fail('stop '+n+' front edge at '+point.x.toFixed(2)+' / '+point.z.toFixed(2))
+    }
+   });
+   tick(n,day,9,-1.31);
+   assert(s.stopFocus.point.distanceTo(dry)<1e-7)
+  }
+ }
+ tick(0,1,0,-1.31);assert.equal(s.stopFocus,null);assert.equal(s.light.w,0);
+ assert.equal(s.far.children.length,8)
+});

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),test=require('node:test');
-const {conditions,surfaceLevel,channel}=require('../../src/systems/layby-days.mjs');
+const {conditions,surfaceLevel,channel,lifeline,landingRise}=require('../../src/systems/layby-days.mjs');
 test('inland stops use no rise, each shore ages by calendar without a visit counter',()=>{
  for(const n of [0,2,3,4,6,7,8])assert.equal(conditions(n,100).rise,0);
  for(const n of [1,5]){
@@ -72,22 +72,39 @@ test('rain enters both parking areas by day, including dates skipped on the road
  }
 });
 test('drifting debris clears both souvenirs, the rescue box and adjacent objects',()=>{
- const p={};
- for(let i=0;i<2400;i++){
+ const p={},l={};
+ for(const side of [1,-1])for(let i=0;i<2400;i++){
   const t=i/20,xs=[];
   for(let n=0;n<12;n++){
-   channel(p,n,n*1.1605,t);
+   channel(p,n,n*1.1605,t,side);
    assert(p.x>=-18&&p.x<18);xs.push(p.x);
    assert(Math.hypot(p.x+4.8,p.z+10.23)>2.22);
    assert(Math.hypot(p.x-3.2,p.z+9.92)>1.62);
-   if(p.x>=-1.81&&p.x<=4.88){
-    assert(p.z< -8.11&&p.z> -8.24);
-    assert(Math.abs(p.yaw)<.217)
+   if(p.x*side>=1.59&&p.x*side<=4.97){
+    assert(p.z< -6.28&&p.z> -6.52);
+    assert(Math.abs(p.yaw)<.174)
+   }
+   if(p.x*side< -1.45)assert(p.z> -4.45);
+   for(let j=0;j<=20;j++){
+    lifeline(l,side,t,Math.max(0,1-j*.1),Math.max(0,j*.1-1));
+    assert(Math.hypot(p.x-l.x,p.z-l.z)>1.64)
    }
   }
   xs.sort((a,b)=>a-b);xs.push(xs[0]+36);
   for(let j=1;j<=12;j++)assert(xs[j]-xs[j-1]>2.51)
  }
+});
+test('the gangway leaves its blocks once, follows the surge and lands on the same blocks',()=>{
+ let prev=0;
+ for(let i=-1350;i<=1350;i++){
+  const sea=i/1000,rise=landingRise(sea);
+  assert(rise>=prev);
+  if(sea<=-.946)assert.equal(rise,0);
+  if(sea>=-.826)assert(Math.abs(rise-.646-sea-.3)<1e-6);
+  assert(rise-.646-sea>.26);
+  prev=rise
+ }
+ assert.equal(landingRise(-1.31),0)
 });
 test('the two shoreline datums converge in a flood without adding the tide again',()=>{
  for(const n of [1,5])for(const day of [1,17,26,47,85,100]){

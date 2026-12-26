@@ -128,14 +128,36 @@ export function surfaceLevel(rise,surge,time){
  return Math.max(-.4+rise,-1.29+2.32*surge)+.078*Math.sin(time*.66)
 }
 
-// At the two narrow landings, reserve the 1.55 m between the rescue
-// box's outer limit and the 207 mooring for a single file of debris.
-// Local space relative to the water layer, in metres. Reuse the output.
-export function channel(dest,index,seed,time){
+// The timber surface sits at -0.646 m. A short eased take-up lets the
+// floating porch clear its stops; once afloat it keeps 0.30 m of freeboard.
+export function landingRise(sea){
+ const h=sea+.946;
+ return h<=0?0:h<.12?h*ramp(h,0,.12):h
+}
+
+// Traffic in front of a roadside landing. The winch takes the open side
+// of each turnout; the hub's original throw and pickup position stay intact.
+export function lifeline(dest,side,time,drift,reel){
+ if(!side){
+  dest.x=.123+drift*2.61+.246*Math.cos(time*.834)*(1-.81*reel)-.211*reel;
+  dest.z=-3.988-drift*2.345+.229*Math.sin(time*.938)*(1-.91*reel)+1.331*reel
+ }else{
+  dest.x=side*(2.679+.742*drift+.084*Math.cos(time*.834)*(1-.78*reel)-.962*reel);
+  dest.z=-3.563-.964*drift+.107*Math.sin(time*.938)*(1-.86*reel)+.912*reel
+ }
+}
+
+// Debris moves in a single file. Pass the front of the nearest shelter
+// and bend around the back of the rescue box, never through a building.
+export function channel(dest,index,seed,time,side){
  const run=3*index+.236*Math.sin(seed+time*.414)-time*.817;
- const x=run-36*Math.floor((run+18)/36);
- const gap=ramp(x,-4.16,-1.82)*(1-ramp(x,4.89,8.43));
- const near=-5.233+1.263*Math.sin(seed+.63*x)+.194*Math.cos(time*.863+.26*index);
- dest.x=x;dest.z=near+gap*(-8.174+.058*Math.sin(seed+time*.937)-near);
- dest.yaw=.216*Math.sin(.732*time+seed)+.39*(1-gap)*Math.cos(x*.74)
+ const x=run-36*Math.floor((run+18)/36),s=x*side;
+ const turn=ramp(s,-1.45,1.59)*(1-ramp(s,4.97,8.6));
+ // Skirt the end of the snowbank beyond the aid-station tent.
+ const spit=ramp(s,-17.4,-13.62)*(1-ramp(s,-10.11,-6.62));
+ const near=-4.116+1.148*spit+.21*Math.sin(seed+.63*x)+.122*Math.cos(time*.863+.26*index);
+ dest.x=x;dest.z=near+turn*(-6.4+.118*Math.sin(seed+time*.937)-near);
+ const slope=ramp(s,-1.45,.08)*(1-ramp(s,.08,1.59))-ramp(s,4.97,6.83)*(1-ramp(s,6.83,8.6));
+ const bow=ramp(s,-17.4,-15.51)-ramp(s,-15.51,-13.62)-ramp(s,-10.11,-8.36)+ramp(s,-8.36,-6.62);
+ dest.yaw=.173*Math.sin(.732*time+seed)+side*(.616*slope-.311*bow)
 }

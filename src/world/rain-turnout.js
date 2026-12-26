@@ -1,6 +1,6 @@
 // Wet apron and forecourt. The line and light coordinates use the same
 // local axes as the runway equipment. No reflection render pass is needed.
-function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,awning,stripes,porchLight}){
+function rainTurnout(n,{root,floor,focus,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,awning,stripes,porchLight}){
  const sides=[-1,1],steel=0x757d80,bright=0xa7a9a1,coal=0x282e32,ink=0x171e21,bark=0x53463a,
   white=0xd2cbb5,red=0x8d3c2e,olive=0x38534a,ochre=0xb6823e,oxide=0x643c31;
  const amber=0xffbf74,aqua=0x93d5c7,clay=0xa85735;
@@ -242,39 +242,86 @@ function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
    }
   })
  }else{
-  // The little lamp stays above the floor of the alcove through the last day.
-   const shelter=group(root,-.57,0,-.62);
-   awning(shelter,0,1.624,0,4.97,2.624,floor,olive);
-   box(shelter,0,.164,-1.065,4.46,2.827,.091,coal);
-   for(let j=0;j<16;j++)box(shelter,-2.016+j*.267,.062,-1.001,.245,2.75,.032,bark);
-   box(shelter,0,1.472,1.217,4.721,.372,.182,olive);
-   const restSign=stencil(shelter,0,1.469,1.318,3.974,.341,'杉 林 服 务 区    /    REST    07','#42483c','#d8c799',0,.652);
-   const bulbs=[];
-   for(let j=-2;j<=2;j++){
-    const x=j*.882;
-    cyl(shelter,x,1.278,1.134,.077,.136,coal,.073,10);
-    bulbs.push(signal(shelter,x,1.186,1.134,.052,amber,.58,.732))
+  // A buoyant landing guided by four vertical piles. Keep the rainwater
+  // chain, cubby, animal, lamp and its receiver in the same moving frame.
+  const landing=group(root),deck=group(landing),top=-.946,mid=-.57;
+  landing.add(art,prises);
+  const tide=dayPlanMod.roadside;
+  // Long sealed steel drums take the load underneath the slatted deck.
+  for(let j=-2;j<=2;j++){
+   const z=-.62+.578*j;
+   cyl(deck,mid,top-.291,z,.203,4.943,j%2?olive:0x36494a,.203,19,0,Q);
+   for(const x of [-2.902,-1.793,-.57,.653,1.762]){
+    cyl(deck,x,top-.291,z,.211,.071,steel,.211,17,0,Q)
    }
-   box(shelter,-1.409,-.175,-.491,1.044,2.55,1.078,0x823f30,.067);
-   box(shelter,-1.409,.183,.047,.876,1.453,.045,ink);
-   for(let k=0;k<4;k++){
-    box(shelter,-1.409,.494-k*.211,.087,.814,.04,.137,bright);
-    for(let i=0;i<5;i++)cyl(shelter,-1.732+i*.152,.58-k*.211,.105,.052,.136,i%2?ochre:white,.043,8)
+  }
+  for(let i=0;i<19;i++){
+   const z=-2.003+.154*i;
+   box(deck,mid,top-.038,z,5.012,.076,.148,i%5?0x6c5140:0x765b45,.009);
+   for(const j of sides)cyl(deck,mid+j*2.373,top+.003,z,.016,.007,coal,.016,7)
+  }
+  for(const j of sides){
+   const edge=mid+j*2.507,post=edge+j*.203;
+   box(deck,edge,top-.133,-.617,.097,.234,2.966,olive,.018);
+   box(deck,mid,top-.142,-.617+1.463*j,5.02,.165,.1,steel,.012);
+   for(const z of [-1.854,.623]){
+    // The two rings slide around each pile with 24 mm radial clearance.
+    cyl(fixed,post,floor+1.82,z,.071,3.696,steel,.071,16);
+    cyl(fixed,post,floor+3.692,z,.098,.084,ochre,.098,14);
+    cyl(fixed,post,floor+.084,z,.131,.218,coal,.137,15);
+    for(let k=0;k<5;k++)cyl(fixed,post,floor+3.575-k*.149,z,.074,.071,k%2?white:oxide,.074,16);
+    box(deck,edge+.052*j,top-.153,z,.129,.265,.216,steel,.012);
+    for(const y of [top-.06,top-.254]){
+     ring(deck,post,y,z,.115,.02,bright,Q,0,tau,16);
+     cyl(deck,edge+.018*j,y,z,.032,.167,olive,.032,9,0,Q)
+    }
    }
-   stencil(shelter,-1.408,-.423,.082,.711,.215,'COFFEE','#683a30');
-   pack(shelter);
-  const gutter=group(root,-3.013,1.659,.801);
+  }
+  for(const j of sides){
+   for(let i=0;i<3;i++)box(deck,mid+j*(2.254-.25*i),top-.139,.906,.139,.131,.022,
+    i%2?coal:ochre,.004).rotation.z=j*.3;
+   // Mooring cleats and their feet stay clear of the guide sleeves.
+   const x=mid+j*1.955;
+   box(deck,x,top+.018,.673,.242,.036,.124,coal,.01);
+   for(const s of sides)cyl(deck,x+.057*s,top+.079,.673,.021,.114,steel,.023,9);
+   cyl(deck,x,top+.136,.673,.024,.321,bright,.024,9,0,Q)
+  }
+  pack(deck,.152);
+  const lip=group(landing,mid,top-.142,.919);
+  box(lip,0,0,0,1.516,.211,.036,olive,.017);pack(lip);
+  const tag=stencil(lip,0,0,.022,1.444,.176,'防 汛 浮 台    /    07','#384842','#efdfbe',0,.164,.58);
+  const shelter=group(landing,mid,0,-.62);
+  awning(shelter,0,1.624,0,4.97,2.624,top,olive);
+  box(shelter,0,.291,-1.065,4.46,2.474,.091,coal);
+  for(let j=0;j<16;j++)box(shelter,-2.016+j*.267,.246,-1.001,.245,2.384,.032,bark);
+  box(shelter,0,1.472,1.217,4.721,.372,.182,olive);
+  const restSign=stencil(shelter,0,1.469,1.318,3.974,.341,'杉 林 服 务 区    /    REST    07','#42483c','#d8c799',0,.652);
+  const bulbs=[];
+  for(let j=-2;j<=2;j++){
+   const x=j*.882;
+   cyl(shelter,x,1.278,1.134,.077,.136,coal,.073,10);
+   bulbs.push(signal(shelter,x,1.186,1.134,.052,amber,.58,.732))
+  }
+  box(shelter,-1.409,.077,-.491,1.044,2.046,1.078,0x823f30,.067);
+  box(shelter,-1.409,.183,.047,.876,1.453,.045,ink);
+  for(let k=0;k<4;k++){
+   box(shelter,-1.409,.494-k*.211,.087,.814,.04,.137,bright);
+   for(let i=0;i<5;i++)cyl(shelter,-1.732+i*.152,.58-k*.211,.105,.052,.136,i%2?ochre:white,.043,8)
+  }
+  stencil(shelter,-1.408,-.423,.082,.711,.215,'COFFEE','#683a30');
+  pack(shelter);
+  const gutter=group(landing,-3.013,1.659,.801);
   cyl(gutter,2.457,0,0,.079,4.928,oxide,.079,12,0,Q);
   for(let j=0;j<9;j++)cyl(gutter,j*.603,0,0,.089,.069,steel,.089,12,0,Q);
   cyl(gutter,4.821,-.16,0,.068,.299,oxide,.076,14);
   pack(gutter);
   // Insulated offcuts on a slatted bench. The front stays open to the light.
-  for(let j=0;j<8;j++)box(fixed,0,-.425,-.654+.15*j,1.784,.109,.141,j%2?bark:0x715744,.018);
+  for(let j=0;j<8;j++)box(art,0,-.425,-.654+.15*j,1.784,.109,.141,j%2?bark:0x715744,.018);
   for(const j of sides){
-   for(const k of sides)box(fixed,j*.749,-.949,k*.413-.124,.094,1.053,.127,coal,.016);
-   box(fixed,j*.749,-.528,-.127,.134,.124,1.198,steel,.018);
-   box(fixed,j*.749,-1.32,-.127,.079,.092,1.07,steel);
-   rod(fixed,[j*.749,-1.188,-.5],[j*.749,-.516,.263],.036,steel,9);
+   for(const k of sides)box(art,j*.749,-.712,k*.413-.124,.094,.468,.127,coal,.016);
+   box(art,j*.749,-.528,-.127,.134,.124,1.198,steel,.018);
+   box(art,j*.749,-.889,-.127,.079,.092,1.07,steel);
+   rod(art,[j*.749,-.874,-.5],[j*.749,-.516,.263],.036,steel,9);
    box(art,j*.396,-.024,-.128,.07,.66,.881,bark,.015);
    for(let i=0;i<7;i++)box(art,j*.395,-.26+.082*i,.312,.068,.078,.019,i%2?0x654835:0x765333,.009)
   }
@@ -288,7 +335,7 @@ function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
   for(const j of sides)bolt(art,j*.339,.191,.389,.015,bright);
   // Wool stays behind even after the passenger has climbed aboard.
   for(const j of sides){
-   const seam=group(root,.284*j,-.243,.084);
+   const seam=group(landing,.284*j,-.243,.084);
    box(seam,0,0,0,.075,.113,.473,0x835544,.032,3);
    for(let k=0;k<14;k++){
     const z=-.183+k*.028;
@@ -309,7 +356,7 @@ function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
    box(art,x,-.209+k*.119,.228,.032,.033,.268,0x8e5e3a,.01)
   }
   // Solar lamp on the bench, not on the roof of the den.
-  const lantern=group(root,.728,-.371,.307);
+  const lantern=group(landing,.728,-.371,.307);
   for(const h of [.036,.382])cyl(lantern,0,h,0,.147,.069,olive,.118,16);
   cyl(lantern,0,.45,0,.155,.116,steel,.054,16);
   cyl(lantern,0,.114,0,.073,.09,oxide,.045,15);
@@ -332,10 +379,10 @@ function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
   box(art,-.748,-.243,.058,.063,.249,.519,oxide,.021);
   // Look down through the rusted rain chain. Droplets fall at constant
   // acceleration and stop when it turns dry. No water crosses the cubby.
-  const chain=group(root,1.822,1.363,.806);
+  const chain=group(landing,1.822,1.363,.806);
   for(let i=0;i<22;i++)ring(chain,0,-i*.12,0,.069,.014,oxide,0,i%2?Q:0,tau,12);
   pack(chain,.173);
-  const drops=group(root,1.824,floor,.819);
+  const drops=group(landing,1.824,top,.819);
   const stream=[];
   for(let i=0;i<8;i++){
    const tip=group(drops,.116*(r()-.5),0,.129*(r()-.5));
@@ -449,19 +496,23 @@ function rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signa
    needles(fixed,x,floor,z,h,false)
   }
   let guest;
-  updates.push((t,done)=>{
+  updates.push((t,done,sea)=>{
    const {sag,lean,fall,damp}=layAge;
+   const lift=tide.landingRise(sea);
+   landing.position.y=lift;
+   landing.localToWorld(focus.point.set(0,0,0));
+   tag.value=.113+.371*T.MathUtils.smoothstep(lift,.1,.789);
    prises.visible=!done;
    if(!done){guest??=catFriend.porch(prises,porchLight);guest(t)}
-   porchLight.set(spill.x,spill.y,spill.z,done?.496:.636);
+   porchLight.set(spill.x,spill.y+lift,spill.z,done?.496:.636);
    const droop=-.153*sag;
    gutter.rotation.z=droop;
    const x=-3.013+4.821*Math.cos(droop),y=1.363+4.821*Math.sin(droop);
-   chain.position.set(x,y,.801);chain.scale.y=(y-floor-.038)/2.73;
+   chain.position.set(x,y,.801);chain.scale.y=(y-top-.038)/2.73;
    drops.position.x=x;drops.visible=wet>.071;
    for(let j=0;j<stream.length;j++){
     const q=(t*1.382+j*.125)%1;
-    stream[j].position.y=.029+(y-floor)*(1-q*q);
+    stream[j].position.y=.029+(y-top)*(1-q*q);
     stream[j].scale.y=.12+q*(.54+.76*sag)
    }
    fir.rotation.z=.039+1.469*fall;

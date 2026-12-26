@@ -64,7 +64,8 @@ function trailPanel(i){
 }
 function layBox(){
  const i=S.detour,x=lay(),done=recovered(i);
- const text=done?x.memory:x.clue+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
+ const hint=surgeLook(i)&&[2,4,7].includes(i)?'橙色浮环标着水下的回收点。':x.clue;
+ const text=done?x.memory:hint+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
  let act=(windowBlinds()&&has('shutter')?btn('升起百叶','blinds'):'')+btn((done?'回看'+x.name:'望向'+x.object),'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
  else act+=btn(S.magnets.some(p=>p.id===i)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',i);
@@ -78,15 +79,44 @@ const stopViews={
  7:[[-3.822,-.025,-1.63,21.756,.841],[0,.024,.178,8.972,.833]],
  8:[[-3.568,-.946,-3.09,21.871],[3.179,-1.086,-2.957,10.58]],
  3:[[1.03,.416,-.017,18.32,1.103],[7.392,-.112,-1.113,25.12,1.314]],
- 6:[[0,-.047,.056,11.46,1.51],[5.411,.472,-2.562,30.76,1.432]],
+ 6:[[0,-.047,.056,11.46,1.51],[5.411,.472,-2.562,30.76,1.432],[-.49,1.27,0,49.1,1.43]],
  2:[[-5.14,.37,-4.936,26.7,1.162],[2.419,.717,-2.86,27.4,1.465]],
  4:[[-8.456,-1.733,-3.883,30.4,1.452],[2.712,.864,-1.14,26.3,1.358]],
  1:[[-2.07,1.02,-1.46,23.3,1.483],[3.69,.841,-2.14,24.2]],
  5:[[-3.27,.461,-2.91,24.6,1.76],[3.64,1.08,-6.28,26.8,1.451]]
 };
+// During a surge the guide follows the visible part of the landmark.
+// Dry-ground observations return as soon as the incident is over.
+const highWaterViews={
+ 1:[[1.59,23.3],[1.47,25.7]],
+ 2:[[1.792,26.7],[1.689,23.2]],
+ 3:[[1.958,21.42],[1.926,28.4]],
+ 4:[[1.943,28.2],[2.158,24.9]],
+ 5:[[1.57,23.6],[1.98,26.8]],
+ 6:[[2.224,12.71],[1.397,26.21],[1.57,49.1]],
+ 7:[[1.796,20.38],[1.616,14.04]],
+ 8:[[1.83,17.71],[2.427,12.23]]
+};
+function surgeLook(n){return S.detour===n&&S.event?.kind==='flood'}
+function stopNotes(n){
+ const age=dayPlanMod.roadside.conditions(n,S.day);
+ if(n===6)age.views.push('防汛浮台');
+ if(!surgeLook(n))return age;
+ const done=recovered(n);
+ if(n===2)age.note='冷藏拖车沉在北线的水里。水面上的浮环连着车架。';
+ if(n===3){age.views[1]='旧航站楼';age.note='跑道浸在水下，抬头还能看见航站楼的顶棚。'}
+ if(n===4)age.note='水漫过了木桥，桥头的立柱还在。观测镜前有只浮环。';
+ if(n===6)age.note=done?'小满已经上车。空窝和提灯还在浮台上。':'水涨了，四根导向桩之间的木台也升了起来。小满的毯子还干着。';
+ if(n===7)age.note=done?'广告牌一盏一盏亮起。回到桌边，还能听见短片里的火车。':'洪水淹过了售票窗的下沿。水面上的浮环系着防水放映盒。';
+ if(n===8){
+  age.views=['救援站屋脊','东帐信号灯'];
+  age.note=done?'屋脊的应急灯已经亮了。洪水退去，帐篷里还能见到合影上的那张桌子。':'洪水漫过了帐门，东帐的灯忽明忽暗。接通值班灯，它就能一直亮着。'
+ }
+ return age
+}
 function stopLedger(i){
  if(citySky||storedTrip||!stopViews[i])return '';
- const age=dayPlanMod.roadside.conditions(i,S.day);
+ const age=stopNotes(i);
  const gauge=age.rise>0?' · 常水位较首日升高 '+Math.max(1,Math.round(100*age.rise))+' 厘米':'';
  return rowBox('peak',turnouts[i-1].name+' · 第 '+S.day+' 天'+gauge,age.note,
   age.views.map((v,j)=>btn('看'+v,'stopView',String(j))).join('')+btn('回到书桌','deskHome'))
@@ -108,11 +138,12 @@ function stopView(which){
  if(!lens||citySky||inMotion||S.travel)return;
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
- const [x,y,z,f,span=1.687]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
- const eye=V(-.024,1.426,-1.287),v=V(X-(Z*x+X*z)/d,Y+y,Z+(X*x-Z*z)/d).sub(eye);
+ const [x,y,z,angle,span=1.687]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
+ const [level,f]=surgeLook(n)?highWaterViews[n][which]:[Y+y,angle];
+ const eye=V(-.024,1.426,-1.287),v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d).sub(eye);
  stopShot=[eye,f,n,span];
  teleport('desk',()=>{
-  const age=dayPlanMod.roadside.conditions(n,S.day);
+  const age=stopNotes(n);
   cue('stopView',+which);msg(age.views[which]+' · 第 '+S.day+' 天　'+age.note+'　Q 返回手记',4600)
  },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),f])
 }

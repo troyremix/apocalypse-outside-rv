@@ -301,7 +301,8 @@ function dangerView(){
   txt+=rowBox('rain',n===2?'漂流箱已系牢':n?'收回浮索':'窗边的漂流箱',
    (n===2?'现在可以选择应对方式。':'点窗外带灯的箱子，或在这里操作。放索和收索都不耗电、不占时间。')+ends+
    (S.blinds?' 请先升起百叶。':''),n===2?btn('看漂流箱','watch','', '',S.blinds):
-    btn(n?'收索到车边':'放出浮索','floodLine',n?'reel':'cast','main',S.blinds))
+    btn(n?'收索到车边':'放出浮索','floodLine',n?'reel':'cast','main',S.blinds)+
+    (S.detour?btn('对准漂流箱','watch','','',S.blinds):''))
  }
  if(!e&&hasFloatLamp(here()))txt+=rowBox('lamp',regions[S.site][0]+'的浮灯','挂在窗边的灯会跟着阅读灯明暗变化。',btn('看窗前浮灯','floatView'));
  if(alert){
@@ -586,13 +587,19 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['layKit','layFind','kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus'].includes(act);
+  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus','floodLine'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const result=transact(act,arg);
   if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
+   if(act==='floodLine'){
+    // Keep the active rope and clock attached to the same incident.
+    if(checkpoint.event.haul)S.event.haul=checkpoint.event.haul;else delete S.event.haul;
+    S.agenda=checkpoint.agenda;
+    return warn('浮索进度未能保存，已恢复原状。可以重试。')
+   }
    Object.assign(S,checkpoint);
    if(act==='whitebird')return;
    if(act==='replyBus')return coachRadio.retry();
@@ -662,7 +669,9 @@ function roadAction(act,arg=''){
   const burst=!was&&S.event;
   const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
   if(act==='floodLine'){
-   if(book.open||player!=='desk')lookWindow();
+   if(book.open||player!=='desk'){
+    if(S.detour)floatLine.watch();else lookWindow()
+   }
    msg(result.line,3400);return
   }
   if(burst)cue('alert');else if(signal)cue('watchBell');
@@ -834,7 +843,7 @@ book.addEventListener('click',async e=>{
  case 'cat':category=x;showBook('shop');break;
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
- case 'watch':lookWindow();break;
+ case 'watch':if(S.detour&&S.event?.kind==='flood'&&!windowBlinds())floatLine.watch();else lookWindow();break;
  case 'sighting':{
   if(S.event){sayRoad('先安顿当前险情，再观察窗外动向。',true);break}
   if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);break}

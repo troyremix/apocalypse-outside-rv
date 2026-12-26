@@ -548,6 +548,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
    case 'stopView':{
     const n=S.detour,[x,,z]=turnouts[n-1].aim,age=dayPlanMod.roadside.conditions(n,S.day);
     const p=steer(x+(source?3.9:-3.5),z-2);
+    if(S.event?.kind==='flood')floodFocus(2.731);
     if(n===1||n===5){
      const {sag,lean}=age;
      wash(132,377,.297+.16*sag,2.716,.05,p,farField,.93,.26,.49);
@@ -613,9 +614,18 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
       }
      }
     }else if(n===6){
-     if(!source){
+     if(!source||source===2){
       const w=.41+.59*climate.value;
-      if(!S.catHome&&!recovered(n))mew(p,false,1.47);
+      if(S.event?.kind==='flood'){
+       const post=steer(x,z);
+       wash(154,523,.297,1.779,.033,post,farField,1.42,.237,.386);
+       for(const [d,k] of [[.274,1],[.494,.39],[.992,.704]]){
+        air(942,.19*k,.102,d,post,farField,1.87,.006);
+        tone(163,.077*k,.387,d,'wood',post,farField,.012,75);
+        tone(581,.047*k,.523,d+.041,'sine',post,farField,.006,563)
+       }
+      }
+      if(!S.catHome&&!recovered(n))mew(steer(x,z),false,S.event?.kind==='flood'?2.697:1.47);
       // A trickle strikes the metal gutter on the far side of the eaves.
       const edge=steer(-1,-6.41);
       wash(1654,799,(.085+.099*age.sag)*w,2.146,.464,edge,farField,1.97,.35,.619);
@@ -636,7 +646,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     }else if(n===7){
      const seat=source?steer(x,z):steer(.46,-13.773);
      const lit=recovered(7);
-     if(source&&!lit)projector(seat,farField,1.15);
+     if(source&&!lit&&S.event?.kind!=='flood')projector(seat,farField,1.15);
      if(source&&lit){
       // Only the marquee and its small transformer are still outside.
       for(const hz of [98,196,294])tone(hz,.043*(98/hz),2.317,.017,'sine',seat,farField,.18,hz*.993)
@@ -658,6 +668,16 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
      const k=1-.51*age.snow;
      if(source){
       wash(316,222,.196*k,1.937,.153,tent,farField,1.31,.48,.623);
+      if(S.event?.kind==='flood'){
+       const live=recovered(8);
+       wash(393,861,.255,2.144,.071,tent,farField,1.34,.367,.533);
+       for(const d of (live?[.261,.354]:[.344,1.628])){
+        air(2146,.216,.095,d,tent,farField,1.96,.004);
+        tone(257,.092,.185,d,'hinge',tent,farField,.007,167)
+       }
+       if(live)tone(196,.041,1.967,.364,'sine',tent,farField,.143,195);
+       break
+      }
       // An enamel lid lifts briefly in the wind under the open awning.
       for(const [d,v] of [[.539,1],[.617,.38],[1.731,.61]]){
        air(1674,.164*v,.096,d,tent,farField,1.713,.008);
@@ -1289,7 +1309,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   wash(1329,671,near?.088:.047,d*.52,delay+.21,pan,bus,2.9,.41,.61)
  }
  function surge(pan=random(-.72,.72),strength=.79,contactHit=false){
-  const v=strength*.84;
+  const v=strength*.84*(1-.389*waterFocus(ctx.currentTime));
   // A wave already playing should not swallow a new, visible pane impact.
   if(contactHit){
    air(131,.93*v,.98,0,pan,skin,.75,.022);
@@ -1751,7 +1771,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   // Let a foreground sound emerge gently from the air and roof beds.
   // No gain changes reach interior actions, cabin noise or the music bus.
   const foreground=Math.max(coveFocus,Math.min(1,Math.max(0,(storyUntil-t)*1.27)),.49*Math.min(1,Math.max(0,(gestureUntil-t)*1.7)));
-  const space=(1-.238*Math.min(1,Math.max(0,(passage-t)*.68)))*(1-.36*foreground)*(1-.39*coveFocus);
+  const space=(flood?1-.502*waterFocus(t):1)*(1-.238*Math.min(1,Math.max(0,(passage-t)*.68)))*(1-.36*foreground)*(1-.39*coveFocus);
   const weather=(kind==='horde'?.69:virus?.59:1)*calm*(kind?1:1-wet*(.55-.69*downpour.value))*space;
   const gust=typeof gustForce==='function'?gustForce():.47+.25*Math.sin(t*.571)+.11*Math.sin(t*.217);
   windSpeed=Math.max(0,Math.min(1,Number.isFinite(gust)?gust:0));
@@ -2108,22 +2128,52 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  // the entire cue, including while muted. Other actions keep their old cue.
  // Short, position-dependent mechanical transients. The distant stay and
  // timber run through the window filter, the low thump through the shell.
- function floatSound(step,x,z){
+ // Pull back only the weather bed during a close listen or a line
+ // movement. The radio, cabin actions and user volume stay untouched.
+ let floodUntil=-1,winchBus=null;
+ function floodFocus(span){
+  floodUntil=Math.max(floodUntil,ctx.currentTime+span);nextMix=0
+ }
+ function waterFocus(t){return clamp((floodUntil-t)*1.24,0,1)}
+ function endWinch(){
+  floodUntil=-1;
+  if(!winchBus)return;
+  for(const out of [winchBus.frame,winchBus.air])fade(out.gain,0,.016);
+  for(const src of winchBus.live)try{src.stop(ctx.currentTime+.093)}catch{}
+  winchBus.live.clear();winchBus=null
+ }
+ function floatSound(step,x,z,bearing){
   if(!playing()||S.event?.kind!=='flood'||S.travel||aircraft()||tour.active)return;
-  const end=steer(x,z),guide=steer(-.676,-1.908);
+  if(!winchBus){
+   const live=new Set(),path=target=>{
+    const bus=g(1);bus.connect(target);voiceGroups.set(bus,live);return bus
+   };
+   winchBus={frame:path(skin),air:path(farField),live}
+  }
+  const end=steer(x,z),guide=steer(bearing.x,bearing.z),body=winchBus.frame,water=winchBus.air;
+  floodFocus(step===1?1.577:3.884);
+  // The clutch, ratchet teeth and hard stop conduct through the cab wall.
+  const tooth=(d,k)=>{
+   air(1418,.244*k,.082,d,guide,body,1.81,.003);
+   tone(426,.071*k,.121,d,'hinge',guide,body,.004,339);
+   tone(961,.032*k,.155,d+.011,'sine',guide,body,.005,874);
+   tone(147,.044*k,.23,d+.016,'wood',guide,body,.016,89)
+  };
   if(step===1){
-   wash(516,1359,.176,.53,0,guide,skin,2.3,.14,.41);
-   for(let i=0;i<4;i++)air(296+47*i,.135,.186,.084*i,lerp(guide,end,i/3),farField,1.91,.006);
-   air(169,.258,.366,.405,end,farField,1.57,.012);
-   tone(721,.037,.401,.419,'sine',end,farField,.016,652)
+   tooth(.008,1.16);
+   wash(492,1574,.289,.685,.025,guide,body,2.1,.21,.51);
+   for(let i=0;i<6;i++)air(333+68*i,.266,.251,.044+.115*i,lerp(guide,end,i/5),water,1.68,.009);
+   air(238,.545,.446,.693,end,water,1.26,.013);
+   tone(721,.089,.534,.756,'sine',end,water,.016,651);
+   tooth(.837,.87)
   }else{
-   wash(116,199,.104,2.917,0,guide,skin,4.73,.22,.68);
+   wash(116,287,.226,2.939,0,guide,body,4.08,.24,.72);
    for(let i=0;i<16;i++){
-    const a=i/15,t=2.93*(.47*a+.53*Math.acos(1-2*a)/pi);
-    air(i%4?634:441,.061+.049*Math.sin(pi*a),.085,t,guide,skin,2.62,.006)
+    const a=i/15,t=3.04*(.37*a+.63*Math.acos(1-2*a)/pi);
+    tooth(t,(i%4?.67:1.03)*(.83+.24*Math.sin(pi*a)))
    }
-   air(158,.249,.535,3.148,guide,skin,1.51,.014);
-   tone(266,.035,.424,3.17,'wood',guide,skin,.009,168)
+   air(158,.497,.635,3.152,guide,body,1.41,.014);
+   tone(266,.109,.488,3.206,'wood',guide,body,.009,117)
   }
  }
  function refugeSound(kind,x,z){
@@ -2749,6 +2799,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   }
   const first=lastEvent!==kind;
   if(first){
+   if(lastEvent==='flood')endWinch();
    if(!kind){calmUntil=t+5;nextSite=Math.max(nextSite,t+2.26)}
    lastEvent=kind;nextEvent=t;nextDrip=t;nextMix=0;passage=-20
   }

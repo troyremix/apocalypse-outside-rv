@@ -32,7 +32,7 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
    ball(mount,0,0,0,R,R*1.056,R,m,10);
    const light=new T.SpriteMaterial({map:glowMap,color:tint,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
    const halo=new T.Sprite(light);halo.position.set(0,0,R*.85);halo.scale.setScalar(18*R);mount.add(halo);
-   const lamp={m,light,tint,on,off,phase,mount,voltage:1};
+   const lamp={m,light,tint,on,off,phase,mount,halo,voltage:1};
    lit.push(lamp);return lamp
   };
   const bolt=(g,x,y,z,R=.027,c=ash)=>cyl(g,x,y,z,R,.052,c,R,7,Q);
@@ -196,7 +196,7 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
   }else if(n===2||n===4){
    winterTurnout(n,{root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,railLamp,railing,stripes,pedestal,trunk});
   }else if(n===3||n===6){
-   rainTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,awning,stripes,porchLight});
+   rainTurnout(n,{root,floor,focus,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,awning,stripes,porchLight});
   }else if(n===5){
    // A moored bell buoy, with a second much taller shore beacon.
    const float=group(root),buoy=group(float);
@@ -309,6 +309,53 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
    })
   }else{
    lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,stripes,porchLight});
+  }
+  if(n===2||n===4||n===7){
+   // Low retrieval points have a small marker on a spring reel. It rests
+   // on the two forks when the water goes down. The ring carries the pick.
+   const [x,z,dock,edge]=n===2?[-.706,1.439,.103,.463]:n===4?[-.841,.647,.037,.46]:[.529,1.114,.237,-.073];
+   const y=dock-Y,ref=V(x,0,z).applyAxisAngle(V(0,1,0),root.rotation.y).add(root.position);
+   for(const j of sides){
+    const u=x+.159*j;
+    box(fixed,u,y-.094,(edge+z+.257)*.5,.069,.047,z+.257-edge,dark,.01);
+    rod(fixed,[u,y-.203,edge],[u,y-.113,z-.14],.024,alloy,7);
+    box(fixed,u,y-.058,z+.241,.069,.069,.037,ochre,.007)
+   }
+   cyl(fixed,x,y-.129,z,.096,.134,moss,.098,14);
+   cyl(fixed,x,y-.061,z,.104,.024,alloy,.104,14);
+   const cable=group(root,x,y-.044,z);
+   cyl(cable,0,.5,0,.011,1,canvas,.011,7);
+   pack(cable);
+   const tyre=group(root,x,y,z),orange=0xc75830;
+   ring(tyre,0,0,0,.241,.068,orange,Q,0,tau,32);
+   for(let j=0;j<4;j++){
+    const a=j*Q+.252;
+    ring(tyre,0,0,0,.241,.071,canvas,Q,0,.352,6).rotateZ(a-.176);
+    const pt=(d,r,h)=>[r*Math.cos(d),h,r*Math.sin(d)];
+    tube(tyre,[pt(a,.304,.014),pt(a+.784,.358,-.042),pt(a+Q,.304,.014)],.012,ash,9);
+    rod(tyre,[0,.021,0],pt(a,.224,.029),.016,walnut,7)
+   }
+   cyl(tyre,0,.026,0,.049,.083,alloy,.042,11);
+   ring(tyre,0,.105,0,.047,.014,ochre,0,0,tau,15);
+   cyl(tyre,0,.192,.237,.038,.286,orange,.026,14);
+   cyl(tyre,0,.236,.237,.034,.067,canvas,.031,14);
+   for(const h of [.081,.282,.332])cyl(tyre,0,h,.237,.049,.023,h===.332?ochre:rubber,.048,14);
+   for(const j of sides)cyl(tyre,j*.054,.388,.237,.005,.121,alloy,.005,7);
+   cyl(tyre,0,.445,.237,.068,.014,rubber,.049,17);
+   cyl(tyre,0,.456,.237,.043,.009,alloy,.036,15);
+   pack(tyre);
+   const tip=signal(tyre,0,.388,.237,.055,amber,.45,.814);
+   // Keep the billboard behind the guard and its upright at every pitch.
+   tip.halo.position.z=-.081;
+   updates.push((t,done,sea)=>{
+    const h=sea>-.3?floatLine.height(ref.x,ref.z,t,horizon.tide.value,gustForce(),0,0):0;
+    const rise=Math.max(0,sea+h+.026-dock),free=T.MathUtils.smoothstep(rise,0,.164);
+    tyre.position.y=y+rise;cable.scale.y=.067+rise;
+    tyre.rotation.set(free*.112*Math.sin(t*2.16),free*.197*Math.sin(.957*t),free*.119*Math.cos(t*2.764+x));
+    tip.tint=done?aqua:amber;tip.voltage=free;
+    if(free)tyre.localToWorld(focus.point.set(0,.133,0));
+    else focus.point.set(X,Y,Z)
+   })
   }
   for(const g of [fixed,art,prises])if(g.children.some(o=>o.isMesh))pack(g);
   function smooth(t,d){return T.MathUtils.smoothstep(t,d,d+.31)}

@@ -8,7 +8,7 @@
 #radioLine #rideNote div:last-child button:first-child{background:#e3cca3;color:#231e16;text-shadow:none}
 #radioLine #rideNote div:first-child button{padding:3px;background:none;color:#d7cbb8;border:0}
 #radioLine #rideNote button:hover{border-color:#f4d099;filter:brightness(1.12)}
-#radioLine:has(#rideNote:not([hidden])) #objective[data-dest=start]{display:none}
+#radioLine:has(#rideNote:not([hidden])) #objective[data-dest=start]:not([data-goal]){display:none}
 #rideTools{flex-wrap:wrap;gap:6px;margin:10px 0;max-width:none}
 #rideTools button{padding:7px 10px;font-size:13px}
 @media(max-height:520px),(max-width:550px){
@@ -19,10 +19,7 @@
  #radioLine #rideNote button{font-size:13px;padding:4px 7px}
 }
 @media(max-height:520px) and (orientation:landscape){
- #radioLine:has(#rideNote:not([hidden])){align-items:start;flex-direction:row-reverse}
- #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-left:auto;order:-1}
- #rideNote{width:min(300px,44vw)}
- #radioLine:has(#rideNote:not([hidden])){justify-content:flex-end;flex-direction:row}
- #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-left:0;margin-right:auto}
- #rideNote{max-height:calc(100dvh - 130px);overflow:auto;pointer-events:auto;touch-action:pan-y}
+ #radioLine:has(#rideNote:not([hidden])){align-items:start;justify-content:flex-end;flex-direction:row}
+ #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-right:auto;order:-1}
+ #rideNote{width:min(300px,44vw);max-height:calc(100dvh - 130px);overflow:auto;pointer-events:auto;touch-action:pan-y}
 }

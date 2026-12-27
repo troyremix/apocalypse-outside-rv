@@ -309,6 +309,7 @@ function scheduleEvent(kind){
  S.seen[kind]=Math.min(1e8,(S.seen[kind]||0)+1);logLine('收到预警 · '+distress[kind][0])
 }
 // Keep each perk on its own journey. Preview-only rooms are visual.
+const terraceCost={steel:8,wire:4,cloth:4};
 const bathRates=['未安装','静水','细流','涌泉'],bathCost={steel:2,wire:2,cloth:1};
 function bathRest(){return S.bathFlow>=2?12:8}
 const restPerks={coffee:[1,6,'rearveranda'],stove:[2,5,'skyloft'],hearth:[4,5],onsen:[8,8]};
@@ -554,7 +555,7 @@ function transact(verb,arg){
   case 'beacon':{
    const item=beacons[arg];check(item&&!has(arg),'设备已安装');check(has('bench'),'请先造折叠工作台');spend(item[2]);S.beacons|=item[0];
    line='已安装'+item[1]+'。'+item[3];break}
-  case 'extend':check(!S.deck,'观景温室已装好');check(has('bench'),'先造折叠工作台');spend({steel:8,wire:4,cloth:4});S.deck=true;S.crop=1;line='侧舱已装好，按 U 打开玻璃温室。';break;
+  case 'extend':check(!S.deck,'观景温室已装好');check(has('bench'),'先造折叠工作台');spend(terraceCost);S.deck=true;S.crop=1;line='侧舱已装好，按 U 打开玻璃温室。';break;
   case 'fireAir':{
    check(S.deck&&S.expanded&&S.rig.terraceTheme===1,'先展开雪夜壁炉茶室。');
    check(!arg||arg==='tend','请选择炉门下方的铜柄。');

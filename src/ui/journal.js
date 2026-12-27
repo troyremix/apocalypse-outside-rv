@@ -91,6 +91,7 @@ function roadHUD(){
  else if(roadConflict&&!fieldTrial){label='其他页面已存档 · 导出本页';dest='notes'}
   else if(protectedRoad!==null&&!fieldTrial){label='旧档暂时只读 · 查看旅记';dest='notes'}
  else if(!e&&!signal){label=dayHint();dest='start'}
+ $('objective').toggleAttribute('data-goal',!!S.rigGoal);
  $('objective').innerHTML=label?svg(dest==='visit'?'base':pages[dest][1])+label+'　›':'';$('objective').dataset.dest=dest;
  $('bookOpen').innerHTML='今日行程 <kbd>B</kbd>';
  $('pWeather').textContent=inCyber?'换废都天光':e?'查看险情':'换天气';
@@ -198,7 +199,8 @@ function sideRoom(){
  }
  if(deck)return rowBox('leaf','观景温室　·　'+(S.expanded?'已展开':'已收拢'),'从侧门进去，右侧是水培槽，左侧是暖座。靠近水培槽可以查看本茬、备种或采摘。',
   (S.expanded?prime('到菜架边','gardenView'):'')+btn('走进温室','walkin')+btn(S.expanded?'收起 · U':'展开 · U','slideOut')+navTo('改换侧舱','rig'))+sowing;
- return rowBox('leaf','观景温室　·　侧舱扩建',has('bench')?'用 8 金属、4 元件、4 织物扩建玻璃温室。':'先在工坊制作工作台，再扩建玻璃温室。',has('bench')?prime('建造温室','extend'):btn('前往工坊','cat','工坊'))
+ const shortage=shortOf(terraceCost);
+ return '<div data-topic="side">'+rowBox('leaf','观景温室　·　侧舱扩建',has('bench')?'建造不耗时，用 '+joinGoods(terraceCost)+'。'+(shortage?'还缺 '+shortage+'。':'材料已齐。'):'先在工坊制作工作台，再扩建玻璃温室。',has('bench')?(shortage?navTo('查材料来源','works'):prime('建造温室','extend')):btn('前往工坊','cat','工坊'))+'</div>'
 }
 function warmerRow(){
  const mode=S.cupHeat;
@@ -623,7 +625,13 @@ function roadAction(act,arg=''){
  const from=S.site,was=!!S.event;
  const movingMeal=act==='packMeal'||act==='unpackMeal';
  const bite=act==='eat'&&!terminal?S.dish:'';
- const warn=line=>{if(galleyHob.active)galleyHob.notice(line);else if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
+ const warn=line=>{
+  if(typeof firstRide!=='undefined'&&!terminal){
+   if(act==='drone'&&S.bag.energy<6)firstRide.suggest('power');
+   if(act==='blinds'&&!has('shutter'))firstRide.suggest('blinds');
+   if(act==='packMeal'&&S.boxedDish)firstRide.suggest('meal')
+  }
+  if(galleyHob.active)galleyHob.notice(line);else if(movingMeal&&chiller.active)chiller.mealNotice(line);else sayRoad(line,true)};
  try{
   if(act==='sow'&&rigPreview)throw Error('请先退出改装预览。');
   if(act==='fireAir'&&rigPreview)throw Error('请先退出改装预览。');
@@ -663,7 +671,7 @@ function roadAction(act,arg=''){
   const {result,checkpoint}=edit;
   if(typeof firstRide!=='undefined')firstRide.changed(act,checkpoint);
   const signal=watchRun.warned(S)&&!alerted;
-  if(signal)result.line=watchTitle()+'。按 X 查看防护。'+result.line;
+  if(signal)result.line=watchTitle()+'。车内安全，停留不计时。'+(touch?'点预警或按 X 查看防护。':'按 X 查看防护。')+(touch?result.line.replace('按 J 享用','点餐盘享用'):result.line);
   if(S.vigil&&S.vigil.steps!==cycle&&act!=='respond'){
    const failed=S.vigil.failures!==failures;
    result.line=(failed?'外接断电，按 X 抢修。':'已自动安全度过险情。')+result.line;
@@ -807,10 +815,10 @@ function roadAction(act,arg=''){
 function finishFlight(goods,expedition=false,salvage=false,pier=false,localBox=false){
  $('hud').hidden=false;clear();canvas.focus();
  if(pier)return roadAction('pierRecover','drone');
- if(localBox||expedition||salvage||(goods&&Object.keys(goods).length))roadAction('cargo',{goods,expedition,salvage,localBox});else msg('空舱返航，没有消耗时间和电量。按 B 查看今日目标。')
+ if(localBox||expedition||salvage||(goods&&Object.keys(goods).length))roadAction('cargo',{goods,expedition,salvage,localBox});else{msg('空舱返航，没有消耗时间和电量。');firstRide.suggest('drone')}
 }
 function takePhoto(){
- if(!has('photo'))return msg('在「建造 · 数码」里添置电子相框后即可拍照。');
+ if(!has('photo')){firstRide.suggest('photo');return msg('在「建造 · 数码」里添置电子相框后即可拍照。')}
  if(terminal)closeModal();snapshotWanted=S
 }
 function exportPostcard(index,custom=null){
@@ -1081,6 +1089,6 @@ function viewGuest(preview=0){
   if(storedTrip&&preview===3){previewSnow();return}
   if(storedTrip&&(preview===1||preview===2)){previewCove(preview);return}
    if(storedTrip)place([-1.35,1.52,.134,-.82654,-.1473,65]);
-  msg(storedTrip?'满配参观　·　按 X 追踪险情，Y 回到自己的车。':'回到了自己的房车。',3010)
+  msg(storedTrip?'满配参观不存档。'+(touch?'点今日行程 → 结束参观，回到自己的车。':'按 X 追踪险情，Y 回到自己的车。'):'回到了自己的房车。',3010)
  })
 }

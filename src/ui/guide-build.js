@@ -85,7 +85,7 @@ const buildPages=[
   '建造 → 工坊 → 折叠工作台。起居 → 建造温室 → 展开（U），等舱门滑开。改装 → 侧舱落地玻璃房，可换温室、壁炉茶室或暖雾汤屋。',
   '温室要 8 金属、4 元件、4 织物。建造不走时，换主题和收展免费。驻车并结束飞行或巡游后才能收展。',
   '点「走进」可直接到门前。换主题保留作物，收起暂停生长。点收起退回车内。两侧一起开还要有二层工坊。','home',
-  ()=>S.deck?terraceThemes[S.rig.terraceTheme][0]+(S.expanded?'已展开。':'已收拢。去起居展开即可。'):!has('bench')?guideFitQuote('bench'):shortOf({steel:8,wire:4,cloth:4})||'温室材料已齐。'],
+  ()=>S.deck?terraceThemes[S.rig.terraceTheme][0]+(S.expanded?'已展开。':'已收拢。去起居展开即可。'):!has('bench')?guideFitQuote('bench'):shortOf(terraceCost)||'温室材料已齐。'],
  ['veranda','改装','想坐在车尾喝手冲、听黑胶，怎么去？','书房 车尾阳台 悬挑 尾阳台 手冲咖啡 黑胶唱机 扶手椅',
   '卧室后面可以扩出一间悬挑书房。',
   '改装 → 车尾书房 → 步入，或点尾阳台（6）。点咖啡台手冲，点唱机落针，再点暂停。点扶手椅坐下。',

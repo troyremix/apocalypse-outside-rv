@@ -361,6 +361,15 @@ node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 - `node tests/travel/glass-garden.cjs` 检查行车扣费、旧档、保存失败回退、取件、纪念章、返程、重载、百日变化、洪峰和尸群触控模拟，单独测原生 1440p 风暴。
 - `node --test tests/model/fridge-magnets.cjs tests/model/turnout-water.cjs` 检查摆放空间、拾取点、洪水及步道边界。
 
+## 07.96.0　上车手记与随车指南
+
+运行前用 Node 22 或更新版本执行 `node build.cjs`。以下脚本只使用全新 Chrome 临时上下文与合成旅程，从项目根目录运行。可在命令末尾指定离线文件和截图目录。
+
+- `node tests/progression/first-ride.cjs` 从可见菜单入车、制作、直接点灯、静置、跳过、缺料、写入失败、触控购置、两餐和旧邮局实飞。第一个参数也支持已发布的游戏网址，线上仅跑空档点灯和跳过。
+- `node tests/progression/road-guide.cjs` 逐条打开指南，查主菜单、按键、触屏、窄屏、临时参观、跳转、暂停返回、偏好与只读状态。
+- `node tests/progression/ride-equivalence.cjs` 以相同新车比较开启和关闭引导的全旅程数据，另测满仓、低电、侧舱和找不到物件。
+- `node tests/performance/first-ride.cjs` 单独运行。原生 2560 × 1440 观察有手记时的画布提交、音频状态与净景静置，设备和读数写入测试目录。
+
 ## 07.95.0　窗外选景
 
 - `node tests/travel/vista-album.cjs` 从选景进入八个驻车视角。检查照片、日期、夜间、按键、换景、临时取件、触屏布局、存档访问隔离及返回主菜单。

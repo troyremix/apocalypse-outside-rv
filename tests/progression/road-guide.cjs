@@ -38,6 +38,8 @@ async function run(){
   for(const [q,id] of Object.entries(topics)){
    await p.fill('#manualSearch',q);assert.equal(await p.getAttribute('#manualList button','data-entry'),id,q);
   }
+  await p.fill('#manualSearch','怎样去雾港花房');assert.match(await p.innerText('#manualBody'),/恒温种匣/);
+  await p.fill('#manualSearch','防水继电器');assert.match(await p.innerText('#manualBody'),/外海风场/);
   await p.getByRole('button',{name:'改装',exact:true}).first().click();assert(await is('[data-entry=expand]'));assert(!await is('[data-entry=meal]'));
   await p.fill('#manualSearch','断轨');await key('Enter');await snap('rail');
   await key('Escape');assert(await is('#homeScreen'));assert.equal(await state(),null);

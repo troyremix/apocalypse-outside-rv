@@ -2,6 +2,24 @@
 // A bookmark is the only journey data. Everything else comes from the live cabin.
 const firstRide=(()=>{
  const note=$('rideNote'),mute=$('rideMute'),resume=$('rideStart'),again=$('rideAgain');
+ // An ordinary hint can only be requested by an interaction, never an idle timer.
+ const tips={
+  walk:['还差一点距离','挪近些，让准星停在把手、杯口或灯罩上。也可直接点物件。'],
+  power:['电量不够起飞','带货返航需要 6 电。营地手摇发电可补 36 电，花 2 小时。'],
+  photo:['还没有电子相框','想留张纪念？今日行程 → 旅记 → 我们的家，不用先买相框。'],
+  blinds:['风暴百叶还没装','去建造页看材料和步骤。安装后可以随时开合。'],
+  meal:['餐盒里已经有一份','餐桌和冰箱各放一份。先吃掉桌上的，再从冰箱取。'],
+  drone:['这趟空舱返航','时间和电量都没变。选中货箱后，等「已入舱」再返航。']
+ };
+ let hint='',timer,misses=0;
+ function suggest(id){
+  if(!started||quiet||!personal()||!savedOK||roadConflict||S.rigGoal||S.event||watchTitle()||
+    hiddenUI()||citySky||tour.active||terminal||inMotion||flight.active||S.travel||locked()||
+    !['walk','desk'].includes(player)||stage&&stage!=='invite'&&stage!=='hint')return;
+  if(id==='walk'&&++misses<2)return;
+  misses=0;hint=id;pending=false;setStage('hint');clearTimeout(timer);
+  timer=setTimeout(()=>{if(stage==='hint')fold()},11000)
+ }
  const pref='weather.rover07.atmos.v1.hints';
  let stage='',quiet=false,started=false,pending=false,settled=false,previous='';
  try{quiet=localStorage.getItem(pref)==='off'}catch{}
@@ -34,7 +52,9 @@ const firstRide=(()=>{
   if(hidden)return;
   let title='',line='',links='';
   const seat=action('desk','坐到窗边');
-  if(stage==='invite'){
+  if(stage==='hint'){
+   [title,line]=tips[hint];links=action('help','翻开相关指南')
+  }else if(stage==='invite'){
    title='第一次上车？';
    links=action('look','一起安顿一下')+action('skip','我自己逛逛')
   }else if(stage==='look'){
@@ -106,7 +126,7 @@ const firstRide=(()=>{
   }
   if(!title){note.hidden=true;return}
   const markup='<div><strong>'+title+'</strong>'+action('fold','收起')+'</div>'+
-    (line?'<p>'+line+'</p>':'')+'<div>'+links+(['look','choose','invite'].includes(stage)?'':action('choose','换一个'))+'</div>';
+    (line?'<p>'+line+'</p>':'')+'<div>'+links+(['look','choose','invite','hint'].includes(stage)?'':action('choose','换一个'))+'</div>';
   if(previous===markup)return;
   const focus=note.contains(document.activeElement)&&document.activeElement.dataset.ride;
   note.innerHTML=previous=markup;
@@ -137,6 +157,7 @@ const firstRide=(()=>{
   if(!id||inMotion||terminal||!personal())return;
   const focus=e.detail===0;
   switch(id){
+   case 'help':fold();roadGuide.open('hint',hint);break;
    case 'fold':case 'skip':fold();break;
    case 'look':case 'choose':setStage(id);break;
    case 'route':case 'meal':case 'lamp':case 'tea':bookmark(id);setStage(id);break;
@@ -192,6 +213,7 @@ const firstRide=(()=>{
  }
  function changed(act,before){
   if(!before)return;
+  if(stage==='hint')fold();
   if(guiding(before.lesson)&&S.lesson==='done')fold();
   else if(guiding(before.lesson)&&before.lesson!==S.lesson)setStage(S.lesson);
   else paint()
@@ -199,5 +221,5 @@ const firstRide=(()=>{
  function sipped(){
   if(guiding('tea')){bookmark('done');fold()}
  }
- return {ready,paint,guiding,record,changed,sipped,start,toggle,get quiet(){return quiet}}
+ return {ready,paint,suggest,guiding,record,changed,sipped,start,toggle,get quiet(){return quiet}}
 })();

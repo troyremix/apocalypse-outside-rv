@@ -165,7 +165,7 @@ const obstacles=[
    case 'KeyB':showBook();break;
    case 'KeyX':showBook('danger');break;
    case 'KeyQ':showBook('window');break;
-   case 'KeyU':if(!S.deck)showBook('home');else msg(terrace.toggle());break;
+   case 'KeyU':if(!S.deck){showBook('home');book.querySelector('[data-topic=side]')?.scrollIntoView({block:'center'})}else msg(terrace.toggle());break;
    case 'KeyO':showBook('stops');break;
    case 'KeyZ':if(craftBay.inside)craftBay.edit();else if(snowBay.inside)bayEditor.open();else if(player==='winterSeat')diningEditor.open();else living.open();break;
    case 'KeyY':viewGuest();break;
@@ -191,7 +191,7 @@ const obstacles=[
      break
     }
     if(player==='winterSeat')winterSeat.meal();else if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
-   case 'KeyE':if(tip)act(tip.kind);else if(!supperHit.tasting())msg('靠近并对准想使用的物品。',1570);break;
+   case 'KeyE':if(tip)act(tip.kind);else if(!supperHit.tasting()){msg('靠近并对准想使用的物品。',1570);firstRide.suggest('walk')}break;
    case 'KeyR':weather();break;
    case 'KeyL':e.shiftKey?turnReading():toggleL();break;
    case 'KeyC':if(e.shiftKey)frontSeat.go();else seatToggle();break;

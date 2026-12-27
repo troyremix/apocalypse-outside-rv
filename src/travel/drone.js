@@ -1547,7 +1547,7 @@ const flight=(()=>{
   $('airCount').textContent='货舱　'+count+' / '+cap;
   $('airOrder').textContent='货单　'+count+'/'+cap;
   const content=[localBox&&workshopMod.freight[S.site].name,expedition&&siteTitle,salvage&&aftermathTitle,...Object.entries(loot).map(([k,v])=>stores[k]+' '+v)].filter(Boolean);
-  $('airCargo').textContent=content.join(' · ')||'尚未装载';$('airCargo').title=content.join(' · ')
+  $('airCargo').textContent=content.join(' · ')||(firstRide.quiet?'尚未装载':'等已入舱再返航');$('airCargo').title=content.join(' · ')
  }
  function select(item){
   if(!api.active||crane||!item||item.found||count>=cap)return;

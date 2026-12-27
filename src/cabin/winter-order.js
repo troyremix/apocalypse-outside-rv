@@ -7,9 +7,9 @@ const winterOrder=(()=>{
   '<div class="targets">'+rvModsMod.stockTargets.map(n=>'<button data-pots="'+n+'">'+n+' 锅</button>').join('')+'</div>'+
   '<button id="winterMenu" aria-pressed="false">两餐　'+winterRates().menu.names.join(' ＋ ')+'</button>'+
   '<div id="winterRecipe" hidden></div>'+
-  '<label><input id="winterGreens" type="checkbox"> 另带一箱鲜蔬 <span></span></label>'+
+  '<label><input id="winterGreens" type="checkbox" aria-describedby="winterStatus"> 另带一箱鲜蔬 <span></span></label>'+
   '<div id="winterQuote" aria-live="polite"></div><p id="winterStatus" role="status"></p>'+
-  '<footer><button id="winterBack">放下</button><button id="winterBuy">确认补货</button></footer>';
+  '<footer><button id="winterBack">放下</button><button id="winterBuy" aria-describedby="winterQuote winterStatus">确认补货</button></footer>';
  body.appendChild(panel);
  const choices=[...panel.querySelectorAll('[data-pots]')],greens=$('winterGreens'),buy=$('winterBuy');
  let owner=null,target=0,order=null;
@@ -34,7 +34,7 @@ const winterOrder=(()=>{
   $('winterQuote').textContent=price?(pair?'只补　':'')+joinGoods(goods)+'　/　'+price+' 路票':pair?'两餐食材已备足，无需补货。':'已备足 '+target+' 锅，无需补货。';
   const why=!rigHas(S.rig,'winterroom')?'试住期间只看报价，安装后可购买。':
    roadConflict&&!storedTrip&&!fieldTrial?'其他页面已更新存档，请先备份旅程。':
-   price>cash?'还差 '+(price-cash)+' 路票。可在补给页出售余料。':'';
+   rvModsMod.stockLimit(S.bag,goods)||(price>cash?'还差 '+(price-cash)+' 路票。可在补给页出售余料。':'');
   buy.disabled=!!why||!price;buy.textContent=price?'确认补货 · '+price+' 路票':'已备足';
   $('winterStatus').textContent=note||why||((has('computer')?'已计电脑折扣':'按补给站单价折算')+(pair?' · 只补食材，不自动做饭':' · 不推进时间'))
  }

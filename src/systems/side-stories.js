@@ -3,7 +3,7 @@ const {coveRoutes,coveBase,coveRestore,coveCount}=sideStoriesMod;
 const coveHere=()=>sideStoriesMod.coveHere(S);
 const coveCan=c=>sideStoriesMod.coveCan(S,c,{flight,tour,here});
 const coveDone=c=>sideStoriesMod.coveDone(S,c);
-const coveAct=(a,arg,check)=>sideStoriesMod.coveAct(S,a,arg,check,{flight,tour,here,spend,gain});
+const coveAct=(a,arg,check)=>sideStoriesMod.coveAct(S,a,arg,check,{flight,tour,here,spend,gain,stores});
 function coveWork(action,arg=''){
  const check=(ok,text)=>{if(!ok)throw Error(text)};
  const before=!storedTrip&&!fieldTrial?{bag:{...S.bag},cove:{...S.cove},log:S.log.slice(),agenda:S.agenda}:null;

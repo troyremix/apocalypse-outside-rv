@@ -230,11 +230,24 @@ export function stockQuote(bag,target,greens,{offers,recipe,discount,menu}){
  }
  return {goods,cash}
 }
+// The display capacity of a shelf is separate from the maximum quantity
+// of each resource that can be read from a portable trip.
+export function stockLimit(bag,goods){
+ for(const [k,n] of Object.entries(goods)){
+  const room=1e8-bag[k];
+  if(n<=room)continue;
+  const name={food:'食材',water:'净水',green:'鲜蔬'}[k];
+  return name+(room?'还可存 '+room+' 份':'已满')+'，本单有 '+n+' 份。'+(k==='green'?'可以取消整箱加购。':'请先腾出位置。')
+ }
+ return ''
+}
 export function stockOrder(S,order,rates){
  if(!rigHas(S.rig,'winterroom'))throw Error('请先安装冬储舱。');
  const {goods,cash}=stockQuote(S.bag,order.target,order.greens,rates);
  if(!cash)throw Error('现有库存已经足够。');
  if(order.cash!==cash||order.goods&&['food','water','green'].some(k=>order.goods[k]!==goods[k]))throw Error('库存有变化，请重新确认。');
+ const limit=stockLimit(S.bag,goods);
+ if(limit)throw Error(limit);
  if(cash>S.bag.cash)throw Error('路票不足。');
  S.bag.cash-=cash;
  for(const [k,n] of Object.entries(goods))S.bag[k]+=n;

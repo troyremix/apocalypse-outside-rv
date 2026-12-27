@@ -67,6 +67,9 @@ export function protection(s,armor,device){
 }
 export function next(s,failed){
  const v=s.vigil;
+ // This counter is nested, unlike the ordinary journey counters. Fail
+ // inside the current edit so a deadline cannot consume a meal or a repair.
+ if(v.steps>=1e8)throw Error('硬核险情轮次已达存档上限，本次操作已撤回。');
  if(failed){v.fault=s.event.kind;v.failures++}
  v.ready=false;v.steps++;
  // Six-hour offsets move later events through dawn, daylight and night.

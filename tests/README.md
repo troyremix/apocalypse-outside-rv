@@ -215,6 +215,12 @@
 - `tests/model/desk-footprints.cjs` 按实际中心、角度与缩放核对台面上主要物件的简化接触面。支脚、软线和枝叶仍需看图。另回归 `window-seal`、`desk-placement`、`touch-desk` 与 `reading-lamp`。
 - `tests/performance/window-latch.cjs` 单独跑原生 2560 × 1440，分别记录拨动两次窗扣、交替开关桌灯与除雾条的画布提交。
 
+## 极端数量与重新载入
+
+- `tests/model/portable-limits.cjs` 从可读旅程出发，核对 41 次提交与拒绝，逐一再走校验、读档及原文比对。另用 `tests/model/winter-stock.cjs` 检查整箱差一份、最后两份和报价不变但余量改变。
+- `tests/progression/capacity-guard.cjs` 在离线临时窗口点补货单、打捞、接线、两条终章和硬核险情，含险情到期的那一锅汤。验证下次继续和再存档。极值是合成输入，不代表日常可以玩到这一轮。
+- `tests/performance/storm-watch.cjs` 额外记录实际 WebGL 画布提交，区分预警、灾害抵达与跳闸。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

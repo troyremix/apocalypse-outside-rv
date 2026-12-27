@@ -15,7 +15,8 @@ body:has(#winterStock[open]) #hud{visibility:hidden}
 #winterStock label span{margin-left:auto;color:#c3baa7;font-size:12px}
 #winterQuote{margin-top:13px;border-top:1px solid #e3d8b72d;padding-top:14px;line-height:1.6;color:var(--copper);font-size:15px}
 #winterStock p{font-size:13px;line-height:1.65}
-#winterStatus{min-height:1.7em;margin:3px 0 15px}
+#winterStatus{min-height:1.7em;margin:3px 0 15px;text-wrap:pretty}
+#winterStock:has(#winterGreens:checked):has(#winterBuy:disabled) #winterStatus{color:#ffd797}
 #winterStock header,#winterStock footer{position:static;inset:auto;padding:0;pointer-events:auto}
 #winterStock #winterBack{width:26%}
 #winterStock #winterBuy{background:#e4c99d;color:#252119;font-weight:bold;flex:1}

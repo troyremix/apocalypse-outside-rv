@@ -47,6 +47,16 @@ export function coveDone(S,c){return S.cove[c.end]===true}
 
 export function coveAct(S,a,arg,check,ctx){
  const {spend,gain}=ctx;
+ // Check the whole bundle before consuming a one-time step or cueing its
+ // animation. A different item in the same bundle may be the one at capacity.
+ const award=goods=>{
+  for(const [k,n] of Object.entries(goods)){
+   const excess=S.bag[k]+n-1e8;
+   if(excess>0)check(false,(ctx.stores?.[k]||'物资')+'会超过存档上限，'+
+    (k==='rep'?'本次奖励尚未领取。':'请先用掉 '+excess+(k==='cash'?' 路票':' 份')+' 再试。'))
+  }
+  gain(goods)
+ };
  const c=coveHere(S),v=S.cove;
  check(c&&coveCan(S,c,ctx),'回到驻地、安顿预警并完成地标修复后可以继续。');
  const i=+arg;
@@ -57,12 +67,12 @@ export function coveAct(S,a,arg,check,ctx){
  check(v[c.art],'需要安装'+c.build);
  if(a==='catch'){
   check(Number.isInteger(i)&&i>=0&&i<=2&&!((v[c.task]>>i)&1)&&!coveDone(S,c),'这一步已经完成。');
-  v[c.task]|=1<<i;gain(c.items[i][3]);
+  award(c.items[i][3]);v[c.task]|=1<<i;
   return [c.items[i][0]+' · '+c.items[i][2],S.site===1?'haul':'wire']
  }
  if(a==='final'){
   check(!coveDone(S,c)&&v[c.task]===7,'请先完成三处工作。');
-  v[c.end]=true;gain({cash:18,rep:2});return [c.final+'。'+c.reward,c.end]
+  award({cash:18,rep:2});v[c.end]=true;return [c.final+'。'+c.reward,c.end]
  }
  throw Error('无法识别的操作。')
 }

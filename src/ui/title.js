@@ -98,22 +98,30 @@ async function chooseAtTitle(){
  $('bootTrips').onclick=()=>journeys.open(true);
  $('bootReturn').onclick=()=>{leavingTrip=true;if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);location.reload()};
  previewEntry=['#playtest','#performance','#snow'].includes(location.hash);
- if(previewEntry){$('previewWarning').hidden=false;$('previewWarning').onclick=$('bootReturn').onclick;return journeys.pick(true)}
+ if(previewEntry){$('previewWarning').hidden=false;$('previewWarning').onclick=$('bootReturn').onclick;return activateJourney(journeys.pick(true))}
  const pending=journeys.consume();
- if(pending?.valid)return pending.i;
+ if(pending&&activateJourney(pending.i,pending.raw))return;
+ const unmarked=location.hash==='#choose-trip',choose=pending!==null||unmarked;
+ if(unmarked)history.replaceState(null,'',location.href.split('#')[0]);
  let recent,stopped=false;
  const hud=$('hud');hud.inert=canvas.inert=true;
  function refresh(){
   if(stopped)return;
   let all=[];recent=null;hint.textContent='';
   try{
-   all=journeys.list();recent=all.find(c=>c.i===journeys.pick()&&c.valid);
-   if(!recent&&all.length&&localStorage.getItem(saveKey+'.recent')===null)recent=all.find(c=>c.valid);
-   if(!recent&&all.length)hint.textContent=all.some(c=>c.valid)?'请选择要继续的旅程。':'旧档已保护，可在存档管理中导出。'
+   all=journeys.list();
+   if(choose)hint.textContent=unmarked?'未能记录最近旅程，请重新选择。':'旅程已变动，请在存档管理中重新选择。';
+   else{
+    const local=journeys.fallback(),selected=local??journeys.pick();
+    recent=all.find(c=>c.i===selected&&c.valid);
+    if(local!==null)hint.textContent=recent?'仅在本页记住了上次选择。':'请重新选择要继续的旅程。';
+    else if(!recent&&all.length&&localStorage.getItem(saveKey+'.recent')===null)recent=all.find(c=>c.valid);
+    if(!recent&&all.length)hint.textContent=all.some(c=>c.valid)?'请选择要继续的旅程。':'旧档已保护，可在存档管理中导出。'
+   }
   }catch{hint.textContent='无法使用浏览器存储，请检查本机权限。'}
   start.hidden=!recent;
   $('homeDetail').textContent=recent?recent.name+'　·　'+recent.detail:'';
-  highlight(recent?start:$('homeNew'))
+  highlight(recent?start:choose?$('homeSlots'):$('homeNew'))
  }
  const choices=Array.from(actions.querySelectorAll('button'));
  function highlight(btn){for(const b of choices)b.classList.toggle('chosen',b===btn)}
@@ -128,26 +136,23 @@ async function chooseAtTitle(){
  };
  $('homeNew').onclick=()=>journeys.start();
  $('homeHard').onclick=()=>journeys.start(true);$('homeSlots').onclick=()=>journeys.open();
- home.hidden=false;refresh();(recent?start:$('homeNew')).focus({preventScroll:true});
+ home.hidden=false;refresh();(recent?start:choose?$('homeSlots'):$('homeNew')).focus({preventScroll:true});
  const stopSnow=snowOnTitle();titlePrefs.begin();
  window.addEventListener('storage',refresh);$('journeys').addEventListener('close',refresh);
  return await new Promise(resolve=>{
   function go(c){
    if(stopped)return;
-   let current;
-   try{current=journeys.read(c.i)}catch{}
-   if(!current?.valid||current.raw!==c.raw){refresh();journeys.open();return}
+   if(!activateJourney(c.i,c.raw)){refresh();journeys.open();return}
    stopped=true;journeys.onSelect(null);stopSnow();titlePrefs.end();
    window.removeEventListener('storage',refresh);$('journeys').removeEventListener('close',refresh);
    $('journeys').close();home.hidden=true;hud.inert=canvas.inert=false;
-   recent=null;resolve(current.i)
+   recent=null;resolve()
   }
   start.onclick=()=>{if(recent)go(recent)};
   journeys.onSelect(go)
  })
 }
-const selectedTrip=await chooseAtTitle();
-activateJourney(selectedTrip);
+await chooseAtTitle();
 if(!previewEntry&&protectedRoad===null){journeys.mark(activeTrip);if(roadRevision!==null)journeys.touch(activeTrip)}
 if(titlePrefs.high!==null)high=titlePrefs.high;
 

@@ -49,7 +49,8 @@ const pauseMenu=(()=>{
  backup.onclick=()=>journeys.download(roadSnapshot(),'07号房车-本页备份-第'+S.day+'天');
  $('pauseHome').onclick=()=>{
   if(leavingTrip||!save())return;
-  journeys.mark(activeTrip);leavingTrip=true;location.reload()
+  if(!journeys.mark(activeTrip))history.replaceState(null,'','#choose-trip');
+  leavingTrip=true;location.reload()
  };
  panel.addEventListener('cancel',e=>{e.preventDefault();resume()});
  panel.addEventListener('keydown',e=>{

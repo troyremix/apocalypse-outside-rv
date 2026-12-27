@@ -184,6 +184,15 @@
 - `node tests/progression/ledger-cards.cjs` 用浏览器实际配额触发第六对保存失败，核对写入次数、上一步的牌面、提示和重试收入。
 - `node tests/performance/ledger.cjs` 单独运行。原生 1440p 比较基础电脑和双相册满载时的连续翻牌，测 WebGL 输出提交间隔，并在第六对拒写一次后原位重试。
 
+## 六个旅程与跨页切换
+
+- `node --test tests/model/safe-import.cjs` 逐层添加陌生字段，检查旧版默认值、可选记录和险情名称。
+- `node tests/progression/slot-handoff.cjs` 模拟失效迁移、另一页删除、进入前替换、更新、失效版本和最近旅程拒写。
+- `node tests/progression/ledger-slots.cjs` 在隔离上下文实际填满本地和本页两种存储，重试导入后核对每个位置。另跑 `ledger-boundary.cjs` 检查交易上限和原件导出。
+- `node tests/progression/slot-gates.cjs` 拒绝复制过程中的两次独立写入、在空位中插入另一辆车、拒绝最近旅程标记，逐份比对四种未来记录的导出原文。
+- `node tests/progression/slot-notice.cjs` 检查长名字、旧版一次性切换标记和受保护旅程下的按钮与提示。
+- 单独运行 `node tests/performance/slot-snow.cjs`，在第 100 天满相册的车中复制为硬核再切回来。分别记录载入用时与开关灯、百叶时的实际画布提交间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

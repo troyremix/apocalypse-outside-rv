@@ -1010,7 +1010,7 @@ $('warning').onclick=() => showBook('danger');
 $('pcWindow').onclick=()=>showBook('window');$('pcRoad').onclick=()=>showBook('map');$('pcOrder').onclick=()=>showBook('trade');$('pcAlerts').onclick=()=>showBook('danger');
 window.addEventListener('pagehide',saveRoad);
 window.addEventListener('storage',e=>{
- if(e.key!==null&&e.key!==slotKey&&!(activeTrip===0&&roadRevision===null&&e.key===legacyKey)||roadConflict)return;
+ if(e.key!==null&&e.key!==slotKey&&!(activeTrip===0&&roadRevision===null&&(e.key===legacyKey||e.key===saveKey+'.retired'))||roadConflict)return;
  checkRoadRevision();
  if(!roadConflict||storedTrip||fieldTrial)return;
  roadHUD();

@@ -1,6 +1,6 @@
 // Trip bodies stay in the existing portable JSON format. Never bind two worlds to one page.
 const journeys=(()=>{
- const dialog=$('journeys'),ids=[0,1,2,3,4,5],recentKey=saveKey+'.recent',tabKey=saveKey+'.active',nextKey=saveKey+'.enter';
+ const dialog=$('journeys'),ids=[0,1,2,3,4,5],recentKey=saveKey+'.recent',tabKey=saveKey+'.active',nextKey=saveKey+'.enter',localChoice=saveKey+'.thisTab';
  const invalid='无法读取这个存档。原旅程已保留。',failed='未能保存。请检查浏览器存储空间，或先导出备份。';
  const label=i=>'旅程 '+String(i+1).padStart(2,'0'),metaKey=i=>tripKey(i)+'.info';
  let recoveryOnly=false,cards=[],prompt=null,generation=0,change=null;
@@ -13,7 +13,18 @@ const journeys=(()=>{
  }
  function mark(i){
   try{sessionStorage.setItem(tabKey,i)}catch{}
-  try{localStorage.setItem(recentKey,i)}catch{}
+  try{localStorage.setItem(recentKey,i)}catch{
+   try{sessionStorage.setItem(localChoice,i);return true}catch{return false}
+  }
+  try{sessionStorage.removeItem(localChoice)}catch{}
+  return true
+ }
+ function fallback(){
+  try{
+   const v=sessionStorage.getItem(localChoice);
+   if(v!==null&&ids.includes(+v))return +v
+  }catch{}
+  return null
  }
  function info(i){
   try{
@@ -121,12 +132,27 @@ const journeys=(()=>{
   if(activeTrip<0||protectedRoad!==null)return true;
   return saveRoad()||fail(roadConflict?'其他页面已修改旅程，请先导出本页进度。':failed)
  }
- function enter(c,flushed=false){
-  if(leavingTrip||(!flushed&&!flush())||!unchanged(c))return;
-  if(change)return change(c);
-  // Consume once on reload. No pending timers, WebGL resources or audio nodes cross slots.
-  sessionStorage.setItem(nextKey,String(c.i));
-  mark(c.i);leavingTrip=true;location.reload()
+ // Bind the one-shot handoff to the selected JSON, not just a reusable slot.
+ // Reserve it before creating a body so a failed retry cannot consume two slots.
+ function enter(c,name,source){
+  const creating=name!==undefined,switchPage=!change;
+  if(leavingTrip||!creating&&(!flush()||!unchanged(c)))return;
+  if(switchPage){
+   try{sessionStorage.setItem(nextKey,c.i+'\n'+c.raw)}
+   catch{return fail('本页临时空间不足或不可用。请腾出空间后重试，或返回主菜单操作。')}
+  }
+  try{
+   if(creating){
+    if(source&&!unchanged(source))return;
+    if(body(c.i)!==null){render();return fail('其他页面已使用该位置。请重新选择。')}
+    localStorage.setItem(tripKey(c.i),c.raw);touch(c.i,name)
+   }
+   if(!unchanged(c))return;
+   if(change)return change(c);
+   leavingTrip=true;location.reload()
+  }finally{
+   if(switchPage&&!leavingTrip)try{sessionStorage.removeItem(nextKey)}catch{}
+  }
  }
  function start(hard=false){
   open();create();
@@ -159,12 +185,9 @@ const journeys=(()=>{
    if(i===undefined)return fail('旅程位置已满，请返回列表。');
    let state=data||newRoad();
    if(op==='fork'){
-    if(!unchanged(c))return;
     state=watchRun.start(validateRoad(JSON.parse(c.raw)))
    }else if(op==='create'&&prompt.hard)watchRun.start(state);
-   const raw=JSON.stringify(state);
-   localStorage.setItem(tripKey(i),raw);touch(i,name);
-   enter({i,raw},true)
+   enter({i,raw:JSON.stringify(state)},name,op==='fork'?c:null)
   }catch{fail()}
  }
  dialog.innerHTML='<div class="tripTop"><div><small>07　 /　 旅途记录　　<span id="tripCount"></span></small><h2 id="tripHeading">存档管理</h2></div><button id="tripBack">返回　×</button></div>'+
@@ -189,11 +212,15 @@ const journeys=(()=>{
   }catch{if(dialog.open&&request===generation&&!prompt)fail(invalid)}
  };
  function consume(){
+  let intent;
+  try{intent=sessionStorage.getItem(nextKey)}catch{return null}
+  if(intent===null)return null;
   try{
-   const id=sessionStorage.getItem(nextKey);sessionStorage.removeItem(nextKey);
-   if(id!==null&&ids.includes(+id))return read(+id)
-  }catch{}
-  return null
+   sessionStorage.removeItem(nextKey);
+   if(!/^[0-5]\n/.test(intent))return false;
+   // activateJourney compares the bytes and validates them before entering.
+   return {i:+intent[0],raw:intent.slice(2)}
+  }catch{return false}
  }
- return {open,create,start,consume,mark,pick,read,list,summary,download,touch,onSelect:fn=>change=fn}
+ return {open,create,start,consume,mark,pick,fallback,read,list,summary,download,touch,onSelect:fn=>change=fn}
 })();

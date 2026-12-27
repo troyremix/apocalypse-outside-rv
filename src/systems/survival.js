@@ -150,6 +150,16 @@ function validateRoad(obj){
   {style:seat.style,until:Number.isSafeInteger(seat.until)&&seat.until>now&&seat.until<=now+2?seat.until:0}:null;
  if(o.site>2||o.hour>23||o.style>2||o.day<1||o.battery>100||o.grow>3||o.hull>100||o.spirit>100||o.hunger>100||o.linked>7||o.errands>7||o.mail>messages.length||o.gear.some(k=>typeof k!=='string'||!Object.hasOwn(blueprints,k))||new Set(o.gear).size!==o.gear.length)throw Error('存档数据超出范围。');
  const ev=k=>typeof k==='string'&&Object.hasOwn(distress,k);
+ known(obj.seen,distress);
+ const checkKind=k=>{
+  if(typeof k==='string'&&k&&!ev(k))throw Error('存档含当前版本不认识的险情。')
+ };
+ checkKind(obj.event?.kind);checkKind(obj.aftermath);
+ for(const k of o.queue)checkKind(k);
+ if(Array.isArray(obj.places))for(const place of obj.places){
+  checkKind(place?.trace);checkKind(place?.salvage);
+  for(const list of [place?.settled,place?.backlog])if(Array.isArray(list))list.forEach(checkKind)
+ }
  o.event=obj.event&&ev(obj.event.kind)?{kind:obj.event.kind}:null;
  if(obj.cupHeat===1||obj.cupHeat===2)o.cupHeat=obj.cupHeat;
  if(Number.isInteger(obj.drape)&&obj.drape>=0&&obj.drape<=100)o.drape=obj.drape;
@@ -180,7 +190,7 @@ function validateRoad(obj){
 let savedOK=true,storedTrip=null,fieldTrial=null,protectedRoad=null;
 // A second window may share this file's storage. Keep the last version this
 // page actually read or wrote. A stale tab must never save over another trip.
-let roadRevision=null,legacyRevision=null,roadConflict=false;
+let roadRevision=null,legacyRevision=null,legacyRetired=null,roadConflict=false;
 const coachBands=[
  [916,'七号车，听见小狗叫了吗？我们在找它。','“看见了！它躲在你的车轮边。等我把车门打开。”'],
  [1042,'七号车，码头全黑了。你们那边还亮着吗？','“看见你的灯了。小家伙把鼻子贴在玻璃上了。”'],
@@ -188,18 +198,23 @@ const coachBands=[
 ];
 function busLocked(i,freq){return Number.isInteger(freq)&&Math.abs(freq-coachBands[i][0])<=2}
 function weatherInfo(){return ({infection:['3','CORDON'],virus:['−7','SILENCE'],radiation:['8','FALLOUT'],horde:['−32','OUTBREAK'],ice:['−45','ICE STORM'],ash:['9','ASH FALL'],storm:['4','CYCLONE'],flood:['4','HIGH WATER']})[S.event?.kind]||(rain?['4','HEAVY RAIN']:['−32','SNOWFALL'])}
-function loadRoad(){
+function loadRoad(expected){
  let item=null;
  try{
   roadRevision=item=localStorage.getItem(slotKey);
-  if(activeTrip===0&&item===null&&!localStorage.getItem(saveKey+'.retired'))legacyRevision=item=localStorage.getItem(legacyKey);
+  if(activeTrip===0&&item===null){
+   legacyRetired=localStorage.getItem(saveKey+'.retired');
+   if(!legacyRetired)legacyRevision=item=localStorage.getItem(legacyKey)
+  }
+  // Do not migrate, touch or enter a different body between selection and startup.
+  if(expected!==undefined&&item!==expected)return null;
   if(item!==null){
    const trip=validateRoad(JSON.parse(item));
    // Copy on first open, even if the player makes no moves. Never write v2.
    if(!previewEntry&&roadRevision===null)writeRoad(JSON.stringify(trip));
    return trip
   }
- }catch{savedOK=false;protectedRoad=item}
+ }catch{if(expected!==undefined)return null;savedOK=false;protectedRoad=item}
  return newRoad()
 }
 var S;
@@ -226,7 +241,8 @@ function checkRoadRevision(){
  if(roadConflict)return false;
  try{
   if(localStorage.getItem(slotKey)===roadRevision&&
-     (activeTrip!==0||roadRevision!==null||localStorage.getItem(saveKey+'.retired')||localStorage.getItem(legacyKey)===legacyRevision))return true;
+     (activeTrip!==0||roadRevision!==null||localStorage.getItem(saveKey+'.retired')===legacyRetired&&
+      (legacyRetired||localStorage.getItem(legacyKey)===legacyRevision)))return true;
   roadConflict=true
  }catch{}
  savedOK=false;return false
@@ -245,9 +261,12 @@ function writeRoad(next){
 function alignRoad(){
  rain=S.event?['flood','storm','infection'].includes(S.event.kind):S.wet;lit=S.lights
 }
-function activateJourney(id){
+function activateJourney(id,expected){
  activeTrip=id;slotKey=tripKey(id);
- S=loadRoad();alignRoad();wet=rain?1:0;level=lit?1:0;if(S.fast)high=false
+ S=loadRoad(expected);
+ if(!S){activeTrip=-1;slotKey='';return false}
+ alignRoad();wet=rain?1:0;level=lit?1:0;if(S.fast)high=false;
+ return true
 }
 function logLine(line){S.log.unshift('第 '+S.day+' 天　'+line);S.log.length=Math.min(48,S.log.length)}
 function clockLabel(){return '第 '+S.day+' 天　'+('0'+S.hour).slice(-2)+':00'}

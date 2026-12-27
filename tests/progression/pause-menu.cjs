@@ -89,8 +89,7 @@ async function freeze(p){
 }
 async function quota(p){
  const before=await state(p);
- // Toggle a lamp with writes blocked so an unchanged snapshot cannot bypass the save path.
- await p.evaluate(k=>{
+ const block=()=>p.evaluate(k=>{
   const write=Storage.prototype.setItem;
   window.denied=0;
   Storage.prototype.setItem=function(name,v){
@@ -99,15 +98,28 @@ async function quota(p){
   };
   window.restoreWrites=()=>{Storage.prototype.setItem=write}
  },key);
- await press(p,'l');assert(await p.evaluate(()=>window.denied>0));await pause(p,true);
- await p.click('#pauseSave');await visible(p,'#pauseExport');
+ // Lighting rolls back on failed writes. A manual save must not resurrect the rejected edit.
+ await block();await press(p,'l');assert(await p.evaluate(()=>window.denied>0));await pause(p,true);
+ await visible(p,'#pauseExport');assert.deepEqual(await exportPage(p),before);
+ await p.click('#pauseSave');await hidden(p,'#pauseExport');assert.deepEqual(await state(p),before);
+ await p.evaluate(()=>window.restoreWrites());await p.click('#pauseResume');
+ await press(p,'l');assert.deepEqual(await state(p),{...before,lights:!before.lights});
+ console.log('PASS refused light change discarded, manual save unchanged and new toggle persisted');
+ // An actual pending document. Open a legacy trip with the first local copy denied.
+ await p.reload();await visible(p,'#homeScreen');
+ const legacy=key.slice(0,-1)+'2',raw=JSON.stringify({...before,v:2,day:12});
+ await p.evaluate(([k,v2,text])=>{localStorage.removeItem(k);localStorage.setItem(v2,text)},[key,legacy,raw]);
+ await p.reload();await visible(p,'#homeContinue');await block();
+ await p.click('#homeContinue');await ready(p);assert.equal(await read(p),null);
+ await pause(p,true);await p.click('#pauseSave');await visible(p,'#pauseExport');
  assert.match(await p.innerText('#pauseStatus'),/未能|不能|失败|空间|无法/);
  await p.click('#pauseHome');await visible(p,menu);assert(!await p.isVisible('#homeScreen'));
  assert(await p.evaluate(()=>window.denied>=3),'did not retry pending changes before returning home');
- const pending=await exportPage(p);assert.deepEqual(pending,{...before,lights:!before.lights});
- assert.deepEqual(await state(p),before);await shot(p,'quota');
+ const pending=await exportPage(p);assert.equal(pending.v,3);assert.equal(pending.day,12);
+ assert.deepEqual(pending.bag,before.bag);assert.deepEqual(pending.usb,before.usb);
+ assert.equal(await read(p),null);assert.equal(await read(p,legacy),raw);await shot(p,'quota');
  await p.evaluate(()=>window.restoreWrites());await p.click('#pauseSave');await hidden(p,'#pauseExport');
- assert.deepEqual(await state(p),pending);await shot(p,'saved');
+ assert.deepEqual(await state(p),pending);assert.equal(await read(p,legacy),raw);await shot(p,'saved');
  await p.click('#pauseResume');await hidden(p,menu);
  console.log('PASS quota blocks return, pending copy exported and retry persisted')
 }

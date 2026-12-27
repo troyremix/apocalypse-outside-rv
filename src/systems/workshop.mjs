@@ -27,6 +27,7 @@ export function receipt(raw,stores){
    out[key][k]=n
   }
  }
+ insist(Object.keys(raw).every(k=>Object.hasOwn(out,k)));
  insist(out.day&&(!out.first||out.sample));
  return out
 }

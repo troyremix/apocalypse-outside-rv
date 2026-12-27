@@ -17,7 +17,7 @@
 #homeActions button:focus-visible{outline:none}
 #homeActions button:focus-visible:not(.chosen){text-decoration:underline;text-underline-offset:.25em}
 #homeDetail,#homeNotice,#homeEdge{font:normal clamp(12px,1vw,18px)/1.6 "Microsoft YaHei",sans-serif;letter-spacing:.08em;color:#e0dacf;text-shadow:0 2px 7px #000}
-#homeDetail{white-space:normal;max-width:31vw;overflow-wrap:anywhere;line-height:1.55}
+#homeDetail{text-align:left;white-space:normal;max-width:31vw;overflow-wrap:anywhere;line-height:1.55}
 #homeNotice{position:absolute;margin-top:1.4vh;color:#fcce90;max-width:33vw}
 #homeEdge{bottom:4vh;right:4.8vw;display:flex;justify-content:space-between;align-items:center;color:#c8c5bb}
 #homeSound{border:1px solid #ffffff38;border-radius:30px;background:#0a10156e;padding:10px 15px;color:#eee8d9}
@@ -42,15 +42,17 @@
 @media(max-aspect-ratio:4/5){
  #homePlate{background-size:auto 60%;background-position:94% 0}
  #homeScreen::after{background:linear-gradient(0deg,#090f15 40%,transparent 60%,#11182008 80%,#030609bd)}
- .homeContent{inset:0;transform:none}
+ .homeContent{inset:0;transform:none;padding:min(53dvh,100dvh - 286px) 0 0 7vw}
  #homeTitle{position:absolute;top:6%;left:7%;font-size:9vw}
- #homeActions{position:absolute;top:53%;left:7%;gap:0}
+ #homeActions{gap:0}
  #homeActions button{font-size:clamp(17px,2.6vh,26px);min-height:7vh}
  #homeDetail{max-width:81vw;line-height:1.25}
  #homeEdge{bottom:2vh}
- #homeNotice{top:81%;left:7%;max-width:80vw}
+ #homeNotice{position:static;margin-top:.6vh;max-width:82vw}
 }
 @media(max-height:535px) and (orientation:landscape){
+ .homeContent:has(#homeNotice:not(:empty)){top:42%}
+ #homeNotice{max-width:55vw;margin-top:.6vh}
  #homeTitle{font-size:9vh;margin-bottom:3vh}
  #homeActions{gap:0}
  #homeActions button{font-size:5vh;min-height:10vh}

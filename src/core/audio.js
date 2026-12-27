@@ -2661,7 +2661,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   return {send,update,mute:()=>hush(true)}
  })();
  function coveSound(kind,i=0){return coveAudio.send(kind,i)}
- let doorAt=0,dustPass=0,flurry=0,railReady=0;
+ let doorAt=0,dustPass=0,flurry=0,paperAtRest=false,railReady=0;
  // Spatial cozy space beds (cast-iron fireplace crackle, cedar onsen trickle, veranda vinyl warmth)
  let hearthBed=null,onsenBed=null,vinylBed=null,cyberBed=null,nextCrackle=0,nextSplash=0,nextVinylPop=0,nextVinylChord=0,vinylStep=0,nextSpinner=0,nextCyberPad=0,cyberStep=0;
  const vinylChords=[[50,57,61,64],[47,54,57,61],[45,52,57,61],[43,50,54,57]];
@@ -2794,7 +2794,23 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   doorAt=alert.z;dustPass=alert.w;
   const soot=ashFront.value,brush=flurry<.5&&soot.y>=.5;
   flurry=soot.y;
+  const settled=paperHold.value>=.999,catching=settled&&!paperAtRest;
+  const peeling=paperAtRest&&!settled&&S.event?.kind==='ash'&&S.event.notice;
+  paperAtRest=settled;
   if(!playing()||ctx.state!=='running')return;
+  // A short wet contact conducts through the glass. The free edge and
+  // departing paper travel through the exterior acoustic filter instead.
+  if((catching||peeling)&&!aircraft()){
+   const pan=steer(.035,-1.898),level=at(.035,-1.898);
+   if(catching){
+    air(483,.34*level,.153,0,pan,skin,.92,.003);
+    air(1647,.205*level,.093,.018,pan,skin,1.63,.003)
+   }
+   for(let i=0;i<3;i++){
+    const p=steer(.16-(peeling?.28:.087)*i,-1.898);
+    wash(peeling?960:3125,peeling?3261:1034,(.26-.04*i)*level,.174,.036+i*.088,p,farField,1.26,.11,.37)
+   }
+  }
   if(brush){
    for(let i=0;i<6;i++){
     const p=steer(soot.z-.28*i,-1.83),a=.13*i+.026*Math.sin(2*i);

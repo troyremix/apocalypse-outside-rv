@@ -155,8 +155,9 @@ function stopView(which){
  if(terminal)closeModal();
  const [x,y,z,angle,span=1.687]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
  const [level,f]=surgeLook(n)?highWaterViews[n][which]:[Y+y,angle];
- const eye=S.event?.kind==='horde'?upperPane(X):V(-.024,1.426,-1.287);
- const v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d).sub(eye);
+ const v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d);
+ const eye=S.event?.kind==='horde'?upperPane(X):ashLook(v,V(-.024,1.426,-1.287));
+ v.sub(eye);
  stopShot=[eye,f,n,span];
  teleport('desk',()=>{
   const age=stopNotes(n);
@@ -202,7 +203,7 @@ function focusLay(){
  if(terminal)closeModal();
  teleport('desk',()=>{
   if(S.event?.kind==='horde')pos.copy(upperPane(lay().aim[0]));
-  else pos.set(-.018,1.342,-.473);
+  else ashLook(layTarget(),pos.set(-.018,1.342,-.473));
   const dir=layTarget().sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
   normalFov=46;msg(recovered(S.detour)?lay().piece+'已收藏。按 Q 回看。':'对准'+lay().object+'，按 E 或点击互动。',3300)
  })

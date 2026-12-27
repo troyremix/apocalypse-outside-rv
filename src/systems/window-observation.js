@@ -100,7 +100,8 @@ function alpineView(which){
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
  const ridge=which==='ridge',eye=ridge?V(.16,1.334,-.807):V(-.837,1.524,-1.483);
- const v=(ridge?V(-13.29,12.57,-48.2):V(-13.63,-.394,-19.69)).sub(eye);
+ const v=ridge?V(-13.29,12.57,-48.2):V(-13.63,-.394,-19.69);
+ v.sub(ashLook(v,eye));
  teleport('desk',()=>{
   cue('alpineView',ridge);
   msg('枞林 · 第 '+S.day+' 天　'+dayPlanMod.alpine.valley(S.day).note+'　Q 返回手记',4600)
@@ -116,7 +117,8 @@ function harbourView(which){
  if(S.site!==1||S.detour||citySky||inMotion)return;
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
- const east=which==='east',eye=V(.16,1.368,-.835),v=(east?V(16.51,4.65,-31.6):V(-7.36,4.75,-20.1)).sub(eye);
+ const east=which==='east',eye=V(.16,1.368,-.835),v=east?V(16.51,4.65,-31.6):V(-7.36,4.75,-20.1);
+ v.sub(ashLook(v,eye));
  teleport('desk',()=>{
   cue('harbourView',east);
   msg('北港 · 第 '+S.day+' 天　'+dayPlanMod.pier.harbour(S.day).note+'　Q 返回手记',4600)
@@ -135,7 +137,7 @@ function passView(which){
  if(terminal)closeModal();
  const hotel=which==='hotel',target=hotel?V(-11.66,6.9,-40):V(2.08,1.21,-31);
  teleport('desk',()=>{
-  target.sub(pos);
+  target.sub(ashLook(target,pos));
   yaw=lockX=Math.atan2(-target.x,-target.z);
   pitch=Math.atan2(target.y,Math.hypot(target.x,target.z));normalFov=hotel?23:24;
   cue('passView',hotel);

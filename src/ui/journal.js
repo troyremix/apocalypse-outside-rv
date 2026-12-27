@@ -213,13 +213,6 @@ function drapeRow(){
  return rowBox('seat','听雨帘 · '+(options.find(([n])=>n===S.drape)?.[1]||'自定'),'左右拖动帘边，或按 1 切换。随车保存，不花电量和时间。',
   options.map(([n,name])=>btn(name,'drawDrape',n,S.drape===n?'chosen':'')).join(''))
 }
-// The original itinerary can be reconstructed in any order, including
-// after importing a save from before the notices existed.
-const dispatches=[
- ['17:40','松岭隘口','邮局门前','白姨','司机停车的时候，车上的人都在往山下看。我把红箱里的信递给他。\n\n他说还有一位没到，又等了五分钟。最后上来的是一只胸口有块白毛的狗。'],
- ['19:15','北港码头','灯船引桥','阿川','末班车进港，车灯在水里晃了两下。一个孩子下了车，怀里抱着一只睡得正香的白胸脯小狗。\n\n他把一袋信交给我，说最底下那封，要留给亮灯的房车。'],
- ['21:06','枞林水电站','机房外廊','林工','路断了，司机就把车停在机房外面。我们借着车灯分完最后一批信。\n\n七号车的朋友，如果你也到了，门边还有一壶热水。水冷了，就再烧一壶。']
-];
 let noteStation=0;
 pageNames.busNote=['末班车手记','letter'];
 function hasNote(i){return S.places[i].settled.includes('ash')||i===S.site&&S.event?.kind==='ash'&&S.event.notice}
@@ -292,7 +285,7 @@ function dangerView(){
   txt+=rowBox('sound','检修步道 · 车窗'+side+'侧','巡检灯还在扫过窗面。隔着玻璃听脚步，或从另一边望向'+lay().name+'。'+(S.blinds?' 先升起百叶。':''),
    btn('看检修步道','watchShoulder','','',S.blinds)+btn('望向'+lay().name,'focusLay','','',S.blinds))
  }
- if(e?.kind==='ash')txt+=rowBox('letter','末班车 · '+regions[S.site][0],e.notice?'车单背面的留言已抄进旅记。':(S.blinds?'先升起百叶。':'点贴在玻璃上的纸，或从这里读背面的留言。')+' 安顿险情后也能在旅记里读到。',btn('读停运单','readAsh','','',S.blinds));
+ if(e?.kind==='ash')txt+=rowBox('letter','末班车 · '+regions[S.site][0],e.notice?'车单背面的留言已抄进旅记。':(S.blinds?'先升起百叶。':'点贴在玻璃上的纸，或从这里读背面的留言。')+' 安顿险情后也能在旅记里读到。',(e.notice?'':btn('凑近看车单','noticeView','','',S.blinds))+btn('读停运单','readAsh','','',S.blinds));
  if(e?.kind==='virus')txt+=rowBox('radio',e.answered?'017 线 · 司机已回话':'雾里的疏散车　017',
   e.answered?coachBands[S.site][2]:'点窗外的巴士，或在这里接听。拖动指针到亮处，也可以自动寻台。回话不扣时间和物资。',
   btn(e.answered?'重听回话':'接听广播','coachRadio','','main'));
@@ -596,13 +589,18 @@ function roadAction(act,arg=''){
   const departing=act==='go'||act==='layby';
   const supply=['layKit','layFind','kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
   const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus','floodLine'].includes(act);
+  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus','floodLine','readAsh'].includes(act);
   const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const result=transact(act,arg);
   if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
   if(checkpoint)syncRoadAgenda();
   if(checkpoint&&!saveRoad()){
+   if(act==='readAsh'){
+    if(checkpoint.event.notice)S.event.notice=true;else delete S.event.notice;
+    S.agenda=checkpoint.agenda;
+    return warn('留言未能保存。车单还在窗上，稍后可以重读。')
+   }
    if(act==='floodLine'){
     // Keep the active rope and clock attached to the same incident.
     if(checkpoint.event.haul)S.event.haul=checkpoint.event.haul;else delete S.event.haul;
@@ -852,6 +850,7 @@ book.addEventListener('click',async e=>{
  case 'cat':category=x;showBook('shop');break;
  case 'close':closeModal();break;
  case 'visit':viewGuest();break;
+ case 'noticeView':noticeView();break;
  case 'watch':if(S.detour&&S.event?.kind==='flood'&&!windowBlinds())floatLine.watch();else lookWindow();break;
  case 'sighting':{
   if(S.event){sayRoad('先安顿当前险情，再观察窗外动向。',true);break}

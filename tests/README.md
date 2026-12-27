@@ -169,6 +169,12 @@
 - `node tests/weather/tidal-steps.cjs` 在第 1 天检查首次触发时是否还会链接新程序，听两处步道上的干湿脚步，比较涨落潮、画质切换和事件结束时的 WebGL 绘制、Web Audio 声部和存档。
 - `node tests/weather/turnout-horde.cjs` 对照第 100 天八站脚步声、回收、特写和写入失败恢复。
 
+## 末班车的停运单
+
+- `node tests/weather/ash-ticket.cjs` 检查三站六处取景、三种阅读操作、触控横竖屏、窗帘、百叶、重开与储存失败重试。
+- `node tests/weather/ash-ticket.cjs "窗外是末日·雪幕.html" tests/artifacts/ash-stops --stops` 带未读车单看八处临停点的 17 个特写，再回收物资、读纸、安顿险情。偶数站使用合成硬核档。
+- `node tests/performance/ash-ticket.cjs "窗外是末日·雪幕.html" tests/artifacts/ash-pace --minute` 单独测量 1440p 下纸张与窗外地标的画面提交间隔，松岭和沉没都市各测一分钟。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

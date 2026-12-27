@@ -1,3 +1,13 @@
+/* Keep the timetable visible even on a touch screen. */
+#use.ticketPrompt{top:min(calc(50% + 32vw),84%);white-space:nowrap}
+#hud:has(>#use.ticketPrompt:not([hidden])) #dot{opacity:.22}
+#use.ticketPrompt:not([hidden])~#toast{bottom:auto;top:max(68px,10%)}
+@media(orientation:portrait){
+ #use.ticketPrompt:not([hidden])~#toast{top:20%}
+}
+@media(max-height:680px) and (orientation:landscape){
+ #use.ticketPrompt{top:56%;left:auto;right:2.5%;transform:none;width:18vw;height:auto;padding:7px;white-space:normal;font-size:12px}
+}
 #book .dispatchNav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #book .lastCoach{box-sizing:border-box;position:relative;max-width:604px;margin:20px auto 18px;padding:clamp(18px,4vw,43px);background:linear-gradient(100deg,#503a2517,transparent 21%,#fff7d407 48%,#85664020 50%,#fffee71c 51%,transparent 68%,#503a2519),radial-gradient(ellipse at 54% 41%,#eadab7,#cfb997 91%,#a48764);color:#37291d;border-radius:2px;box-shadow:0 8px 19px #0005,inset 0 0 0 6px #dbc49d,inset 0 0 0 7px #7762457d;clip-path:polygon(0 0,99% .5%,100% 96%,96% 99%,90% 98.5%,88% 100%,0 99%)}
 #book .lastCoach .ticketHead{position:relative;padding:0 0 16px;border-bottom:3px double #6656388a;margin-bottom:16px}

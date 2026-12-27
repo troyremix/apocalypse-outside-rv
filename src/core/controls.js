@@ -287,6 +287,7 @@ const paths={
   if(tip?.kind==='tea')title=cupAction();
   if(title===lastUse)return;lastUse=title;
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
+  $('use').classList.toggle('ticketPrompt',tip?.kind==='readAsh');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;
  }
  $('use').onclick=()=>act(tip?.kind);

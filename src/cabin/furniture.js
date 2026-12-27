@@ -479,9 +479,7 @@ const decoratePick=(()=>{
   box(latch,.426*s,1.171,0,.039,2.094,.067,iron,.014);
   for(let y of [.283,1.125,1.487,2.073])cyl(latch,.426*s,y,.026,.03,.104,bronze)
  }
- // The same motor drives every window. An articulated slat pack telescopes
- // down from the header with narrow vision slots remaining between its ribs.
- const reinforced=item('frame'),blindHousing=item('shutter'),blinds=[];
+ const reinforced=item('frame'),blindHousing=item('shutter');
  // A two-stop cam compresses the inner acoustic liner. The weather seal
  // stays shut. The spindle and lock plate sit in front of the shutter rail.
  const pinX=-.424,pinY=.828;
@@ -506,14 +504,12 @@ const decoratePick=(()=>{
  box(knob,0,.041,.023,.006,.002,.001,pale);
  batchLocal(knob);
  hit('frame',pinX,pinY+.009,-1.692,.175,.087,.058,2.32,null,'paneEcho');
- const slat=metal(0x5a5e57,.41,.53);
  const tracks=[
   [.52,-1.8,.797,2.24,4.22,0,.16],[-4.35,-1.8,.89,2.16,2.16,0,.119],
   [4.29,-1.8,.68,2.12,2.12,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
   [1.215,1.8,1.04,1.749,2.61,pi,.083],[-4.345,1.8,.89,2.16,2.17,pi,.119],
   [-5.6,0,.826,2.19,3.38,Q,.173]
  ];
- let extent=has('shutter')&&S.blinds?1:0;
  for(let [x,z,b,t,w,yaw,r] of tracks){
   const frame=group(reinforced,x,0,z,yaw),h=t-b,head=group(blindHousing,x,0,z,yaw);
   rim(frame,0,(b+t)/2,.043,w+.043,h+.043,r+.022,.064,.024,iron);
@@ -529,21 +525,11 @@ const decoratePick=(()=>{
   }
   box(head,0,t-.051,.059,w-.096,.098,.071,enamel,.012);
   box(head,0,t-.044,.094,w-.307,.005,.004,brass);
-  // Collapse the stack along the Y axis about the motor rail.
-  const pack=group(scene,x,t-.074,z,yaw),n=Math.ceil((h-.128)/.105),step=(h-.128)/n;
-  for(let j=0;j<n;j++){
-   const y=-(j+.5)*step;
-   box(pack,0,y,.038,w-.114,step*.81,.018,slat,.004).rotation.x=.133;
-   box(pack,0,y-.032,.055,w-.126,.006,.01,iron,.002);
-   box(pack,0,y+.032,.051,w-.126,.003,.006,nickel)
-  }
-  box(pack,0,-h+.127,.047,w-.111,.048,.032,ebony,.005);
-  box(pack,0,-h+.126,.065,.153,.012,.004,brass);
-  batchLocal(pack);pack.visible=false;blinds.push(pack);
+  stormShutters.add(x,z,b,t,w,yaw);
   for(let y of [t-.05,b+.022]){
    const atTop=y>t-.1;hit(atTop?'shutter':'frame',x+.06*Math.sin(yaw),y,z+.06*Math.cos(yaw),yaw===Q?.088:w-.066,.066,yaw===Q?w-.066:.088)
   }
-  hit('shutter',x+.043*Math.sin(yaw),(t+b)/2,z+.043*Math.cos(yaw),yaw===Q?.05:w-.13,h-.122,yaw===Q?w-.13:.05,2.88,()=>extent>.89)
+  hit('shutter',x+.043*Math.sin(yaw),(t+b)/2,z+.043*Math.cos(yaw),yaw===Q?.05:w-.13,h-.122,yaw===Q?w-.13:.05,2.88,()=>stormShutters.extent>.89)
  }
  const toggle=group(blindHousing,-1.609,1.202,-1.708);
  box(toggle,0,0,0,.106,.213,.044,iron,.015);
@@ -689,15 +675,7 @@ const decoratePick=(()=>{
    style=effStyle;
    for(let [m,v] of materials)tintCloth(m,v.base,style,v.amt)
   }
-  const want=has('shutter')&&windowBlinds()&&!S.travel?1:0;
-  if(extent!==want){
-   const old=extent;
-   extent=clamp01(extent+(want?dt:-dt)*.687);
-   if(extent===want||Math.floor(old*12)!==Math.floor(extent*12))dirty=true;
-  }
-  const frac=extent*extent*(3-2*extent);
-  for(let p of blinds){p.visible=extent>.001;p.scale.y=.016+frac*.984}
-  if(dirty)renderer.shadowMap.needsUpdate=true;
+  if(stormShutters.step(dt)||dirty)renderer.shadowMap.needsUpdate=true;
  }
  furnish(0,0);
  animators.push(furnish);

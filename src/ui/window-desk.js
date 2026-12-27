@@ -149,7 +149,7 @@ const windowDesk=(()=>{
    }
    const r=edit.result;
    if((action==='mistkit'||action==='snowLamp')&&fieldTrial&&!storedTrip)fieldTrial.built(action,arg);
-   refreshRoad(false);
+   if(action==='blinds')audiomix();else refreshRoad(false);
    if(action==='snowSignal')lantern.pulse(arg);
    if(!landmarkSound(action,arg))cue(r.tone);
    badge(r.line,4);previous='';pendingPower=false;shelf()

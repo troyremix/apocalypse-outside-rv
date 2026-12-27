@@ -1224,10 +1224,50 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     for(let i=0;i<4;i++)air(random(2400,5200),.055,.018,.08+i*.09,.22,room,2.8,.001);
     break
    }
-   case 'shutter':
+   case 'slideOut':
     air(247,.39,.29);tone(119,.041,1.33,.025,'motor',0,room,.12,147);
     for(let j=0;j<9;j++)air(random(572,818),.097,.132,.08+j*.083,.34-j*.085);
     air(161,.47,.26,.864);break
+   case 'shutter':{
+    const move=stormShutters.arm();
+    if(!move)break;
+    const {x,z,to,duration}=move,p=steer(x,z),v=at(x,z);
+    air(275,.29*v,.135,0,p,room,1.3,.003);
+    tone(195,.029*v,.112,0,'sine',p,room,.004,108);
+    // Fade the actual motor when the direction changes or another RV loads.
+    // A finite envelope also covers a hidden tab or a stalled render loop.
+    const start=ctx.currentTime,end=start+Math.max(.1,duration),a=g(0),motor=oscillator(to?94:117,'motor');
+    ownSource(room,motor);
+    motor.connect(a).connect(panner(p*.79)).connect(room);
+    motor.frequency.setValueAtTime(to?94:117,start);
+    motor.frequency.linearRampToValueAtTime(to?139:156,start+(end-start)*.27);
+    motor.frequency.linearRampToValueAtTime(to?132:145,start+(end-start)*.74);
+    motor.frequency.linearRampToValueAtTime(to?88:104,end);
+    a.gain.setValueAtTime(0,start);
+    a.gain.linearRampToValueAtTime(.033*v,start+Math.min(.105,(end-start)*.36));
+    a.gain.linearRampToValueAtTime(.024*v,start+(end-start)*.82);
+    a.gain.linearRampToValueAtTime(0,end+.019);
+    motor.start(start);motor.stop(end+.041);
+    move.fade=()=>{
+     const now=ctx.currentTime;
+     if(now>=end)return;
+     a.gain.cancelAndHoldAtTime(now);a.gain.linearRampToValueAtTime(0,now+.024);motor.stop(now+.03)
+    };
+    break
+   }
+   case 'shutterRow':{
+    const p=steer(source.x,source.z),v=at(source.x,source.z);
+    air(random(560,805),.104*v,.088,0,p,room,1.7,.004);
+    air(random(1690,2330),.022*v,.037,.014,p,room,2.2,.002);
+    break
+   }
+   case 'shutterStop':{
+    const {x,z,to}=source,p=steer(x,z),v=at(x,z);
+    air(to?177:294,(to?.48:.32)*v,.245,0,p,room,1.08,.003);
+    tone(to?124:176,.042*v,.21,0,'sine',p,room,.003,to?65:109);
+    air(931,.095*v,.076,.032,p,room,2,.003);
+    break
+   }
   }
  }
  // Small original phrase in D. Different inversions, rests and high notes on
@@ -1807,7 +1847,9 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   const spill=travel&&journey.active?journey.hydro:0;
   fade(shore,waterBed*(.73+.25*Math.cos(t*1.23)+.12*Math.cos(t*2.46))*space+spill*(.094+.014*Math.cos(t*8.4)));
   fade(rumble,bass*strength+.048*spill,.21);
-  const closed=!plane&&windowBlinds(),lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
+  const seal=plane?0:stormShutters.coverage;
+  const damp=(open,shut)=>lerp(open,shut,seal);
+  const lined=!plane&&hasPart('insulate'),frame=!plane&&hasPart('frame');
   // The press seal damps grit and glass knocks more than distant wind.
   // Releasing the inner cam transmits some of that texture; no change to
   // indoor heaters, music, dialogue or the drone's own microphone.
@@ -1815,18 +1857,18 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   const pan=plane?0:steer(1.72,-4.19);
   fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);
   const cloth=plane||travel?0:windowDrape.mix.value*(.41+.41*near+.18*facing);
-  fade(filter.frequency,plane?4280:closed?492:(night>.46?2270:2900)*(pressed?.49:frame?.9:1)*(1-.62*cloth));
+  fade(filter.frequency,plane?4280:damp((night>.46?2270:2900)*(pressed?.49:frame?.9:1)*(1-.62*cloth),492));
   // Turning towards the galley takes the edge off direct impacts, while
   // the room, distant sky, low frame resonance and radio remain independent.
   const presence=travel?1:.47+.23*near+.39*facing;
   const lining=seat==='bed'&&!plane&&!travel&&typeof rearVeranda!=='undefined'?rearVeranda.lining:0;
-  fade(closeFilter.frequency,(plane?7130:closed?787:(seat==='bed'?2460:3960)*(pressed?.40:frame?.87:1)*presence*(1-.58*cloth))*(1-.32*lining),.116);
-  fade(skinTone.frequency,closed?770:(pressed?925:frame?1390:1590)*(1-.28*cloth));
-  fade(screen.gain,plane?1.08:(closed?.42:pressed?.68:1)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
-  fade(shell.gain,plane?1.18:(closed?.4:pressed?.57:frame?.94:1)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth)*(1-.16*lining),.16);
-  fade(skin.gain,closed?.62:pressed?.77:frame?.95:1,.12);
+  fade(closeFilter.frequency,(plane?7130:damp((seat==='bed'?2460:3960)*(pressed?.40:frame?.87:1)*presence*(1-.58*cloth),787))*(1-.32*lining),.116);
+  fade(skinTone.frequency,damp((pressed?925:frame?1390:1590)*(1-.28*cloth),770));
+  fade(screen.gain,plane?1.08:damp(pressed?.68:1,.42)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
+  fade(shell.gain,plane?1.18:damp(pressed?.57:frame?.94:1,.4)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth)*(1-.16*lining),.16);
+  fade(skin.gain,damp(pressed?.77:frame?.95:1,.62),.12);
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
-  fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*(closed?1.12:1-.13*push),.41);
+  fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*damp(1-.13*push,1.12),.41);
   fade(vent,(hasPart('air')?.057:.027)*(.72+.21*Math.sin(t*.78)));
   const fridgeVolume=S.bag.energy>0?at(-1.11,1.29):0;
   fade(fridgeFan,(fridge?.188:.064)*fridgeVolume);

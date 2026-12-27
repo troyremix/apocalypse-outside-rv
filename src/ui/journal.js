@@ -682,7 +682,8 @@ function roadAction(act,arg=''){
   if(checkpoint&&act==='layFind'){
    audiomix();roadHUD();lastUse='@';
    if(!citySky&&!S.event)$('forecast').textContent=trailForecast()
-  }else refreshRoad(false);
+  }else if(act==='blinds')audiomix();
+  else refreshRoad(false);
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
      S.usb.links.some(p=>p.device&&checkpoint.usb.battery[p.device]<100)&&

@@ -406,7 +406,7 @@ const terrace=(()=>{
   if(leave)approach();
   if(up)skyLoft.clearWorkshop();
   if(both){lights();ui()}
-  if(open!==before)cue('shutter');
+  if(open!==before)cue('slideOut');
   lastUse='@';
   return {line:both?(open?'两侧展开，等门锁松开就能进去。':'两侧已收拢，工作台布置和作物都已保留。'):
    open?'侧舱正在展开。冰箱旁的舱门打开后就能走进去。':'侧舱正在收回，车门会自动锁紧。'}

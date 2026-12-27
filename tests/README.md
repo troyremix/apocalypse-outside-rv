@@ -193,6 +193,13 @@
 - `node tests/progression/slot-notice.cjs` 检查长名字、旧版一次性切换标记和受保护旅程下的按钮与提示。
 - 单独运行 `node tests/performance/slot-snow.cjs`，在第 100 天满相册的车中复制为硬核再切回来。分别记录载入用时与开关灯、百叶时的实际画布提交间隔。
 
+## 风暴百叶与窗边提示
+
+- `node tests/model/storm-shutters.cjs` 对七扇实装窗逐帧检查叶片顶边、底梁、节距、可见片数、反向与切档，在 30 至 240 Hz 的六组虚拟时钟上核对声音触发。
+- `node tests/cabin/storm-shutters.cjs "窗外是末日·雪幕.html" tests/artifacts/storm-shutters` 在离线隔离页实测未安装、保存失败、开关与反向、居中交互、旅记、重新进入、电脑望窗和 844 × 390 触控。用真实 Web Audio 振荡器的连接时刻检查电机与停机声的间隔。
+- `node tests/performance/storm-shutters.cjs "窗外是末日·雪幕.html" tests/artifacts/shutter-pace` 在百日夜雪中连续开合三轮，逐段记录滤波器中间值和实际长帧，另拍无界面状态。
+- 另跑 `cabin/bed-switch`、`cabin/window-seal`、`weather/greenhouse`、`cabin/service-box-touch`。单独运行 `tests/performance/slot-snow.cjs` 复测带 14 张照片的两辆车，比较 1440p 画布实际提交间隔。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

@@ -84,8 +84,7 @@ function monitor(keys){
   const restored=await state();
   for(const k of ['hour','day','turn','spirit','hunger','bag','battery','drinks','gear','rig','sips','blinds'])
    assert.deepEqual(restored[k],original[k],k);
-  assert.deepEqual(restored.log.slice(2),original.log);
-  assert.match(restored.log[0],/百叶/);assert.match(restored.log[1],/天空/);
+  assert.deepEqual(restored.log,original.log,'the cat and two shutter toggles keep all past entries');
   console.log('PASS two off-camera moves with shutters, one write per chosen move, no journey cost');
   await home();await act('catloc',0);await at(0,false);await visit();await snap('sofa-close');
   await key('e');await wait(1060);assert.equal(await p.evaluate(()=>catTest.purrs),0);

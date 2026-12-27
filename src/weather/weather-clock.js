@@ -94,7 +94,7 @@ animators.push((t,dt)=>{
  const trace=here().trace;
  skyAfter.value=lerp(skyAfter.value,view&&trace?({horde:1,ash:2,flood:3,storm:4,ice:5,infection:6,virus:7,radiation:8})[trace]:0,f);
  if(!terminal||$('pc').open)heaterStrip.value=lerp(heaterStrip.value,S.defog?1:0,1-Math.exp(-dt*(S.defog?.37:.267)));
- airMoist.value=lerp(airMoist.value,S.travel||tour.active||coveView.active||windowBlinds()?0:.39+.38*wet+.13*front+.21*squall.value.z+.19*+(S.event?.kind==='ice'),f);
+ airMoist.value=lerp(airMoist.value,S.travel||tour.active||coveView.active?0:(1-stormShutters.coverage)*(.39+.38*wet+.13*front+.21*squall.value.z+.19*+(S.event?.kind==='ice')),f);
  const angle=(citySky?.hour??(S.sunRun?S.sunMin/60:S.hour))*tau/24;
  const gold=Math.pow(Math.abs(Math.sin(angle)),17);
  dayTint.value.set(gold*(.77-.33*front),calm*clearing.value,!citySky&&S.sunRun?Math.cos(angle):0);

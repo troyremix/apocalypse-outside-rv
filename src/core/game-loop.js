@@ -138,6 +138,7 @@ const obstacles=[
    else if(e.code==='KeyR')weather();
    else if(e.code==='KeyM')soundToggle();
    else if(e.code==='KeyL')e.shiftKey?turnReading():toggleL();
+   else if(e.code==='KeyV'&&!e.shiftKey&&has('shutter')&&!tour.active&&!benchmark.active)roadAction('blinds');
    else if(e.code==='KeyK')takePhoto();
    else if(e.code==='Digit3'||e.code==='F2'){e.preventDefault();roadAction('rig','beam')}
    else if(e.code==='Digit7'&&typeof cyberCity!=='undefined')cyberCity.toggle();

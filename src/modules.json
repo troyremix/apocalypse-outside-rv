@@ -25,6 +25,7 @@
   "cabin/lounge.js",
   "cabin/kitchen.js",
   "cabin/cockpit.js",
+  "cabin/storm-shutters.js",
   "cabin/furniture.js",
   "cabin/charging-station.js",
   "cabin/listening-stand.js",

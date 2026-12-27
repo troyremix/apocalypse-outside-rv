@@ -127,7 +127,7 @@ for(const hz of [30,60,75,120,174,240]){
  const night={dayLook:()=>1,nightFade:0};
  vm.runInNewContext(fade+'}',night);
  const pc={open:false};
- const env={T:require('three'),bedView:()=>null,benchmark:{active:false},animators:[],
+ const env={T:require('three'),stormShutters:{coverage:0},bedView:()=>null,benchmark:{active:false},animators:[],
   terminal:true,$:id=>{assert.equal(id,'pc');return pc},S:{defog:true,wet:false,hour:18},
   tour:{active:false},flight:{active:false},journey:{active:true,sweep:1.6},coveView:{active:false},
   here:()=>({}),book:{open:false},ui:noop,lerp,wet:0,rain:false,tau:2*Math.PI};

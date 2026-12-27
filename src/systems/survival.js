@@ -736,7 +736,7 @@ function transact(verb,arg){
   case 'charge':check(has('phone'),'请先购买手机');if(has('charger')){S.charging=!S.charging;line=S.charging?'已接通桌面充电座。':'已移开充电器。'}else{check(S.battery<100,'电量已满');spend({energy:8});S.battery=Math.min(100,S.battery+25);line='用行车电源临时充电 +25%'}tone='power';break;
   case 'style':check(has('quilt')||has('pillow'),'先添置寝具');check(['0','1','2'].includes(String(arg)),'请重新选择配色。');S.style=+arg;line='换上'+['栗棕','雾蓝','冷杉绿'][S.style]+'色织物。';tone='plant';break;
   case 'music':check(has('radio'),'请先添置胡桃木音响');S.music=!S.music;line=S.music?'音响开启。':'音响关闭。';tone='phone';break;
-  case 'blinds':check(has('shutter'),'在「建造」里装好风暴百叶就能开合了。');S.shadeBack=false;S.blinds=!S.blinds;line=S.blinds?'风暴百叶已降下。':'重新看见远处的天空。';tone='shutter';break;
+  case 'blinds':check(has('shutter'),'在「建造」里装好风暴百叶就能开合了。');S.shadeBack=false;S.blinds=!S.blinds;return {line:S.blinds?'放下百叶，风声轻了。':'升起百叶，望向窗外。',tone:'shutter',effect};
   case 'read':{
    check(has('books'),'请先购买藏书');
    check(arg==null||arg===''||arg==='back','请选择上一页或下一页。');

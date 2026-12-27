@@ -191,13 +191,15 @@ const rescueSweep=(()=>{
  function wakes(count,uniforms,params){
   const quad=new T.PlaneGeometry(1.67,2.031,9,11).rotateX(-Q);
   const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
-   vertexShader:params+`
+   vertexShader:params+tidalWalk.shore+`
    varying vec2 local,surface; varying float stride,glide;
    void main(){
     vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
     surface=p.xz;local=position.xz;stride=instanceMatrix[0].w;
-    p.y=seaLevel+displacement(surface)+.014;
-    glide=smoothstep(-.429,-.231,seaLevel)*(.84+.16*stride);
+    p.y=seaLevel+displacement(surface);
+    float depth=p.y-steelAt(surface);
+    glide=smoothstep(.037,.199,depth)*(1.-step(2.,depth))*(.84+.16*stride);
+    p.y+=.014;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
    fragmentShader:params+`

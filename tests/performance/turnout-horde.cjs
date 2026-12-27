@@ -5,9 +5,11 @@ run(async game=>{
  const {p,open,act,key,snap,load,read,wait}=game;
  await sample.watch(p);
  const first=await read(),extended=process.argv.includes('--minute');
- for(const [n,hour,label,site] of [[1,9,'metro'],[5,21,'hotel'],[7,21,'cinema'],[6,9,'trees'],[0,21,'ridge',0],[0,9,'port',1],[0,21,'fir',2]]){
-  const s=n?parked(first,n,100):{...structuredClone(first),day:100,quiet:true,site,visit:7};
-  if(site===1){
+ const scenes=[[1,9,'metro'],[5,21,'hotel'],[7,21,'cinema'],[6,9,'trees'],[0,21,'ridge',0],[0,9,'port',1],[0,21,'fir',2]];
+ if(extended)scenes.push([5,12,'ebb',1,1],[1,9,'surf',0,4]);
+ for(const [n,hour,label,site,day=100] of scenes){
+  const s=n?parked(first,n,day):{...structuredClone(first),day:100,quiet:true,site,visit:7};
+  if(!n&&site===1){
    Object.assign(s.places[1],{found:true,marked:true,restored:true});
    Object.assign(s.cove,{dock:true,nets:7,home:true})
   }
@@ -19,16 +21,16 @@ run(async game=>{
   else if(site)await act('watchShoulder',site===1?'right':'left');
   else await act('watch');
   await wait(2740);await snap(label);
-  const long=extended&&['port','metro','cinema'].includes(label);
+  const long=extended&&['port','metro','cinema','ebb','surf'].includes(label);
   const shot=await sample(game,label,()=>wait(long?59350:8310));assert(shot.submitted>0);
   if(long){assert(shot.seconds>=60);await snap(label+'End')}
-  if(n===6||n===5){
+  if(day===100&&(n===6||n===5)){
    await open('danger');await act('watch');await wait(1430);await snap(label+'Pane');
    const panes=await sample(game,label+'Pane',()=>wait(8170));assert(panes.submitted>0)
   }
   const after=await read();assert.equal(after.day,s.day);assert.equal(after.hour,s.hour);
   assert.equal(after.hull,before.hull);assert.deepEqual(after.bag,before.bag);
-  if(n===1||n===6){
+  if(day===100&&(n===1||n===6)){
    const toggle=async()=>{
     await p.click('#guide');await p.click('#quality');await key('Escape');await wait(877)
    };

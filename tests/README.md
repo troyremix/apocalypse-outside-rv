@@ -162,6 +162,13 @@
 - `node tests/weather/turnout-horde.cjs` 检查八站查看、拾取、声像、涉水和写入失败。`node tests/weather/horde-touch.cjs` 检查硬核合成旅程的百叶、触控、应对时间及重载。
 - `node tests/performance/turnout-horde.cjs` 独立运行。记录四站、三个主驻地和两处窗前的 2560 × 1440 画布提交，检查切换流畅和精细后场景仍可见。追加 `--minute` 后对沉没都市、北港和寂静商场各测满一分钟。比较北港右侧机位的昼夜远景和货柜前衣物明暗。
 
+## 海岸检修步道
+
+- `node --test tests/model/tidal-steps.cjs tests/model/infected.cjs tests/model/turnout-lanes.cjs` 取样两地同一时刻不同位置的水面，检查脚下高度、姿势、转弯间距、残留水纹和实例上限。
+- `node tests/performance/turnout-horde.cjs 窗外是末日·雪幕.html tests/artifacts/tidal-bench --minute` 将沉没都市、北港、商场三段延长到一分钟，加测海岸酒店第 1 天和都市第 4 天反复出水的步道。请单独运行。
+- `node tests/weather/tidal-steps.cjs` 在第 1 天检查首次触发时是否还会链接新程序，听两处步道上的干湿脚步，比较涨落潮、画质切换和事件结束时的 WebGL 绘制、Web Audio 声部和存档。
+- `node tests/weather/turnout-horde.cjs` 对照第 100 天八站脚步声、回收、特写和写入失败恢复。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

@@ -52,6 +52,7 @@
   "world/hillside-grid.js",
   "encounters/flood-rescue.js",
   "encounters/infected.js",
+  "encounters/foreshore.js",
   "encounters/hazards.js",
   "encounters/ashfall.js",
   "cabin/cedar-bath.js",

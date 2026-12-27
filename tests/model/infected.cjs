@@ -3,9 +3,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),T=require('three');
 const source=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
 const env=source('src/encounters/hazards.js'),take=(a,b)=>env.slice(env.indexOf(a),env.indexOf(b,env.indexOf(a)));
+const contacts=Array.from({length:3*44},()=>new T.Matrix4());
 const context={T,tau:Math.PI*2,Q:Math.PI/2,V:(...a)=>new T.Vector3(...a),lerp:T.MathUtils.lerp,clamp:T.MathUtils.clamp,
  dayPlanMod:{crowd:require('../../src/systems/roadside-crowd.mjs')},wakes:{setMatrixAt(){}},
- procession:new T.Group(),walkers:[],imprints:{setMatrixAt(){}},h:{swarm:{value:1}},crowdMat:new T.MeshBasicMaterial(),
+ procession:new T.Group(),walkers:[],imprints:{setMatrixAt(i,m){contacts[i].copy(m)}},h:{swarm:{value:1}},crowdMat:new T.MeshBasicMaterial(),
  rand:()=>.4,people:44,hazardTime:20,nextImpact:23,impactTime:20,tapper:0,paneStrike:{x:-.269}};
 const code=[source('src/encounters/infected.js'),take('const atlas=new T.DataTexture','const crowdMat='),take('const coatColors=','function crowd(time,side)'),
  'initCrowd();({rescueSweep,rescueLight,styles,atlas,bind,moveWalker})'].join('\n');
@@ -70,7 +71,7 @@ let highest=-9,lowest=9,gap=-1,contact=-9,miss=9,rail=9,stand=9,hull=9;
 // the main camps and the wider berth cut-out at North Port.
 const {wharfEdge,wharfBack,wharfShift,farRail}=context.dayPlanMod.crowd;
 const left=wharfShift(-1)-wharfEdge,right=wharfShift(1)+wharfEdge;
-let measured=0;
+let measured=0,soles=0,offset=0,minShade=1;
 for(const area of ['stop','camp','berth'])for(let frame=0;frame<128;frame++){
  const t=frame*1.37577,side=area==='stop'?(frame%2?1:-1):0;
  const wet=!!side&&frame%5===4,port=area==='berth';
@@ -93,6 +94,14 @@ for(const area of ['stop','camp','berth'])for(let frame=0;frame<128;frame++){
    occupied.set(cell,i);
    const step=Math.abs(x)<1.457&&z< -2.138?.166*T.MathUtils.clamp((z+4.11)/.46,0,1):0;
    low=Math.min(low,y+.378-step);
+   if((b===8||b===14)&&y+.378-step<.003){
+    // Measure actual skin vertices against the foot shadow in the shared
+    // instance buffer, including the sloped joint and turning ankles.
+    const a=contacts[3*i+(b===8?1:2)].elements;
+    minShade=Math.min(minShade,a[3]);
+    offset=Math.max(offset,Math.hypot(x-a[12],z-a[14]));
+    soles++
+   }
    if(b===(i===0?11:5))lead=Math.max(lead,z);
    highest=Math.max(highest,z);
    const lamp=Math.hypot(x-(side?side*1.437:.582),z+4.767);
@@ -109,7 +118,8 @@ for(const area of ['stop','camp','berth'])for(let frame=0;frame<128;frame++){
   lowest=Math.min(lowest,low);gap=Math.max(gap,low)
  }
 }
-console.log({measured,highest,contact,miss,lowest,gap,stand,rail,hull});
+console.log({measured,highest,contact,miss,lowest,gap,stand,rail,hull,soles,offset,minShade});
+assert(soles>measured&&offset<.19&&minShade>.74);
 assert(highest<=-1.895);
 assert(miss> -1.904);
 assert(lowest>-.002&&gap<.022);

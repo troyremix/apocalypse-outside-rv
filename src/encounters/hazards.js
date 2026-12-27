@@ -1,6 +1,7 @@
 // Outdoor layer. All effects and articulated figures live outside the cabin collision hull.
  const paneStrike={kind:'',serial:0,x:0,y:1.2,z:-1.895,strength:0};
  function glassImpact(){return paneStrike}
+ let preparePassage;
  // The skyline is a compressed backdrop. Keep its bearing and the implied
  // storm distance together, independent of the player's flash preference.
  const skyBolt={serial:0,x:0,z:-41,meters:340,light:0};
@@ -10,7 +11,7 @@
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  let impactTime=-1e4,hazardTime=0,nextImpact=2.28,tapper=0,echo=false;
  const windNow={value:.41},burst={value:0},washCenter={value:.24},seaLevel={value:-1.31};
- const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,deckSeal,quaySalt,sluiceIce,firSnow,
+ const oceanUniforms={...h,time:tm,rain:climate,windNow,burst,washCenter,seaLevel,tidalSide:{value:0},deckSeal,quaySalt,sluiceIce,firSnow,
   floatWake:floatLine.wake,floatGlow:floatLine.light,
   berth:northPier.wake,wharfGlow:northPier.lamplight,craneLight:northPier.worklamp,parcels:northPier.drift};
  function pulse(kind,x,y,t){
@@ -671,11 +672,14 @@
    vec2 a=p-vec2(washCenter,-1.896);
    return burst*exp(-.895*a.x*a.x-1.14*a.y*a.y)*(.948+.076*sin(13.*p.x+time*8.3));
   }
-  float displacement(vec2 p){
+  float shortWaves(vec2 p,float t){
    float x=p.x,z=p.y;
-   float m=.089*sin(x*2.29+time*2.78+z*.795)+.061*sin(z*3.18-time*2.49+x*.61)+.019*cos(x*6.83+z*4.55+time*6.37);
-   m+=.036*sin(1.613*x-1.418*z+time*3.094);
-   return (.23+.64*tide+.226*windNow)*m+.504*breaker(p);
+   float m=.089*sin(x*2.29+t*2.78+z*.795)+.061*sin(z*3.18-t*2.49+x*.61)+.019*cos(x*6.83+z*4.55+t*6.37);
+   m+=.036*sin(1.613*x-1.418*z+t*3.094);
+   return (.23+.64*tide+.226*windNow)*m;
+  }
+  float displacement(vec2 p){
+   return shortWaves(p,time)+.504*breaker(p);
   }`;
  const waveV=waveParams+`varying vec3 p;varying vec2 a;varying float crest;
  void main(){
@@ -686,7 +690,7 @@
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`;
  const waterMat=new T.ShaderMaterial({uniforms:{...oceanUniforms,layAtlas,layState,layHull,layLamp},side:T.DoubleSide,transparent:true,forceSinglePass:true,
- vertexShader:waveV,fragmentShader:waveParams+`
+ vertexShader:waveV,fragmentShader:waveParams+tidalWalk.shore+`
  uniform sampler2D layAtlas;uniform vec4 layState,layHull,layLamp,berth,parcels[3],craneLight,floatGlow,floatWake;uniform float wharfGlow;
  varying vec3 p;varying float crest;
  float ripples(vec2 a){
@@ -816,6 +820,7 @@
     }
     waterAlpha=1.-horizonLine*(1.-smoothstep(.93,1.19,abs(atan(wd.x,-wd.z))));
    }
+   ${tidalWalk.water}
    gl_FragColor=vec4(result,waterAlpha);
  }`});
  function oceanGrid(n,m){
@@ -984,9 +989,24 @@
   const g=c.createRadialGradient(64,64,1,64,64,64);g.addColorStop(0,'rgba(4,7,10,.86)');g.addColorStop(.43,'rgba(4,7,10,.37)');g.addColorStop(1,'rgba(4,7,10,0)');
   c.fillStyle=g;c.fillRect(0,0,128,128)
  });
- const people=44,footMat=basic(0x161812,{map:shadowTexture,transparent:true,depthWrite:false});
- const imprints=new T.InstancedMesh(new T.PlaneGeometry(1.17,.955).rotateX(-Q),footMat,people);
- imprints.frustumCulled=false;procession.add(imprints);
+ const people=44,footMat=new T.ShaderMaterial({
+  uniforms:{stamp:{value:shadowTexture},weight:{value:1}},
+  transparent:true,depthWrite:false,
+  vertexShader:`
+   varying vec2 at;varying float shade;
+   void main(){
+    at=uv;shade=instanceMatrix[0].w;
+    vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   uniform sampler2D stamp;uniform float weight;varying vec2 at;varying float shade;
+   void main(){gl_FragColor=vec4(.004,.007,.009,texture2D(stamp,at).a*weight*shade);}`
+ });
+ // A diffuse body shadow and two smaller contact shadows share the same
+ // draw. Draw before translucent water, so a shallow film still shows them.
+ const imprints=new T.InstancedMesh(new T.PlaneGeometry(1.17,.955).rotateX(-Q),footMat,people*3);
+ imprints.frustumCulled=false;imprints.renderOrder=-1;procession.add(imprints);
  const atlas=new T.DataTexture(new Float32Array(people*15*16),60,people,T.RGBAFormat,T.FloatType);
  atlas.needsUpdate=true;
  const bind=[V(0,.905,0),V(0,.91,0),V(0,1.461,.061)];
@@ -1045,6 +1065,14 @@
     col+=silver*(.36*grime+max(0.,N.y)*.39+rim*1.68+edge*.26);
     col*=1.-.62*wet;
     col+=(.052+.119*wet)*silver*rainStreak;
+    if(local.y<.21){
+     float shoe=1.-smoothstep(.135,.20,local.y);
+     float scuff=smoothstep(.15,.65,grime)*shoe;
+     float ridge=pow(max(0.,dot(normalize(V+forward),N)),24.);
+     col+=silver*scuff*(.16+.78*wet)*ridge*2.87;
+     col+=noct(tint*scuff*(.19+.41*shadow));
+     veil*=1.-shoe*(1.-fall)*.35;
+    }
     // At the quay the dark stacks shelter the far lane from the open
     // sky. The occlusion follows the ground, independent of camera zoom.
     float yard=port*(1.-.66*night)*smoothstep(4.2,11.8,length(world.xz));
@@ -1314,7 +1342,24 @@
    bone=b+4;
    loft([[-.371,.046,.056],[-.32,.051,.056],[-.276,.062,.064],[-.221,.066,.069],[-.152,.076,.074],[-.098,.074,.072],[-.047,.067,.064],[.014,.072,.071],[.045,.06,.063]],pants,near?15:8,(q,x,c,t,i)=>[pants,.74+rand()*.31,b+3,clamp((q.y+.041)*11.,0,1)]);
    bone=b+5;
-   loft([[-.068,.057,.132,.056],[-.054,.063,.14,.059],[-.035,.064,.139,.059],[.002,.059,.117,.048],[.018,.056,.075,.013],[.091,.053,.069,-.002]],lining,near?18:8)
+   // Rubber outsole, worn welt, stitched leather and a padded collar.
+   // Move the cuff with the shin at the top, the sole with the planted foot.
+   const hide=style%2?0x3f3832:0x303534;
+   loft([[-.068,.001,.001,.054],[-.068,.056,.131,.056],[-.059,.062,.139,.059],
+    [-.047,.063,.14,.059],[-.044,.062,.14,.059],[-.04,.058,.136,.059],
+    [-.031,.061,.136,.059],[-.016,.061,.132,.058],[-.002,.058,.108,.046],
+    [.014,.055,.08,.022],[.04,.055,.067,.005],[.058,.053,.066,-.002],
+    [.063,.059,.07,-.002],[.087,.057,.067,-.002],[.09,.046,.054,-.002]],
+   hide,near?18:12,(q,x,z,t,k)=>{
+    if(k<5)return [k===4?0x897764:0x1e1f1f,.82+.16*Math.sin(19*t)];
+    if(k===6)q.y+=.004*Math.max(z,0);
+    if(k===7)q.y+=.005*Math.cos(2*t);
+    return [k>=12?lining:hide,.86+.16*Math.cos(k*1.68+3.*t),b+4,clamp((q.y-.011)*13.,0,.97)]
+   });
+   for(let k=0;k<3;k++){
+    const h=.006+.011*k,z=[.12,.098,.084][k];
+    strand([[-.028,h-.005,z-.016,.0031],[0,h+.003,z,.0034],[.028,h-.006,z-.016,.0031]],0x837968,5)
+   }
   }
   g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   g.setAttribute('joint',new T.Float32BufferAttribute(joints,3));g.setAttribute('rowId',new T.InstancedBufferAttribute(new Float32Array(rows),1));
@@ -1375,7 +1420,7 @@
  const lanePose={x:0,z:0,yaw:0},heelPose={x:0,y:0,z:0,yaw:0,lift:0};
  const heelMark={x:0,z:0,d2:0,wet:0,force:0,pitch:0};
  let nextTread=-1;
- function moveWalker(row,i,time,side=0,wading=false,harbour=false){
+ function moveWalker(row,i,time,side=0,wading=false,harbour=false,coast=null){
   const {phase,wobble,lean,size}=row;
   const routed=i>=4&&(side!==0||i<36);
   const hz=routed?2.433+.296*(wobble-1.4):wobble;
@@ -1471,8 +1516,9 @@
      if(step===row.step+1&&side===row.side&&time-row.tick<.13&&z> -7.19){
       dest.copy(tip).applyMatrix4(basis);
       const d2=dest.x*dest.x+(dest.z+1.89)**2;
+      const wet=coast?coast.plant(dest.x,dest.z,yaw+heel.yaw,time):0;
       if(d2<heelMark.d2){
-       heelMark.d2=d2;heelMark.x=dest.x;heelMark.z=dest.z;
+       heelMark.d2=d2;heelMark.x=dest.x;heelMark.z=dest.z;heelMark.wet=wet;
        heelMark.force=.81+.19*Math.sin(phase+step*.877+s*.53);
        heelMark.pitch=.74+.38*(wobble-1.4)+.067*breath
       }
@@ -1498,18 +1544,32 @@
    part.elements[3]=beat;
    wakes.setMatrixAt(i,part)
   }
-  imprints.setMatrixAt(i,part.makeRotationY(yaw).scale(dest.set(down?.89:.79,1,down?1.76:.91)).setPosition(x,y+.02,z))
+  part.makeRotationY(yaw).scale(dest.set(down?.89:.95,1,down?1.76:1.1)).setPosition(x,y+.014,z);
+  part.elements[3]=down?.94:.525;
+  imprints.setMatrixAt(3*i,part);
+  for(let j=8;j<=14;j+=6){
+   part.multiplyMatrices(basis,body[j]);
+   dest.copy(bind[j]);dest.z+=.052;dest.y-=.068;dest.applyMatrix4(part);
+   const lift=T.MathUtils.smoothstep(dest.y-y,.004,.101);
+   const angle=Math.atan2(part.elements[8],part.elements[10]);
+   const stretch=scale*(1+.46*lift);
+   part.makeRotationY(angle).scale(base.set(.236*stretch,1,.506*stretch)).setPosition(dest.x,y+.011,dest.z);
+   part.elements[3]=(1-lift)*.92;
+   imprints.setMatrixAt(3*i+(j===8?1:2),part)
+  }
  }
  function crowd(time,side){
   if(styles.length===0)initCrowd();
   const N=high?people:26;
   for(const g of styles)g.instanceCount=high?g.attributes.rowId.count:g.userData.lite;
-  imprints.count=N;
-  const wading=side&&(S.detour===1||S.detour===5);
-  wakes.visible=!!wading;imprints.visible=!wading||seaLevel.value<-.3;
+  imprints.count=3*N;
+  const wading=!!oceanUniforms.tidalSide.value;
+  wakes.visible=wading;
+  footMat.uniforms.weight.value=wading?1-T.MathUtils.smoothstep(seaLevel.value,-.348,-.207):1;
+  imprints.visible=footMat.uniforms.weight.value>0;
   const range=wharf.visible?68:38;
-  heelMark.d2=range;heelMark.wet=wading?T.MathUtils.smoothstep(seaLevel.value,-.41,.089):0;
-  for(let i=0;i<N;i++)moveWalker(walkers[i],i,time,side,wading,wharf.visible);
+  heelMark.d2=range;
+  for(let i=0;i<N;i++)moveWalker(walkers[i],i,time,side,wading,wharf.visible,wading?coast:null);
   if(wading){wakes.count=N;wakes.instanceMatrix.needsUpdate=true}
   if(heelMark.d2<range&&time>nextTread&&h.swarm.value>.41){
    cue('laneHeel',heelMark);nextTread=time+.253+.148*(heelMark.pitch-.66)
@@ -1521,8 +1581,21 @@
  const deck=rescueSweep.shoulderDeck(procession,pack,true);
  const wharf=rescueSweep.shoulderDeck(procession,pack,true,true);
  const shoulder=rescueSweep.shoulderDeck(procession,pack);
+ const coast=tidalWalk.init(procession,shoulder,oceanUniforms,waveParams);
  const wakes=rescueSweep.wakes(people,oceanUniforms,waveParams);procession.add(wakes);
  const illuminate=rescueSweep.install(procession,glowMap,pack);
+ // Submit all the inspection-road programs during the existing loading
+ // screen. Keep this out of the first step and the first knock on glass.
+ preparePassage=visible=>{
+  if(!styles.length){
+   // Do not advance unrelated scenery and weather while preloading.
+   const saved=state;
+   initCrowd();
+   state=saved
+  }
+  const person=procession.children.find(o=>o.material===crowdMat);
+  visible.children.push(person,imprints,wakes,coast.marks,coast.saltProxy)
+ };
  let eventName='',pulseT=0,period=6.7,hasFork=false;
  animators.push((time,dt)=>{
   const name=S.event?.kind||'';
@@ -1618,6 +1691,7 @@
   stepStops(time,seaLevel.value);
   if(name!=='flood')driftCase(false);
   procession.visible=name==='horde';
+  coast.set(procession.visible&&beach?bank:0,time);
   rescueSweep.beam(hazardTime,procession.visible,tour.lowFlash,bank);
   if(procession.visible){
    wharf.visible=!bank&&S.site===1;

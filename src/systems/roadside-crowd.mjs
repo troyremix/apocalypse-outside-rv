@@ -19,6 +19,11 @@ export const wharfEdge=.906;
 export function wharfShift(side){return .952+side*2.852}
 const cycle=a=>a-Math.floor(a);
 const ease=a=>a*a*(3-2*a);
+// At weight transfer the heel squeezes the water out to either side.
+// Dry metal stays audible through a thin film. Saturate well below the knee.
+export function heelWater(depth){
+ return ease(Math.min(1,Math.max(0,(depth-.001)/.094)))
+}
 const wrap=a=>a>Math.PI?a-tau:a< -Math.PI?a+tau:a;
 
 export function track(out,i,side,time){

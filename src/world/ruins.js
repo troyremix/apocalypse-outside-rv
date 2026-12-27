@@ -196,6 +196,9 @@
     float fog=smoothstep(.26,.83,billow*.54+strata*.63);
     float top=1.-smoothstep(.0,.56+billow*.54,v.y);
     float fade=smoothstep(.0,.15,v.y)*top*smoothstep(.0,.22,min(v.x,1.-v.x));
+    // The middle sheet passes through the near file on the inspection
+    // road. In this event the boots, deck and coats carry their own haze.
+    if(wp.z< -3.&&wp.z> -6.)fade*=1.-smoothstep(.04,.79,swarm);
     float opacity=.044+.3*rime+.18*swarm+.095*cinder+.091*surge+.046*tide;
     vec3 mist=ambientFog()*(.54+.67*strata);
     gl_FragColor=vec4(mist,fade*fog*opacity*(.41+.97*gale));

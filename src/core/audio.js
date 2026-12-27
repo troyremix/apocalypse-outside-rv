@@ -812,6 +812,54 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
     }
     break
    }
+   case 'shipHull':{
+    const p=steer(-7.2,-33.51);
+    if(source){
+     // Slap of a swell against the chain hanging from the grounded bow.
+     for(const [i,d] of [.091,.259,.583].entries()){
+      const pitch=[1,.79,1.18][i];
+      air(1713,.167,.154,d,p,farField,2.1);
+      for(const [f,v] of [[578,.046],[1324,.028],[1993,.017]])tone(f*pitch,v,.528,d,'sine',p,farField,.005,f*pitch*.968)
+     }
+     wash(541,139,.202,1.487,.338,p,farField,2.37,.318,.596)
+    }else{
+     const load=Math.min(1,.38+S.day*.012);
+     wash(247,106,.279*load,2.89,.067,p,farField,2.273,.36,.57);
+     phrase('hinge',[[0,132,0],[.26,138,.56],[.49,141,.25],[.69,144,.79],[1,128,0]],.046*load,2.76,.184,p,farField,-.09);
+     tone(68,.084*load,2.618,.36,'motor',p,farField,.807,61.2)
+    }
+    return
+   }
+   case 'shipHorn':{
+    const fx=share('ferry',4.28,3.99);if(!fx)return;
+    const p=steer(-4.67,-2.27),q=steer(-4.3,-34);
+    voiceGroups.set(fx.inside,new Set());voiceGroups.set(fx.outside,new Set());
+    air(1277,.183,.071,0,-.297,fx.inside,1.24,.004);
+    tone(248,.064,.081,.009,'wood',-.29,fx.inside,.004,134);
+    // Direct sound through the front wall, the steel hull about 35 m
+    // away, then the long return from the opposite side of the basin.
+    for(const [delay,duration,vol,pan,bus] of [
+     [.061,1.019,.115,p,fx.inside],[.084,1.062,.144,p,fx.outside],
+     [.287,1.28,.106,q,fx.outside],[.599,1.58,.063,.45,fx.outside],
+     [1.276,2.14,.036,-.39,fx.outside]
+    ]){
+     const hz=114.74-delay*.38;
+     for(const [oct,v] of [[1,.85],[1.261,.629],[2.003,.224]]){
+      const a=hz*oct,soft=delay>.1;
+      phrase(soft?'wood':'reed',[[0,a*.914,0],[.044,a*.975,.36],[.121,a,.99],[.38,a*1.002,.95],
+       [.614,a,.94],[.777,a*.998,soft?.34:.91],[.898,a*.951,.106],[1,a*.94,0]],
+       vol*v,duration,delay,pan,bus)
+     }
+     wash(429,172,vol*.58,duration,delay,pan,bus,1.474,.062,.77)
+    }
+    air(941,.089,.077,1.036,-.315,fx.inside,1.67,.006);
+    for(const [i,lag] of [.84,1.433,2.037].entries()){
+     const a=[937,793,1072][i],k=.68-i*.37;
+     phrase('gull',[[0,a*.86,0],[.16,a,.73],[.342,a*1.16,1],[.621,a,.63],[1,a*.694,0]],
+      .039-i*.007,.472+.043*i,lag,-.21,fx.outside,k)
+    }
+    return
+   }
    case 'harbourView':{
     const p=source?steer(14.65,-31.6):steer(-8,-20),age=dayPlanMod.pier.harbour(S.day);
     const crane=age.cranes[source?1:0];
@@ -2037,7 +2085,7 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
  let waiting=null,returning=null,storyUntil=-1,gestureUntil=-1,lastCloth=-1,clothDir=1;
  const actionLevels={
   map:[2.37,1.9],box:[1.87,1],ticket:[1.54,1],strip:[1.85,1],
-  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1],midway:[1,1.54],recital:[1.67,0]
+  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1],midway:[1,1.54],recital:[1.67,0],ferry:[1.2,1.37]
  };
  // Four short phrases for felt piano and a single bowed string. Schedule
  // only the next quarter second. Cutting the record, departure and mute
@@ -2080,6 +2128,9 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
  }
  function endScene(id){
   const fx=channels.get(id);if(!fx)return;
+  if(id==='ferry'){
+   for(const bus of [fx.inside,fx.outside])for(const s of voiceGroups.get(bus)||[])s.stop(ctx.currentTime+.075)
+  }
   if(id==='recital'){
    for(const source of voiceGroups.get(fx.inside)||[])source.stop(ctx.currentTime+.075);
    nextMix=0

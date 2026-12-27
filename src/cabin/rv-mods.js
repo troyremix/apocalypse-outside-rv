@@ -16,14 +16,39 @@ const rvRig=(()=>{
  box(lampHead,0,0,0,.26,.12,.14,tacticalMat,.02);
  const lensMat=basic(0xfff2d6);
  face(lampHead,0,0,-.072,.21,.085,.006,lensMat).rotation.y=pi;
- // Volumetric light cone projecting out into the blizzard/rain
- const coneGeo=new T.ConeGeometry(2.65,19,24,1,true);
+ // Integrate the soft falloff of the searchlight through humid air. Only
+ // rasterise the closed cone's exit surface. This avoids visible wedges
+ // when looking almost down the axis through the corner of the glass.
+ const coneGeo=new T.ConeGeometry(2.65,19,64,1,false);
  coneGeo.rotateX(Q);coneGeo.translate(0,0,-9.5);
  const coneMat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-  uniforms:{alpha:{value:0},color:{value:new T.Color(0xfff0d2)}},
-  vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'uniform float alpha;uniform vec3 color;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(max(0.,abs(dot(vN,vV))),2.15);float along=smoothstep(0.,.14,1.-vUv.y)*pow(max(0.,vUv.y),1.45);gl_FragColor=vec4(color,alpha*edge*along*.27);}'
+  transparent:true,depthWrite:false,side:T.BackSide,blending:T.AdditiveBlending,
+  uniforms:{alpha:{value:0},color:{value:new T.Color(0xfff0d2)},rain:climate,night:horizon.night},
+  vertexShader:`
+   varying vec3 at,eye;
+   void main(){
+    eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+    at=position;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   uniform float alpha,rain,night;
+   uniform vec3 color;
+   varying vec3 at,eye;
+   void main(){
+    float scatter=0.;
+    vec3 ray=at-eye;
+    for(int i=0;i<12;i++){
+     vec3 q=eye+ray*((float(i)+.5)/12.);
+     float h=-q.z,w=max(.0001,h*.13947);
+     float r=dot(q.xy,q.xy)/(w*w);
+     float density=max(0.,1.-r);
+     float falloff=smoothstep(.13,1.74,h)*(1.-smoothstep(13.48,19.,h));
+     scatter+=density*density*falloff/(1.+.092*max(0.,h));
+    }
+    scatter*=min(1.24,length(ray)/19.)*(.013+.012*rain)*(.68+.32*night);
+    gl_FragColor=vec4(color,alpha*scatter);
+   }`
  });
  const searchCone=new T.Mesh(coneGeo,coneMat);lampHead.add(searchCone);
  const searchSpot=new T.SpotLight(0xfff1d4,0,38,.44,.62,1.25);
@@ -185,15 +210,20 @@ const rvRig=(()=>{
   const beamMode=hasSearch?(r.beam||0):0;
   const beamOn=beamMode>0&&!windowBlinds();
   searchCone.visible=beamOn;
+  const aimShip=strandedLiner.direct(lampHead,searchTarget,searchCone,searchSpot,t,beamOn?beamMode:0);
+  if(!aimShip){
+   searchTarget.position.set(0,-3.2,-14);searchCone.scale.setScalar(1);
+   searchSpot.distance=38;searchSpot.angle=.44
+  }
   if(beamOn){
    const yawAng=beamMode===1?Math.sin(t*.46)*.48:0;
-   lampHead.rotation.set(-.18,yawAng,0);
+   if(!aimShip)lampHead.rotation.set(-.18,yawAng,0,'XYZ');
    const inten=.72+.28*horizon.night.value;
    coneMat.uniforms.alpha.value=inten;
    searchSpot.intensity=18*inten;
    lensMat.color.setHex(0xfff5e0)
   }else{
-   lampHead.rotation.set(-.12,0,0);
+   lampHead.rotation.set(-.12,0,0,'XYZ');
    coneMat.uniforms.alpha.value=0;
    searchSpot.intensity=0;
    lensMat.color.setHex(0x3a4044)

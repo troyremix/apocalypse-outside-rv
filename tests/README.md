@@ -245,6 +245,18 @@
 | `node tests/weather/theatre-touch.cjs` | 手机横竖屏模拟、三类险情、音乐音量为零、触控操作 |
 | `node tests/performance/playhouse.cjs` | 2560 × 1440 风暴夜里从入曲到尾声的实际提交间隔，单独运行 |
 
+## 北港沉船湾
+
+| 命令 | 核验内容 |
+| --- | --- |
+| `node --test tests/model/stranded-liner.cjs` | 第 1 至 100 天的几何净空和日历回退，车顶光束方向，六个日子的飞行路径采样 |
+| `node tests/weather/stranded-liner.cjs` | 同机位看船体倾斜、烟囱和救生艇，雨天、洪峰、百叶与异地隔离 |
+| `node tests/travel/bay-lamp.cjs` | 旧档补齐、工坊制作、模拟写满、探照灯扫射与定焦、实际画面亮度对比、重载 |
+| `node tests/travel/bay-gulls.cjs` | 栏杆起落、回声、重复鸣笛、开关声音、合成档不变 |
+| `node tests/travel/ferry-dock.cjs` | 完成最后一次打捞，N09 归航、领奖与重新读取 |
+| `node tests/weather/ferry-touch.cjs` | 横竖屏触控模拟，在三类险情里取景和鸣笛 |
+| `node tests/performance/breakwater.cjs` | 原生 2560 × 1440 风暴、探照灯和海鸥起落时的画布提交，单独运行 |
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

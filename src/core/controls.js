@@ -198,6 +198,7 @@ const paths={
   if(k==='suite')return interiors.use();
   if(k==='trailItem'&&S.detour===9&&recovered(9))return ringWheel();
   if(k==='trailItem')return permit(S.detour)&&!recovered(S.detour)?roadAction('layFind',S.detour):showBook('window');
+  if(k==='shipHorn')return strandedLiner.hail();
   if(k==='playhouse')return snowDistrict.play();
   if(k==='landmark')return showBook('window');
   if(k.startsWith('living:'))return living.use(k.slice(7));
@@ -302,7 +303,7 @@ const paths={
   $('use').classList.toggle('deskPrompt',player==='desk'&&tip?.kind!=='readAsh');
   $('use').classList.toggle('mealPrompt',tip?.kind==='dish');
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
-  $('use').classList.toggle('viewPrompt',tip?.kind==='playhouse');
+  $('use').classList.toggle('viewPrompt',tip?.kind==='playhouse'||tip?.kind==='shipHorn');
   $('use').classList.toggle('ticketPrompt',tip?.kind==='readAsh');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;
  }

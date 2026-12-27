@@ -89,6 +89,9 @@ function fieldPick(r){
  if(S.site===0&&!citySky){
   const theatre=snowDistrict.hit(r);if(theatre)return theatre
  }
+ if(S.site===1&&!citySky){
+  const liner=strandedLiner.hit(r);if(liner)return liner
+ }
  if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
  return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
 }
@@ -145,11 +148,38 @@ function alpineView(which){
   msg('枞林 · 第 '+S.day+' 天　'+dayPlanMod.alpine.valley(S.day).note+'　Q 返回手记',4600)
  },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),ridge?23.9:18.9])
 }
+function ferryNote(){
+ if(S.event?.kind==='flood')return '洪峰漫过低处的栏杆。海鸥只敢落在高高翘起的船头。';
+ if(S.day>=74)return '船尾已经沉了。救生艇只剩一道吊索绷着，船名还在水面上。';
+ if(S.day>=37)return '后甲板进了水。救生艇歪到一边，吊绳松了。';
+ if(S.day>=24)return '烟囱折向船尾，舷窗里的光只剩零星几点。';
+ if(S.day>=9)return '船向近岸这一侧倾斜，烟囱根部裂开一道缝。';
+ return '客轮搁浅在外港。船头的锚链还垂在水里。'
+}
+function lostFerry(which){
+ if(fieldTrial)return;
+ const bow=which==='bow',horn=which==='horn';
+ if(horn&&strandedLiner.bayView()&&!windowBlinds()){
+  if(terminal)closeModal();
+  strandedLiner.hail();return
+ }
+ distantView(1,bow?[-1.146,1.897,-1.355]:[-1.104,1.917,-1.336],
+  bow?[-3.38,2.631,-35]:[-.596,3.607,-36],bow?18.9:23.8,1.52,()=>{
+   if(horn){strandedLiner.hail();return}
+   cue('shipHull',bow);
+   const light=rigHas(S.rig,'searchlight')?'　3 切换探照灯，定焦跟随视线。':'';
+   msg('「春望」　'+ferryNote()+light,3820)
+  })
+}
 function harbourLedger(){
  if(S.site!==1||S.detour||citySky||storedTrip)return '';
  const ship=S.cove?.home?'N09 就泊在近处。':here().restored?'你接通的引航灯还亮着。':'';
  return rowBox('peak','北港码头 · 第 '+S.day+' 天',dayPlanMod.pier.harbour(S.day).note+ship,
-  btn('看 B-09 吊机','harbourView','west')+btn('看东堤和货场','harbourView','east')+btn('回到书桌','deskHome'))
+  btn('看 B-09 吊机','harbourView','west')+btn('看东堤和货场','harbourView','east')+btn('回到书桌','deskHome'))+
+  (fieldTrial?'':rowBox('sound','沉船湾　/　春望号',ferryNote()+' 望向船头鸣笛，听听海湾的回声。'+
+   (rigHas(S.rig,'searchlight')?' 探照灯定焦时跟随视线。':' 装好车顶探照灯，夜里也能看清船名。'),
+   btn('看搁浅客轮','ferry','whole')+btn('近看船名','ferry','bow')+btn('向海湾鸣笛','ferry','horn')+
+   (rigHas(S.rig,'searchlight')?btn('探照灯 · '+['关','扫射','定焦'][S.rig.beam],'rig','beam'):'')))
 }
 function harbourView(which){
  if(S.site!==1||S.detour||citySky||inMotion)return;

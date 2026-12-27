@@ -971,6 +971,7 @@ book.addEventListener('click',async e=>{
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
  case 'playhouse':playhouse(x);break;
  case 'passView':passView(x);break;
+ case 'ferry':lostFerry(x);break;
  case 'harbourView':harbourView(x);break;
  case 'alpineView':alpineView(x);break;
  case 'observe':overlook();break;

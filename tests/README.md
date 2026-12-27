@@ -155,6 +155,13 @@
 - `node tests/weather/flood-touch.cjs` 在 390 × 844 触控模拟下检查硬核洪峰、百叶遮挡、回收、应对时限和重开。
 - `node tests/performance/turnout-flood.cjs` 以原生 2560 × 1440 采样四站高水位和两侧绞盘收索时的画布提交。
 
+## 检修步道与过境尸群
+
+- `node --test tests/model/turnout-lanes.cjs tests/model/turnout-water.cjs tests/model/infected.cjs` 检查两向转弯、靴底支撑、八站实际网格和骨骼蒙皮后的双手、鞋尖与钢板。覆盖精细和流畅两档实例排列。
+- `node tests/weather/horde-platform.cjs` 检查三个主驻地的左右视角、N09 靠岸前后、百叶、减弱闪光、应对设备、保存失败及读档。
+- `node tests/weather/turnout-horde.cjs` 检查八站查看、拾取、声像、涉水和写入失败。`node tests/weather/horde-touch.cjs` 检查硬核合成旅程的百叶、触控、应对时间及重载。
+- `node tests/performance/turnout-horde.cjs` 独立运行。记录四站、三个主驻地和两处窗前的 2560 × 1440 画布提交，检查切换流畅和精细后场景仍可见。追加 `--minute` 后对沉没都市、北港和寂静商场各测满一分钟。比较北港右侧机位的昼夜远景和货柜前衣物明暗。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

@@ -283,6 +283,15 @@ function dangerView(){
     on&&!e?btn('看引路灯','lampView','', '',S.blinds):'';
   txt+=rowBox('bolt',where+'的引路灯',(shown?wind:'')+message+(S.blinds?' 先升起百叶才能看见窗外。':''),watch+lamp)
  }
+ if(!S.detour&&e?.kind==='horde'&&!citySky&&!storedTrip){
+  txt+=rowBox('sound','检修步道','巡检灯前分出两条路，脚步从车窗两边绕过。'+(S.blinds?' 先升起百叶。':''),
+   btn('看左侧步道','watchShoulder','left','',S.blinds)+btn('看右侧步道','watchShoulder','right','',S.blinds))
+ }
+ if(S.detour&&e?.kind==='horde'){
+  const side=lay().aim[0]<0?'右':'左';
+  txt+=rowBox('sound','检修步道 · 车窗'+side+'侧','巡检灯还在扫过窗面。隔着玻璃听脚步，或从另一边望向'+lay().name+'。'+(S.blinds?' 先升起百叶。':''),
+   btn('看检修步道','watchShoulder','','',S.blinds)+btn('望向'+lay().name,'focusLay','','',S.blinds))
+ }
  if(e?.kind==='ash')txt+=rowBox('letter','末班车 · '+regions[S.site][0],e.notice?'车单背面的留言已抄进旅记。':(S.blinds?'先升起百叶。':'点贴在玻璃上的纸，或从这里读背面的留言。')+' 安顿险情后也能在旅记里读到。',btn('读停运单','readAsh','','',S.blinds));
  if(e?.kind==='virus')txt+=rowBox('radio',e.answered?'017 线 · 司机已回话':'雾里的疏散车　017',
   e.answered?coachBands[S.site][2]:'点窗外的巴士，或在这里接听。拖动指针到亮处，也可以自动寻台。回话不扣时间和物资。',
@@ -937,6 +946,7 @@ book.addEventListener('click',async e=>{
  case 'catVisit':catFriend.visit();break;
  case 'suite':interiors.open();break;
  case 'stopView':stopView(x);break;
+ case 'watchShoulder':watchShoulder(x);break;
  case 'openReel':picturehouse.openReel();break;
  case 'focusLay':focusLay();break;
  case 'memory':renderBook(turnouts[+x-1].memory,false,true);break;

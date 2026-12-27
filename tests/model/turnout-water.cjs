@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),path=requir
 const T=require('three'),{mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js');
 const {RoundedBoxGeometry}=require('three/addons/geometries/RoundedBoxGeometry.js');
 const roadside=require('../../src/systems/layby-days.mjs');
+const lane=require('../../src/systems/roadside-crowd.mjs');
 const read=f=>require('node:fs').readFileSync(path.join(__dirname,'../..','src',f),'utf8');
 
 // Measure the actual merged meshes and world-space pickup anchors, including
@@ -45,6 +46,29 @@ test('waterline, landmark clearance, pickup height and falling tide at the eight
   for(const n of [1,2,3,4,5,6,7,8]){
    const side=[1,3,6,8].includes(n)?1:-1;
    tick(n,day,9,-1.31);const dry=s.stopFocus.point.clone(),post=s.light.clone();
+   // Use triangle bounds, including the long pieces whose ends span a
+   // turn. The road deck extends farther on the side opposite the mark.
+   for(const t of [7,15]){
+    const y=n===1||n===5?roadside.surfaceLevel(s.layAge.rise,0,t):-1.31;
+    tick(n,day,t,y);
+    s.far.traverseVisible(o=>{
+     if(!o.isMesh)return;
+     const a=o.geometry.attributes.position,index=o.geometry.index;
+     const count=index?index.count:a.count;
+     for(let j=0;j<count;j+=3){
+      let low=99,high=-99,x0=99,x1=-99,z=-99;
+      for(let k=0;k<3;k++){
+       point.fromBufferAttribute(a,index?index.getX(j+k):j+k).applyMatrix4(o.matrixWorld);
+       low=Math.min(low,point.y);high=Math.max(high,point.y);
+       x0=Math.min(x0,point.x*side);x1=Math.max(x1,point.x*side);
+       z=Math.max(z,point.z)
+      }
+      if(high<-.66||low>2.33||x1<lane.apron||x0>lane.extent)continue;
+      const line=x1>=lane.corner?lane.rail:lane.lip;
+      if(z>line-.086)assert.fail('stop '+n+' landmark meets deck: '+[x0,x1,z,low,high,line].map(x=>x.toFixed(2)))
+     }
+    })
+   }
    for(let i=0;i<=120;i++){
     const t=i*.507,sea=1.03+.078*Math.sin(t*.66);
     tick(n,day,t,sea);

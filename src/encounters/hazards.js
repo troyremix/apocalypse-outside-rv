@@ -978,7 +978,7 @@
  }
  shock.visible=false;
  // The crowd uses a shared vertex palette. Every walker has an independent
- // 15-joint pose, stored in one row of a float texture. Four draws for the entire street.
+ // 15-joint pose per row. Group by clothes without duplicating skeletons.
  const procession=group(weatherLayer),walkers=[];
  const shadowTexture=canvasMap(128,128,c=>{
   const g=c.createRadialGradient(64,64,1,64,64,64);g.addColorStop(0,'rgba(4,7,10,.86)');g.addColorStop(.43,'rgba(4,7,10,.37)');g.addColorStop(1,'rgba(4,7,10,0)');
@@ -991,7 +991,7 @@
  atlas.needsUpdate=true;
  const bind=[V(0,.905,0),V(0,.91,0),V(0,1.461,.061)];
  for(const s of [-1,1])bind.push(V(s*.184,1.355,0),V(s*.184,1.045,0),V(s*.184,.765,0),V(s*.088,.896,0),V(s*.088,.475,0),V(s*.088,.068,0));
- const crowdMat=new T.ShaderMaterial({vertexColors:true,uniforms:{...h,poses:{value:atlas},time:tm,lampsOn:watt,movingBeam:rescueLight},
+ const crowdMat=new T.ShaderMaterial({vertexColors:true,uniforms:{...h,poses:{value:atlas},time:tm,lampsOn:watt,movingBeam:rescueLight,roadWater:seaLevel},
   vertexShader:`attribute vec3 joint;attribute float rowId;uniform highp sampler2D poses;
   varying vec3 world,norm,tint,local;varying float patchy;
   mat4 pose(int bone,int row){int x=bone*4;return mat4(texelFetch(poses,ivec2(x,row),0),texelFetch(poses,ivec2(x+1,row),0),texelFetch(poses,ivec2(x+2,row),0),texelFetch(poses,ivec2(x+3,row),0));}
@@ -1008,7 +1008,7 @@
    world=(bone*vec4(form,1.)).xyz;norm=normalize(mat3(bone)*normal);local=position;
    tint=color*mix(vec3(.71,.75,.78),vec3(1.65,1.29,.81),patchy);
    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-  }`,fragmentShader:skyParams+`uniform float time,lampsOn;uniform vec2 movingBeam;varying vec3 world,norm,tint,local;varying float patchy;
+  }`,fragmentShader:skyParams+`uniform float time,lampsOn,roadWater;uniform vec3 movingBeam;varying vec3 world,norm,tint,local;varying float patchy;
   void main(){
    vec3 V=normalize(cameraPosition-world);float d=length(cameraPosition-world);
    vec3 N=normalize(norm);
@@ -1035,15 +1035,31 @@
    float floorMist=(1.-smoothstep(-.41,1.25,world.y))*(1.-.72*warm);
    float veil=clamp(.85*fog+nearMist+.34*floorMist+(.61+haze)*(.35+fog)*pow(haze,2.)*.56,.06,.96);
    vec3 fogColor=noct(vec3(.203,.247,.29)*(.57+.72*haze));
+   {
+    // Cool edge from the inspection light, reflected snow and a darker
+    // waterline. Keep the far bend lost in mist, not the whole near lane.
+    float fall=smoothstep(5.55,12.7,d);
+    float beam=1./(1.+.108*dot(world-vec3(movingBeam.z,1.426,-4.767),world-vec3(movingBeam.z,1.426,-4.767)));
+    float wet=1.-smoothstep(-.04,.29,world.y-roadWater-.071*rainStreak);
+    vec3 silver=vec3(.062,.081,.106)*beam*(.48+.65*night)*(.72+.53*movingBeam.y);
+    col+=silver*(.36*grime+max(0.,N.y)*.39+rim*1.68+edge*.26);
+    col*=1.-.62*wet;
+    col+=(.052+.119*wet)*silver*rainStreak;
+    // At the quay the dark stacks shelter the far lane from the open
+    // sky. The occlusion follows the ground, independent of camera zoom.
+    float yard=port*(1.-.66*night)*smoothstep(4.2,11.8,length(world.xz));
+    veil*=mix(.37+.12*floorMist,.98,fall)*(1.-.36*yard);
+    fogColor*=(.723+.277*fall)*(1.-.59*yard);
+   }
    col=mix(col,fogColor,veil);
    gl_FragColor=vec4(col,1.);
   }`});
  const coatColors=[0x4d5149,0x4b403b,0x514b40,0x3a4546];
- function buildFigure(style,rows){
+ function buildFigure(style,rows,outfit=''){
   const near=style<2,med=style===2;
   const p=[],idx=[],rgb=[],joints=[],g=new T.InstancedBufferGeometry();
   const ink=0x231e1e,skin=style===0?0x8a7e70:0x998978,dried=0x543330,stain=0x442925,
-   jaw=0x695b52,rag=coatColors[style],lining=0x252825,pants=(style%2?0x333638:0x3e403b),glove=style===1?0x484942:skin;
+   jaw=0x695b52,rag=outfit==='cap'?0x3c4646:outfit==='vest'?0x61584a:outfit==='hood'?0x434c56:coatColors[style],lining=0x252825,pants=(style%2?0x333638:0x3e403b),glove=style===1?0x484942:skin;
   const tint=new T.Color(),point=V();
   const jointCount=near?34:med?17:10;
   let bone=0;
@@ -1146,9 +1162,9 @@
     strand([[x,.151,.091-.5*x*x,.0008],[x+.004,.164,.093-.48*x*x,.0011],[x+.015,.178,.086-x*x,.0003]],jaw,4)
    }
   }
-  if(style===1){
+  if(style===1||outfit==='hood'){
    // The hood follows the actual skull, with an open oval at the front.
-   const start=p.length/3,rows=22,n=43;
+   const start=p.length/3,rows=near?22:7,n=near?43:16;
    for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
     const a=i/n*tau,t=j/rows,c=Math.cos(a),s=Math.sin(a),rad=Math.cos(t*Q);
     const x=.118*s*rad*(1+.049*Math.sin(a*11+t*4)),y=.089-.174*c*rad+.008*Math.sin(a*8)*rad;
@@ -1164,11 +1180,12 @@
     add(.110*s*rad,.089-.167*c*rad,.1+.008*c-.255*Math.sin(t*Q),lining,.52);
     if(i>0&&j>0){const k=liningStart+j*(n+1)+i;idx.push(k-1,k-n-2,k,k,k-n-2,k-n-1)}
    }
-   const hem=Array.from({length:46},(_,i)=>{
-    const a=i*tau/45,c=Math.cos(a),s=Math.sin(a);
+   const edgeCount=near?45:16;
+   const hem=Array.from({length:edgeCount+1},(_,i)=>{
+    const a=i*tau/edgeCount,c=Math.cos(a),s=Math.sin(a);
     return [.118*s*(1+.049*Math.sin(a*11)),.089-.174*c+.008*Math.sin(a*8),.105+.008*c+.008*Math.sin(7*a),.017+.004*Math.sin(12*a)]
    });
-   strand(hem,rag,8)
+   strand(hem,rag,near?8:4)
   }else{
    loft([[.069,.073,.085,-.031],[.151,.088,.099,-.015],[.197,.079,.087,-.012],[.221,.06,.066,-.01],[.235,.013,.024,-.013],[.237,.002,.001,-.013]],ink,near?47:12,(q,s,c,t,i)=>{
     if(i===0){q.y+=Math.max(0,c)*.113+.015*Math.sin(t*6);q.z+=.019*c}
@@ -1182,6 +1199,23 @@
    }
   }
   if(style===0)rescueSweep.helmet(loft,strand,shape);
+  if(outfit==='cap'){
+   loft([[.104,.096,.111,-.012],[.117,.107,.118,-.012],[.147,.103,.119,-.012],
+    [.155,.104,.118,-.012],[.165,.094,.107,-.013],[.218,.086,.096,-.024],
+    [.256,.062,.072,-.047],[.267,.041,.052,-.061],[.269,.002,.002,-.082]],0x684735,16,(q,s,c,t,k)=>{
+     q.y+=.018*c-.012*s+.005*Math.sin(t*5);
+     return [k===3?0xb3a390:0x865645,.79+.171*Math.cos(t*8)]
+    });
+   strand([[.046,.134,.081,.008],[.052,.152,.081,.009]],0xd3be98,5)
+  }
+  if(!near){
+   for(const sign of [-1,1]){
+    shape(.077*sign,.103,-.009,.014,.021,.032,jaw,6);
+    shape(.034*sign,.103,.085,.021,.012,.009,ink,5);
+    strand([[.011*sign,.118,.094,.006],[.032*sign,.124,.091,.009],[.058*sign,.111,.071,.003]],skin,5)
+   }
+   shape(0,.051,.101,.032,.008,.012,ink,6)
+  }
   // Collapsed weather shell, raised seams, torn hems and a sagging zipped placket.
   bone=1;
   loft([[.421,.065,.064,.012],[.49,.052,.058,.029],[.564,.047,.048,.054],[.63,.058,.065,.06]],jaw);
@@ -1220,6 +1254,24 @@
    }
   }
   if(near)rescueSweep.coat(style,loft,strand,shape);
+  if(outfit==='vest'){
+   const vest=0x9b5d37,tape=0xd0c7a8;
+   loft([[.077,.171,.129],[.128,.172,.125],[.145,.173,.122],[.176,.174,.122],
+    [.19,.172,.12],[.341,.201,.149],[.413,.208,.14],[.451,.194,.133],[.487,.143,.106]],vest,14,(q,s,c,t,j)=>{
+     q.y+=.01*s-.038*c*c*c;
+     return [j===2||j===3?tape:vest,.79+.16*Math.sin(t*5)]
+    });
+   for(const sign of [-1,1])strand([[.092*sign,.133,.117,.014],[.11*sign,.344,.135,.016],
+    [.131*sign,.474,.085,.016],[.127*sign,.5,-.027,.016],[.104*sign,.443,-.119,.016],
+    [.092*sign,.341,-.138,.015],[.076*sign,.167,-.112,.014]],tape,5)
+  }
+  if(outfit==='cap'||outfit==='hood'){
+   loft([[.417,.119,.113,.028],[.464,.132,.136,.043],[.521,.122,.128,.052],
+    [.558,.116,.124,.055],[.567,.049,.062,.055]],0x505746,14,(q,s,c,t,k)=>{
+     q.y+=.017*s-.018*c+.007*Math.sin(4*t+k);
+     return [outfit==='hood'?0x363937:0x777467,.83+.12*Math.sin(k+t)]
+    })
+  }
   // Short layered sleeves, cuffs and hands with three individual phalanges per finger.
   for(const s of [-1,1]){
    const b=s===-1?3:9;
@@ -1246,7 +1298,7 @@
    shape(0,-.003,0,.026,.021,.034,glove,near?13:7);
    loft([[-.104,.034,.015,.004],[-.084,.041,.019,.005],[-.043,.039,.019,.004],[-.017,.03,.022],[.021,.028,.023]],glove,near?18:8,(q,x,c,t,i)=>[glove,.72+rand()*.27,b+1,i===4?.91:0]);
    const grabbing=(style===0&&s>0)||(style===1&&s<0);
-   if(near||med){
+   {
     for(let j=0;j<4;j++){
      const x=(j-1.5)*.019*s,dx=(j-1.4)*.011*s,l=[.074,.082,.077,.061][j],curl=grabbing?.011:.035;
      strand([[x,-.083,.004,.011],[x+dx*.21,-.115,.001,.0096],[x+dx*.71,-.098-l*.66,.002+curl*.38,.0082],[x+dx,-.099-l*.92,curl,.0069],[x+dx,-.102-l,curl+.003,.0028]],j===2?jaw:glove,near?10:4);
@@ -1256,7 +1308,7 @@
      }
     }
     strand([[-.026*s,-.031,.003,.015],[-.046*s,-.048,-.003,.012],[-.063*s,-.073,-.012,.0097],[-.068*s,-.087,-.009,.003]],glove,9)
-   }else shape(0,-.126,0,.032,.019,.05,jaw,6);
+   }
    bone=b+3;
    loft([[-.476,.055,.059],[-.425,.063,.071],[-.392,.067,.071],[-.321,.075,.079],[-.16,.098,.096],[-.056,.096,.105],[.027,.089,.104],[.061,.064,.072]],pants,near?16:9,(q,x,c,t,i)=>[pants,.76+rand()*.26,i<4?b+4:0,i<4?clamp((-.365-q.y)*8.2,0,1):clamp((q.y+.06)*7.33,0,1)]);
    bone=b+4;
@@ -1267,6 +1319,7 @@
   g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   g.setAttribute('joint',new T.Float32BufferAttribute(joints,3));g.setAttribute('rowId',new T.InstancedBufferAttribute(new Float32Array(rows),1));
   g.computeVertexNormals();g.instanceCount=rows.length;
+  g.userData.lite=rows.filter(i=>i<26).length;
   const obj=new T.Mesh(g,crowdMat);obj.frustumCulled=false;procession.add(obj);return g
  }
  const body=Array.from({length:15},()=>new T.Matrix4()),styles=[];
@@ -1279,14 +1332,23 @@
   // Compose around the bind pivot, keeping the parent deformation intact.
   body[j].makeRotationFromQuaternion(rot).setPosition(bind[j]).multiply(offsets[j]).premultiply(parent)
  }
- function ik(j,target,dx,dy,dz){
+ function ik(j,target,dx,dy,dz,kneeSide=0){
   const a=bind[j].y-bind[j+1].y,b=bind[j+1].y-bind[j+2].y;
   dir.subVectors(target,start);
   const d=clamp(dir.length(),Math.abs(a-b)+.015,a+b-.001);
   dir.normalize();tip.copy(start).addScaledVector(dir,d);
   const u=(a*a+d*d-b*b)/(2*d),r=Math.sqrt(Math.max(0,a*a-u*u));
-  hint.set(dx,dy,dz);hint.addScaledVector(dir,-dir.dot(hint)).normalize();
-  mid.copy(start).addScaledVector(dir,u).addScaledVector(hint,r);
+  if(kneeSide){
+   // The knee rests on the steel. Intersect its IK circle with the
+   // padded contact plane; any extra flex goes outwards, never below.
+   const flat=Math.max(.001,Math.hypot(dir.x,dir.z));
+   const rise=clamp((.091-start.y-u*dir.y)/flat,-r,r);
+   hint.crossVectors(align,dir).multiplyScalar(kneeSide*Math.sqrt(Math.max(0,r*r-rise*rise))/flat);
+   mid.set(0,1,0).addScaledVector(dir,-dir.y).multiplyScalar(rise/flat).add(hint).addScaledVector(dir,u).add(start)
+  }else{
+   hint.set(dx,dy,dz);hint.addScaledVector(dir,-dir.dot(hint)).normalize();
+   mid.copy(start).addScaledVector(dir,u).addScaledVector(hint,r)
+  }
   rot.setFromUnitVectors(align,dest.subVectors(mid,start).normalize());
   body[j].compose(start,rot,one).multiply(offsets[j]);
   rot.setFromUnitVectors(align,dest.subVectors(tip,mid).normalize());
@@ -1301,15 +1363,24 @@
   for(let i=0;i<people;i++){
    walkers.push({phase:rand()*tau,wobble:1.4+rand()*1.62,speed:.22+rand()*.29,lean:.116+rand()*.49,size:.89+rand()*.158})
   }
-  for(let j=0;j<4;j++){
-   const first=[0,1,2,13][j],count=[1,1,11,people-13][j];
-   styles.push(buildFigure(j,Array.from({length:count},(_,k)=>k+first)))
+  styles.push(buildFigure(0,[0]),buildFigure(1,[1]));
+  const files={'':[],cap:[],hood:[],vest:[]};
+  const coats=['','hood','cap','vest','','cap','','','hood','','','vest','cap'];
+  for(let i=2;i<people;i++)files[coats[i%coats.length]].push(i);
+  for(const [outfit,ids] of Object.entries(files)){
+   // Rows remain stable when only the first 26 people are drawn.
+   styles.push(buildFigure(outfit===''?2:3,ids,outfit))
   }
  }
- function moveWalker(row,i,time){
-  const {phase,wobble,speed,lean,size}=row;
-  const gait=time*wobble+phase,beat=Math.sin(gait),lilt=Math.cos(gait),breath=Math.sin(time*1.56+phase);
-  const contact=i<2,down=i===3||i===6||i===12||i===23||i===31,farther=i>12;
+ const lanePose={x:0,z:0,yaw:0},heelPose={x:0,y:0,z:0,yaw:0,lift:0};
+ const heelMark={x:0,z:0,d2:0,wet:0,force:0,pitch:0};
+ let nextTread=-1;
+ function moveWalker(row,i,time,side=0,wading=false,harbour=false){
+  const {phase,wobble,lean,size}=row;
+  const routed=i>=4&&(side!==0||i<36);
+  const hz=routed?2.433+.296*(wobble-1.4):wobble;
+  const gait=time*hz+phase,beat=Math.sin(gait),lilt=Math.cos(gait),breath=Math.sin(time*1.56+phase);
+  const contact=i<2,down=!wading&&(i===3||i===6||i===12||i===23||i===31),farther=i>12;
   const activeSide=i===0?1:-1;
   const arrival=clamp(1-h.swarm.value,0,1);
   let x,y=-.378,z,yaw,scale=contact?(i===0?1.031:.986):size,approach=0;
@@ -1321,31 +1392,37 @@
    const drift=Math.sin(time*.47+phase);
    approach=.59+.41*Math.sin(time*.89+phase);
    x=(i?.99:-.437)+(.06*beat+.215*drift)*(1.-snap);
-   z=-2.894-.42*(1-approach)-arrival*3.9;
-   z=lerp(z,-2.568,snap);
+   z=-2.894-.42*(1-approach);
+   z=lerp(z,-3.347,arrival);
+   z=lerp(z,i?-2.511:-2.568,snap);
    yaw=(i?-.14:.061)+.11*breath;
-  }else if(i<=12){
-   // Several converging lanes, with the lowest bodies crossing the foreground.
-   if(down){
-    x=((time*speed+phase*3.7)%15-7.5)*(i===3?1:-1);z=(i===3?-4.61:i===6?-7.13:-9.49)+.24*breath;
-    yaw=(i===3?1:-1)*1.439
-   }else{
-    x=[0,0,-1.83,0,2.11,-.82,0,3.26,-3.41,.36,1.7,-4.8,0][i]+.19*Math.sin(time*.44+phase);
-    z=-3.511-.78*(i%3)+.46*Math.sin(time*.37+phase);
-    yaw=-Math.atan2(x*.41,1.3)+.17*breath;
-   }
-   z-=arrival*4.64
+  }else if(routed){
+   dayPlanMod.crowd.track(lanePose,i,side,time);
+   x=lanePose.x;z=lanePose.z;yaw=lanePose.yaw
+  }else if(i===2){
+   x=side?side*(.374+.091*breath):-.713+.092*breath;
+   z=(side?-4.562:-4.79)+.087*Math.sin(time*.574+phase);
+   yaw=(side?-.274*side:.23)+.12*breath
+  }else if(i===3){
+   x=side?side*(-1.005+.031*lilt):.062*lilt;
+   z=(side?-4.497:-6.42)+.016*breath;
+   yaw=side?side*(1.56+.039*beat):-.082+.092*beat
   }else{
-   const lane=(i-13)%4,pos=(i-13-lane)/4,sz=lane%2===0?1:-1;
-   const shift=frac((pos*2.33+time*speed+lane*1.19)/18.64);
-   x=(shift-.5)*18.64*sz+.183*Math.sin(.41*time+phase);
-   z=-6.43-lane*1.601+.512*Math.cos(phase+time*.23);
-   yaw=sz*(1.235+.37*breath)-.057*x
+   // The last eight stay inside the two islands, clear of the canting
+   // tide gauge. Only present at full detail in the three main camps.
+   const file=i%2?1:-1,slot=(i-36)>>1;
+   x=file*(4.397+1.572*slot+.131*breath);
+   z=-6.173+.14*lilt;yaw=-file*(.227+.633*beat)+.19*breath
   }
-  if(contact)y+=.166*T.MathUtils.smoothstep(z,-4.09,-3.64);
+  if(harbour){
+   if(i===2){x+=.224;z=-4.54+.024*Math.sin(time*.574+phase)}
+   if(i===3){x=-1.937+.035*lilt;z=-4.445+.012*breath;yaw=1.571+.028*beat}
+   if(i>=4)x+=dayPlanMod.crowd.wharfShift(Math.sign(x))
+  }
+  if(contact)y+=.166;
   basis.makeRotationY(yaw).scale(dest.setScalar(scale)).setPosition(x,y,z);
   const slant=down?1.245+.096*lilt:contact?.291+.105*snap+.088*breath:.036+.154*breath+lean*.89;
-  const hipHeight=down?.355+.025*lilt:.885-.046*Math.abs(beat)-.054*Math.max(0,slant-.42)+.016*Math.sin(time*.87+phase);
+  const hipHeight=down?.355+.025*lilt:routed?.819+.019*Math.abs(lilt)-.034*slant:.885-.046*Math.abs(beat)-.054*Math.max(0,slant-.42)+.016*Math.sin(time*.87+phase);
   rot.setFromEuler(euler.set(0,.082*beat,.058*lilt));
   body[0].compose(origin.set(.047*beat,hipHeight,0),rot,one).multiply(offsets[0]);
   rotate(1,body[0],slant,-.137*beat+Math.sin(time*.754+phase)*.134,.062*lilt);
@@ -1356,51 +1433,96 @@
    const lead=s===activeSide;
    start.copy(bind[j]).applyMatrix4(body[1]);
    if(down){
-    base.set(.263*s,.075+.136*Math.max(0,-s*lilt),.61+s*.239*beat);
+    base.set(.263*s,.042+.136*Math.max(0,-s*lilt),.587+s*.201*beat);
     ik(j,base,.82*s,.07,-1);extremity(j+2,-1.31,0,.021*s)
    }else if(contact&&lead){
     // Target the wrist behind the contact point so the palm meets the glass.
     const X=i===0?-.2785:.929,Y=i===0?1.183:1.186;
     part.copy(basis).invert();
-    base.set(X,Y,-1.929).applyMatrix4(part);
+    // Allow for the whole hand as it rotates off the outer glass (z=-1.895).
+    const limit=(i?-1.956:-1.933)-.255*(1-snap);
+    base.set(X,Y,limit).applyMatrix4(part);
     base.lerp(dest.set(start.x+s*.068,start.y-.172+.091*lilt+.126*approach,start.z+.269+.183*approach-.21*draw),1-snap);
+    base.applyMatrix4(basis);base.z=Math.min(base.z,limit);base.applyMatrix4(part);
     ik(j,base,s*.51,-1,.097);
-    extremity(j+2,-1.882-1.163*snap-.52*breath*(1.-snap),-yaw*snap,.14*s-.24*breath*(1.-snap))
+    extremity(j+2,-1.882-(i?.905:1.086)*snap-.52*breath*(1.-snap),-yaw*snap,.14*s-.24*breath*(1.-snap))
    }else{
     const stumble=clamp(.27+.22*Math.sin(gait*.37)+.26*Math.cos(phase+.86*time)+.16*s,0,.96);
     const reach=contact?.34+.29*breath:farther?.088+beat*s*.24+.126*Math.sin(i*8):.06+stumble*.56;
     const bob=contact?.23*beat:.133*s*beat;
     base.set(start.x+s*(.038+.077*breath),start.y-.573+Math.max(0,reach)*.665+bob,start.z+reach+.166*s*lilt);
+    if(contact){
+     // The other hand can reach past the wrist by another 19 cm.
+     base.applyMatrix4(basis);base.z=Math.min(base.z,-2.128);base.applyMatrix4(part.copy(basis).invert())
+    }
     ik(j,base,s*.32,-.57,-.76);
     rotate(j+2,body[j+1],.156*breath,.32*s,.137*beat)
    }
    start.copy(bind[j+3]).applyMatrix4(body[0]);
-   if(down)base.set(s*.184,.081,-.617+.206*s*beat);
-   else base.set(.137*s+.026*breath,.067+Math.max(0,-s*lilt)*.079,(farther?.226:.163)*s*beat-.073);
-   ik(j+3,base,s*.24,0,1);
-   extremity(j+5,down?.61:.18*Math.max(0.,-s*lilt),s*.11,.041*lilt)
+   if(routed&&!down){
+    const heel=dayPlanMod.crowd.foot(heelPose,lanePose,i,side,time,hz,phase,s,scale);
+    base.set(heel.x,heel.y,heel.z);
+    ik(j+3,base,s*.183,0,1);
+    extremity(j+5,.205*heel.lift,heel.yaw,.027*lilt*heel.lift);
+    // The new support foot is the left one on even half-cycles. A long
+    // pause, a different lay-by or the first frame never replays old steps.
+    const step=Math.floor(gait/Math.PI);
+    if(s===((step&1)?1:-1)){
+     if(step===row.step+1&&side===row.side&&time-row.tick<.13&&z> -7.19){
+      dest.copy(tip).applyMatrix4(basis);
+      const d2=dest.x*dest.x+(dest.z+1.89)**2;
+      if(d2<heelMark.d2){
+       heelMark.d2=d2;heelMark.x=dest.x;heelMark.z=dest.z;
+       heelMark.force=.81+.19*Math.sin(phase+step*.877+s*.53);
+       heelMark.pitch=.74+.38*(wobble-1.4)+.067*breath
+      }
+     }
+     row.step=step;row.tick=time;row.side=side
+    }
+    continue
+   }
+   if(down){
+    base.set(s*.173,.154,-.682+.055*s*beat);
+    ik(j+3,base,0,0,1,s);
+    extremity(j+5,.446,s*.119,0)
+   }else{
+    const up=Math.max(0,-s*lilt);
+    base.set(.137*s+.026*breath,.068+up*.079,(farther?.226:.163)*s*beat-.073);
+    ik(j+3,base,s*.24,0,1);
+    extremity(j+5,.18*up,s*.11,.041*lilt*up)
+   }
   }
   for(let k=0;k<15;k++)part.multiplyMatrices(basis,body[k]).toArray(atlas.image.data,(i*15+k)*16);
-  imprints.setMatrixAt(i,part.makeScale(down?1.18:.86,1,down?1.76:.81).setPosition(x,y+.02,z))
+  if(wading){
+   part.makeRotationY(yaw).setPosition(x,0,z);
+   part.elements[3]=beat;
+   wakes.setMatrixAt(i,part)
+  }
+  imprints.setMatrixAt(i,part.makeRotationY(yaw).scale(dest.set(down?.89:.79,1,down?1.76:.91)).setPosition(x,y+.02,z))
  }
- function crowd(time){
+ function crowd(time,side){
   if(styles.length===0)initCrowd();
   const N=high?people:26;
-  styles[3].instanceCount=N-13;
+  for(const g of styles)g.instanceCount=high?g.attributes.rowId.count:g.userData.lite;
   imprints.count=N;
-  for(let i=0;i<N;i++)moveWalker(walkers[i],i,time);
+  const wading=side&&(S.detour===1||S.detour===5);
+  wakes.visible=!!wading;imprints.visible=!wading||seaLevel.value<-.3;
+  const range=wharf.visible?68:38;
+  heelMark.d2=range;heelMark.wet=wading?T.MathUtils.smoothstep(seaLevel.value,-.41,.089):0;
+  for(let i=0;i<N;i++)moveWalker(walkers[i],i,time,side,wading,wharf.visible);
+  if(wading){wakes.count=N;wakes.instanceMatrix.needsUpdate=true}
+  if(heelMark.d2<range&&time>nextTread&&h.swarm.value>.41){
+   cue('laneHeel',heelMark);nextTread=time+.253+.148*(heelMark.pitch-.66)
+  }
   imprints.instanceMatrix.needsUpdate=true;atlas.needsUpdate=true
  }
  procession.visible=false;
- // The maintenance walkway sits above the usual road bed, beyond the rail.
- const deck=group(procession);
- box(deck,0,-.551,-7.59,24,.329,10.284,0x65706c);
- for(let j=-11;j<=11;j++)box(deck,j,-.38,-7.6,.061,.031,10.2,steel);
- for(let j=-12;j<=12;j+=2)box(deck,j,-.074,-12.58,.058,.732,.067,steel);
- box(deck,0,.26,-12.58,24,.067,.067,steel);
- box(deck,.25,-.296,-3.152,2.73,.166,1.389,steel);
- const illuminate=rescueSweep.install(deck,procession,glowMap,pack);
- pack(deck);
+ // The northern turning bays stop short of the moving lightship.
+ const deck=rescueSweep.shoulderDeck(procession,pack,true);
+ const wharf=rescueSweep.shoulderDeck(procession,pack,true,true);
+ const shoulder=rescueSweep.shoulderDeck(procession,pack);
+ const wakes=rescueSweep.wakes(people,oceanUniforms,waveParams);procession.add(wakes);
+ const illuminate=rescueSweep.install(procession,glowMap,pack);
  let eventName='',pulseT=0,period=6.7,hasFork=false;
  animators.push((time,dt)=>{
   const name=S.event?.kind||'';
@@ -1459,6 +1581,7 @@
   const ebb=S.detour&&!beach&&!name&&h.tide.value>.025;
   floodset.visible=!!(name==='flood'||ebb||(S.detour?beach:S.site!==0));
   debrisLayer.visible=name==='flood';
+  const bank=S.detour?(lay().aim[0]<0?1:-1):0;
   if(floodset.visible){
    if(name==='flood'){
     const after=time-impactTime;
@@ -1473,7 +1596,6 @@
     Math.max(-3,(S.site===2&&!S.detour&&name!=='flood'?-2.04:-1.29)+2.32*(name==='flood'||ebb?h.tide.value:0))+.078*Math.sin(time*.66);
    const Y=northPier.step(time,dt,baseY,force);
    floodset.position.y=seaLevel.value=Y;
-   const bank=S.detour?(lay().aim[0]<0?1:-1):0;
    if(name==='flood')driftCase(true,time,dt,Y,gust,washCenter.value,burst.value,bank);
    if(name==='flood')for(const {g,j,x,z,drift,phase} of flotsam){
     g.visible=!bank||j<12;
@@ -1496,7 +1618,12 @@
   stepStops(time,seaLevel.value);
   if(name!=='flood')driftCase(false);
   procession.visible=name==='horde';
-  rescueSweep.beam(hazardTime,procession.visible,tour.lowFlash);
-  if(procession.visible){illuminate();crowd(time)}
+  rescueSweep.beam(hazardTime,procession.visible,tour.lowFlash,bank);
+  if(procession.visible){
+   wharf.visible=!bank&&S.site===1;
+   deck.visible=!bank&&!wharf.visible;shoulder.visible=!!bank;
+   if(bank)shoulder.scale.x=bank;
+   illuminate();crowd(time,bank)
+  }
  })
  }

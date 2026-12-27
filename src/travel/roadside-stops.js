@@ -133,6 +133,21 @@ function shotAngle(fallback){
  }
  return cam.aspect>=span?f:360/pi*Math.atan(Math.tan(f*pi/360)*span/cam.aspect)
 }
+// From the upper corner of the same pane the recovery point is visible
+// behind the walkers. The opposite corner looks along the inspection bay.
+function upperPane(side){return V(side>0?1.531:-.974,1.947,-1.278)}
+function watchShoulder(direction){
+ if(S.event?.kind!=='horde'||inMotion||S.travel||citySky||storedTrip)return;
+ if(windowBlinds()){sayRoad('升起百叶才能看见步道。',true);return}
+ if(terminal)closeModal();
+ const side=lay()?(lay().aim[0]<0?1:-1):direction==='left'?-1:1;
+ const eye=V(side>0?.858:-.602,1.762,-1.282);
+ const offset=S.site===1&&!lay()?dayPlanMod.crowd.wharfShift(side)*.826:0;
+ const v=V((lay()?4.354:4.832)*side+offset,.745,-5.965).sub(eye),f=39.46;
+ stopShot=[eye,f,S.detour,1.332];
+ teleport('desk',()=>msg('检修步道　·　脚步声绕到车窗这边，门还锁着。　X 返回险情',3800),
+  [eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),f])
+}
 function stopView(which){
  const n=S.detour,lens=stopViews[n]?.[which];
  if(!lens||citySky||inMotion||S.travel)return;
@@ -140,7 +155,8 @@ function stopView(which){
  if(terminal)closeModal();
  const [x,y,z,angle,span=1.687]=lens,[X,Y,Z]=lay().aim,d=Math.hypot(X,Z);
  const [level,f]=surgeLook(n)?highWaterViews[n][which]:[Y+y,angle];
- const eye=V(-.024,1.426,-1.287),v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d).sub(eye);
+ const eye=S.event?.kind==='horde'?upperPane(X):V(-.024,1.426,-1.287);
+ const v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d).sub(eye);
  stopShot=[eye,f,n,span];
  teleport('desk',()=>{
   const age=stopNotes(n);
@@ -185,7 +201,8 @@ function focusLay(){
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();
  teleport('desk',()=>{
-  pos.set(-.018,1.342,-.473);
+  if(S.event?.kind==='horde')pos.copy(upperPane(lay().aim[0]));
+  else pos.set(-.018,1.342,-.473);
   const dir=layTarget().sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
   normalFov=46;msg(recovered(S.detour)?lay().piece+'已收藏。按 Q 回看。':'对准'+lay().object+'，按 E 或点击互动。',3300)
  })

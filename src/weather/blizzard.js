@@ -199,14 +199,24 @@
  // A sheltered drift grows against the crash rail. The crest is downwind
  // of each post; exposed sections of the rail remain visible from above.
  const banks=group(drift),roofs=group(drift);
+ // Accumulation persists on both verges. Only the planks under the
+ // passing crowd compress the ridge below the grating for this event.
+ const snowLane={value:new T.Vector2(32,32)};
+ const boards=`
+  uniform vec2 snowLane;
+  float pressed(float h,float x){
+   float edges=max(snowLane.x-x,x-snowLane.y);
+   return mix(min(h,.637),h,smoothstep(.0,.46,edges));
+  }
+ `;
  const crust=new T.ShaderMaterial({
-  uniforms:weather,side:T.DoubleSide,
-  vertexShader:`
+  uniforms:{...weather,snowLane:{value:new T.Vector2(32,32)}},side:T.DoubleSide,
+  vertexShader:boards+`
    varying vec3 w,n;varying float height;
    uniform vec4 squall;
    void main(){
     vec3 p=position;
-    height=p.y*squall.w;p.y=height;
+    height=pressed(p.y*squall.w,p.x);p.y=height;
     w=(modelMatrix*vec4(p,1.)).xyz;
     n=normalize(mat3(modelMatrix)*vec3(normal.x*squall.w,normal.y,normal.z*squall.w));
     gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
@@ -228,14 +238,16 @@
    }`
  });
  const bell=(x,m,s)=>{const d=(x-m)/s;return Math.exp(-d*d)};
- function pile(parent,x,y,z,angle,width,length,cols,rows,form){
+ const railCrust=crust.clone();
+ railCrust.uniforms={...weather,snowLane};
+ function pile(parent,x,y,z,angle,width,length,cols,rows,form,material=crust){
   const geo=new T.PlaneGeometry(width,length,cols,rows).rotateX(-Q);
   const p=geo.attributes.position;
   for(let i=0;i<p.count;i++){
    const a=p.getX(i),b=p.getZ(i),u=2*a/width,v=2*b/length;
    p.setY(i,form(a,b,u,v)*Math.min(1,Math.max(0,(1-Math.abs(u))*16)))
   }
-  geo.computeVertexNormals();const mound=new T.Mesh(geo,crust);
+  geo.computeVertexNormals();const mound=new T.Mesh(geo,material);
   mound.rotation.y=angle;mound.position.set(x,y,z);parent.add(mound);return p
  }
  const rail=pile(banks,0,-1.04,-3.55,0,26,2.93,360,26,(x,z,u,v)=>{
@@ -246,7 +258,7 @@
     +.39*bell(x,2.55,.80)+.63*bell(x,5.12,1.95)+.78*bell(x,-6.4,1.87);
   const ripples=.014*Math.sin(13*x-5*z)+.017*Math.sin(16*z+2.1*Math.sin(3.4*x))+.008*pick();
   return Math.max(.01,ridge+z*.11+ripples)*edge*(1-v*v)
- });
+ },railCrust);
  pile(banks,0,-1.05,8.27,0,26,3.55,112,16,(x,z,u,v)=>
   (1-v*v)*(.9+.24*Math.cos(x*1.74)+.12*Math.sin(4.62*x-z*4.2)+.03*pick()));
  function cornice(px,py,pz,a,z,y,width,d,h){
@@ -266,14 +278,14 @@
   for(let j=0;j<=8;j++)grainPos.setY(361*j+i,h)
  }
  const loose=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{...weather,powder},
-  vertexShader:`
+  transparent:true,depthWrite:false,uniforms:{...weather,powder,snowLane},
+  vertexShader:boards+`
    varying vec3 source;varying vec2 air;
    uniform vec4 squall;uniform float time;
    void main(){
     float x=position.x,h=uv.y;
     float ripple=.078*sin(x*4.2+time*2.05)+.13*sin(x*1.7+time*.918);
-    float crest=position.y*squall.w;
+    float crest=pressed(position.y*squall.w,x);
     vec3 p=vec3(x,-1.04+crest-.27+h*(1.21+ripple),-2.84+.17*sin(x*1.96)+.13*h);
     source=p;air=vec2(h,crest);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -315,6 +327,14 @@
   layers[2].visible=air&&high&&Math.max(y,crest)>.02;
   flakes.visible=x>.001;
   banks.visible=w>.002;
+  const {apron,extent,width,wharfShift}=dayPlanMod.crowd;
+  if(S.event?.kind!=='horde')snowLane.value.set(32,32);
+  else if(!S.detour){
+   if(S.site===1)snowLane.value.set(wharfShift(-1)-width,wharfShift(1)+width);
+   else snowLane.value.set(-width,width)
+  }
+  else if(lay().aim[0]<0)snowLane.value.set(apron,extent);
+  else snowLane.value.set(-extent,-apron);
   swept.visible=high&&banks.visible&&x>.002;
   roofs.visible=banks.visible&&S.site===0&&!tour.active&&!S.detour;
   scatter.instanceCount=high?count:6400;

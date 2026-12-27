@@ -545,6 +545,25 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  function cue(id,source){
   if(!playing())return;
   switch(id){
+   case 'laneHeel':{
+    const p=steer(source.x,source.z),r=source.pitch;
+    const gain=source.force*at(source.x,source.z)*Math.max(.63,1.91-.028*source.d2);
+    const wet=gain*source.wet,k=gain-.79*wet;
+    if(wet>.015){
+     // Break the surface, then let the smaller drops fall back. Long
+     // returns are quieter and the plate under the water still resonates.
+     air(134,.38*wet,.381/r,.01,p,farField,1.26,.013);
+     wash(221*r,612*r,.181*wet,.31/r,.032,p,farField,1.314,.22,.487);
+     wash(1086*r,497*r,.144*wet,.597/r,.064,p,farField,1.38,.25,.56);
+     tone(405*r,.017*wet,.198,.176*r,'sine',p,farField,.007,681*r);
+     air(661*r,.112*wet,.138,.286/r,p,farField,1.721,.015)
+    }
+    air(216,.458*k,.213*r,0,p,farField,1.93,.006);
+    tone(159*r,.08*k,.253*r,.011,'wood',p,farField,.007,96);
+    tone(433,.017*k,.319*r,.018,'sine',p,farField,.009,391);
+    wash(874*r,358*r,.152*k,.212/r,.038,p,farField,1.56,.161,.39);
+    break
+   }
    case 'stopView':{
     const n=S.detour,[x,,z]=turnouts[n-1].aim,age=dayPlanMod.roadside.conditions(n,S.day);
     const p=steer(x+(source?3.9:-3.5),z-2);
@@ -1454,11 +1473,6 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
    const pan=steer(random(-2.91,3.36),-2.44);
    moan(.04,pan,true);
    if(first||Math.random()<.57)moan(random(.48,.99),-pan);
-   for(let j=0;j<4;j++){
-    const d=.37+j*random(.43,.59),p=pan*.77-j*.083;
-    air(149,.319,.41,d,p,farField,.83,.015);
-    wash(604,301,.119,.51,d+.033,p,farField,1.41,.18,.33)
-   }
    if(typeof glassImpact!=='function'&&t-impactTime>2.2){
     contact(-.73,-1.91,.92,.86);impactTime=t
    }

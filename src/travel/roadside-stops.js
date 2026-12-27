@@ -8,7 +8,8 @@ const turnouts=[
  {name:'杉林服务区',region:2,wet:1,cap:'迟到的客人',object:'屋檐下的猫窝',gear:'车载猫窝',price:{cloth:3,food:1},prize:{food:2,rep:2},piece:'铃铛和一只猫',clue:'废弃的雨棚下面传来一声小小的回应。备好干毯子，就能邀请它一起上路。',memory:'它先占住了那张最靠近暖气的毯子。新乘客叫“小满”，有时睡得比你还沉。',aim:[-3.02,.3,-7.59],sky:.433},
  {name:'寂静商场',region:0,wet:1,cap:'午夜场',object:'售票亭的放映盒',gear:'放映解码器',price:{wire:2,steel:1},prize:{cash:23,wire:2},piece:'露天影院胶片',clue:'拱顶下传来发条转动的声音。废弃的售票亭一直没有关门。',memory:'有人把白鸟湾的末班车拍成了短片。离开这里以后，按 P 还能在「午夜放映」里找到它。',aim:[4.41,1.04,-10.52],sky:.459},
  {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478},
- {name:'雪封游乐园',region:0,wet:0,cap:'散场之后',object:'售票亭的检票铃',gear:'防水接线夹',price:{wire:1,steel:1},prize:{cloth:2,rep:1},piece:'摩天轮珐琅章',clue:'售票亭旁留着一枚旧徽章。接上检票铃，也许摩天轮上的灯还能亮。',memory:'雪掩住了进场的脚印。检票铃响过，整圈灯从最低的吊舱一路亮到天上。',aim:[-3.41,1.606,-9.48],sky:.372,exposure:1.42}
+ {name:'雪封游乐园',region:0,wet:0,cap:'散场之后',object:'售票亭的检票铃',gear:'防水接线夹',price:{wire:1,steel:1},prize:{cloth:2,rep:1},piece:'摩天轮珐琅章',clue:'售票亭旁留着一枚旧徽章。接上检票铃，也许摩天轮上的灯还能亮。',memory:'雪掩住了进场的脚印。检票铃响过，整圈灯从最低的吊舱一路亮到天上。',aim:[-3.41,1.606,-9.48],sky:.372,exposure:1.42},
+ {name:'外海风场',region:1,wet:1,cap:'长夜值班',object:'外海的检修浮标',gear:'防水继电器',price:{wire:2,steel:1},prize:{steel:3,wire:1},piece:'风机铭牌',clue:'浮标上的红灯只剩一点微光。接通继电器，试试能不能叫醒海上的航标。',memory:'四号机回了一盏绿灯。铜牌背面还刻着「夜班交给我」。',aim:[-5.275,1.42,-10.12],sky:0.337,exposure:1.31}
 ];
 const lay=()=>turnouts[S.detour-1]||null;
 // World-space pick point. The scene updates this after surge and wind each frame.
@@ -16,6 +17,7 @@ let stopFocus=null,arrivingAt=0;
 function layTarget(v=V()){
  return stopFocus?.id===S.detour?v.copy(stopFocus.point):v.set(...lay().aim)
 }
+const tidalStop=n=>n===1||n===5||n===10;
 const spotName=()=>lay()?.name||regions[S.site][0];
 const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
@@ -82,6 +84,7 @@ function layBox(){
 // Each sight line is relative to the landmark's local axes. The physical
 // window, glass and desk are still rendered when looking through these views.
 const stopViews={
+ 10:[[23.3847,8.101,-28.7236,36.39,1.346],[1.3117,0.263,-6.7591,27.41,1.286]],
  7:[[-3.822,-.025,-1.63,21.756,.841],[0,.024,.178,8.972,.833]],
  8:[[-3.568,-.946,-3.09,21.871],[3.179,-1.086,-2.957,10.58]],
  3:[[1.03,.416,-.017,18.32,1.103],[7.392,-.112,-1.113,25.12,1.314]],
@@ -95,6 +98,7 @@ const stopViews={
 // During a surge the guide follows the visible part of the landmark.
 // Dry-ground observations return as soon as the incident is over.
 const highWaterViews={
+ 10:[[10.03,35.41],[2.744,23.7]],
  1:[[1.59,23.3],[1.47,25.7]],
  2:[[1.792,26.7],[1.689,23.2]],
  3:[[1.958,21.42],[1.926,28.4]],
@@ -115,6 +119,7 @@ function stopNotes(n){
  if(n===3){age.views[1]='旧航站楼';age.note='跑道浸在水下，抬头还能看见航站楼的顶棚。'}
  if(n===4)age.note='水漫过了木桥，桥头的立柱还在。观测镜前有只浮环。';
  if(n===6)age.note=done?'小满已经上车。空窝和提灯还在浮台上。':'水涨了，四根导向桩之间的木台也升了起来。小满的毯子还干着。';
+ if(n===10)age.note='海水漫过底层钢架，检修浮标跟着浪头一起起落。';
  if(n===9)age.note='水已经漫过检票口。檐下的检票铃还在水面上。';
  if(n===7)age.note=done?'广告牌一盏一盏亮起。回到桌边，还能听见短片里的火车。':'洪水淹过了售票窗的下沿。水面上的浮环系着防水放映盒。';
  if(n===8){

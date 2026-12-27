@@ -186,7 +186,7 @@ const rescueSweep=(()=>{
   loft([[-.208,.084,.086],[-.191,.084,.085],[-.178,.085,.086],[-.145,.088,.092],[-.14,.088,.09],[-.126,.088,.091]],
    0xa96a38,22,(q,x,c,t,i)=>[i===2||i===3?0xd6c79b:0x9c5730,.86+.19*Math.sin(t*7)])
  }
- // One instanced, transparent surface pass for the two tidal turnouts.
+ // One instanced, transparent surface pass for the tidal turnouts.
  // Use the same displacement function as the water grid under each boot.
  function wakes(count,uniforms,params){
   const quad=new T.PlaneGeometry(1.67,2.031,9,11).rotateX(-Q);

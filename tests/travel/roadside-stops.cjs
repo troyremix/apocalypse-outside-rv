@@ -12,7 +12,7 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await key("l");await wait(130);await key("l");await wait(220);let state=await st();console.log("new",state?.detour,state?.works);
  await p.addInitScript(()=>{if(sessionStorage.extra)return;sessionStorage.extra='y';let n='weather.rover07.snowlight.v3',o=JSON.parse(localStorage.getItem(n));Object.assign(o.bag,{steel:75,cloth:45,wire:50,food:99,fuel:40,energy:100});Object.assign(o,{gear:['bench'],quiet:true,hour:7});localStorage.setItem(n,JSON.stringify(o))});
  await p.reload();await enterGame(p);await ready();await wait(740);await key('o');await snap('Atlas');
- const count=await p.locator('.stopTile').count();assert.equal(count,9);
+ const count=await p.locator('.stopTile').count();assert.equal(count,10);
  const all=(1<<count)-1;
  for(let n=1;n<=count;n++){
   await act('layby',n);await wait(3040);assert.equal((await st()).detour,n);await snap('Site'+n,25);

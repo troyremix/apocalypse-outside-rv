@@ -418,6 +418,12 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
    tone(209,.027,.268,.096,'motor',pan,room,.013,148)
   }
   if(stop===5)gull(pan,room,.72);
+  if(stop===10){
+   air(1753,.174,.08,0,pan,room,2.6,.004);
+   for(const [hz,d] of [[763,.032],[1131,.09]])tone(hz,.035,.5,d,'sine',pan,room,.009);
+   const a=steer(-5.27,-10.12);
+   for(const [x,d] of [[a,.39],[steer(9.82,-32.5),1.36]])tone(742,.058,.64,d,'sine',x,farField,.041)
+  }
   if(stop===7)projector(pan,room,.73)
  }
  function story(id){
@@ -598,7 +604,28 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
     const n=S.detour,[x,,z]=turnouts[n-1].aim,age=dayPlanMod.roadside.conditions(n,S.day);
     const p=steer(x+(source?3.9:-3.5),z-2);
     if(S.event?.kind==='flood')floodFocus(2.731);
-    if(n===9){
+    if(n===10){
+     const far=steer(9.82,-32.5),near=steer(x,z),deep=age.day>=64;
+     if(source){
+      wash(341,675,.254,2.77,.025,near,farField,1.6,.381,.48);
+      for(const d of [.283,.461,1.419]){
+       air(1379,.142,.085,d,near,farField,2.9,.006);
+       tone(417,.039,.387,d,'sine',near,farField,.006,391)
+      }
+      if(recovered(n))for(const [a,d] of [[near,.21],[far,1.2]]){
+       tone(742,.049,.58,d,'sine',a,farField,.033);
+       tone(1113,.018,.64,d+.02,'sine',a,farField,.021)
+      }
+     }else{
+      // A blade passes through the air, then breaks the water after the collapse.
+      for(const d of [.051,1.384]){
+       wash(113,deep?376:217,.367,1.255,d,far,farField,1.4,.4,.311);
+       air(1833,deep?.22:.071,deep?.423:.779,d+.313,far,farField,1.49,deep?.01:.266);
+       if(deep)wash(833,196,.238,.758,d+.364,far,farField,1.82,.04,.5)
+      }
+      tone(167,.052,1.966,.31,'hinge',far,farField,.22,121)
+     }
+    }else if(n===9){
      const pan=source?steer(x,z):steer(1.89,-25.6);
      wash(139,548,.287-.079*age.snow,2.63,.027,pan,farField,1.43,.32,.54);
      if(!source){
@@ -1623,6 +1650,14 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
     if(collected)tone(493.88,.009*volume,1.439,1.331,'sine',p,farField,.082);
     return random(15.7,32.8)
    }
+   case 10:{
+    const a=steer(9.82,-32.5);
+    wash(147,366,.232*volume,3.27,.08,a,farField,1.21,.41,.6);
+    for(const t of [.47,1.19,1.87])wash(493,183,.151*volume,.643,t,a,farField,1.433,.214,.282);
+    if(S.day>=64)wash(158,612,.241,1.62,1.76,a,farField,1.37,.061,.534);
+    if(collected)tone(742,.022*volume,.53,2.54,'sine',p,farField,.051);
+    return random(12.8,24.2)
+   }
   }
   return 18
  }
@@ -1739,7 +1774,8 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
   [.71,.52,.91,.023,.009,.114],   // fir canopy
   [.65,.53,.59,.021,.017,.143],   // cinema
   [.56,.39,.38,.012,.004,.162],   // outpost
-  [.92,.81,.68,.057,.003,.182]    // fairground
+  [.92,.81,.68,.057,.003,.182],    // fairground
+  [1.07,.86,.64,.082,.254,.207]    // offshore turbines
  ];
  // The wind outside, a burst of crystals across the glass and a flexing
  // seal have separate paths. Retire the whole group between weather fronts,
@@ -3145,7 +3181,7 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
   if(t>=nextWhistle&&!snowSound.active&&!S.travel&&kind!=='virus'){
    nextWhistle=t+random(5.79,12.36);
    const side=steer(random(-6,6),-1.95);
-   const shape=kind==='radiation'?.53:!kind&&stop?terrains[stop][1]:1;
+   const shape=kind==='radiation'?.53:!kind&&stop?(terrains[stop]?.[1]??1):1;
    wash(random(374,671),random(191,367),(.149+.19*windSpeed)*shape,random(2.5,5.27),0,side,farField,12.4,.32,.51)
   }
   if(t>=nextRoad&&S.travel){

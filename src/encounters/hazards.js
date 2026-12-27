@@ -1671,7 +1671,7 @@
   if(dock.visible)shiftBerth(time,gust);
   lightAmber.color.setHex(0xffb763).multiplyScalar(.4+1.32*skyNight());
   lightRed.color.setHex(0xdf3218).multiplyScalar(.53+Math.pow(Math.max(0,Math.cos(time*1.91)),7.)*4);
-  const beach=S.detour===1||S.detour===5;
+  const beach=tidalStop(S.detour);
   const ebb=S.detour&&!beach&&!name&&h.tide.value>.025;
   floodset.visible=!!(name==='flood'||ebb||(S.detour?beach:S.site!==0));
   debrisLayer.visible=name==='flood';

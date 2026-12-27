@@ -663,7 +663,7 @@ function buildWatch(pack,glowMap,stencil){
     }else if(type==='virus'){
      scene.scale.setScalar(1);scene.rotation.y=0;
      if(S.detour){
-      const coastal=S.detour===1||S.detour===5;
+      const coastal=tidalStop(S.detour);
       scene.position.set(6.83*sign,coastal?.826:-1.063,-7.27)
      }else scene.position.set(-.86,-.32,-8.75)
     }else if(type==='radiation'){

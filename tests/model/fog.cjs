@@ -13,6 +13,7 @@ const road=read('src/travel/roadside-stops.js');
 const {turnouts,stopViews}=vm.runInNewContext(road.slice(0,road.indexOf('const lay='))+
  road.slice(road.indexOf('const stopViews='),road.indexOf('function stopLedger('))+'({turnouts,stopViews})');
 scene.lay=()=>turnouts[S.detour-1];
+scene.tidalStop=vm.runInNewContext(road.slice(road.indexOf('const tidalStop='),road.indexOf('const spotName='))+'tidalStop');
 const {bus,pick,local,gate}=vm.runInNewContext(init.slice(init.indexOf('function group('),init.indexOf('function batch('))+
  read('src/encounters/quarantine.js')+'\nbuildWatch(()=>{},null,()=>{});({bus:fogBus.value,pick:fogCoachHit,local:fogCoachLocal,gate:gateOffset})',scene);
 const tick=dt=>scene.animators[0](1,dt);

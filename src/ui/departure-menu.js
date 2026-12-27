@@ -4,7 +4,7 @@ let installTarget='frame';
 function explorePage(){
  const hereNow=spotName(),active=S.event,where=active?distress[active.kind][0]:'';
  const card=(title,sub,act,id)=>btn('<span><strong>'+title+'</strong><small>'+sub+'</small></span><i aria-hidden="true">›</i>',act,id,'tripCard');
- const choices=card('开车出发',active?'先处理当前险情':'3 处驻地 · 8 个沿途停车点','tab','map')+
+ const choices=card('开车出发',active?'先处理当前险情':'3 处驻地 · '+turnouts.length+' 个沿途停车点','tab','map')+
   card(active?'回到险情':S.vigil?'电台预报':'体验末日',where||(S.vigil?(watchTitle()||'防护与抢修'):'风暴、极寒、尸群等 8 种'),'tab','danger')+
   card('加固房车','玻璃、车门、风暴百叶','cat','加固')+
   card('添置装备','充电器、数据线、工作台与音响','cat','常用');

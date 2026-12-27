@@ -307,6 +307,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
     reflection.set(X,focus.point.y+.836,Z,beaconLamp.light.opacity);
     float.rotation.z+=.053+.061*Math.sin(1.371*t)
    })
+  }else if(n===10){
+   outerWind({root,focus,prises,updates,r,hull,reflection,ride})
   }else if(n===9){
    wheelPark({root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,porchLight})
   }else{

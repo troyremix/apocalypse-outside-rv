@@ -102,6 +102,17 @@ const fridgeKeepsakes=(()=>{
     path([[48,100],[cx,cy],[88,100]],brass,3);
     dot(cx,cy,8,brass);dot(cx,cy,5,red);
     text('松 岭   ·   07',68,115,11,cream)
+   }else if(id===13){
+    fill(0,0,w,h,'#805939');frame(4,brass,2.2);
+    fill(7,7,w-14,h-14,ink,3);frame(10,'#c8a874',.9);
+    for(const x of [14,w-14])for(const y of [14,h-14]){dot(x,y,2.5,brass);dot(x,y,1,ink)}
+    path([[36,66],[39,39],[42,66]],cream);
+    for(let i=0;i<3;i++){
+     c.save();c.translate(39,41);c.rotate(i*tau/3-.32);
+     path([[0,0],[3,-6],[0,-24],[-1.7,-6]],cream);c.restore()
+    }
+    dot(39,41,3,brass);path([[21,68],[32,66],[46,68],[58,66]],light,1.6);
+    text('T-04',99,49,28,cream);text('外 海 风 场',99,66,11,brass)
    }else if(id===9){
     fill(0,0,w,h,pine);frame(6,brass,2);frame(10,cream,.9);
     path([[18,62],[45,35],[57,47],[85,21],[120,62]],'#72908a');

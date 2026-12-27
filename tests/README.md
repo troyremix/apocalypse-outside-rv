@@ -350,3 +350,8 @@ node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 
 - `node tests/travel/outer-wind.cjs` 检查行车扣费、旧档、保存失败回退、取件、纪念章、返程、重载、百日变化、洪峰和尸群触控模拟，单独测原生 1440p 风暴。
 - `node --test tests/model/fridge-magnets.cjs tests/model/turnout-water.cjs` 检查摆放空间、拾取点、洪水及步道边界。
+
+## 07.93.0　余烬林场
+
+- `node tests/travel/ember-forest.cjs` 检查行车扣费、旧档、保存失败回退、取件、纪念章、返程、重载、百日变化、洪峰和尸群触控模拟，单独测原生 1440p 风暴。
+- `node --test tests/model/fridge-magnets.cjs tests/model/turnout-water.cjs` 检查摆放空间、拾取点、洪水及步道边界。

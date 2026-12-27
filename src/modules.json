@@ -49,6 +49,7 @@
   "world/last-turnout.js",
   "world/wheel-park.js",
   "world/outer-wind.js",
+  "world/ember-forest.js",
   "world/roadside-landmarks.js",
   "encounters/quarantine.js",
   "world/forest-road.js",

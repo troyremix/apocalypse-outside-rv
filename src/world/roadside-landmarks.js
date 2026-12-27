@@ -309,6 +309,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
    })
   }else if(n===10){
    outerWind({root,focus,prises,updates,r,hull,reflection,ride})
+  }else if(n===11){
+   emberForest({root,floor,focus,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,glowMap,porchLight,hull,reflection,ride,awning,stripes,railing})
   }else if(n===9){
    wheelPark({root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,porchLight})
   }else{

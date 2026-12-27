@@ -36,7 +36,7 @@ const code = bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // 场景按索引读取贴图，菜单照片与首页四个操作一一对应。
 const scenery = [
   'forest', 'pass', 'deluge', 'breakwater', 'ravine',
-  'inferno', 'highwater', 'threshold', 'oceanrest', 'arcades', 'snowbound'
+  'inferno', 'highwater', 'threshold', 'oceanrest', 'arcades', 'snowbound', 'afterfire'
 ];
 const textures = [
   image('textures/atlas.png', 'png'),

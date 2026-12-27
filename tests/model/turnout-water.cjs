@@ -25,7 +25,7 @@ test('waterline, landmark clearance, pickup height and falling tide at all roads
   hazards.slice(hazards.indexOf('function pack('),hazards.indexOf('// Two distant loading')),
   road.slice(0,road.indexOf('const lay=')),
   'const recovered=n=>S.finds & (1<<(n-1));',
-  read('world/winter-turnout.js'),read('world/rain-turnout.js'),read('world/last-turnout.js'),read('world/wheel-park.js'),read('world/outer-wind.js'),read('world/roadside-landmarks.js'),
+  read('world/winter-turnout.js'),read('world/rain-turnout.js'),read('world/last-turnout.js'),read('world/wheel-park.js'),read('world/outer-wind.js'),read('world/ember-forest.js'),read('world/roadside-landmarks.js'),
   'buildScenery(pack,null,()=>({value:0}),new T.Vector4(),new T.Vector4(),light)'
  ].join('\n'),s);
  const point=V();
@@ -44,7 +44,7 @@ test('waterline, landmark clearance, pickup height and falling tide at all roads
  }
  const tick=(n,d,t,y)=>{s.layAge=roadside.conditions(n,d);step(t,y);s.far.updateMatrixWorld(true)};
  for(const day of [1,100]){
-  for(const n of [1,2,3,4,5,6,7,8,9,10]){
+  for(const n of [1,2,3,4,5,6,7,8,9,10,11]){
    const side=[1,3,6,8,9,10].includes(n)?1:-1;
    tick(n,day,9,-1.31);const dry=s.stopFocus.point.clone(),post=s.light.clone();
    if(n===9){
@@ -107,6 +107,8 @@ test('waterline, landmark clearance, pickup height and falling tide at all roads
      assert(s.light.w>0&&s.light.y>sea+.382);
     }else if(n===10){
      assert(v.y-sea-height(v.x,v.z,t,1,.7,0,0)>.28,'relay box should ride the swell')
+    }else if(n===11){
+     assert(v.y-sea-height(v.x,v.z,t,1,.7,0,0)>.35,'flood rail lifts the radio above the water')
     }else if(n===8){
      assert(s.light.y>2.56&&s.light.w>0,'the light illuminates the roof, clear of the table')
     }
@@ -128,5 +130,5 @@ test('waterline, landmark clearance, pickup height and falling tide at all roads
   }
  }
  tick(0,1,0,-1.31);assert.equal(s.stopFocus,null);assert.equal(s.light.w,0);
- assert.equal(s.far.children.length,10)
+ assert.equal(s.far.children.length,11)
 });

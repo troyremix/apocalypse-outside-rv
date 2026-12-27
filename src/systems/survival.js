@@ -203,9 +203,24 @@ function loadRoad(){
  return newRoad()
 }
 var S;
-function roadSnapshot(){
+// A long roll dominates both JSON encoding and the synchronous transfer
+// to browser storage. Keep one ordinary JSON document per slot. Escape the
+// small non-ASCII parts for the browser's one-byte string path, and reuse
+// a roll only while every caption, print detail and source still matches.
+const packedRolls=new WeakMap();
+const latinJSON=value=>JSON.stringify(value).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+function packedRoll(rows){
+ const prior=packedRolls.get(rows),details=JSON.stringify(rows.map(({src,...rest})=>rest));
+ if(prior&&prior.details===details&&rows.every((p,i)=>p.src===prior.images[i]))return prior.json;
+ const json=latinJSON(rows);
+ packedRolls.set(rows,{details,images:rows.map(p=>p.src),json});return json
+}
+function roadSnapshot(forStorage=false){
  // The player can look out during a task without changing the shutter setting.
- return JSON.stringify({...S,blinds:!!(S.blinds||coveView.originalShade),travel:false})
+ const state={...S,blinds:!!(S.blinds||coveView.originalShade),travel:false};
+ if(!forStorage||S.photos.length+S.homePrints.length<3)return JSON.stringify(state);
+ const {photos,homePrints,...body}=state;
+ return latinJSON(body).slice(0,-1)+',"photos":'+packedRoll(photos)+',"homePrints":'+packedRoll(homePrints)+'}'
 }
 function checkRoadRevision(){
  if(roadConflict)return false;
@@ -218,7 +233,7 @@ function checkRoadRevision(){
 }
 function saveRoad(){
  if(previewEntry||leavingTrip||storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
- return writeRoad(roadSnapshot())
+ return writeRoad(roadSnapshot(true))
 }
 function writeRoad(next){
  try{
@@ -547,8 +562,16 @@ function transact(verb,arg){
    if(arg==='garden')S.grow=1;
    if(arg==='frame'||arg==='brace')S.hull=Math.min(100,S.hull+12);
    tone=buy?'buy':'craft';line=(buy?'已送达并安装':'已装配')+' · '+it.title+'　'+it.tip;break}
-  case 'stock':{let [num,price]=offers[arg];spend({cash:discount(price)});gain({[arg]:num});line='补给已入库 · '+stores[arg]+' +'+num;tone='buy';break}
-  case 'sell':{let [num,price]=offers[arg];spend({[arg]:num});gain({cash:Math.floor(price*.66)});line='物资转交商队 · 路票 +'+Math.floor(price*.66);tone='buy';break}
+  case 'stock':{
+   const [num,price]=offers[arg];
+   check(S.bag[arg]<=1e8-num,'库存已到上限，路票已保留。');
+   spend({cash:discount(price)});gain({[arg]:num});line='补给已入库 · '+stores[arg]+' +'+num;tone='buy';break
+  }
+  case 'sell':{
+   const [num,price]=offers[arg],cash=Math.floor(price*.66);
+   check(S.bag.cash<=1e8-cash,'路票已到上限，物资已保留。');
+   spend({[arg]:num});gain({cash});line='物资转交商队 · 路票 +'+cash;tone='buy';break
+  }
   case 'job':{let j=job();spend(j[2]);let award={cash:j[3]+S.tier*2,rep:2};gain(award);S.jobs++;line='委托完成 · '+j[0]+'，收到 '+joinGoods(award);tone='phone';passTime(1,3);break}
   case 'link':{
    let bit=1<<S.site;check(!(S.linked&bit),'这里的中继站已点亮');check(has('relay'),'先组装长波中继器');spend({wire:3,steel:2,energy:8});S.linked|=bit;

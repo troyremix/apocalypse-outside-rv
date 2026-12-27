@@ -6,7 +6,7 @@ const stockDrawer=(()=>{
  panel.id='reserve';panel.setAttribute('aria-label','饮品储备抽屉');
  panel.innerHTML='<div class="stockHead"><div><h2>饮品储备</h2><span id="stockCount"></span></div>'+
   '<button id="stockExpand"></button><button id="stockExit">返回 <kbd>Esc</kbd></button></div>'+
-  '<section><div id="stockList">'+drinks.map((d,i)=>'<button data-stock="'+i+'"><span>'+d.label+
+  '<section><div id="stockAlert" role="alert" hidden></div><div id="stockList">'+drinks.map((d,i)=>'<button data-stock="'+i+'"><span>'+d.label+
   ' <b></b></span><small>'+d.ml+' ml</small></button>').join('')+'</div>'+
   '<div class="stockFoot"><div id="stockNote" role="status"></div><button id="stockTake" hidden></button><button id="stockOne"></button>'+
   '<button id="stockCase"></button><button id="stockMix"></button></div></section>';
@@ -39,6 +39,7 @@ const stockDrawer=(()=>{
   const ready=!S.drinks[selected].ml&&counts[selected]>0;
   $('stockTake').hidden=!ready;
   $('stockTake').innerHTML='取用储备<small>'+drinks[selected].label+' · 23 °C</small>';
+  $('stockAlert').hidden=true;
   $('stockNote').hidden=ready;
   $('stockNote').textContent=note||hint;
   noticeUntil=note?cabinNow()+2300:0
@@ -65,24 +66,33 @@ const stockDrawer=(()=>{
   const d=drinks[i];
   paint(d.name+' · '+d.ml+' ml　储备 '+S.reserve.counts[i]+' 件')
  }
+ function confirmStock(action){
+  const edit=applyRoadEdit(action);
+  if(!edit.ok&&!edit.blocked){
+   paint();
+   $('stockAlert').textContent=edit.error||roadWriteNotice('未能保存，物资和路票已保留。稍后可以重试。');
+   $('stockAlert').hidden=false;noticeUntil=cabinNow()+4200
+  }
+  return edit.ok
+ }
  function order(i,n){
   if(owner!==S)return;
   const before={rows:S.reserve.rows,counts:S.reserve.counts.slice()};
   const price=reservePrice(i,n);
-  if(!stock(S,i,n))return;
-  reserveRack.load(before);saveRoad();ui();cue(n===1?'cupDown':'reserveCase');
+  if(!confirmStock(()=>stock(S,i,n)))return;
+  reserveRack.load(before);ui();cue(n===1?'cupDown':'reserveCase');
   paint((i===-1?'六款混装':drinks[i].label)+' +'+n+'　·　花费 '+price+' 路票')
  }
  $('stockTake').onclick=()=>{
-  if(owner!==S||!S.reserve.counts[selected]||!drinkMod.change(S,selected,'exchange'))return;
-  reserveRack.load();drinkTray.refresh();saveRoad();cue('cupLift');
+  if(owner!==S||!S.reserve.counts[selected]||!confirmStock(()=>drinkMod.change(S,selected,'exchange')))return;
+  reserveRack.load();drinkTray.refresh();cue('cupLift');
   paint(drinks[selected].label+'已补到'+drinkMod.spots[S.drinks[selected].spot]+' · 23 °C')
  };
  $('stockExpand').onclick=()=>{
   if(owner!==S)return;
   const before={rows:S.reserve.rows,counts:S.reserve.counts.slice()};
-  if(!expandReserve(S))return;
-  reserveRack.load(before);saveRoad();ui();cue('reserveFit');
+  if(!confirmStock(()=>expandReserve(S)))return;
+  reserveRack.load(before);ui();cue('reserveFit');
   paint('已加装第 '+S.reserve.rows+' 排　·　可存 '+S.reserve.rows*width+' 件')
  };
  choices.forEach((b,i)=>b.onclick=()=>choose(i));

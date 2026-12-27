@@ -557,7 +557,49 @@ function startTrip(from){
  player='driver';place(destinations.driver);ui();
  setTimeout(()=>{S.travel=false;$('crossing').hidden=true;$('hud').hidden=false;ui();canvas.focus();msg(arrivalLine(),4700)},3910)
 }
-function settleMatch(){let r=transact('match');updateRoad();return r.line}
+// A live incident, power lead or drawer can stay on screen while a command
+// is running. Restore its fields in place and remove newly added options.
+function restoreRoadFields(target,before){
+ for(const k of Object.keys(target))if(!Object.hasOwn(before,k))delete target[k];
+ if(Array.isArray(target)&&target.length!==before.length)target.length=before.length;
+ for(const [k,value] of Object.entries(before)){
+  const current=target[k];
+  if(value&&current&&typeof value==='object'&&typeof current==='object'&&Array.isArray(current)===Array.isArray(value))
+   restoreRoadFields(current,value);
+  else if(current!==value)target[k]=value
+ }
+}
+// Write the full result once. Side effects such as moving a chair, closing
+// a dialog or ringing the till belong to the caller after this succeeds.
+function applyRoadEdit(change){
+ const temporary=storedTrip||fieldTrial||previewEntry;
+ // Photo rows contain scalar metadata and immutable image strings. Copy
+ // their fields without copying fourteen full images on each key press.
+ const checkpoint=structuredClone({...S,photos:null,homePrints:null}),incident=S.event;
+ checkpoint.photos=S.photos.map(p=>({...p}));
+ checkpoint.homePrints=S.homePrints.map(p=>({...p}));
+ function undo(){
+  S.event=incident;
+  restoreRoadFields(S,checkpoint)
+ }
+ try{
+  const result=change();
+  if(result===false){undo();return {blocked:true}}
+  // The same count must pass the reader on the next launch.
+  if(Object.values(S.bag).some(n=>!Number.isSafeInteger(n)||n<0||n>1e8)){
+   undo();return {error:'物资或路票已达存档上限，本次操作已取消。'}
+  }
+  if(Object.values(S).some(n=>typeof n==='number'&&n>1e8)){
+   undo();return {error:'旅程记录将超过存档上限，本次操作已取消。'}
+  }
+  syncRoadAgenda();
+  if(temporary||saveRoad())return {ok:true,result,checkpoint:temporary?null:checkpoint}
+ }catch(e){undo();throw e}
+ undo();return {ok:false}
+}
+function roadWriteNotice(text){
+ return roadConflict?'另一页已更改旅程，本次操作未能保存。请先备份，重新打开旅程。':text
+}
 function roadAction(act,arg=''){
  if(S.travel||flight.active||inMotion)return;
  if(act==='blinds'&&bedView()&&has('shutter')){
@@ -580,49 +622,33 @@ function roadAction(act,arg=''){
   if((act==='springFit'||act==='springTurn')&&rigPreview)throw Error('请先按 2 退出改装预览，再调节汤池。');
   if(movingMeal&&rigPreview)throw Error('请先按 2 退出改装预览，再移动餐点。');
   if((act==='cook'||act==='braiser')&&rigPreview)throw Error('请先按 2 退出改装预览，再回厨房做饭。');
-  const meal=(movingMeal||act==='eat')&&!storedTrip&&!fieldTrial?
-   {dish:S.dish,boxedDish:S.boxedDish,boxedDay:S.boxedDay,hunger:S.hunger,spirit:S.spirit,log:S.log.slice(),ate:S.agenda.ate}:null;
-  const workshop=['rig','build','buy','extend'].includes(act)&&!storedTrip&&!fieldTrial?
-   {rig:{...S.rig},bag:{...S.bag},log:S.log.slice(),gear:S.gear.slice(),hull:S.hull,charging:S.charging,grow:S.grow,deck:S.deck,crop:S.crop}:null;
-  // Commit the arrival, agenda, fuel and timed systems together before
-  // hiding the room or starting either driving sequence.
   const departing=act==='go'||act==='layby';
-  const supply=['layKit','layFind','kitOrder','kitRuns','gather','power','stock','plant','gardenPick'].includes(act)||act.startsWith('ws_')&&act!=='ws_focus';
-  const homeAction=['sow','fireAir','springFit','springTurn','read','style','braiser','dayView','amber','paneEcho','linger','until','nap','sleep','relief'].includes(act);
-  const consoleAction=['usb','restore','quiet','nextRound','warn','respond','link','job','errand','tieDown','busFix','replyBus','floodLine','readAsh'].includes(act);
-  const checkpoint=(homeAction||consoleAction||departing||supply||act==='cargo'||act==='whitebird'||act==='pierRecover'||act==='cook')&&!storedTrip&&!fieldTrial?structuredClone(S):null;
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
-  const result=transact(act,arg);
-  if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
-  if(checkpoint)syncRoadAgenda();
-  if(checkpoint&&!saveRoad()){
-   if(act==='readAsh'){
-    if(checkpoint.event.notice)S.event.notice=true;else delete S.event.notice;
-    S.agenda=checkpoint.agenda;
-    return warn('留言未能保存。车单还在窗上，稍后可以重读。')
-   }
-   if(act==='floodLine'){
-    // Keep the active rope and clock attached to the same incident.
-    if(checkpoint.event.haul)S.event.haul=checkpoint.event.haul;else delete S.event.haul;
-    S.agenda=checkpoint.agenda;
-    return warn('浮索进度未能保存，已恢复原状。可以重试。')
-   }
-   Object.assign(S,checkpoint);
+  const edit=applyRoadEdit(()=>{
+   const result=transact(act,arg);
+   if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
+   return result
+  });
+  if(!edit.ok){
+   if(edit.error)return warn(edit.error);
    if(act==='whitebird')return;
    if(act==='replyBus')return coachRadio.retry();
-   if(act==='cargo'){warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');return}
-   if(consoleAction){warn('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。');return}
-   if(homeAction){warn('未能保存，已恢复时间和原有设置。请先到旅记备份。');return}
-   if(act==='layFind'){warn('回收未能保存，物资已恢复。仍可再次回收。');return}
-   if(supply){warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');return}
-   if(departing){
-    warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');return
-   }
-   warn(act==='cook'?'烹饪未能保存，食材和时间已恢复。请先到旅记备份。':'回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');return
+   if(act==='readAsh')return warn('留言未能保存。车单还在窗上，稍后可以重读。');
+   if(act==='floodLine')return warn('浮索进度未能保存，已恢复原状。可以重试。');
+   if(act==='cargo')return warn('返航未能保存，物资与时间已恢复。货箱仍可回收。');
+   if(act==='pierRecover')return warn('回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');
+   if(act==='layFind')return warn('回收未能保存，物资已恢复。仍可再次回收。');
+   if(departing)return warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');
+   if(movingMeal||act==='eat')return warn('未能保存，餐点仍在原处。请先到旅记备份。');
+   if(act==='cook')return warn('烹饪未能保存，食材和时间已恢复。请先到旅记备份。');
+   if(['rig','build','buy','extend'].includes(act))return warn((act==='rig'?'改装':'建造')+'未能保存，材料和路票已保留。请先到旅记备份。');
+   if(['sell','stock','job','claim','phone','snack','charge'].includes(act))
+    return warn(roadWriteNotice('未能保存，路票和物资已恢复。请先到旅记备份，稍后可以重试。'));
+   if(['layKit','kitOrder','kitRuns','gather','power','plant','gardenPick'].includes(act)||act.startsWith('ws_'))
+    return warn('备料未能保存，物资、路票和时间已恢复。请先到旅记备份。');
+   return warn(roadWriteNotice('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。'))
   }
-  if(workshop&&!saveRoad()){
-   Object.assign(S,workshop);warn((act==='rig'?'改装':'建造')+'未能保存，材料和路票已保留。请先到旅记备份。');return
-  }
+  const {result,checkpoint}=edit;
   const signal=watchRun.warned(S)&&!alerted;
   if(signal)result.line=watchTitle()+'。按 X 查看防护。'+result.line;
   if(S.vigil&&S.vigil.steps!==cycle&&act!=='respond'){
@@ -631,11 +657,6 @@ function roadAction(act,arg=''){
    cue(failed?'relayOut':'safe')
   }
   if(act==='rig'||act==='nap'||act==='sleep')bedLook=null;
-  if(meal&&!saveRoad()){
-   const {ate,...before}=meal;
-   Object.assign(S,before);S.agenda.ate=ate;
-   warn('未能保存，餐点仍在原处。请先到旅记备份。');return
-  }
   if(citySky&&(['rainstep','snowstep','sunset','go','layby','warn'].includes(act)||(!was&&S.event)))cyberCity.exit(true);
   if(fieldTrial&&!storedTrip&&['buy','build','extend','layKit','beacon','mistkit','snowLamp','warmBuild','hangDrape','seatFit'].includes(act))fieldTrial.built(act,arg);
   // Neither the valve nor the bookmark changes the route, weather or
@@ -661,7 +682,7 @@ function roadAction(act,arg=''){
   if(checkpoint&&act==='layFind'){
    audiomix();roadHUD();lastUse='@';
    if(!citySky&&!S.event)$('forecast').textContent=trailForecast()
-  }else if(checkpoint)refreshRoad(false);else updateRoad();
+  }else refreshRoad(false);
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
      S.usb.links.some(p=>p.device&&checkpoint.usb.battery[p.device]<100)&&

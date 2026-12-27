@@ -16,6 +16,10 @@ const windowDesk=(()=>{
  function badge(msg,t=2.55){
   notice.textContent=msg;tipTo=awakeTime+t;notice.classList.add('deskShown')
  }
+ function cardNote(message,last){
+  if(message)badge(message,5.4);
+  else if(notice.textContent===last)notice.classList.remove('deskShown')
+ }
  const lastDeskEye=V();
  let lastDeskPitch=0,lastDeskYaw=0,lastDeskLens=60;
  function resumeView(){
@@ -138,9 +142,14 @@ const windowDesk=(()=>{
   if(action!=='restore')pendingPower=false;
   if(roadConflict&&!storedTrip&&!fieldTrial){badge('另一页更新了旅程，请先备份并刷新。',4);return}
   try{
-   const r=transact(action,arg);
+   const edit=applyRoadEdit(()=>transact(action,arg));
+   if(!edit.ok){
+    pendingPower=false;previous='';shelf();
+    return badge(edit.error||roadWriteNotice('未能保存，原有物资和设备已保留。可以重试。'),4)
+   }
+   const r=edit.result;
    if((action==='mistkit'||action==='snowLamp')&&fieldTrial&&!storedTrip)fieldTrial.built(action,arg);
-   updateRoad();
+   refreshRoad(false);
    if(action==='snowSignal')lantern.pulse(arg);
    if(!landmarkSound(action,arg))cue(r.tone);
    badge(r.line,4);previous='';pendingPower=false;shelf()
@@ -261,7 +270,7 @@ const windowDesk=(()=>{
   cards.inert=wide;shelf();
   updateButtons(true);
   if(wide||!hasBoard()){touched=-1;usingKeys=false}
-  if(!hasBoard()&&wrote){wrote=false;redraw();picturehouse.sync()}
+  if(!hasBoard()&&wrote){wrote=false;board?.hide();redraw();picturehouse.sync()}
  }
  function enter(){
   if(!dialog.open)return;clearGlass();
@@ -277,7 +286,7 @@ const windowDesk=(()=>{
   clearGlass();wide=false;focus=false;delayUntil=0;touched=-1;dragging=null;
   dialog.classList.remove('deskScene','deskSky','deskClean','deskHover');document.body.classList.remove('atMonitor');
   side(false);backTo=null;charge.hidden=true;notice.classList.remove('deskShown');
-  if(wrote){wrote=false;redraw();picturehouse.sync()}
+  if(wrote){wrote=false;board?.hide();redraw();picturehouse.sync()}
  }
  function returnHome(){
   if(!focus)return;
@@ -308,55 +317,108 @@ const windowDesk=(()=>{
  zoom.onclick=()=>{if(wide){approach();return}startTween();magnify=!magnify;updateButtons(true);notice.classList.remove('deskShown')};
  $('deskLeave').onclick=closeModal;
  $('score').setAttribute('aria-live','polite');
- function rounded(x,y,w,h,r){ink.beginPath();ink.roundRect(x,y,w,h,r)}
- function label(text,x,y,size,col,align='left',style='normal'){
+ function rounded(ink,x,y,w,h,r){ink.beginPath();ink.roundRect(x,y,w,h,r)}
+ function label(ink,text,x,y,size,col,align='left',style='normal'){
   ink.fillStyle=col;ink.font=style+' '+size+'px "Microsoft YaHei",sans-serif';ink.textAlign=align;ink.textBaseline='middle';ink.fillText(text,x,y)
  }
- function line(x1,y1,x2,y2,color){
+ function line(ink,x1,y1,x2,y2,color){
   ink.beginPath();ink.moveTo(x1,y1);ink.lineTo(x2,y2);ink.strokeStyle=color;ink.lineWidth=2;ink.stroke()
  }
+ // Reuse one texture and one small mesh on both computers. Flipping a
+ // card changes texture coordinates, not the whole 1120 by 653 display.
+ const cardKeys=Object.keys(cardNames);
+ function faceAtlas(){
+  return canvasMap(1056,1120,ink=>{
+   ink.lineJoin='round';ink.lineCap='round';
+   function tile(n,key,ok,over){
+    const up=!!key,x=9+(n%4)*264,y=8+Math.floor(n/4)*164;
+    rounded(ink,x,y,246,148,15);ink.fillStyle=ok?'#2e4e48':up?'#e5c595':over?'#486266':'#2c4246';ink.fill();
+    ink.lineWidth=over?6:2;ink.strokeStyle=over?'#ffe5ae':up?'#b1bfa5':'#788984';ink.stroke();
+    if(up){
+     ink.save();ink.translate(x+123,y+74);ink.scale(3.6,3.6);ink.translate(-12,-12);
+     ink.strokeStyle=ok?'#dfd7ad':'#233436';ink.lineWidth=1.75;ink.stroke(icons[key]);ink.restore();
+     if(ok){line(ink,x+202,y+26,x+211,y+34,'#b8ceb8');line(ink,x+211,y+34,x+226,y+15,'#b8ceb8')}
+    }else{
+     for(let j=0;j<2;j++){
+      const inset=9+j*5;rounded(ink,x+inset,y+inset,246-2*inset,148-2*inset,8);
+      ink.strokeStyle=j?'#b3b4912e':'#b3b49169';ink.lineWidth=1.5;ink.stroke()
+     }
+     ink.fillStyle='#e1ce9a';ink.beginPath();ink.arc(x+148,y+53,10,0,tau);ink.fill();
+     for(let j=0;j<3;j++){
+      ink.strokeStyle=j===2?'#d7bf8f':'#95ada5';ink.lineWidth=4.-.45*j;ink.beginPath();
+      for(let k=-6;k<=6;k++){
+       const v=x+123+k*10,h=y+92+j*6-39*Math.max(0,1-Math.abs(k+1-j*.5)/4)+Math.sin(k*2.1+j)*4;
+       if(k===-6)ink.moveTo(v,h);else ink.lineTo(v,h)
+      }
+      ink.stroke()
+     }
+    }
+   }
+   tile(0,null,false,false);tile(1,null,false,true);
+   cardKeys.forEach((k,i)=>{
+    tile(2+i,k,false,false);tile(8+i,k,false,true);tile(14+i,k,true,false)
+   });
+   for(let n=0;n<=6;n++)label(ink,n===6?'六对齐了':'已找到  '+n+' / 6',320+n%3*352,854+Math.floor(n/3)*72,36,'#dfcb9f','right');
+   for(let n=0;n<2;n++)label(ink,n?'完成一局　·　可随时再来一盘':'驻车休息　/　没有倒计时',26+n*528,1074,29,'#b9c4ae')
+  })
+ }
+ // The position of each quad is fixed in monitor space. Leave a gutter
+ // between atlas cells so mipmaps cannot leak the neighbouring card.
+ function makeBoard(){
+  const atlas=faceAtlas(),geo=new T.BufferGeometry(),pos=[],idx=[],sizes=[];
+  function rect(x,y,w,h){
+   const base=pos.length/3;
+   for(const [a,b] of [[0,0],[0,h],[w,h],[w,0]])pos.push((x+a)/1120-.5,.5-(y+b)/653,.00018);
+   idx.push(base,base+1,base+2,base,base+2,base+3);sizes.push([w,h])
+  }
+  for(let i=0;i<12;i++)rect(36+i%4*263,95+Math.floor(i/4)*164,258,160);
+  rect(764,23,316,62);rect(39,587,492,56);
+  const uv=new T.BufferAttribute(new Float32Array(sizes.length*8),2);
+  uv.setUsage(T.DynamicDrawUsage);
+  geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',uv);
+  // The ambient occlusion pass reads normals even on an emissive screen.
+  geo.computeVertexNormals();
+  const panel=new T.Mesh(geo,basic(0xffffff,{map:atlas,transparent:true,depthWrite:false}));
+  panel.matrixAutoUpdate=false;panel.visible=false;scene.add(panel);
+  function sample(i,x,y){
+   const [w,h]=sizes[i],u=x/1056,v=1-y/1120,r=u+w/1056,b=v-h/1120;
+   uv.setXY(i*4,u,v);uv.setXY(i*4+1,u,b);uv.setXY(i*4+2,r,b);uv.setXY(i*4+3,r,v)
+  }
+  function show(state,hot){
+   if(!panel.visible){
+    const pro=has('computer');
+    panel.matrix.copy(faceWorld()).scale(V(pro?.538:.377,pro?.282:.213,1));
+    panel.matrixWorldNeedsUpdate=true;panel.material.color.setHex(pro?0xe0e6df:0xffffff);panel.visible=true
+   }
+   for(let i=0;i<12;i++){
+    const code=state[i],n=code==='-'?(hot===i?1:0):(code==='m'?14:hot===i?8:2)+cardKeys.indexOf(deck[i]);
+    sample(i,3+n%4*264,2+Math.floor(n/4)*164)
+   }
+   sample(12,13+matches%3*352,823+Math.floor(matches/3)*72);
+   sample(13,18+(matches===6?528:0),1046);uv.needsUpdate=true
+  }
+  return {show,hide(){panel.visible=false}}
+ }
+ let board=null;
  function drawGame(){
   if(!hasBoard()||!deck.length)return;
   const hot=usingKeys?Array.from(cards.children).indexOf(document.activeElement):touched;
   const state=Array.from(cards.children,b=>b.disabled?'m':b.className==='open'?'v':'-').join('');
-  const stamp=state+hot+deck.join('')+S.day+S.hour+S.site+S.wet+S.wonDay;
+  const stamp=state+hot+deck.join('');
   if(stamp===previous&&display.version===version)return;
-  previous=stamp;wrote=true;
-  ink.save();ink.setTransform(1,0,0,1,0,0);ink.globalAlpha=1;ink.shadowBlur=0;
-  const grd=ink.createLinearGradient(0,0,1120,653);grd.addColorStop(0,'#1a2c30');grd.addColorStop(1,'#0d191b');ink.fillStyle=grd;ink.fillRect(0,0,1120,653);
-  ink.lineJoin='round';ink.lineCap='round';
-  etchedPeak(ink,64,53,.44,'#d5b981');
-  label('林间小屋',122,53,41,'#f1e2c2','left','bold');
-  label(matches===6?'六对齐了':'已找到  '+matches+' / 6',1071,54,36,'#dfcb9f','right');
-  for(let i=0;i<12;i++){
-   const x=42+(i%4)*263,y=101+Math.floor(i/4)*164;
-   const b=cards.children[i],up=state[i]!=='-',ok=b.disabled,over=hot===i&&!ok;
-   b.style.left=x+'px';b.style.top=y+'px';
-   rounded(x,y,246,148,15);ink.fillStyle=ok?'#2e4e48':up?'#e5c595':over?'#486266':'#2c4246';ink.fill();
-   ink.lineWidth=over?6:2;ink.strokeStyle=over?'#ffe5ae':up?'#b1bfa5':'#788984';ink.stroke();
-   if(up){
-    ink.save();ink.translate(x+123,y+74);ink.scale(3.6,3.6);ink.translate(-12,-12);
-    ink.strokeStyle=ok?'#dfd7ad':'#233436';ink.lineWidth=1.75;ink.stroke(icons[deck[i]]);ink.restore();
-    if(ok){line(x+202,y+26,x+211,y+34,'#b8ceb8');line(x+211,y+34,x+226,y+15,'#b8ceb8')}
-   }else{
-    for(let j=0;j<2;j++){
-     const inset=9+j*5;rounded(x+inset,y+inset,246-2*inset,148-2*inset,8);
-     ink.strokeStyle=j?'#b3b4912e':'#b3b49169';ink.lineWidth=1.5;ink.stroke()
-    }
-    ink.fillStyle='#e1ce9a';ink.beginPath();ink.arc(x+148,y+53,10,0,tau);ink.fill();
-    for(let j=0;j<3;j++){
-     ink.strokeStyle=j===2?'#d7bf8f':'#95ada5';ink.lineWidth=4.-.45*j;ink.beginPath();
-     for(let k=-6;k<=6;k++){
-      const v=x+123+k*10,h=y+92+j*6-39*Math.max(0,1-Math.abs(k+1-j*.5)/4)+Math.sin(k*2.1+j)*4;
-      if(k===-6)ink.moveTo(v,h);else ink.lineTo(v,h)
-     }
-     ink.stroke()
-    }
-   }
+  previous=stamp;
+  if(!wrote||display.version!==version){
+   wrote=true;
+   ink.save();ink.setTransform(1,0,0,1,0,0);ink.globalAlpha=1;ink.shadowBlur=0;
+   const grd=ink.createLinearGradient(0,0,1120,653);grd.addColorStop(0,'#1a2c30');grd.addColorStop(1,'#0d191b');ink.fillStyle=grd;ink.fillRect(0,0,1120,653);
+   ink.lineJoin='round';ink.lineCap='round';
+   etchedPeak(ink,64,53,.44,'#d5b981');
+   label(ink,'林间小屋',122,53,41,'#f1e2c2','left','bold');
+   label(ink,'第 '+S.day+' 天　 '+String(S.hour).padStart(2,'0')+':00',1070,615,30,'#d5c49b','right');
+   ink.restore();display.needsUpdate=true;version=display.version
   }
-  label(matches===6?'完成一局　·　可随时再来一盘':'驻车休息　/　没有倒计时',47,615,29,'#b9c4ae');
-  label('第 '+S.day+' 天　 '+String(S.hour).padStart(2,'0')+':00',1070,615,30,'#d5c49b','right');
-  ink.restore();display.needsUpdate=true;version=display.version;
+  if(!board)board=makeBoard();
+  board.show(state,hot);
   if(caption!==$('score').textContent){
    caption=$('score').textContent;if(matches===6)badge(caption,5.4);
    updateButtons(true)
@@ -526,5 +588,5 @@ const windowDesk=(()=>{
    for(let n=0;n<12;n++){i=(12+i+step)%12;if(!list[i].disabled){list[i].focus({preventScroll:true});break}}
   }
  },true);
- return {enter,returnHome,frame,end,snowView,get playingCards(){return focus&&dialog.open&&hasBoard()},letter: ()=>badge('夜班车进站了。白姨的回信收在旅记里。',5)}
+ return {enter,returnHome,frame,end,snowView,cardNote,get playingCards(){return focus&&dialog.open&&hasBoard()},letter: ()=>badge('夜班车进站了。白姨的回信收在旅记里。',5)}
 })();

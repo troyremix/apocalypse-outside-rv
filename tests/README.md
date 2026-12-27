@@ -44,7 +44,7 @@
 | `node tests/weather/post-snow.cjs` | [邮局雪檐](weather/post-snow.cjs)，检查风隙、滑落、暂停、读档与资源 |
 | `node tests/cabin/glass-trial.cjs` | [原地试装夹层玻璃](cabin/glass-trial.cjs)，验证静音切换、取消、制造、购置与读档 |
 | `node tests/cabin/desk-charge-view.cjs` | [侧看充电台](cabin/desk-charge-view.cjs)，验证横竖屏读数、牌面、焦点、净景与窗景返回 |
-| `node tests/cabin/card-power.cjs` | [边玩边充](cabin/card-power.cjs)，验证牌桌、喝茶、靠窗、电脑首页、手册与存档的能量收支 |
+| `node tests/cabin/card-power.cjs` | [牌桌与快充](cabin/card-power.cjs)，验证翻牌、喝茶、靠窗和看手册不耗电，手动充十分钟、暂停与重开后能量守恒 |
 | `npm run test:passenger` | [副驾暖席](cabin/passenger.cjs)试装、实物点击、热饮共用、自动关停、换毯和新旧旅程。截图写入 `tests/artifacts/passenger/` |
 | `npm run test:cafe` | [窗边特调](progression/cafe.cjs)的配比、原料消耗、换杯、饮用与读档。截图写入 `tests/artifacts/cafe/` |
 | `npm run test:menu` | [今日与自由探索](progression/departure-menu.cjs)的四档视口、行驶、险情、安装与补货。截图和报告写入 `tests/artifacts/menu/` |
@@ -174,6 +174,15 @@
 - `node tests/weather/ash-ticket.cjs` 检查三站六处取景、三种阅读操作、触控横竖屏、窗帘、百叶、重开与储存失败重试。
 - `node tests/weather/ash-ticket.cjs "窗外是末日·雪幕.html" tests/artifacts/ash-stops --stops` 带未读车单看八处临停点的 17 个特写，再回收物资、读纸、安顿险情。偶数站使用合成硬核档。
 - `node tests/performance/ash-ticket.cjs "窗外是末日·雪幕.html" tests/artifacts/ash-pace --minute` 单独测量 1440p 下纸张与窗外地标的画面提交间隔，松岭和沉没都市各测一分钟。
+
+## 窗边交易与翻牌
+
+在独立 Chrome 临时上下文中运行。测试仅用脚本当场新建的旅程。真实写满使用一次性填充键，故障注入只拒绝该测试旅程的写操作。
+
+- `node tests/progression/ledger-economy.cjs` 核对旅记导出、当前槽和重开后的商队收支、领物、委托、物资上限、跨夜与另页冲突。
+- `node tests/progression/ledger-widgets.cjs` 从手册和电脑两处尝试送电，再查屏幕、试装、暖杯座、听雨帘、储备抽屉以及窄屏重试。
+- `node tests/progression/ledger-cards.cjs` 用浏览器实际配额触发第六对保存失败，核对写入次数、上一步的牌面、提示和重试收入。
+- `node tests/performance/ledger.cjs` 单独运行。原生 1440p 比较基础电脑和双相册满载时的连续翻牌，测 WebGL 输出提交间隔，并在第六对拒写一次后原位重试。
 
 ## 按功能查找
 

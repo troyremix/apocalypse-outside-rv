@@ -308,19 +308,38 @@ const paths={
   d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeModal()}})
  }
  // Both the physical computer and the magnified board use these same accessible buttons.
- let deck=[],matches=0,pair=-1,swap=null;
+ let deck=[],matches=0,pair=-1,swap=null,cardWarning='';
  animators.push(()=>{
   if(swap&&cabinNow()>=swap.until){swap.close();swap=null}
  });
- function storeCards(){
+ function storeCards(won=false,refocus=-1){
   let solved=0;
   for(let j=0;j<12;j++)if($('tiles').children[j]?.disabled)solved|=1<<j;
-  S.table={order:deck.slice(),solved,up:pair+1};saveRoad()
+  // The sixth pair and the prize are one transaction. On failure restore
+  // the exact previous face-up card so a retry uses the same board.
+  const edit=applyRoadEdit(()=>{
+   S.table={order:deck.slice(),solved,up:pair+1};
+   return won?transact('match').line:''
+  });
+  if(!edit.ok){
+   shuffle(false,deck);
+   if(refocus>=0)$('tiles').children[refocus].focus({preventScroll:true});
+   cardWarning=edit.error||roadWriteNotice('牌局未能保存。已恢复上一步，可以重试。');
+   $('score').textContent=cardWarning;windowDesk.cardNote(cardWarning);
+   return null
+  }
+  if(cardWarning){
+   if($('score').textContent===cardWarning)$('score').textContent='已经找到 '+matches+' / 6 对。';
+   windowDesk.cardNote('',cardWarning);cardWarning=''
+  }
+  if(won)roadHUD();
+  return edit.result
  }
- function shuffle(fresh=false){
+ function shuffle(fresh=false,fallback=null){
   swap=null;matches=0;pair=-1;
   const saved=resumeCards(fresh?null:S.table);
   if(saved.order.length){deck=saved.order;pair=saved.up-1}
+  else if(fallback)deck=fallback;
   else{
    deck=Object.keys(cardNames).concat(Object.keys(cardNames));
    for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
@@ -333,23 +352,27 @@ const paths={
   }
   deck.forEach((k,i)=>{
    const b=document.createElement('button');b.type='button';cards.appendChild(b);
+   b.style.left=(42+i%4*263)+'px';b.style.top=(101+Math.floor(i/4)*164)+'px';
    if(saved.solved&(1<<i)){turn(i,'match');matches+=.5}else turn(i,i===pair?'open':'');
-   b.onclick=()=>{
+   b.onclick=event=>{
     if(swap||pair===i||b.disabled||!$('pc').open||$('memory').hidden)return;
+    const focus=event.detail===0?i:-1;
     cue('keycap');turn(i,'open');
-    if(pair<0){pair=i;storeCards();return}
+    if(pair<0){pair=i;storeCards(false,focus);return}
     const a=pair;pair=-1;
     if(deck[a]===k){
-     turn(i,'match');turn(a,'match');note([523,659],.04);matches++;
-     storeCards();score.textContent=matches===6?('全找到了。'+settleMatch()):'已经找到 '+matches+' / 6 对。'
+     turn(i,'match');turn(a,'match');matches++;
+     const prize=storeCards(matches===6,focus);
+     if(prize===null)return;
+     note([523,659],.04);score.textContent=matches===6?('全找到了。'+prize):'已经找到 '+matches+' / 6 对。'
     }else{
-     swap={until:cabinNow()+1030,close(){turn(i,'');turn(a,'')}};storeCards()
+     swap={until:cabinNow()+1030,close(){turn(i,'');turn(a,'')}};storeCards(false,focus)
     }
    }
   });
   score.textContent=matches===6?'六对都找到了。可以随时开启下一盘。':matches?'已经找到 '+matches+' / 6 对。':'找出六对相同的图案。没有时间限制。';
   if(fresh)storeCards()
  }
- $('startGame').onclick=()=>{$('memory').hidden=false;$('homepc').hidden=true;if(!deck.length)shuffle();if(!S.table.order.length)storeCards();windowDesk.enter()};
+ $('startGame').onclick=()=>{$('memory').hidden=false;$('homepc').hidden=true;if(!deck.length)shuffle();windowDesk.enter();if(!S.table.order.length)storeCards()};
  $('pcBack').onclick=()=>{$('memory').hidden=true;$('homepc').hidden=false;windowDesk.returnHome()};
  $('shuffle').onclick=()=>shuffle(true);

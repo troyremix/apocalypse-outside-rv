@@ -40,7 +40,10 @@ run(async({p,key,open,book,wait,snap,read,load,btn,act,fail,close,audio})=>{
   if(site===0){
    await fail(true);await key('e');await wait(388);
    assert(!await book.isVisible());assert.match(await p.innerText('body'),/留言未能保存/);
-   await snap('retry');assert.match(await aim(),/读末班车/);assert(!(await read()).event.notice);await fail(false)
+   await snap('retry');assert.match(await aim(),/读末班车/);assert(!(await read()).event.notice);
+   // A refused unrelated purchase must not restart the incident or replay the paper strike.
+   await open('trade');await act('stock','steel');assert.match(await book.innerText(),/未能保存/);
+   await fail(false);await close();await wait(3850);await stuck();assert.deepEqual((await read()).bag,base.bag)
   }
   if(site===1){
    await p.setViewportSize({width:390,height:844});await stuck();await snap('mobile');await clean('portrait');

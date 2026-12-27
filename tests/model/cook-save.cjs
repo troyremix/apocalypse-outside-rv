@@ -24,7 +24,7 @@ function model(){
  `;
  const g=new Function('require','__dirname','fs','path','assert','controls','hooks','storage',setup+`
   const modules={sideStoriesMod,narrativeMod,rvModsMod,memoryGameMod,settlementsMod,chargingMod,dayPlanMod,workshopMod,drinkMod};
-  const action=part('src/ui/journal.js','function roadAction(','function finishFlight(');
+  const action=part('src/ui/journal.js','function restoreRoadFields(','function finishFlight(');
   return Function('hooks','localStorage',...Object.keys(modules),controls+action+source)(hooks,storage,...Object.values(modules))
  `)(require,__dirname,fs,path,assert,controls,hooks,storage);
  const key='weather.rover07.snowlight.v3';

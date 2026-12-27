@@ -59,14 +59,17 @@ async function inspect(browser,url,scenario){
     assert(await p.locator('#trialBanner').isHidden());
     if(scenario==='v3'){
      await snap(p,'test-consent');await p.click('[data-study="start"]');
-     await p.locator('#trialBanner').waitFor();await p.keyboard.press('l')
+     await p.locator('#trialBanner').waitFor();await p.keyboard.press('l');await p.waitForTimeout(560);await snap(p,'trial')
     }else await p.click('[data-study="close"]')
    }else if(hash==='#performance'){
     await p.locator('#probePanel[open] [data-bench="begin"]').waitFor();
     assert(await p.locator('#profileBand').isHidden());
     if(scenario==='v3'){
      await snap(p,'benchmark-consent');await p.click('[data-bench="begin"]');
-     await p.locator('#profileBand').waitFor();await p.click('#probeStop');
+     await p.locator('#profileBand').waitFor();
+     const controls=await Promise.all(['#previewWarning','#profileBand'].map(id=>p.locator(id).boundingBox()));
+     assert(controls[0].y>=0&&controls[0].y+controls[0].height<controls[1].y,'preview return obscures the benchmark controls');
+     await p.waitForTimeout(1840);await snap(p,'cancel');await p.click('#probeStop');
      await p.locator('#probePanel[open]').waitFor()
     }else await p.click('[data-bench="return"]')
    }else{

@@ -541,13 +541,19 @@ const interiors=(()=>{
  function apply(){
    if(!dialog.open)return;
    const cost=total();if(cost>S.bag.cash)return render();
-   if(cost)spend({cash:cost});
-   S.decorOwned=(S.decorOwned||1)|(1<<candidate);S.furnOwned=(S.furnOwned||1)|(1<<layout);
    const changedSeat=layout!==S.furniture;
-   S.interior=candidate;S.furniture=layout;
    const title=finishes[candidate][0]+' · '+plans[layout][0];
-   if(cost)logLine('换上'+title+'。路票 −'+cost+'。');
-   saveRoad();leave();
+   const edit=applyRoadEdit(()=>{
+    if(cost)spend({cash:cost});
+    S.decorOwned=(S.decorOwned||1)|(1<<candidate);S.furnOwned=(S.furnOwned||1)|(1<<layout);
+    S.interior=candidate;S.furniture=layout;
+    if(cost)logLine('换上'+title+'。路票 −'+cost+'。')
+   });
+   if(!edit.ok){
+    el('.pay').textContent=edit.error||roadWriteNotice('换装未能保存，路票已保留。仍在试装，可以重试。');
+    return
+   }
+   leave();
    if(changedSeat&&player==='sofa')place(destinations.sofa);
    ui();cue(cost?'buy':'latch');msg('换装完成　·　'+title)
  }

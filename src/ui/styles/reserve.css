@@ -29,6 +29,7 @@ body.atReserve #hud{visibility:hidden}
 #reserve #stockCase:disabled small{color:#ccc3b3}
 #reserve #stockCase:enabled:hover{background:#ffdea8}
 #reserve #stockTake{background:#3e544b;margin-right:auto;color:#ffefd0}
+#stockAlert{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:98%;background:#201b16f7;border:1px solid #d2986b7a;border-radius:9px;padding:8px 14px;color:#ffddba;font-size:13px;text-align:center;line-height:1.45;pointer-events:none}
 #stockNote{margin-right:auto;padding:0 6px;font-size:13px;color:#e6ddcb;line-height:1.45}
 @media(max-width:700px){
  #reserve .stockHead{padding:8px;gap:6px}

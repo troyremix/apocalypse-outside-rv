@@ -20,7 +20,12 @@ const report={sha256:require('node:crypto').createHash('sha256').update(fs.readF
  const add=(k,v)=>{report[k]=v;console.log(k,v);save()};
  let a,stale;
  try{
- a=await open();await check(a,'#objective',/红箱/);await book(a);await close(a);await check(a,'#objective',/红箱/);assert((await st(a)).prologue);await snap(a,'clueAfterBook');await book(a,'q');await act(a,'mark');await close(a);await check(a,'#objective',/航图已标记/);add('redBox','preserved after first B, changed on mark');
+ a=await open();await check(a,'#objective',/装一盏暖灯/);await book(a);await close(a);
+ await check(a,'#objective',/装一盏暖灯/);assert((await st(a)).prologue);
+ await book(a);await act(a,'dayView','route');await close(a);await check(a,'#objective',/红箱/);
+ await book(a);await close(a);await check(a,'#objective',/红箱/);await snap(a,'clueAfterBook');
+ await book(a,'q');await act(a,'mark');await close(a);await check(a,'#objective',/航图已标记/);
+ add('redBox','home and selected route preserved after B, changed on mark');
  const before=await st(a);const setting=await a.locator('#quality').textContent();
  await key(a,'y');await wait(1800);await a.click('#guide');await a.click('#quality');await close(a);
  const switched=await a.locator('#quality').textContent();assert.notEqual(switched,setting);

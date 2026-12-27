@@ -37,7 +37,7 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
    new MutationObserver(()=>log.markers.push([now(),c.hidden?'uncovered':'card'])).observe(c,{attributes:true,attributeFilter:['hidden']})
   })
  });
- const first=await read(),order=[6,3,7,8,2,4,1,5,9,10,11],all=(1<<order.length)-1;
+ const first=await read(),order=[6,3,7,8,2,4,1,5,9,10,11,12],all=(1<<order.length)-1;
  await load({...first,day:100,hour:20,quiet:true,visit:7,kits:all,stops:all,gear:['bench'],bag:{...first.bag,fuel:70}});
  const mark=s=>p.evaluate(s=>journeyTrace.markers.push([Math.round(performance.now()),s]),s);
  const doorway=async n=>{

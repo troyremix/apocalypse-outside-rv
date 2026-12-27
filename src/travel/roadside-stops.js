@@ -10,7 +10,8 @@ const turnouts=[
  {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478},
  {name:'雪封游乐园',region:0,wet:0,cap:'散场之后',object:'售票亭的检票铃',gear:'防水接线夹',price:{wire:1,steel:1},prize:{cloth:2,rep:1},piece:'摩天轮珐琅章',clue:'售票亭旁留着一枚旧徽章。接上检票铃，也许摩天轮上的灯还能亮。',memory:'雪掩住了进场的脚印。检票铃响过，整圈灯从最低的吊舱一路亮到天上。',aim:[-3.41,1.606,-9.48],sky:.372,exposure:1.42},
  {name:'外海风场',region:1,wet:1,cap:'长夜值班',object:'外海的检修浮标',gear:'防水继电器',price:{wire:2,steel:1},prize:{steel:3,wire:1},piece:'风机铭牌',clue:'浮标上的红灯只剩一点微光。接通继电器，试试能不能叫醒海上的航标。',memory:'四号机回了一盏绿灯。铜牌背面还刻着「夜班交给我」。',aim:[-5.275,1.42,-10.12],sky:0.337,exposure:1.31},
- {name:'余烬林场',region:2,wet:0,cap:'灰烬里的呼叫',object:'消防车短波台',gear:'备用线圈',price:{steel:1,wire:1},prize:{cloth:3,water:2},piece:'铜制防火章',clue:'消防车的短波台还在。旋钮下压着一枚铜章。',memory:'指针转过最后半格，林场上空又亮起一盏红灯。',aim:[3.85,1.611,-10.09],sky:0.259,exposure:1.67}
+ {name:'余烬林场',region:2,wet:0,cap:'灰烬里的呼叫',object:'消防车短波台',gear:'备用线圈',price:{steel:1,wire:1},prize:{cloth:3,water:2},piece:'铜制防火章',clue:'消防车的短波台还在。旋钮下压着一枚铜章。',memory:'指针转过最后半格，林场上空又亮起一盏红灯。',aim:[3.85,1.611,-10.09],sky:0.259,exposure:1.67},
+ {name:'雾港花房',region:1,wet:1,cap:'庭院深处',object:'花房门口的保种盒',gear:'恒温种匣',price:{wire:1,cloth:1},prize:{green:4,rep:1},piece:'银杏叶书签',clue:'保种盒的灯还亮着。隔着一层水珠，能看见压在玻璃下的银杏叶。',memory:'把银杏叶夹进手记。保种盒里那盏育苗灯亮了，光照着几对新叶。',aim:[3.81,1.732,-9.38],sky:0.312,exposure:1.35}
 ];
 const lay=()=>turnouts[S.detour-1]||null;
 // World-space pick point. The scene updates this after surge and wind each frame.
@@ -85,6 +86,7 @@ function layBox(){
 // Each sight line is relative to the landmark's local axes. The physical
 // window, glass and desk are still rendered when looking through these views.
 const stopViews={
+ 12:[[-7.746,4.746,-12.79,48.76,1.57],[0.083,0.05,0,15.527,1.34]],
  11:[[-16.48,4.36,-16.4,29.6,0.99],[0.337,-0.235,-0.24,14.4,1.372]],
  10:[[23.3847,8.101,-28.7236,36.39,1.346],[1.3117,0.263,-6.7591,27.41,1.286]],
  7:[[-3.822,-.025,-1.63,21.756,.841],[0,.024,.178,8.972,.833]],
@@ -100,6 +102,7 @@ const stopViews={
 // During a surge the guide follows the visible part of the landmark.
 // Dry-ground observations return as soon as the incident is over.
 const highWaterViews={
+ 12:[[6.568,46.329],[1.906,14.36]],
  11:[[6.84,29.2],[1.88,14.1]],
  10:[[10.03,35.41],[2.744,23.7]],
  1:[[1.59,23.3],[1.47,25.7]],
@@ -124,6 +127,7 @@ function stopNotes(n){
  if(n===6)age.note=done?'小满已经上车。空窝和提灯还在浮台上。':'水涨了，四根导向桩之间的木台也升了起来。小满的毯子还干着。';
  if(n===10)age.note='海水漫过底层钢架，检修浮标跟着浪头一起起落。';
  if(n===11)age.note='水漫过了消防车的轮毂。短波台沿着座架升到水面上。';
+ if(n===12)age.note='水漫上了花房台阶，保种盒还露在水面上。';
  if(n===9)age.note='水已经漫过检票口。檐下的检票铃还在水面上。';
  if(n===7)age.note=done?'广告牌一盏一盏亮起。回到桌边，还能听见短片里的火车。':'洪水淹过了售票窗的下沿。水面上的浮环系着防水放映盒。';
  if(n===8){

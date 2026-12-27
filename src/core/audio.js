@@ -431,6 +431,13 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
    wash(541,1827,.205,.729,.163,truck,farField,2.03,.023,.26);
    for(const d of [.854,1.035,1.51])tone(682,.062,d>1.1?.45:.132,d,'sine',truck,farField,.008)
   }
+  if(stop===12){
+   wash(1147,1966,.127,.621,.02,pan,room,1.58,.059,.321);
+   air(1784,.142,.057,.51,pan,room,2.7,.008);
+   const a=steer(3.81,-9.38);
+   tone(108,.046,1.92,.573,'motor',a,farField,.289,105);
+   tone(946,.028,.79,.594,'sine',a,farField,.012)
+  }
   if(stop===7)projector(pan,room,.73)
  }
  function story(id){
@@ -647,6 +654,24 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
       for(const d of [.237,.71,.786,1.548,1.791])air(2391,heat*.169,.094,d,tower,farField,2.71,.003);
       tone(broken?169:277,.071,1.641,.39,'hinge',tower,farField,.13,broken?91:173);
       if(broken)tone(197,.068,.451,1.23,'wood',tower,farField,.01,111)
+     }
+    }else if(n===12){
+     const glass=steer(-8,-19),garden=steer(x,z);
+     if(source){
+      wash(1946,438,.139,.618,.08,garden,farField,2.17,.04,.369);
+      for(const [i,d] of [.218,.844,1.893].entries()){
+       tone([825,1273,963][i],.036,.394,d,'sine',garden,farField,.009,492);
+       air(1269,.095,.086,d,garden,farField,2.23,.008)
+      }
+      if(recovered(n))tone(104,.031,2.72,.2,'motor',garden,farField,.41,109)
+     }else{
+      wash(637,1479,.139+.001*Math.min(100,age.day),2.59,.049,glass,farField,2.5,.24,.53);
+      for(const [i,d] of [.284,.41,1.12,1.693].entries()){
+       const a=i===2?garden:glass;
+       air(2153,.071,.072,d,a,farField,3.31,.004);
+       tone([1372,1513,934,1210][i],.021,1.004,d,'sine',a,farField,.008)
+      }
+      if(age.day>=39)tone(348,.032,.976,1.36,'hinge',glass,farField,.063,154)
      }
     }else if(n===9){
      const pan=source?steer(x,z):steer(1.89,-25.6);
@@ -1689,6 +1714,17 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
     if(collected)tone(682,.014*volume,.21,2.42,'sine',p,farField,.019);
     return random(13.2,27.6)
    }
+   case 12:{
+    const pane=steer(-8,-19);
+    wash(881,1611,.144*volume,2.34,.082,pane,farField,1.7,.584,.434);
+    for(const [j,d] of [.3,.59,1.27,2.153].entries()){
+     const a=j%2?pane:p;
+     tone([769,1184,926,684][j],.027*volume,.434,d,'sine',a,farField,.009,547);
+     air(1721,.083,.086,d,a,farField,3.2,.005)
+    }
+    if(collected)tone(105,.025*volume,2.49,.082,'motor',p,farField,.295);
+    return random(9.1,20.7)
+   }
   }
   return 18
  }
@@ -1807,7 +1843,8 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
   [.56,.39,.38,.012,.004,.162],   // outpost
   [.92,.81,.68,.057,.003,.182],    // fairground
   [1.07,.86,.64,.082,.254,.207],    // offshore turbines
-  [.77,.69,.54,.023,.004,.151]    // burned forest
+  [.77,.69,.54,.023,.004,.151],    // burned forest
+  [.62,.47,.93,.032,.018,.148]    // glasshouse
  ];
  // The wind outside, a burst of crystals across the glass and a flexing
  // seal have separate paths. Retire the whole group between weather fronts,

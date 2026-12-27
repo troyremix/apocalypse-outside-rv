@@ -3,8 +3,8 @@ const assert=require('node:assert/strict');
 const {conditions}=require('../../src/systems/layby-days.mjs');
 const diff=require('./view-difference.cjs'),run=require('./offline-cabin.cjs');
 function parked(s,n,day){
- const site=[0,2,1,2,1,2,0,0,0,1,2][n-1],bit=1<<(n-1);
- const save={...structuredClone(s),day,site,visit:7,hour:8,wet:[1,3,5,6,7,10].includes(n),skyHold:true,weatherWatch:true,
+ const site=[0,2,1,2,1,2,0,0,0,1,2,1][n-1],bit=1<<(n-1);
+ const save={...structuredClone(s),day,site,visit:7,hour:8,wet:[1,3,5,6,7,10,12].includes(n),skyHold:true,weatherWatch:true,
   shower:531,snowTime:0,quiet:true,stops:bit,detour:n,kits:0,finds:0};
  Object.assign(save.bag,{cloth:22,wire:21,steel:20,food:31,fuel:15});
  return save

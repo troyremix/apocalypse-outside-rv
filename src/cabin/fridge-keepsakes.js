@@ -120,6 +120,19 @@ const fridgeKeepsakes=(()=>{
     path([[56,20],[58,39],[66,35],[73,53],[65,66],[47,69],[35,57],[37,39],[44,45]],'#d38a50');
     path([[55,39],[60,53],[64,51],[64,63],[55,68],[45,65],[45,53],[50,57]],cream);
     text('03',54.5,83,15,milk);dot(13,54,2.5,brass);dot(96,54,2.5,brass)
+   }else if(id===15){
+    fill(0,0,w,h,pine);frame(5,brass,1.3);frame(7,'#d9c28a',.6);
+    dot(36,15,4.3,brass);dot(36,15,2.5,ink);
+    path([[43,92],[37,78],[36,61]],'#d6ad60',2.1);
+    c.save();c.translate(36,78);c.rotate(-.18);
+    for(let j=0;j<24;j++){
+     const a=(j-12)*.092,b=a+.098;
+     const vein=k=>{const t=(45-19*Math.abs(k)+2*Math.cos(k*17))*(Math.abs(k)<.09?.73:1);return [Math.sin(k)*t,-Math.cos(k)*t]};
+     path([[0,0],vein(a),vein(b)],j%3?'#d6a448':'#edca73');
+     path([[0,0],vein(a)],'#ad8237',.48)
+    }
+    c.restore();
+    text('银 杏',36,110,12,cream);text('Nº 12',36,123,8,brass)
    }else if(id===9){
     fill(0,0,w,h,pine);frame(6,brass,2);frame(10,cream,.9);
     path([[18,62],[45,35],[57,47],[85,21],[120,62]],'#72908a');

@@ -29,7 +29,9 @@ const paths={
   $('toast').classList.toggle('mealReceipt',meal);
   clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('live');timer=setTimeout(()=>$('toast').classList.remove('live'),n)
  }
+ let rideRefresh;
  function ui(){
+  rideRefresh?.();
   const climateName=currentWeather();
   roadHUD();
   const litNow=bedView()?.lights??lit;
@@ -153,6 +155,7 @@ const paths={
  function sip(beforeLift,report){
   const before=[S.spirit,S.hunger],result=living.sip(beforeLift,report);
   if(result!==true){ui();return !!result}
+  if(result===true)firstRide.sipped();
   tea=2;lastUse='@';
   if(S.blend?.served){
    const gain=[];

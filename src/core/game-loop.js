@@ -121,6 +121,7 @@ const obstacles=[
  addEventListener('keyup',e=>keys[e.code]=false);
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||flight.active||S.travel)return;
+  if(e.target.closest?.('#rideNote')&&['Space','Enter'].includes(e.code))return;
   if(terminal){if($('book').open&&!e.repeat&&(e.code==='KeyB'||bookTab==='stops'&&e.code==='KeyO'||(bookTab==='window'&&e.code==='KeyQ')||(bookTab==='rig'&&e.code==='Digit2')))closeModal();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
@@ -225,14 +226,14 @@ const obstacles=[
   if(phoneShot)savePhoneShot();
   if(homeAlbum.pending)homeAlbum.expose();
   if(count===1){$('load').classList.add('done');canvas.focus();
-   const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;
+   if(typeof firstRide!=='undefined')firstRide.ready();
    // A local test invitation only opens the information sheet. Start remains a separate choice.
    if(sceneTrial)vistaAlbum.start();
    else if(location.hash==='#playtest')studyPanel.show();
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
    else if(titlePrefs.sound&&muted)soundToggle();
-   else if(freshHint)msg('车里很安全。按 B 给窗边添盏灯，或先做顿热饭。',6500)
+
   }
   if(count>14&&count<106&&high&&delta>49)lowCount++;
   if(count===107&&high&&lowCount>58&&!benchmark.active){high=false;size();ui();msg('已调为流畅画质，可在帮助中切换。')}

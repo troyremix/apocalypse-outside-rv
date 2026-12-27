@@ -177,7 +177,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <button class="round" id="guide" title="画面、混音与操作指南 (?)" aria-label="操作指南"></button><button class="round" id="fs" title="全屏 (F)" aria-label="全屏"></button>
 </nav></header>
 <div id="dot"></div><button id="use" hidden></button><button id="breakerHand" class="btn" hidden><kbd>Shift + E</kbd> 徒手整修 · 6 小时</button><div id="toast" role="status" aria-live="polite"></div>
-<div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button></div>
+<div id="radioLine"><div id="hudTickets" class="ticketBalance" role="status" aria-atomic="true"></div><button id="warning" hidden></button><button id="objective"></button><aside id="rideNote" hidden aria-label="上车手记"></aside></div>
 <footer>
 <div class="helpbar" id="hints"><span><kbd>W A S D</kbd>行走</span><span>拖动环视</span><span><kbd>E</kbd>互动</span><span><kbd>Q</kbd>窗景</span><button id="drinkOpen"><kbd>8</kbd>饮品</button></div>
 <div class="actions"><button class="btn spacePill" id="loftBtn" hidden title="二层空间 · 上下楼 (5)">星空舱<kbd>5</kbd></button><button class="btn spacePill" id="verandaBtn" hidden title="车尾悬挑落地玻璃阳台 (6)">尾阳台<kbd>6</kbd></button><button class="btn" id="rigOpen" title="房车改装工坊 (2)">改装<kbd>2</kbd></button><button class="btn" id="seat"></button><button class="btn" id="hide" title="隐藏界面 (H)"></button><button class="btn" id="bookOpen">今日行程 <kbd>B</kbd></button></div>
@@ -188,6 +188,7 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
 <div id="tourbar" hidden><div id="tourname"></div>
 <div><button id="tourPrev" aria-label="上一幕">‹</button><button id="tourHold">停在这里</button><button id="tourNext" aria-label="下一幕">›</button><button id="tourAudio" aria-label="开关声音"></button><button id="tourEnd">退出巡游</button></div></div>
 <dialog id="help"><div class="blockTitle"><h2>房车设置</h2><span id="renderPixels" aria-label="渲染分辨率" title="实际渲染分辨率"></span><button class="round close" aria-label="返回"></button></div>
+<div id="rideTools" class="actions"><button class="btn" id="rideStart">上车手记</button><button class="btn" id="rideAgain">重新引导</button><button class="btn" id="rideMute"></button></div>
 <div id="mixPanel">
 <div class="blockTitle"><b>声音与画面</b><button class="btn" id="earMenu">随身耳机</button><button id="mixMute" class="btn">开启声音</button></div>
 <label>车外风雨<input type="range" min="0" max="100" step="1" id="vol0"><output id="num0"></output></label>

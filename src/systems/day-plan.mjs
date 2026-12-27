@@ -150,7 +150,7 @@ export function cabinDay(s){
  const lamp=s.gear.includes('light'),ate=s.agenda.ate,boxed=!!s.boxedDish;
  const night=s.hour>=19||s.hour<6,morning=s.hour>=6&&s.hour<11;
  const breakfast=morning&&boxed&&s.boxedDay!==s.day;
- const title=breakfast?'醒来就有早餐':s.day===1&&!lamp?'今晚，想怎样安顿自己的家？':
+ const title=breakfast?'醒来就有早餐':s.day===1&&!lamp?(night?'今晚，想怎样安顿自己的家？':'今天，想怎样安顿自己的家？'):
   night?(lamp&&!s.amberOff&&s.lights?'窗边还亮着一盏灯':'在车里过一夜'):morning?'早安，松岭':'今天，留在车里';
  const rows=[
   ['lamp',lamp?'窗边的琥珀灯':'装一盏暖灯',lamp],

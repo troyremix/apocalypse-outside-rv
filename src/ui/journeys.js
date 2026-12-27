@@ -1,4 +1,5 @@
 // Trip bodies stay in the existing portable JSON format. Never bind two worlds to one page.
+let boardingNow=false;
 const journeys=(()=>{
  const dialog=$('journeys'),ids=[0,1,2,3,4,5],recentKey=saveKey+'.recent',tabKey=saveKey+'.active',nextKey=saveKey+'.enter',localChoice=saveKey+'.thisTab';
  const invalid='无法读取这个存档。原旅程已保留。',failed='未能保存。请检查浏览器存储空间，或先导出备份。';
@@ -139,7 +140,7 @@ const journeys=(()=>{
   const creating=name!==undefined,switchPage=!change;
   if(leavingTrip||!creating&&(!flush()||!unchanged(c)))return;
   if(switchPage){
-   try{sessionStorage.setItem(nextKey,c.i+'\n'+c.raw)}
+   try{sessionStorage.setItem(nextKey,c.i+'\n'+(c.fresh?'new\n':'')+c.raw)}
    catch{return fail('本页临时空间不足或不可用。请腾出空间后重试，或返回主菜单操作。')}
   }
   try{
@@ -149,7 +150,7 @@ const journeys=(()=>{
     localStorage.setItem(tripKey(c.i),c.raw);touch(c.i,name)
    }
    if(!unchanged(c))return;
-   if(change)return change(c);
+   if(change){boardingNow=!!c.fresh;return change(c)}
    leavingTrip=true;location.reload()
   }finally{
    if(switchPage&&!leavingTrip)try{sessionStorage.removeItem(nextKey)}catch{}
@@ -188,7 +189,7 @@ const journeys=(()=>{
    if(op==='fork'){
     state=watchRun.start(validateRoad(JSON.parse(c.raw)))
    }else if(op==='create'&&prompt.hard)watchRun.start(state);
-   enter({i,raw:JSON.stringify(state)},name,op==='fork'?c:null)
+   enter({i,raw:JSON.stringify(state),fresh:op==='create'},name,op==='fork'?c:null)
   }catch{fail()}
  }
  dialog.innerHTML='<div class="tripTop"><div><small>07　 /　 旅途记录　　<span id="tripCount"></span></small><h2 id="tripHeading">存档管理</h2></div><button id="tripBack">返回　×</button></div>'+
@@ -220,7 +221,8 @@ const journeys=(()=>{
    sessionStorage.removeItem(nextKey);
    if(!/^[0-5]\n/.test(intent))return false;
    // activateJourney compares the bytes and validates them before entering.
-   return {i:+intent[0],raw:intent.slice(2)}
+   boardingNow=intent.startsWith('new\n',2);
+   return {i:+intent[0],raw:intent.slice(boardingNow?6:2)}
   }catch{return false}
  }
  return {open,create,start,consume,mark,pick,fallback,read,list,summary,download,touch,onSelect:fn=>change=fn}

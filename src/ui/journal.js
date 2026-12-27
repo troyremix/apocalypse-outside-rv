@@ -634,6 +634,7 @@ function roadAction(act,arg=''){
   const alerted=watchRun.warned(S),cycle=S.vigil?.steps,failures=S.vigil?.failures;
   const edit=applyRoadEdit(()=>{
    const result=transact(act,arg);
+   if(result!==false&&typeof firstRide!=='undefined')firstRide.record(act);
    if(act==='warn'&&S.blinds){S.shadeBack=incidentRepeat();S.blinds=false}
    return result
   });
@@ -660,6 +661,7 @@ function roadAction(act,arg=''){
    return warn(roadWriteNotice('未能保存，物资、设备、时间和险情已恢复。请先到旅记备份。'))
   }
   const {result,checkpoint}=edit;
+  if(typeof firstRide!=='undefined')firstRide.changed(act,checkpoint);
   const signal=watchRun.warned(S)&&!alerted;
   if(signal)result.line=watchTitle()+'。按 X 查看防护。'+result.line;
   if(S.vigil&&S.vigil.steps!==cycle&&act!=='respond'){
@@ -720,7 +722,8 @@ function roadAction(act,arg=''){
   if(burst)cue('alert');else if(signal)cue('watchBell');
   else if(act==='respond'&&S.vigil)cue(result.tone);
   else if(!landmarkSound(act,arg))cue(fx||result.tone);
-  if((act==='buy'||act==='build')&&arg==='light'&&book.open&&bookTab==='start'&&dayPlanMod.cabinDay(S)){
+  if((act==='buy'||act==='build')&&arg==='light'&&book.open&&((bookTab==='start'&&dayPlanMod.cabinDay(S))||firstRide.guiding('lamp'))){
+   if(firstRide.guiding('lamp')){closeModal();return}
    deskAtHome(S.lights?'桌边添了盏小灯。轻点灯罩试试，按 T 喝茶。':'小灯装好了。按 L 打开车内照明。');return
   }
   if(result.effect==='boxed'){

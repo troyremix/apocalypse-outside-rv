@@ -1,0 +1,24 @@
+#rideNote{width:min(290px,90vw);padding:12px 15px 14px;color:#f6eddd;background:linear-gradient(110deg,#202621f7,#191f1eed);border:1px solid #d0bc953d;border-left:2px solid #cfa46d;border-radius:6px;box-shadow:0 7px 26px #080c0b40;font-size:14px;line-height:1.6}
+#rideNote div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#rideNote div:first-child{justify-content:space-between}
+#rideNote strong{font:17px/1.45 var(--serif);letter-spacing:.04em}
+#rideNote p{margin:3px 0 9px;color:#e3dece}
+#rideNote div+div{margin-top:6px}
+#radioLine #rideNote button{padding:5px 10px;min-height:34px;font-size:13px;backdrop-filter:none;border-radius:5px;background:#e9dcca0a}
+#radioLine #rideNote div:last-child button:first-child{background:#e3cca3;color:#231e16;text-shadow:none}
+#radioLine #rideNote div:first-child button{padding:3px;background:none;color:#d7cbb8;border:0}
+#radioLine #rideNote button:hover{border-color:#f4d099;filter:brightness(1.12)}
+#radioLine:has(#rideNote:not([hidden])) #objective[data-dest=start]{display:none}
+#rideTools{flex-wrap:wrap;gap:6px;margin:10px 0;max-width:none}
+#rideTools button{padding:7px 10px;font-size:13px}
+@media(max-height:520px),(max-width:550px){
+ #rideNote{padding:6px 10px 9px;font-size:13px;width:min(275px,91vw)}
+ #rideNote strong{font-size:15px}
+ #rideNote p{margin:0 0 5px}
+ #radioLine #rideNote button{font-size:13px;padding:4px 7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #radioLine:has(#rideNote:not([hidden])){align-items:start;flex-direction:row-reverse}
+ #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-left:auto;order:-1}
+ #rideNote{width:min(300px,44vw)}
+}

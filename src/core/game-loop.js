@@ -99,7 +99,7 @@ const obstacles=[
   if(hiddenUI()){silent(false);return}
   let item=pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);
   if(item)act(item.kind);
-  else if(e.pointerType==='mouse'){
+  else if(e.pointerType==='mouse'&&!supperHit.tasting()&&!supperHit.repeat()){
    if(canvas.requestPointerLock){
     try{const q=canvas.requestPointerLock();if(q?.catch)q.catch(()=>{})}catch{msg('按住鼠标拖动视角。')}
    }else msg('按住鼠标拖动视角。')
@@ -141,6 +141,7 @@ const obstacles=[
   if(hiddenUI()){
    if(e.code==='KeyH'||e.code==='Escape'||e.code==='Space')silent(false);
    else if(e.code==='KeyC'&&!e.shiftKey&&!inMotion&&player!=='walk'){silent(false);seatToggle()}
+   else if(e.code==='KeyJ'&&!e.shiftKey&&!inMotion&&S.dish&&(player==='desk'||winterSeat.dining))roadAction('eat');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='gardener')terrace.use('cut');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='fireside')terrace.use('draft');
    else if(e.code==='KeyE'&&!e.shiftKey&&!inMotion&&player==='rocker')snowBay.use('rock');
@@ -182,13 +183,14 @@ const obstacles=[
    case 'Digit7':if(typeof cyberCity!=='undefined')cyberCity.toggle();break;
    case 'KeyG':roadAction('drone');break;
    case 'KeyJ':
+    if(!e.shiftKey&&supperHit.repeat()&&(player==='desk'||winterSeat.dining))break;
     if(e.shiftKey&&(player==='desk'||player==='winterSeat')){
      if(S.dish||S.boxedDish)roadAction(S.dish?'packMeal':'unpackMeal');
      else msg('还没有做好的一餐。按 J 选一道菜。');
      break
     }
     if(player==='winterSeat')winterSeat.meal();else if(player==='desk'&&S.dish)roadAction('eat');else if(player==='bed')roadAction(S.hour>=18||S.hour<6?'sleep':'nap');else showBook('home');break;
-   case 'KeyE':if(tip)act(tip.kind);else msg('靠近并对准想使用的物品。',1570);break;
+   case 'KeyE':if(tip)act(tip.kind);else if(!supperHit.tasting())msg('靠近并对准想使用的物品。',1570);break;
    case 'KeyR':weather();break;
    case 'KeyL':e.shiftKey?turnReading():toggleL();break;
    case 'KeyC':if(e.shiftKey)frontSeat.go();else seatToggle();break;

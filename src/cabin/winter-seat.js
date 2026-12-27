@@ -140,7 +140,7 @@ const winterSeat=(()=>{
  function leave(){if(!inMotion)teleport('walk',null,stand)}
  function meal(){
   if(!dining())return msg('正在试坐。按 2 安装餐座后就能在这里用餐。');
-  if(S.dish)roadAction('eat');else showBook('home')
+  if(S.dish)roadAction('eat');else if(!supperHit.repeat())showBook('home')
  }
  function hit(ray){
   if(player==='winterSeat'){
@@ -149,7 +149,7 @@ const winterSeat=(()=>{
    if(piece)return {kind:'skyloft:'+piece.key,name:piece.key==='lamp'?'挪动餐灯':'挪动调味盘'};
    if(ray.intersectBox(cupBox,pt))return {kind:'tea',name:cupAction(),t:ray.origin.distanceTo(pt)};
    if(S.dish&&supperHit(ray)<1.7)return {kind:'skyloft:meal',name:'享用'+pantry[S.dish][0]};
-   if(!S.dish&&ray.intersectBox(placeMat,pt))return {kind:'skyloft:meal',name:'选一道菜'};
+   if(!S.dish&&!supperHit.tasting()&&!supperHit.repeat()&&ray.intersectBox(placeMat,pt))return {kind:'skyloft:meal',name:'选一道菜'};
    return null
   }
   if(player!=='walk'||!ray.intersectBox(booth,pt))return null;

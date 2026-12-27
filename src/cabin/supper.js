@@ -50,6 +50,44 @@ const supperHit=(()=>{
   root=ingredient(0xe6ca8f,.52),poultry=ingredient(0x984f27,.61),onion=ingredient(0x923f58,.37),
   leaves=[0x43662d,0x96ad43,0x647f36,0xa5b859,0x345d32].map(k=>ingredient(k,.48,.00018));
  for(const a of leaves)a.side=T.DoubleSide;
+ // The spoon pushes the broth twice, on entry and on lifting the scoop.
+ // The batched positions are in desk coordinates, even in the upstairs copy.
+ const broth={value:new T.Vector2(-1,0)};
+ function waterline(shader){
+  shader.uniforms.broth=broth;
+  shader.vertexShader='varying vec2 inBowl;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\ninBowl=position.xz-vec2('+x+','+z+');');
+  shader.fragmentShader=`
+   varying vec2 inBowl;
+   uniform vec2 broth;
+   vec2 swell(vec2 delta,float age){
+    float r=length(delta);
+    float travel=r-.24*age;
+    float band=(1.-smoothstep(.008,.055,abs(travel)))*smoothstep(0.,.064,age)*(1.-smoothstep(.19,.69,age));
+    return delta/max(.005,r)*cos(246.*travel)*band;
+   }
+  `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   if(broth.x>0.){
+    vec2 slope=.186*swell(inBowl-vec2(-.042,.012),broth.x)+.132*swell(inBowl-vec2(.007,.012),broth.x-.157);
+    slope*=1.-smoothstep(.096,.112,length(inBowl));
+    normal=normalize(normal-mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
+   }
+  `).replace('#include <opaque_fragment>',`
+   // The rim shadows the low sky. Narrow wave crests catch the actual window.
+   vec3 eyeSoup=normalize(vViewPosition);
+   vec3 raySoup=inverseTransformDirection(reflect(-eyeSoup,normal),viewMatrix);
+   if(broth.y>0. && raySoup.z<-.05 && raySoup.y>.05){
+    vec3 pSoup=cameraPosition-inverseTransformDirection(vViewPosition,viewMatrix);
+    vec2 hit=pSoup.xy+raySoup.xy*((-1.791-pSoup.z)/raySoup.z);
+    vec2 pane=1.-smoothstep(vec2(1.96,.612),vec2(2.08,.699),abs(hit-vec2(.52,1.518)));
+    float lip=1.-smoothstep(.103,.113,length(inBowl+raySoup.xz*(.009/raySoup.y)));
+    float gloss=.017+.72*pow(1.-clamp(dot(eyeSoup,normal),0.,1.),5.);
+    outgoingLight+=vec3(.71,.835,.961)*broth.y*pane.x*pane.y*lip*gloss;
+   }
+   #include <opaque_fragment>
+  `)
+ }
  function vessel(kind,depth){
   const base=group(decor);meals[kind]=base;
   const o=group(base,x,top+.014,z);
@@ -100,6 +138,7 @@ const supperHit=(()=>{
  }
  {
   const o=vessel('stew',.078),sauce=ingredient(0xb75523,.261,.000091),creamLine=ingredient(0xffdb9d,.29);
+  sauce.onBeforeCompile=waterline;
   const y=.0703;
   cyl(o,0,y-.003,0,.107,.006,sauce,.112,72);
   ring(o,0,y,0,.111,.0012,0xc66d33,Q);
@@ -259,7 +298,7 @@ const supperHit=(()=>{
  const offset=V(),desk=V(x,top,z),localRay=new T.Ray();
  // The meal is already paid for when the gesture starts. The last
  // plate stays on the table through the scoop, with no second hit target.
- let tasting=null,grip;
+ let tasting=null,grip,lastBite;
  const mouth=V(),shoulder=V(),wrist=V(),axis=V(0,0,1);
  const bites={};
  for(const kind of Object.keys(meals)){
@@ -276,18 +315,27 @@ const supperHit=(()=>{
    if(kind==='pie')ball(g,-.008,.012,.011,.004,.004,.005,pea)
   }
  }
- function aim(kind){
-  if($('steady').checked||!board.visible||living.busy||!winterSeat.dining&&player!=='desk')return;
+ function prepare(list){
   if(!grip){
-   grip=cupGrip.utensil();spoon.add(grip.hand);grip.hand.position.set(0,.01,.096);
-   decor.add(grip.sleeve)
+   grip=cupGrip.utensil();grip.hand.visible=grip.sleeve.visible=false;
+   spoon.add(grip.hand);decor.add(grip.sleeve)
   }
-  tasting={owner:S,kind,start:cabinNow(),up:winterSeat.dining,sounded:false}
+  for(const part of [grip.hand,grip.sleeve,...Object.values(bites)]){
+   part.traverse(node=>{if(node.isMesh)list.children.push(node)})
+  }
+ }
+ function aim(kind){
+  if(!winterSeat.dining&&player!=='desk')return;
+  lastBite={owner:S,until:cabinNow()+380};
+  if($('steady').checked||!board.visible||living.busy||!grip)return;
+  tasting={owner:S,kind,start:cabinNow(),up:winterSeat.dining,sounded:false,scooped:false};
+  document.body.classList.add('tasting');return true
  }
  function poseBite(){
   const t=tasting?(cabinNow()-tasting.start)/1900:1;
   if(t>=1||terminal||S.travel||inMotion||tasting.owner!==S||tasting.up!==upstairs||S.dish||living.busy){
    if(tasting){
+    document.body.classList.remove('tasting');broth.value.x=-1;
     bites[tasting.kind].visible=false;tasting=null;grip.hand.visible=grip.sleeve.visible=false
    }
    spoon.visible=!!S.dish;spoon.position.copy(restP).add(offset);spoon.quaternion.copy(restQ);
@@ -301,13 +349,22 @@ const supperHit=(()=>{
   spoon.position.x-=(.204-.062*f(.37,.52))*dip;
   spoon.position.z+=.059*dip;
   spoon.position.y+=.021*f(.11,.18)*(1-f(.85,.91))+.123*lift+(depth-.048)*dip;
-  cam.localToWorld(mouth.set(.007,-.116,-.091));
+  // Clear the lip on the way back and lower the last centimetre of the
+  // lift on a tall screen so the spoon really leaves the field of view.
+  spoon.position.y+=.016*(f(.8,.838)-f(.865,.90));
+  cam.localToWorld(mouth.set(.007,cam.aspect<.67?-.129:-.116,-.091));
   spoon.position.lerp(mouth,taste);
   spoon.rotation.set(-.49*dip+.19*taste,-.088+.785*dip,-.28*(f(.292,.38)-f(.397,.509)),'YXZ');
   spoon.visible=true;
   bites[kind].visible=t>.405&&t<.67;
+  if(kind==='stew'){
+   broth.value.x=(t-.396)*1.9;
+   if(t>.396&&t<.54&&!tasting.scooped){tasting.scooped=true;cue('brothDip')}
+  }
   if(t>.65&&!tasting.sounded){tasting.sounded=true;cue('bite',kind)}
   const {hand,sleeve}=grip;
+  // Turn the palm edgewise around the grip until the handle is off the tray.
+  hand.rotation.z=1.36*(1-f(.144,.225)+f(.805,.875));
   hand.position.set(.143*reach,.01+.096*reach,.096+.195*reach);
   hand.visible=sleeve.visible=true;
   grip.hand.localToWorld(wrist.set(.017,-.007,.078));
@@ -341,7 +398,13 @@ const supperHit=(()=>{
    blob.material.opacity=(dining?.181:.095)*volume*Math.sin(a*pi)
   }
  }
- serve(0);animators.push(t=>serve(t,winterSeat.dining));
+ // A saved bowl may already be on the table during initial assembly.
+ // Read the sky light only after the lighting module has loaded.
+ serve(0);
+ animators.push(t=>{
+  serve(t,winterSeat.dining);
+  if(last==='stew')broth.value.y=upstairs?0:(skyGlow.intensity*(1-.39*wet)+skyFlash()*.61)*(1-stormShutters.coverage)
+ });
  const cursor=V();
  function test(ray){
   if(!board.visible||tasting)return Infinity;
@@ -352,7 +415,10 @@ const supperHit=(()=>{
   return best
  }
  // Reuse the actual finished dishes in the galley view.
+ test.prepare=prepare;
  test.bite=aim;
+ test.tasting=()=>!!tasting;
+ test.repeat=()=>!S.dish&&lastBite?.owner===S&&cabinNow()<lastBite.until;
  test.sample=id=>{
   const body=meals[id].clone(true);
   body.position.set(-x,-top-.014,-z);body.visible=true;return body

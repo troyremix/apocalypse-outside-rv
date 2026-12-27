@@ -221,6 +221,13 @@
 - `tests/progression/capacity-guard.cjs` 在离线临时窗口点补货单、打捞、接线、两条终章和硬核险情，含险情到期的那一锅汤。验证下次继续和再存档。极值是合成输入，不代表日常可以玩到这一轮。
 - `tests/performance/storm-watch.cjs` 额外记录实际 WebGL 画布提交，区分预警、灾害抵达与跳闸。
 
+## 风暴里的晚饭
+
+- `node --test tests/model/meal-arc.cjs` 用横竖两种比例采样一楼炖汤。检查勺面进入汤中、返回越过碗口、手套截面避开托盘底板。这个几何测试不涵盖所有袖口、纤维和食材表面。
+- `node tests/progression/supper-alarm.cjs` 保留默认节奏，只排定下一场险情。八种险情分别在 23 时同上菜，检查真实触控、鼠标双击、E、J、净景写入失败、警报与三段动作声、读档。
+- `node tests/progression/hard-supper.cjs` 用硬核同一段行程分支测试预警、风暴抵达和自动处理到期。保存失败时原样保留，重试只结算一次。
+- `node tests/performance/first-supper.cjs` 单独运行。原生 2560 × 1440 下记录风暴夜用餐、取盒再用餐期间的 WebGL 最终提交间隔。另跑 `tests/progression/packed-meal.cjs` 和 `tests/cabin/winter-supper.cjs` 复核早饭与楼上取用。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

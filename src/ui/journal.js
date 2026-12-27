@@ -85,7 +85,7 @@ function roadHUD(){
  $('station').textContent=placeName+' · 驻车中';$('stock').textContent='储能 '+S.bag.energy+' / '+powerMax()+'　·　食材 '+S.bag.food+' 份　·　车况 '+S.hull+'%';
  const signal=watchTitle();
  $('warning').hidden=!e&&!signal;
- $('warning').innerHTML=signal?svg('danger')+signal+'　X':e?svg('danger')+distress[e.kind][0]+'　查看应对　X':'';
+ $('warning').innerHTML=signal?svg('danger')+signal+'　X':e?svg('danger')+distress[e.kind][0]+(S.dish&&(player==='desk'||winterSeat.dining)?'　车内安全　X 应对':'　查看应对　X'):'';
  let label='',dest='camp';
  if(storedTrip){label='回到自己的车　Y';dest='visit'}
  else if(roadConflict&&!fieldTrial){label='其他页面已存档 · 导出本页';dest='notes'}
@@ -535,10 +535,11 @@ function refreshRoad(write){
 function sayRoad(line,error=false){
  if(book.open)renderBook(line,error,true);else if(line)msg(line,4250);
 }
-function lookWindow(){
+function lookWindow(meal=false){
+ if(S.dish&&(meal||!S.event))return deskAtHome();
  if((S.event?.kind==='storm'&&poleSequence.allowed())||(frostWorks.active()&&(S.event.called||S.site===1&&S.cove?.dock)))return poleSequence.faceLine();
  if(terminal)closeModal();if(hiddenUI())silent(false);
- if(!inMotion)teleport('desk',()=>{if(S.dish&&!S.event){yaw=.15;pitch=-.405}})
+ if(!inMotion)teleport('desk')
 }
 function sealForDrive(){
  // Only called after a successful departure or a free sightseeing trip.
@@ -646,7 +647,10 @@ function roadAction(act,arg=''){
    if(act==='pierRecover')return warn('回收未能保存，维修箱仍在栈桥。电量和时间已恢复，请先到旅记备份。');
    if(act==='layFind')return warn('回收未能保存，物资已恢复。仍可再次回收。');
    if(departing)return warn(roadConflict?'其他页面已更改存档，房车仍在原地。请先到旅记导出备份。':'迁营未能保存，房车仍在原地。燃油和时间已恢复，请先到旅记备份。');
-   if(movingMeal||act==='eat')return warn('未能保存，餐点仍在原处。请先到旅记备份。');
+   if(movingMeal||act==='eat'){
+    if(act==='eat'&&!terminal&&hiddenUI())silent(false);
+    return warn('未能保存，餐点仍在原处。请先到旅记备份。')
+   }
    if(act==='cook')return warn('烹饪未能保存，食材和时间已恢复。请先到旅记备份。');
    if(['rig','build','buy','extend'].includes(act))return warn((act==='rig'?'改装':'建造')+'未能保存，材料和路票已保留。请先到旅记备份。');
    if(['sell','stock','job','claim','phone','snack','charge'].includes(act))
@@ -698,7 +702,7 @@ function roadAction(act,arg=''){
   if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
      S.usb.links.some(p=>p.device&&checkpoint.usb.battery[p.device]<100)&&
      S.usb.links.every(p=>!p.device||S.usb.battery[p.device]===100))cue('usbFull');
-  if(bite)supperHit.bite(bite);
+  const gesture=bite&&supperHit.bite(bite);
   if(act==='braiser'){cue('potCover');galleyHob.installed(result.line);return}
   if(act==='cook'&&galleyHob.active)galleyHob.exit();
   if(act==='dayView'||bookTab==='start'&&book.open&&daySelection>=0&&
@@ -706,7 +710,7 @@ function roadAction(act,arg=''){
   if(act==='snowstep'&&arg==='start'){lookWindow();return}
   if(act==='music'&&S.music&&muted)soundToggle();
   const burst=!was&&S.event;
-  const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({snack:'unseal',eat:'clatter',phone:'incoming',respond:'echo'})[act];
+  const fx=({letter:'signal',ending:'broadcast',bed:'sleep',sofa:'sleep'})[result.effect]||({snack:'unseal',eat:gesture?'liftSpoon':'clatter',phone:'incoming',respond:'echo'})[act];
   if(act==='floodLine'){
    if(book.open||player!=='desk'){
     if(S.detour)floatLine.watch();else lookWindow()
@@ -726,8 +730,8 @@ function roadAction(act,arg=''){
   if(result.effect==='unboxed'){
    if(chiller.active)chiller.exit();
    if(book.open)closeModal();
-   if(winterSeat.dining||player==='desk')msg(result.line,3000);
-   else teleport('desk',()=>{yaw=.15;pitch=-.405;msg(result.line,3000)});
+   if(winterSeat.dining||player==='desk')msg(result.line,3000,true);
+   else deskAtHome(result.line);
    return
   }
   if(result.effect==='busNote'){noteStation=S.site;showBook('busNote');return}
@@ -766,15 +770,24 @@ function roadAction(act,arg=''){
    else msg(result.line,3600);
    return
   }
+  // Serving takes priority over the automatic view of a new hazard. X and
+  // the warning remain available even when the pot finishes on that turn.
+  if(result.effect==='serve'){
+   const upstairs=winterSeat.dining;
+   if(upstairs){if(terminal)closeModal()}else lookWindow(true);
+   if(signal||S.vigil&&S.vigil.steps!==cycle||arg==='twoStews')
+    msg(upstairs?result.line.replace('窗边','二层餐桌'):result.line,4100,true);
+   else if(upstairs)msg(pantry[S.dish][0]+'已端到二层餐桌。按 J 享用。',3200,true);
+   else msg('',0);
+   return
+  }
   if(burst&&result.effect!=='travel'){
    const hint=S.event.kind==='virus'&&!S.blinds?' · 点雾里的巴士接听广播，或按 X。':
     S.event.kind==='flood'&&!S.blinds?' · 点带灯的漂流箱放索，按 X 应对。':' · 按 X 应对，车内安全。';
    lookWindow();msg((act==='warn'?'':result.line+'　')+distress[S.event.kind][0]+hint,6200);return
   }
-  if(result.effect==='serve'&&winterSeat.dining){
-   if(terminal)closeModal();msg(pantry[S.dish][0]+'已端到二层餐桌。按 J 享用。',3200);return
-  }
-  if(result.effect==='serve'||result.effect==='window'){lookWindow();msg(result.line,2900);return}
+  if(act==='eat'&&!book.open){msg(result.line,3350,true);return}
+  if(result.effect==='window'){lookWindow();msg(result.line,2900);return}
   if(result.effect==='travel'){closeModal();startTrip(from);return}
   if((act==='respond'||act==='busFix'||act==='tieDown')&&book.open){
    daySelection=-1;if(S.vigil?.fault)bookTab='danger';renderBook(result.line);return

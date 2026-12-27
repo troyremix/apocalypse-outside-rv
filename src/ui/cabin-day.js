@@ -3,10 +3,8 @@
 function deskAtHome(note=''){
  if(terminal)closeModal();
  if(hiddenUI())silent(false);
- teleport('desk',()=>{
-  if(S.dish){yaw=.15;pitch=-.405}
-  if(note)msg(note,4100)
- })
+ const seat=S.dish?[...destinations.desk.slice(0,3),.075,-.37,69]:null;
+ teleport('desk',()=>{if(note)msg(note,4100,!!seat)},seat)
 }
 function cabinHint(home){
  if(S.dish)return '窗边 · '+pantry[S.dish][0]+'已上桌';

@@ -32,9 +32,11 @@ footer{align-items:end}.helpbar{font-size:13px;color:#f9f4ea;gap:16px;flex-wrap:
 kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;color:#f4ebda;min-width:22px;border-radius:4px;border:1px solid #f8efd15c;background:#211f1e90;padding:0 5px}
 .actions .btn{height:43px}.actions .btn kbd{margin-left:6px}
 #dot{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);background:#fffce7d9;box-shadow:0 0 0 1px #0b100d52,0 0 6px #19171380}
+body.tasting #dot{opacity:0}
 #dot.hit{outline:1px solid #ffefc5de;outline-offset:5px}
 #use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
 body.atBreaker #use{top:78%;white-space:nowrap}
+@media(orientation:landscape){body #use.deskPrompt.mealPrompt{top:69.7%;white-space:nowrap}}
 @media(orientation:portrait){body #use.deskPrompt{top:30%;white-space:nowrap;max-width:96vw}}
 body.atBreaker #dot.hit{opacity:.67;outline-color:#ffe8ca92;outline-offset:2px}
 #breakerHand:not([hidden]){position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);top:13%;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:9px;border-color:#e3c08a61}
@@ -46,6 +48,10 @@ body.atBreaker #dot.hit{opacity:.67;outline-color:#ffe8ca92;outline-offset:2px}
  body.atBreaker #use{top:54%;left:15%;width:24vw;height:auto;padding:9px;font-size:12px;white-space:normal;line-height:1.46}
 }
 #toast{position:absolute;bottom:17%;left:50%;transform:translate(-50%,5px);max-width:88%;width:max-content;padding:10px 18px;background:#141816da;backdrop-filter:blur(13px);border:1px solid #e9dcc635;font-size:14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .38s,transform .38s}
+body:not(.atBreaker) #toast.mealReceipt{bottom:max(74px,17%)}
+@media(orientation:landscape) and (max-height:670px){
+ body:not(.atBreaker):has(#use.mealPrompt:not([hidden])) #toast.mealReceipt{bottom:calc(50% + 23px)}
+}
 #toast.live{opacity:1;transform:translate(-50%,0)}
 @keyframes inviteIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 body.silent #hud{visibility:hidden;opacity:0}body.silent #stage{cursor:none}

@@ -864,9 +864,21 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     tone(392,.026,.13,.27,'wood',p,room,.004,288);
     air(662,.084,.126,.265,p,room,2.61,.006);break
    }
+   case 'liftSpoon':
+    // Make room in the wind and roof beds only. Leave alarms and music alone.
+    gestureUntil=Math.max(gestureUntil,ctx.currentTime+2.12);nextMix=0;
+    wash(1740,680,.09,.266,.058,.16,room,1.37,.048,.066);
+    air(530,.091,.074,.236,.16);
+    tone(1284,.017,.281,.241,'sine',.16,room,.002);
+    tone(2487,.009,.124,.245,'sine',.16,room,.002);break;
+   case 'brothDip':
+    wash(619,1414,.198,.235,.001,-.09,room,1.48,.029,.118);
+    tone(457,.039,.111,.026,'sine',-.09,room,.012,301);
+    tone(612,.029,.097,.162,'sine',-.03,room,.007,1034);
+    air(1994,.067,.085,.189,.015,room,1.55,.003);break;
    case 'bite':{
     const soup=source==='stew';
-    wash(soup?1360:3277,soup?533:1599,.097,.238,0,.09,room,.89,.063,.12);
+    wash(soup?1360:3277,soup?533:1599,soup?.143:.097,.238,0,.09,room,.89,.063,.12);
     if(!soup)for(let i=0;i<7;i++)air(random(1454,3329),.034,.035,random(.02,.155),.09);
     tone(769,.012,.238,.442,'sine',.22,room,.002);
     air(402,.074,.099,.44,.22);break

@@ -93,7 +93,10 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   await snap('both');await rejectWrite('eat',both);
   await key('Escape');await book.waitFor({state:'hidden'});
   const eaten=await eat(both);assert.equal(eaten.boxedDish,'stew');
-  await key('j');await act('linger','day');await book.waitFor({state:'hidden'});await wait(950);
+  // A rapid second J is the same gesture. The dedicated home key still
+  // opens the journal immediately, before the spoon has returned.
+  await key('j');assert(!await book.isVisible());
+  await key('1');await act('linger','day');await book.waitFor({state:'hidden'});await wait(950);
   const morning=await check(eaten,{day:eaten.day+1,hour:8,turn:eaten.turn+1,
    spirit:Math.min(100,eaten.spirit+20),agenda:{...eaten.agenda,day:eaten.day+1,ate:false}});
   console.log('PASS two bowls, no overwrite, failed eating, full bonus once and overnight storage');
@@ -103,6 +106,7 @@ assert(fs.existsSync(game),'Missing offline HTML');fs.mkdirSync(out,{recursive:t
   const served=await check(morning,{dish:'stew',boxedDish:''});await snap('morning');
   const done=await eat(served);
   assert.deepEqual([done.dish,done.boxedDish,done.hunger,done.spirit],['','',100,100]);
+  await p.locator('body.tasting').waitFor({state:'detached'});
   await key('Shift+j');await key('j');await book.locator('[data-do=cook]').first().waitFor();
   for(const a of ['packMeal','unpackMeal','eat'])assert.equal(await btn(a).count(),0);
   await check(done);await p.reload();await enterGame(p);await ready();await check(done);

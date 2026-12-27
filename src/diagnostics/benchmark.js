@@ -3,7 +3,11 @@
 const framePace=(()=>{
  const pc=$('pc'),period=1000/30;
  let next=0,wasOpen=false,liveUntil=0,rafCallbacks=0,skipped=0,draws=0;
- function wakeDesk(){if(pc.open)liveUntil=awakeTime+5}
+ // A clean view is only idle between actions. Looking around with the
+ // button held and taking a bite should play at the normal cabin rate.
+ function wakeDesk(e){
+  if(pc.open||hiddenUI()&&(e?.type!=='pointermove'||e.buttons)||e?.code==='KeyJ')liveUntil=awakeTime+5
+ }
  for(const kind of ['keydown','pointerdown','pointermove','pointerup','focusin','click']){
   addEventListener(kind,wakeDesk,{capture:true,passive:true})
  }
@@ -13,7 +17,7 @@ const framePace=(()=>{
   if(pc.open&&!wasOpen)wakeDesk();
   wasOpen=pc.open;
   if(uncapped){next=0;return true}
-  if(homeAlbum.open||hiddenUI()||(wasOpen&&awakeTime>=liveUntil&&!living.busy)||(typeof book!=='undefined'&&book?.open)){
+  if(homeAlbum.open||((hiddenUI()||wasOpen)&&awakeTime>=liveUntil&&!living.busy)||(typeof book!=='undefined'&&book?.open)){
    const span=(typeof book!=='undefined'&&book?.open)?50:period;
    // Keep the phase of the 30 Hz clock across refresh rates, discard stale deadlines.
    if(next&&ms+.4<next){skipped++;return false}

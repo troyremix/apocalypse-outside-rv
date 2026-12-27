@@ -671,7 +671,11 @@ function transact(verb,arg){
    tone='food';break}
   case 'eat':{
    check(S.dish,'厨房还没开火。打开手册的「起居」页可以做饭。');
-   const [name,,a,b,,desc]=pantry[S.dish];fed(a,b);S.agenda.ate=true;line=name+' · '+desc+' 饱腹 +'+a+'，精力 +'+b;S.dish='';tone='food';break}
+   const [name,,a,b,,desc]=pantry[S.dish],{hunger,spirit}=S;
+   fed(a,b);S.agenda.ate=true;
+   const change=(value,before)=>value===before?'已满':' +'+(value-before);
+   line=name+' · '+desc+' 饱腹'+change(S.hunger,hunger)+'，精力'+change(S.spirit,spirit);
+   S.dish='';tone='food';break}
   case 'dayView':
    check(arg==='home'||arg==='route','请选择驻车生活或沿途行程。');
    S.dayView=arg;return {tone:'latch',line:arg==='home'?'回到自己的安排，随时可以换。':'已切换到沿途行程，随时可以回家。'};

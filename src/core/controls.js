@@ -25,7 +25,8 @@ const paths={
  let timer,lastUse='',moveTime=0,inMotion=false,tip=null,tx=0,tz=0,dx=0,dz=0,lockX=0,drink=S.drink,sleepTimer,drag=null,hot=false;
  const body=document.body,hiddenUI=()=>body.classList.contains('silent');
  const helpHTML=$('hints').innerHTML;
- function msg(t,n=2680){
+ function msg(t,n=2680,meal=false){
+  $('toast').classList.toggle('mealReceipt',meal);
   clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('live');timer=setTimeout(()=>$('toast').classList.remove('live'),n)
  }
  function ui(){
@@ -128,7 +129,7 @@ const paths={
   if(to!=='bed')bedLook=null;
   fridge=false;fridgeStep=null;inMotion=true;clear();$('matte').classList.add('black');
   setTimeout(()=>{
-   if(typeof skyLoft!=='undefined'&&skyLoft.active&&!view&&to!=='loftSeat'&&to!=='loftScope')skyLoft.resetDown();
+   if(typeof skyLoft!=='undefined'&&skyLoft.active&&(!view||to==='desk')&&to!=='loftSeat'&&to!=='loftScope')skyLoft.resetDown();
    let ex=exits[player];
    place(view||(to==='walk'&&ex?[ex[0],1.52,ex[1],ex[2],-.183,65]:destinations[to]));
    player=to;ui();$('matte').classList.remove('black');
@@ -198,7 +199,7 @@ const paths={
   if(k==='trailItem')return permit(S.detour)&&!recovered(S.detour)?roadAction('layFind',S.detour):showBook('window');
   if(k==='landmark')return showBook('window');
   if(k.startsWith('living:'))return living.use(k.slice(7));
-  if(k==='dish'){roadAction('eat');return}
+  if(k==='dish'){if(S.dish)roadAction('eat');return}
   if(k.startsWith('decor:')){useDecor(k.slice(6));return}
   if(k in destinations){if(k===player)seatToggle();else {recordSeat(k);teleport(k)}return}
   switch(k){
@@ -297,6 +298,7 @@ const paths={
   if(tip?.kind==='tea')title=cupAction();
   if(title===lastUse)return;lastUse=title;
   $('use').classList.toggle('deskPrompt',player==='desk'&&tip?.kind!=='readAsh');
+  $('use').classList.toggle('mealPrompt',tip?.kind==='dish');
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
   $('use').classList.toggle('ticketPrompt',tip?.kind==='readAsh');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;

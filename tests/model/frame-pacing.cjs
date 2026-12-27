@@ -12,7 +12,7 @@ function simulate(){
  let time=0,pending=null,exported=null,actual=0;
  const nodes={},listeners={},jumps=[];
  const addEventListener=(name,cb)=>(listeners[name]??=[]).push(cb);
- const emit=name=>(listeners[name]||[]).forEach(cb=>cb());
+ const emit=(name,props={})=>(listeners[name]||[]).forEach(cb=>cb({type:name,...props}));
  const $=id=>nodes[id]??={classList:{add:noop,remove:noop},addEventListener(k,f){this[k]=f}};
  const context={
   $,addEventListener,performance:{now:()=>time},requestAnimationFrame:fn=>{assert.equal(pending,null);pending=fn},
@@ -63,6 +63,17 @@ for(const [hz,expected] of [[60,60],[75,75],[90,90],[100,100],[120,120],[144,72]
  rates.push({hz,interactive,quiet})
 }
 console.table(rates);
+{
+ const sim=simulate();
+ sim.context.quiet=true;sim.advance(120,1);
+ for(const [input,props] of [['keydown',{code:'KeyJ'}],['pointermove',{buttons:1}]]){
+  const before=sim.draws();sim.emit(input,props);sim.advance(120,2);
+  assert.equal(sim.draws()-before,240,'clean view action '+input);
+  sim.advance(120,4);
+  const idle=sim.draws();sim.emit('pointermove',{buttons:0});sim.advance(120,2);
+  assert.equal(sim.draws()-idle,60,'clean view returns to idle')
+ }
+}
 {
  const s=simulate();s.advance(120,1);
  const start=s.draws();

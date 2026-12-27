@@ -227,7 +227,8 @@ const obstacles=[
   if(count===1){$('load').classList.add('done');canvas.focus();
    const freshHint=!S.prologue&&!S.event&&!S.turn&&!storedTrip&&!protectedRoad;
    // A local test invitation only opens the information sheet. Start remains a separate choice.
-   if(location.hash==='#playtest')studyPanel.show();
+   if(sceneTrial)vistaAlbum.start();
+   else if(location.hash==='#playtest')studyPanel.show();
    else if(location.hash==='#performance')$('profileGo').click();
    else if(location.hash==='#snow')previewSnow()
    else if(titlePrefs.sound&&muted)soundToggle();

@@ -1,6 +1,6 @@
 # 窗外是末日
 
-慢节奏第一人称末日房车观景与轻度生存建造游戏 · 雪幕版 [v07.94.0](docs/changelog.md) · 在线直玩 / 单机离线
+慢节奏第一人称末日房车观景与轻度生存建造游戏 · 雪幕版 [v07.95.0](docs/changelog.md) · 在线直玩 / 单机离线
 
 暴雨淹过松岭的旧路，车里还亮着一盏台灯。你可以开着 **07 号房车** 去北港找补给，给落地窗装上夹层玻璃，或是捧一杯热茶，看雨水顺着窗面滑下去。走动、听雨、喝茶与观景均不设倒计时，也没有强制失败惩罚。
 
@@ -11,6 +11,8 @@
 **方式一：浏览器在线试玩（推荐，开启仓库 GitHub Pages 后生效）**
 
 - 访问 `https://troyremix.github.io/apocalypse-outside-rv/`，用支持 WebGL 2 的桌面版 Chrome 或 Edge 直接游玩（由 `.github/workflows/pages.yml` 自动构建部署）。
+
+[窗外选景 · 直接试玩八处窗景](https://troyremix.github.io/apocalypse-outside-rv/?v=07.95.0#scenes)　｜　独立临时房车，可选日数和天光。
 
 **方式二：单机离线游玩**
 

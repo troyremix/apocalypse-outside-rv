@@ -84,6 +84,7 @@ const journeys=(()=>{
   requestAnimationFrame(()=>{if(dialog.open)$('tripScroll').hidden=holder.scrollHeight<=holder.clientHeight})
  }
  function open(recover=false){
+  if(sceneTrial){$('bootReturn').click();return}
   recoveryOnly=recover;
   $('tripNew').hidden=$('tripImport').hidden=recover;
   render();if(!dialog.open)dialog.showModal()

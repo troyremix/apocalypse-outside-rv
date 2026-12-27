@@ -93,6 +93,7 @@ function newRoad(){
 }
 const saveKey='weather.rover07.snowlight.v3',legacyKey='weather.rover07.snowlight.v2';
 const tripKey=i=>i===0?saveKey:saveKey+'.slot'+i;
+let sceneTrial=false;
 let previewEntry=false,activeTrip=-1,slotKey='',leavingTrip=false;
 const has=id=>Object.hasOwn(beacons,id)?!!(S.beacons&beacons[id][0]):S.gear.includes(id),powerMax=()=>has('power')?160:100,armor=()=>S.gear.reduce((n,k)=>n+blueprints[k].shield,0)+Math.min(6,S.tier)+rigStats(S.rig).armor,comfort=()=>S.gear.reduce((n,k)=>n+blueprints[k].cozy,0)+rigStats(S.rig).cozy+(S.warmSeat?2:0),dusk=(hour=S.hour)=>hour>=21||hour<5?1:hour===20||hour===5?.72:hour===19||hour===6?.43:hour===18||hour===7?.18:0;
 function validateRoad(obj){
@@ -238,6 +239,7 @@ function roadSnapshot(forStorage=false){
  return latinJSON(body).slice(0,-1)+',"photos":'+packedRoll(photos)+',"homePrints":'+packedRoll(homePrints)+'}'
 }
 function checkRoadRevision(){
+ if(sceneTrial)return true;
  if(roadConflict)return false;
  try{
   if(localStorage.getItem(slotKey)===roadRevision&&
@@ -248,6 +250,9 @@ function checkRoadRevision(){
  savedOK=false;return false
 }
 function saveRoad(){
+ // In the sampler a successful edit ends in memory, including edits made
+ // outside the journal, e.g. pinning the keepsake just found at a stop.
+ if(sceneTrial&&!storedTrip&&!fieldTrial)return true;
  if(previewEntry||leavingTrip||storedTrip||fieldTrial||protectedRoad!==null||roadConflict)return;
  return writeRoad(roadSnapshot(true))
 }

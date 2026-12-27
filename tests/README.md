@@ -360,3 +360,7 @@ node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 
 - `node tests/travel/glass-garden.cjs` 检查行车扣费、旧档、保存失败回退、取件、纪念章、返程、重载、百日变化、洪峰和尸群触控模拟，单独测原生 1440p 风暴。
 - `node --test tests/model/fridge-magnets.cjs tests/model/turnout-water.cjs` 检查摆放空间、拾取点、洪水及步道边界。
+
+## 07.95.0　窗外选景
+
+- `node tests/travel/vista-album.cjs` 从选景进入八个驻车视角。检查照片、日期、夜间、按键、换景、临时取件、触屏布局、存档访问隔离及返回主菜单。

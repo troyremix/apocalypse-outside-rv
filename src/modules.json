@@ -11,6 +11,7 @@
   "systems/storm-watch.js",
   "systems/survival.js",
   "ui/journeys.js",
+  "ui/vista-album.js",
   "ui/title.js",
   "core/init.js",
   "core/materials.js",

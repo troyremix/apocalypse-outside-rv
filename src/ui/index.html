@@ -122,8 +122,21 @@ dialog .actions{margin-top:17px;justify-content:space-between;flex-wrap:wrap}dia
   </div>
   <div role="status" id="homeNotice"></div>
  </div>
- <div id="homeEdge"><span>雪幕　/　v/*EDITION*/</span><button id="homeSound" aria-pressed="false"></button></div>
+ <div id="homeEdge"><span>雪幕　/　v/*EDITION*/</span><button id="homeScenes">窗外选景</button><button id="homeSound" aria-pressed="false"></button></div>
 </main>
+<dialog id="vistaPanel" aria-labelledby="vistaHeading">
+ <div class="vistaHeader"><div><span>07 号房车　/　窗边手记</span><h2 id="vistaHeading">想把车停在哪里？</h2></div><button id="vistaBack">返回主菜单</button></div>
+ <div id="vistaOptions">
+  <div role="group" aria-label="驻车日数">
+   <button data-day="1" aria-pressed="true">第 1 天</button><button data-day="29" aria-pressed="false">29 天</button><button data-day="64" aria-pressed="false">64 天</button><button data-day="100" aria-pressed="false">100 天</button>
+  </div>
+  <div role="group" aria-label="天光">
+   <button data-hour="12" aria-pressed="true">白天</button><button data-hour="18" aria-pressed="false">黄昏</button><button data-hour="22" aria-pressed="false">夜晚</button>
+  </div>
+ </div>
+ <div id="vistaChoices"></div>
+ <div class="vistaFooter"><p>选一张照片就能到窗边。每次换景都用一辆临时房车，材料已备好，不读写旅程存档。按 Q 打开窗边手记，按 M 开关声音。</p><button id="vistaResume" hidden>继续看窗外</button></div>
+</dialog>
 <dialog id="pausePanel" aria-labelledby="pauseTitle">
  <h2 id="pauseTitle">窗外是末日</h2>
  <p id="pauseDetail"></p>

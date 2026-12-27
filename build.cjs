@@ -33,7 +33,7 @@ const bundle = esbuild.buildSync({
 });
 const code = bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
-// 场景按索引读取贴图，菜单照片与首页四个操作一一对应。
+// 成对的沿途远景按索引读取。窗外选景的实拍缩略图单独打包。
 const scenery = [
   'forest', 'pass', 'deluge', 'breakwater', 'ravine',
   'inferno', 'highwater', 'threshold', 'oceanrest', 'arcades', 'snowbound', 'afterfire'
@@ -53,6 +53,7 @@ const license = read(path.resolve(path.dirname(require.resolve('three')), '../LI
 const html = read('src/ui/index.html')
   .replace('/*BOOK*/', () => styles)
   .replace('<!--THREE-->', '<!--\n' + license + '\n-->')
+  .replace('/*VISTAS*/', () => image('menu/vistas.webp','webp'))
   .replace('/*SHELTER*/', () => image('menu/shelter.webp','webp'))
   .replace('/*EDITION*/', () => source.match(/const coachEdition='([^']+)'/)[1])
   .replace('/*BG*/', () => JSON.stringify(textures))

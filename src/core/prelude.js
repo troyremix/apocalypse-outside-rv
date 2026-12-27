@@ -20,6 +20,7 @@ async function awake(){
  // Capture before the radio, tour and cabin listeners. Native dialog keys still work.
  window.addEventListener('keydown',e=>{
   if(e.code==='Escape'&&e.repeat){e.preventDefault();e.stopImmediatePropagation();return}
+  if($('vistaPanel').open){e.stopImmediatePropagation();return}
   if(!pauseActive&&!$('journeys').open&&!$('settingsPanel').open)return;
   if(!['Escape','Enter','Tab','Space','ArrowUp','ArrowDown'].includes(e.code))e.stopImmediatePropagation();
  },true);

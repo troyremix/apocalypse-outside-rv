@@ -97,6 +97,8 @@ async function chooseAtTitle(){
  const home=$('homeScreen'),actions=$('homeActions'),start=$('homeContinue'),hint=$('homeNotice');
  $('bootTrips').onclick=()=>journeys.open(true);
  $('bootReturn').onclick=()=>{leavingTrip=true;if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);location.reload()};
+ $('homeScenes').onclick=()=>{history.replaceState(null,'','#scenes');location.reload()};
+ if(location.hash==='#scenes'||location.hash.startsWith('#scenes/'))return vistaAlbum.boot();
  previewEntry=['#playtest','#performance','#snow'].includes(location.hash);
  if(previewEntry){$('previewWarning').hidden=false;$('previewWarning').onclick=$('bootReturn').onclick;return activateJourney(journeys.pick(true))}
  const pending=journeys.consume();
@@ -157,4 +159,4 @@ if(!previewEntry&&protectedRoad===null){journeys.mark(activeTrip);if(roadRevisio
 if(titlePrefs.high!==null)high=titlePrefs.high;
 
 // Paint the loading message before synchronous GPU setup.
-if(!previewEntry)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+if(sceneTrial||!previewEntry)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));

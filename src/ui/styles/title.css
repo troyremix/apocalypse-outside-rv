@@ -63,3 +63,47 @@
 
 .profiling #previewWarning{bottom:auto;top:max(12px,env(safe-area-inset-top))}
 #previewWarning{position:fixed;bottom:2%;left:50%;translate:-50% 0;padding:8px 12px;z-index:60;font-size:12px;color:#edce9b;background:#09121bea;border:1px solid #f3e5c638;border-radius:6px}
+.vistaBackdrop .homeContent,.vistaBackdrop #homeEdge{visibility:hidden}
+#homeScenes,#vistaPanel button{border:1px solid #f3e3c638;color:#f7e9ce;font:inherit;cursor:pointer;touch-action:manipulation}
+#homeScenes{border-radius:30px;background:#09131abf;padding:10px 16px;margin-left:auto;margin-right:.8em;letter-spacing:.08em}
+#homeScenes:hover,#homeScenes:focus-visible{color:#ffd28e;border-color:#e6bd83}
+#vistaPanel{width:min(1190px,95vw);max-width:none;max-height:94dvh;overflow:auto;padding:clamp(17px,2.5vw,39px);background:linear-gradient(155deg,#223137 0,#121d23 48%,#101920);color:#f8edda;border:1px solid #bccdc338;border-radius:14px;box-shadow:0 24px 76px #0008;font:normal clamp(13px,1.04vw,17px)/1.55 "Microsoft YaHei",sans-serif;overscroll-behavior:contain;touch-action:pan-y}
+#vistaPanel::backdrop{background:#030a10b8;backdrop-filter:blur(9px)}
+#vistaPanel .vistaHeader,#vistaPanel .vistaFooter,#vistaOptions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#vistaPanel .vistaHeader span{color:#d5b17d;letter-spacing:.17em;font-size:.83em}
+#vistaPanel h2{font:normal clamp(22px,2.5vw,36px)/1.3 var(--serif);letter-spacing:.072em;margin:.28em 0 0}
+#vistaPanel button{border-radius:7px;padding:.53em 1.1em;white-space:nowrap}
+#vistaPanel button:is(:focus-visible,:hover){background-color:#35464e;border-color:#eed3a4}
+#vistaPanel button:focus-visible{outline:2px solid #ffd294;outline-offset:2px}
+#vistaOptions{margin:1.42em 0 1.15em;flex-wrap:wrap}
+#vistaOptions>div{display:flex;gap:5px}
+#vistaOptions button[aria-pressed=true]{background:#ebd2a5;color:#212626}
+#vistaChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.13vw,18px)}
+#vistaChoices button{display:block;padding:0;text-align:left;overflow:hidden;border-radius:9px;background:#111a20;color:#f6ebd6;white-space:normal}
+#vistaChoices i{display:block;aspect-ratio:16/9;background-image:url("/*VISTAS*/");background-size:400% 200%;background-position:var(--spot)}
+#vistaChoices strong,#vistaChoices small{display:block;padding:0 14px}
+#vistaChoices strong{font:normal clamp(17px,1.5vw,24px)/1.28 var(--serif);margin:.65em 0 .21em;letter-spacing:.055em}
+#vistaChoices small{font-size:.88em;color:#b9c9ca;margin-bottom:1.15em}
+#vistaPanel .vistaFooter{margin-top:1.25em;color:#b6c4c5;font-size:.93em}
+#vistaPanel p{margin:0}
+#previewWarning.vistaSwitch{top:max(14px,env(safe-area-inset-top));bottom:auto;background:#141e23e8;color:#ffdda3;border-color:#ecc48975;white-space:nowrap}
+body.silent .vistaSwitch{visibility:hidden}
+@media(max-width:920px){
+ #vistaChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vistaPanel{width:min(690px,94vw)}
+ #previewWarning.vistaSwitch{top:auto;bottom:max(70px,calc(56px + env(safe-area-inset-bottom)))}
+}
+@media(max-width:540px){
+ #homeEdge{gap:6px;letter-spacing:0;left:4vw;right:4vw}
+ #homeScenes,#homeSound{padding:9px 10px;letter-spacing:0;margin-right:0}
+ #vistaOptions{margin:.9em 0}
+ #vistaPanel button:not([data-place]){padding:.56em .8em}
+ #vistaChoices strong,#vistaChoices small{padding:0 9px}
+ #vistaChoices strong{font-size:16px}
+ #vistaChoices small{font-size:11px;margin-bottom:.82em}
+ #vistaPanel .vistaFooter{align-items:flex-start;flex-direction:column}
+}
+@media(max-height:540px) and (min-width:600px){
+ #vistaChoices{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #previewWarning.vistaSwitch{top:auto;bottom:13px;left:17%}
+}

@@ -304,12 +304,16 @@ const windowDesk=(()=>{
  function drinkNow(){
   if(living.busy)return;
   const drank=drinkMod.cupSips(S)<4,wasBlend=S.blend?.served;
-  if(closeUp&&drank){
-   if(replying&&!atSignal&&!cleaning){startTween();drinkingAtGlass=true}
-   else{approach(false);angle=0;tilt=-.045}
-  }
-  if(drank&&!wide){watch();delayUntil=awakeTime+2.95}
-  sip();updateButtons(true);
+  // Leave the current view, focus and board untouched if saving fails.
+  const ok=sip(()=>{
+   if(closeUp){
+    if(replying&&!atSignal&&!cleaning){startTween();drinkingAtGlass=true}
+    else{approach(false);angle=0;tilt=-.045}
+   }
+   if(!wide){watch();delayUntil=awakeTime+2.95}
+  },line=>badge(line,4));
+  if(!ok)return;
+  updateButtons(true);
   badge(wasBlend?(!drank?'换回了'+S.drink:drinkMod.cupSips(S)===4?'再按 T 换回原杯。':drinkMod.cupName(S)+'还热着。'):drank?S.sips===4?'刚好喝完。再按一次 T 可以续杯。':S.drink==='咖啡'?'咖啡还热着。':'杯沿还是暖的。':'又倒满了一杯'+S.drink+'。',1.8)
  }
  function sound(){soundToggle().then(()=>updateButtons(true))}

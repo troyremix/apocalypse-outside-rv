@@ -177,37 +177,30 @@ const living=(()=>{
  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
  const leftInCup=()=>clamp(1-drinkMod.cupSips(S)/4,0,1);
  let sipTimer=null,fillTimer=null;
- // The first-sip bonus and the level in the cup must reach the save in
- // one write, even when changing seats or drinking the last of a blend.
- function commitCup(change){
-   const {sips,spirit,hunger,stamp}=S,blend=S.blend&&{...S.blend};
-   change();
-   if(storedTrip||fieldTrial||saveRoad())return true;
-   Object.assign(S,{sips,spirit,hunger,stamp,blend});
-   msg('保存失败，杯中余量和体力已保留。');return false
- }
- function refill(saved=false){
+ // Both changes have already been saved before the pour begins.
+ function refill(){
    sipTimer=null;body.classList.remove('drinking');fillTimer={save:S,time:0,hearth:terrace.serving,start:brew.visible?clamp((brew.position.y-.026)/.098,0,1):0};
-   S.sips=0;tea=2;if(!saved)saveRoad();if(!terrace.serving)cue('cupPour',drinkCup.position)
+   tea=2;if(!terrace.serving)cue('cupPour',drinkCup.position)
  }
- function sip(){
+ function sip(beforeLift,report){
    if(sipTimer||fillTimer)return false;
    if(drinkMod.cupSips(S)>=4){
     if(S.blend?.served){
-     if(!commitCup(()=>drinkMod.swapCup(S)))return false;
+     if(!drinkEdit(()=>drinkMod.swapCup(S),report))return false;
      ui();
-     msg('换回了原来的'+S.drink+'。'+(S.sips>=4?'再按 T 续杯。':'还剩 '+(4-S.sips)+' 口。'));return false
+     msg('换回了原来的'+S.drink+'。'+(S.sips>=4?'再按 T 续杯。':'还剩 '+(4-S.sips)+' 口。'));return 'swapped'
     }
-    if(!commitCup(()=>{S.sips=0}))return false;
-    refill(true);msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return false
+    if(!drinkEdit(()=>{S.sips=0},report))return false;
+    refill();msg('重新倒满了'+S.drink+'。杯沿有一点烫。');ui();return 'refilled'
    }
    const start=leftInCup();
-   if(!commitCup(()=>{
+   if(!drinkEdit(()=>{
     drinkMod.sipCup(S);
     if(!S.blend?.served&&S.stamp!==S.turn+1){
      S.stamp=S.turn+1;S.spirit=Math.min(100,S.spirit+4)
     }
-   }))return false;
+   },report))return false;
+   beforeLift?.();
    sipTimer={save:S,time:0,start,seat:player,heading:snowBay.serving?snowBay.yaw:atFront()||terrace.serving?pi/2:0};cue('cuff');
    body.classList.add('drinking');ui();
    return true

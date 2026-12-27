@@ -143,9 +143,9 @@ const paths={
  function closeModal(){if(paneTrial)glassTrial.leave(false);if($('pc').open)windowDesk.end();for(let e of document.querySelectorAll('dialog[open]'))e.close();terminal=false;clear();canvas.focus()}
  function game(){if(player==='desk')modal('pc');else{release();teleport('desk',()=>modal('pc'))}}
  function cupAction(){return drinkMod.cupSips(S)<4?'喝一口'+drinkMod.cupName(S):(S.blend?.served?'换回':'续一杯')+S.drink}
- function sip(){
-  const before=[S.spirit,S.hunger];
-  if(!living.sip()){ui();return}
+ function sip(beforeLift,report){
+  const before=[S.spirit,S.hunger],result=living.sip(beforeLift,report);
+  if(result!==true){ui();return !!result}
   tea=2;lastUse='@';
   if(S.blend?.served){
    const gain=[];
@@ -155,7 +155,7 @@ const paths={
   }else{
    msg(S.drink==='热茶'?'喝了口红茶，杯子还暖着。':'咖啡刚好。先在这里坐一会儿。')
   }
-  ui()
+  ui();return true
  }
  function act(k){
   if(!k||inMotion||terminal)return;

@@ -133,6 +133,7 @@
   "cabin/fridge-collection.js",
   "cabin/galley-hob.js",
   "cabin/drinks.js",
+  "cabin/cafe-pour.js",
   "cabin/cafe-counter.js",
   "cabin/cafe.js",
   "cabin/lap-throw.js",

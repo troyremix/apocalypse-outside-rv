@@ -65,12 +65,19 @@ const drinkTray=(()=>{
   for(let i=0;i<models.length;i++){models[i].arrive=0;layout(i);rest(i)}
   renderer.shadowMap.needsUpdate=true
  }
- function move(i,spot,save=true){
-  if(held>=0||!change(S,i,'place',spot))return false;
-  layout(i);rest(i);
-  models[i].arrive=spot===COLD&&chiller.active?time():0;
-  if(save)saveRoad();renderer.shadowMap.needsUpdate=true;
-  return true
+ function move(ids,spot,report){
+  if(held>=0||!ids.length)return false;
+  if(!drinkEdit(()=>ids.every(i=>change(S,i,'place',spot)),report))return false;
+  // Once the entire shelf is saved, move each bottle to its own well.
+  for(const i of ids){
+   layout(i);rest(i);models[i].arrive=spot===COLD&&chiller.active?time():0
+  }
+  renderer.shadowMap.needsUpdate=true;return true
+ }
+ function heldEdit(action,spot){
+  return drinkEdit(()=>change(S,held,action,spot),line=>{
+   $('bottleNotes').classList.add('retry');$('bottleNotes').textContent=line
+  })
  }
  function hit(ray){
   if(terminal||inMotion||tour.active||S.travel)return;
@@ -96,6 +103,7 @@ const drinkTray=(()=>{
   dialog.querySelector('.bottleLine i').style.width=100*a.ml/d.ml+'%';
   const stored=S.reserve.counts[held];
   const hint=!a.ml?(stored?'储备 '+stored+' 件':'剩余 '+S.bag.cash+' 路票'):a.ml===d.ml?'第一口精力 +2':'拖动查看';
+  $('bottleNotes').classList.remove('retry');
   $('bottleNotes').textContent=degrees(S,held)+' °C · '+state+' · '+spots[a.spot]+' · '+hint;
   $('bottleSeal').hidden=!open||d.can||!a.ml;
   $('bottleUse').disabled=!!motion||!a.ml&&!stored&&S.bag.cash<d.cost;
@@ -124,24 +132,24 @@ const drinkTray=(()=>{
   const d=drinks[held],a=S.drinks[held],from=a.ml;
   if(!action)action=!from?'exchange':a.cap==='open'?'sip':'open';
   const spot=a.spot;
-  if(!change(S,held,action))return;
+  if(!heldEdit(action))return;
   if(spot!==S.drinks[held].spot)layout(held);
   const sip=action==='sip';
   motion={action,from,start:time(),length:sip?1.49:action==='exchange'?.59:.39};
   if(sip)dialog.classList.add('sipping');
   if(!sip)cue(action==='open'?(d.can?'drinkTab':'drinkCap'):action==='close'?'drinkSeal':'cupLift');
-  saveRoad();ui();paint()
+  ui();paint()
  }
  function put(spot){
   if(leaving||held<0)return;
   if(motion){motion.putAfter=true;return}
   if(spot!==undefined){
    const from=S.drinks[held].spot;
-   if(!change(S,held,'place',spot))return;
+   if(!heldEdit('place',spot))return;
    if(!chiller.active&&from!==spot&&(from===COLD||spot===COLD)){
     placed=drinks[held].label+(spot===COLD?'已放进冰箱 · 按 9 查看':'已放回'+spots[spot])+' · '+degrees(S,held)+' °C'
    }
-   layout(held);saveRoad()
+   layout(held)
   }
   leaving=time();grip=null;motion=null;dialog.classList.add('lowering')
  }
@@ -210,6 +218,8 @@ const drinkTray=(()=>{
    if(!stored||i===held)continue;
    m.root.visible=m.shade.visible=shelfOpen;
    if(m.arrive){
+    // A fast tap can land before the hinged panel clears the rack.
+    if(chiller.active&&open<.82){m.arrive=time();m.root.visible=m.shade.visible=false;continue}
     const f=chiller.active?ease((time()-m.arrive)/.4):1;
     m.root.position.copy(m.base);m.root.position.z-=.29*(1-f);
     // Keep the 1.5 L cap below the upper shelf while clearing the rail.

@@ -600,6 +600,13 @@ function applyRoadEdit(change){
 function roadWriteNotice(text){
  return roadConflict?'另一页已更改旅程，本次操作未能保存。请先备份，重新打开旅程。':text
 }
+// Bottles, the refrigerator and the two ceramic cups share ingredients.
+// Keep the original control active on failure, including inside modal views.
+function drinkEdit(change,report=msg){
+ const edit=applyRoadEdit(change);
+ if(!edit.ok&&!edit.blocked)report(edit.error||roadWriteNotice(report===msg?'保存失败，杯中余量和体力已保留。':'未能保存，饮品和物资未变。请重试。'));
+ return !!edit.ok
+}
 function roadAction(act,arg=''){
  if(S.travel||flight.active||inMotion)return;
  if(act==='blinds'&&bedView()&&has('shutter')){

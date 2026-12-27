@@ -200,6 +200,14 @@
 - `node tests/performance/storm-shutters.cjs "窗外是末日·雪幕.html" tests/artifacts/shutter-pace` 在百日夜雪中连续开合三轮，逐段记录滤波器中间值和实际长帧，另拍无界面状态。
 - 另跑 `cabin/bed-switch`、`cabin/window-seal`、`weather/greenhouse`、`cabin/service-box-touch`。单独运行 `tests/performance/slot-snow.cjs` 复测带 14 张照片的两辆车，比较 1440p 画布实际提交间隔。
 
+## 窗边特调与冰箱
+
+- `node tests/model/chiller-view.cjs` 在 13 种宽高比上采样镜头与转动门板、把手和冰箱贴的间距。
+- `node tests/model/cafe-pour.cjs` 按毫秒核对三档奶量的落点、高度、流束、最后一滴和托盘时序，检查六种配方只计费一次。
+- `node tests/cabin/cup-retry.cjs` 用隔离触控页拒绝写入，再点击原按钮，验证瓶盖、位置、冷柜、换杯、电脑前喝饮料与续杯。最后从同一隔离环境打开第二页，检查旧页无法覆盖新旅程。
+- `node tests/progression/drink-quota.cjs` 在临时离线浏览器中实际填满存储，比较原文、导出、开灯重存、重载、重试与正常对照。完整字段的三例可另运行 `node tests/progression/drink-quota.cjs 窗外是末日·雪幕.html tests/artifacts/drink-quota-full --full`。
+- `node tests/performance/cafe-pour.cjs` 单独运行，记录首次制作和首口的 1440p 画布提交间隔，核对最后一滴的发声时刻。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

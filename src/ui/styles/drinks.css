@@ -20,6 +20,7 @@ body.holdingDrink #hud{visibility:hidden}
 #bottles .bottleLine{margin:9px 0 7px;height:3px;border-radius:2px;background:#efe8d82e;overflow:hidden}
 #bottles .bottleLine i{display:block;height:100%;background:#d9b789;transition:width .42s}
 #bottleNotes{font-size:13px;color:#dfdbcf}
+#bottleNotes.retry,#coolStatus.retry,#cafeHint.retry{color:#ffce96;font-weight:600;line-height:1.5}
 #bottles .bottleActions,#bottles .bottleSpots{margin-top:14px;display:flex;gap:6px}
 #bottles section button{background:#f1ebd912;flex:auto;padding:0 8px}
 #bottles #bottleUse{background:#ebd1a9;color:#261e15;font-weight:600}

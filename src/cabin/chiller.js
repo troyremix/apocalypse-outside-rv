@@ -38,6 +38,7 @@ const chiller=(()=>{
  let preparing=false,pulled=0,boxView=false;
  function showBox(on,note=''){
   boxView=!!(on&&S.boxedDish);
+  if(boxView)open=1;
   lunchBox.setInspecting(boxView);panel.classList.toggle('boxView',boxView);
   paint('',note)
  }
@@ -72,6 +73,7 @@ const chiller=(()=>{
  function prepare(){
   if(!visit)show();
   if(!panel.open||preparing||visit?.owner!==S)return;
+  if(open<.83)open=1;
   preparing=true;panel.classList.add('preparing');
   const [,cost,hunger,spirit]=pantry.stew,reason=blocked();
   $('stewCook').disabled=!!reason;
@@ -127,6 +129,7 @@ const chiller=(()=>{
   });
   $('coolAll').disabled=!items.some(a=>a.ml>0&&a.spot!==COLD);
   $('coolNow').disabled=!canCool(S);
+  $('coolStatus').classList.remove('retry');
   $('coolStatus').textContent=note||(!power?'断电后缓慢回温，补电后继续制冷。':
    !count?'选饮品放入，随旅程时间降温。':canCool(S)?'随旅程时间降温。点实物拿起。':'已冷透。点实物拿起，或取回托盘。');
   changedAt=note?cabinNow():0;cache=power
@@ -136,6 +139,7 @@ const chiller=(()=>{
   if(living.busy){msg('等茶杯放稳再打开冰箱。');return}
   visit={owner:S,fridge,step:fridgeStep};
   if(!fridge)cue('unseal');
+  if($('steady').checked)open=1;
   fridge=true;fridgeStep={t:1};body.classList.add('atChiller');
   modal(panel.id);paint()
  }
@@ -157,23 +161,28 @@ const chiller=(()=>{
  }
  function inspect(i){
   if(!panel.open||S.drinks[i].spot!==COLD)return;
+  // Rapid E can pre-empt the door. Lift from a fully accessible rack.
+  if(open<.83)open=1;
   looking=true;closeModal();drinkTray.take(i);
   if(!$('bottles').open)back()
  }
+ function retry(line){
+  paint(line);changedAt=0;$('coolStatus').classList.add('retry')
+ }
  function move(i){
   const inside=S.drinks[i].spot===COLD;
-  if(!drinkTray.move(i,inside?0:COLD))return;
+  if(!drinkTray.move([i],inside?0:COLD,retry))return;
   cue(inside?'cupLift':'cupDown');
   paint(drinks[i].label+(inside?'已取回托盘':'已放进冰箱')+' · '+degrees(S,i)+' °C')
  }
  $('coolAll').onclick=()=>{
-  let n=0;
-  for(const [i,a] of S.drinks.entries())if(a.ml&&a.spot!==COLD&&drinkTray.move(i,COLD,false))n++;
-  if(n){saveRoad();cue('cupDown');paint('已放入 '+n+' 件饮品。')}
+  const ids=[];
+  for(const [i,a] of S.drinks.entries())if(a.ml&&a.spot!==COLD)ids.push(i);
+  if(drinkTray.move(ids,COLD,retry)){cue('cupDown');paint('已放入 '+ids.length+' 件饮品。')}
  };
  $('coolNow').onclick=()=>{
-  if(!coolShelf(S))return;
-  saveRoad();ui();drinkTray.refresh();cue('quickCool');
+  if(!drinkEdit(()=>coolShelf(S),retry))return;
+  ui();drinkTray.refresh();cue('quickCool');
   paint('已降至 4 °C · 消耗 1 电量'+(S.bag.energy?'':'，车电用尽'))
  };
  function reserves(i){
@@ -213,16 +222,29 @@ const chiller=(()=>{
   if(i<0)return;
   if(S.drinks[i].spot===COLD)inspect(i);else move(i)
  };
+ // The short view is inside the 1.23 m swing arc of the refrigerator.
+ // Stay beside the handle until it passes, then ease up to the shelf.
+ // Convert the exponential hinge position back to elapsed opening time.
+ function approach(aperture,aspect,pose){
+  const k=Math.min(1,Math.max(0,(-Math.log(Math.max(.04,1-aperture))-.19)/2.76));
+  const side=1-k*k*(3-2*k);
+  const near=Math.max(.96,Math.min(1.64,1.04/aspect));
+  pose.distance=near+(1.79-near)*side;
+  pose.x=-1.295+.377*side;pose.y=1.46+.097*side;
+  pose.aim=-1.295+.113*side;
+  pose.span=Math.max(.38+.421*side,(.68+.164*side)/aspect)
+ }
+ const view={};
  animators.push((time,dt)=>{
   const hide=terminal||!fridge||open<.81||inMotion||hiddenUI()||S.travel||tour.active;
   if(shortcut.hidden!==hide)shortcut.hidden=hide;
   if(!visit)return;
   if(visit.owner!==S||!(panel.open||looking&&$('bottles').open)){exit();return}
   if(preparing)drawTray(dt);
-  const distance=Math.max(.96,Math.min(1.64,1.04/cam.aspect));
-  cam.position.set(-1.295,1.46,1.128-distance);
-  cam.rotation.set(-Math.atan(.112/distance),pi,0,'YXZ');
-  const angle=2*Math.atan(Math.max(.38,.68/cam.aspect)/distance)*180/pi;
+  approach(open,cam.aspect,view);
+  const {distance,x,y,aim,span}=view;
+  cam.position.set(x,y,1.128-distance);cam.lookAt(aim,1.348,1.128);
+  const angle=2*Math.atan(span/distance)*180/pi;
   cam.fov=looking?Math.max(60,angle):angle;
   if(preparing){
    const near=distance+trayZ-1.128;

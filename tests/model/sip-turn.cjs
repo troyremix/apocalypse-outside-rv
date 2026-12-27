@@ -16,7 +16,11 @@ const ctx={T,V,pi,cam,drinkCup,arm,hand,sleeve,drinkMod:require('../../src/syste
  body:{classList:{add:noop,remove:noop}},renderer:{shadowMap:{}},S:{sips:0},inMotion:false,
  storedTrip:null,fieldTrial:null,snowBay:{serving:false},terrace:{serving:false,cupPoint:V(-3.499,.342,2.716)},dialog:{open:false},saveRoad:()=>true,ui:noop,cue:noop,msg:noop,setTeaSurface:noop,
  $:()=>({checked:true}),poleSequence:{impulse:()=>0}};
+Object.assign(ctx,{structuredClone,previewEntry:false,roadConflict:false,syncRoadAgenda:noop});
+let road=ctx.S;
+Object.defineProperty(ctx,'S',{get:()=>road,set:s=>{road={bag:{},photos:[],homePrints:[],event:null,...s}}});
 const rig=vm.runInNewContext([
+ section('src/ui/journal.js','function restoreRoadFields(','function roadAction('),
  section('src/cabin/cup-grip.js','arm.position.set(.137','// Open glove'),
  'const cupGrip={frame,rest(){hand.visible=false}};',
  section('src/cabin/interactions.js','const home=drinkCup.position','function cupboard('),

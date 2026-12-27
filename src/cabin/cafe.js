@@ -14,10 +14,11 @@ const cafe=(()=>{
  body.appendChild(panel);
  const bases=[...panel.querySelectorAll('[data-base]')],milks=[...panel.querySelectorAll('[data-milk]')];
  const title=i=>i===5?'热拿铁':'春涧奶绿';
- let owner=null,base=5,milk=100,started=null,stage=-1;
+ let owner=null,base=5,milk=100,started=null,stage=-1,dropHeard=false;
  function paint(){
   const a=S.blend,active=a&&a.sips<4,busy=started!==null;
   const plan=blendPlan(S,base,milk);
+  $('cafeHint').classList.remove('retry');
   $('cafePower').textContent='车电 '+S.bag.energy;
   $('cafePlain').textContent=S.drink==='热茶'?'冲普通咖啡':'泡红茶';
   $('cafePlain').disabled=busy;
@@ -37,7 +38,7 @@ const cafe=(()=>{
    bases.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.base===base)));
    milks.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.milk===milk)));
    $('cafeLine').textContent=plan.parts.map(({i,ml,stock})=>drinks[i].label+' '+ml+' ml'+(stock?'（开 1 件储备）':'')).join(' ＋ ');
-   $('cafeHint').textContent=plan.reason||(plan.parts.map(({i})=>drinks[i].label+'余 '+S.drinks[i].ml+' ml').join(' · ')+
+   $('cafeHint').textContent=plan.reason||(plan.parts.map(({i,ml,stock})=>drinks[i].label+' '+S.drinks[i].ml+' → '+(S.drinks[i].ml+(stock?drinks[i].ml:0)-ml)+' ml').join(' · ')+
     '　首口精力 +'+plan.spirit+'，饱腹 +'+plan.hunger);
    $('cafeSupply').textContent=plan.missing<0?'补原料':'补'+drinks[plan.missing].label
   }
@@ -46,17 +47,23 @@ const cafe=(()=>{
   if(owner||terminal||inMotion||S.travel||tour.active||flight.active||benchmark.active||hiddenUI())return;
   if(living.busy){msg('等杯子放稳再用咖啡机。');return}
   if(S.blend?.sips<4){base=S.blend.base;milk=S.blend.milk}
-  owner=S;body.classList.add('atCafe');paint();modal('cafe');panel.focus({preventScroll:true})
+  owner=S;milkFoam.prepare();body.classList.add('atCafe');paint();modal('cafe');panel.focus({preventScroll:true})
  }
  function exit(){
   if(!owner)return;
+  if(started!==null)cue('cafeOff');
   owner=null;started=null;stage=-1;
   body.classList.remove('atCafe');if(panel.open)closeModal()
  }
+ function edit(change){
+  return owner===S&&started===null&&drinkEdit(change,line=>{
+   $('cafeHint').classList.add('retry');$('cafeHint').textContent=line
+  })
+ }
  function make(){
-  if(owner!==S||started!==null||!prepareBlend(S,base,milk))return;
-  tea=2;saveRoad();drinkTray.refresh();ui();
-  milkFoam.map(base,milk);started=cabinNow();paint();cue('cafeStart')
+  if(!edit(()=>prepareBlend(S,base,milk)))return;
+  tea=2;drinkTray.refresh();ui();
+  milkFoam.map(base,milk);started=cabinNow();dropHeard=false;paint();cue('cafeStart')
  }
  function toDesk(){
   if(started!==null)return;
@@ -70,22 +77,23 @@ const cafe=(()=>{
  $('cafeExit').onclick=exit;$('cafeMake').onclick=make;$('cafeDesk').onclick=toDesk;
  $('cafePassenger').onclick=()=>{
   if(started!==null||!S.warmSeat)return;
-  if(!S.blend?.served&&swapCup(S)){saveRoad();ui()}
+  if(!S.blend?.served){if(!edit(()=>swapCup(S)))return;ui()}
   exit();frontSeat.go()
  };
  $('cafeSwap').onclick=()=>{
-  if(started!==null||!swapCup(S))return;
-  saveRoad();ui();cue('cupDown');paint()
+  if(!edit(()=>swapCup(S)))return;
+  ui();cue('cupDown');paint()
  };
  $('cafeSupply').onclick=()=>{
   const shortage=blendPlan(S,base,milk).missing;
   exit();stockDrawer.show(show,shortage<0?base:shortage)
  };
  $('cafePlain').onclick=()=>{
-  if(started!==null)return;
-  if(S.blend?.served)swapCup(S);
-  drink=S.drink=S.drink==='热茶'?'咖啡':'热茶';
-  exit();living.refill();ui();msg(drink+'已送到窗边。坐下按 T 品尝。')
+  if(!edit(()=>{
+   if(S.blend?.served)swapCup(S);
+   S.drink=S.drink==='热茶'?'咖啡':'热茶';S.sips=0
+  }))return;
+  drink=S.drink;exit();living.refill();ui();msg(drink+'已送到窗边。坐下按 T 品尝。')
  };
  panel.addEventListener('cancel',e=>{e.preventDefault();exit()});
  panel.oncontextmenu=e=>{e.preventDefault();exit()};
@@ -99,19 +107,22 @@ const cafe=(()=>{
  animators.push(()=>{
   if(owner&&(owner!==S||!panel.open))exit();
   let t=started===null?-1:(cabinNow()-started)/1000;
+  let flow=null;
   if(started!==null){
-   const next=t>=4.32?4:t>=3.32?3:t>.52+2.7*(1-milk/200)?2:t>.4?1:0;
-   if(stage!==next){
-    stage=next;
-    if(stage===4){started=null;stage=-1;t=-1;paint();cue('cupDown')}
+   flow=cafePour.sample(t,milk);
+   if(!dropHeard&&flow.age>=0){dropHeard=true;if(flow.age<.23)cue('cafeDrop')}
+   if(stage!==flow.stage){
+    stage=flow.stage;
+    if(stage===4){started=null;stage=-1;t=-1;flow=null;paint();cue('cafeOff');cue('cupDown')}
     else{
      $('cafeLine').textContent=['预热杯身',base===5?'注入冷萃':'注入绿茶','打入热奶泡','出杯'][stage];
-     $('cafeHint').textContent=title(base)+' · 牛奶 '+milk+' ml　退出后保留成品';
-     if(stage===1||stage===2)cue(stage===1?'cafeFlow':'cafeSteam')
+     $('cafeHint').textContent=drinks[base].label+'余 '+S.drinks[base].ml+' ml · 牛奶余 '+S.drinks[4].ml+' ml　退出后保留成品';
+     if(stage===1||stage===2)cue(stage===1?'cafeFlow':'cafeSteam',flow);
+     if(stage===3)cue('cafeSlide')
     }
    }
   }
-  cafeCounter.view(!!owner,base,milk,t)
+  cafeCounter.view(!!owner,base,t,flow)
  });
  return {show}
 })();

@@ -542,7 +542,16 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
    envelope(src,src,room,level*random(.55,1),random(.062,.179),d,.003,clamp(pan+random(-.128,.128),-1,1))
   }
  }
+ let cafeBus=null;
+ function stopBrewer(){
+  if(!cafeBus)return;
+  const now=ctx.currentTime;
+  cafeBus.gain.setTargetAtTime(0,now,.012);
+  for(const src of voiceGroups.get(cafeBus))src.stop(now+.065);
+  cafeBus=null
+ }
  function cue(id,source){
+  if(id==='cafeOff'){stopBrewer();return}
   if(!playing())return;
   switch(id){
    case 'laneHeel':{
@@ -1065,19 +1074,31 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     wash(482,888,.025,.202,.348,-.018,room,1.26,.22,.45);
     break
    }
-   case 'cafeStart':case 'cafeFlow':case 'cafeSteam':{
+   case 'cafeStart':case 'cafeFlow':case 'cafeSteam':case 'cafeDrop':case 'cafeSlide':{
     const p=steer(-.182,1.29);
+    if(id==='cafeStart')stopBrewer();
+    if(!cafeBus){cafeBus=g(1);cafeBus.connect(room);voiceGroups.set(cafeBus,new Set())}
+    const bus=cafeBus;
     if(id==='cafeStart'){
-     air(1934,.043,.069,0,p);tone(143,.028,.47,.03,'wood',p,room,.018,101);
-     wash(130,238,.074,.58,.012,p,room,2.9,.16,.51)
+     air(1934,.043,.069,0,p,bus);tone(143,.028,.47,.03,'wood',p,bus,.018,101);
+     wash(130,238,.074,.58,.012,p,bus,2.9,.16,.51)
     }else if(id==='cafeSteam'){
-     wash(3722,1570,.046,.85,0,p,room,1.36,.17,.7);
-     wash(1030,630,.061,.77,.09,p,room,1.02,.12,.56)
+     const duration=source.milkTime;
+     wash(3722,1570,.044,duration,0,p,bus,1.36,.12,.78);
+     wash(1030,630,.064,duration,.067,p,bus,1.02,.2,.64)
+    }else if(id==='cafeDrop'){
+     air(1180,.042,.067,0,p,bus,2.1,.003);
+     tone(732,.019,.072,0,'sine',p,bus,.003,1328);
+     tone(407,.014,.086,.012,'sine',p,bus,.004,665)
+    }else if(id==='cafeSlide'){
+     wash(261,155,.061,.81,0,p,bus,1.7,.19,.64);
+     air(976,.062,.047,0,p,bus,2.3,.002)
     }else{
-     wash(516,1194,.068,.96,0,p,room,1.37,.19,.73);
-     for(let i=0;i<10;i++){
-      const f=297+29*i+random(-39,39);
-      tone(f,.007,.084,.052+.078*i,'sine',p,room,.005,f*1.42)
+     const duration=source.baseTime,n=Math.round(12*duration);
+     wash(516,1194,.074,duration,0,p,bus,1.37,.14,.78);
+     for(let i=0;i<n;i++){
+      const f=297+268*i/n+random(-39,39);
+      tone(f,.007,.084,.079+duration*(i+random(0,.65))/n,'sine',p,bus,.005,f*1.42)
      }
     }
     break
@@ -2956,7 +2977,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   const audible=playing();
   fade(master.gain,audible?.74:0,audible?.114:.031);
   if(!audible){
-   filmTrack(null);returningThunder.length=0;lastBolt=skyBolt.serial;
+   stopBrewer();filmTrack(null);returningThunder.length=0;lastBolt=skyBolt.serial;
    if(hearthBed){fade(hearthBed.gain,0,.02);fade(onsenBed.gain,0,.02);fade(vinylBed.gain,0,.02)}
    if(cyberBed)fade(cyberBed.gain,0,.02);
    endStories();coveAudio.mute();snowSound.close();paneSound.close();glassSample();earSample();

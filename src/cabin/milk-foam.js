@@ -3,7 +3,7 @@
 const milkFoam=(()=>{
  const maps=new Map();
  function paint(target,base,milk){
-  const work=document.createElement('canvas');
+  const work=typeof document==='undefined'?new OffscreenCanvas(512,512):document.createElement('canvas');
   work.width=work.height=512;
   const c=work.getContext('2d',{willReadFrequently:true});
   const tea=base===3,k=milk/50-1,cream='#fff3d9';
@@ -13,7 +13,7 @@ const milkFoam=(()=>{
   const colors=tea?[
    ['#a1a865','#717849','#d3cc8a'],['#b6bb7a','#838751','#dad8ad'],['#c9c990','#a4a76b','#e7dfb7']
   ]:[
-   ['#9b5128','#723619','#d19357'],['#b56b37','#8a4421','#db9b61'],['#c98550','#a26135','#e7ba82']
+   ['#925a34','#62361f','#cf995f'],['#ae7241','#824c2a','#dca470'],['#c28b59','#995f38','#dfb789']
   ];
   const [body,dark,edge]=colors[k];
   c.save();c.translate(256,256);
@@ -30,8 +30,8 @@ const milkFoam=(()=>{
   if(tea){
    // Broad folds of milk foam curl back into the darker tea.
    c.save();c.translate(-8,-9);
-   for(let j=0;j<2;j++){
-    c.rotate(2.8);
+   for(let j=0;j<k+1;j++){
+    c.rotate(k===2?2.09:2.8);
     for(let i=-20;i<20;i++){
      const z=i*3+rand()*8;
      c.beginPath();c.moveTo(-12+z*.26,13+z*.5);
@@ -42,6 +42,40 @@ const milkFoam=(()=>{
     }
    }
    c.restore()
+  }else if(k===0){
+   // A short pour leaves a small heart surrounded by dark crema.
+   c.save();c.translate(-9,2);c.rotate(.13);
+   for(let j=0;j<5;j++){
+    c.save();const size=1-j*.069;c.scale(size,size);
+    c.beginPath();c.moveTo(0,143);
+    c.bezierCurveTo(-15,116,-175,75,-151,-39);
+    c.bezierCurveTo(-141,-114,-50,-177,-3,-68);
+    c.bezierCurveTo(49,-173,150,-117,154,-33);
+    c.bezierCurveTo(163,61,38,107,0,143);
+    c.fillStyle=j===4?cream:j%2?body:edge;c.fill();
+    c.lineWidth=3;c.strokeStyle=cream+'9a';c.stroke();c.restore()
+   }
+   c.beginPath();c.moveTo(-12,-105);c.quadraticCurveTo(-17,35,2,172);
+   c.quadraticCurveTo(4,63,5,-88);c.fillStyle=cream;c.fill();c.restore()
+  }else if(k===2){
+   // A longer side-to-side pour folds a fern into the milky surface.
+   c.save();c.translate(1,-6);c.rotate(-.13);
+   for(let j=0;j<13;j++){
+    const f=j/12,y=175-23.5*j,w=56+127*Math.sin((f+.19)*2.43),h=46+71*(1-f);
+    for(const side of [-1,1]){
+     c.save();c.scale(side,1);c.translate(0,side*2.6);
+     c.beginPath();c.moveTo(-4,y);
+     c.bezierCurveTo(w*.49,y-9,w*.91,y-h*.29,w,y-h);
+     c.bezierCurveTo(w*.87,y-h*.72,w*.61,y-42,3,y-16);
+     c.closePath();c.lineWidth=5.9;c.strokeStyle=body;c.stroke();
+     c.fillStyle=j%3?cream:'#ffe6bd';c.fill();c.restore()
+    }
+   }
+   c.beginPath();c.moveTo(0,-110);
+   c.bezierCurveTo(-71,-159,-38,-194,0,-164);
+   c.bezierCurveTo(39,-196,68,-159,0,-110);
+   c.fillStyle=cream;c.fill();c.beginPath();c.moveTo(-1,-147);
+   c.bezierCurveTo(-17,-52,-2,168,11,204);c.quadraticCurveTo(6,25,6,-122);c.fill();c.restore()
   }else{
    c.save();c.translate(0,-13);c.rotate(-.17);
    const s=.88+.095*k;c.scale(s,s);
@@ -101,6 +135,16 @@ const milkFoam=(()=>{
     dot(r*Math.cos(a),r*Math.sin(a),.38+1.96*rand()**3,i%4?'#51602aa8':'#63733472')
    }
   }
+  // Pinholes concentrate in small clusters, including inside the milk.
+  for(let i=0;i<56;i++){
+   const angle=rand()*tau,dist=Math.sqrt(rand())*223;
+   const x=dist*Math.cos(angle),y=dist*Math.sin(angle);
+   for(let j=0;j<11;j++){
+    const r=12*rand(),p=rand()*tau,s=.24+rand()**3*1.68;
+    const bx=x+r*Math.cos(p),by=y+r*Math.sin(p);
+    dot(bx,by,s,dark+'5b');dot(bx-s*.31,by-s*.51,s*.56,cream+'92')
+   }
+  }
   for(let i=0;i<880;i++){
    const a=rand()*tau,d=252-42*rand()**3,s=.45+rand()**5*4.6;
    const x=d*Math.cos(a),y=d*Math.sin(a);
@@ -114,5 +158,38 @@ const milkFoam=(()=>{
   if(!maps.has(key))maps.set(key,canvasMap(512,512,c=>paint(c,base,milk)));
   return maps.get(key)
  }
- return {map}
+ // Bake the six small, deterministic surfaces away from the render loop
+ // the first time the player visits the machine. The normal map() path is
+ // also used for direct restores, early clicks and browsers without workers.
+ let requested=false;
+ function prepare(){
+  if(requested||typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||
+     typeof OffscreenCanvas.prototype.transferToImageBitmap!=='function')return;
+  requested=true;
+  const jobs=[];
+  for(const base of [5,3])for(const ml of [100,50,150])if(!maps.has(base*1000+ml))jobs.push([base,ml]);
+  if(!jobs.length)return;
+  const source='const paint='+paint.toString()+';'+`
+   onmessage=({data})=>{
+    for(const [base,milk] of data){
+     const target=new OffscreenCanvas(512,512);
+     paint(target.getContext('2d'),base,milk);
+     const image=target.transferToImageBitmap();
+     postMessage({key:base*1000+milk,image},[image])
+    }
+   }`;
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  let worker,left=jobs.length;
+  function finish(){worker?.terminate();URL.revokeObjectURL(url)}
+  try{
+   worker=new Worker(url);
+   worker.onerror=e=>{e.preventDefault();finish()};
+   worker.onmessage=({data:{key,image}})=>{
+    if(!maps.has(key))maps.set(key,canvasMap(512,512,c=>c.drawImage(image,0,0)));
+    image.close();if(!--left)finish()
+   };
+   worker.postMessage(jobs)
+  }catch{finish()}
+ }
+ return {map,prepare}
 })();

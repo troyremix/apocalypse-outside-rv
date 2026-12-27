@@ -17,7 +17,7 @@ const framePace=(()=>{
   if(pc.open&&!wasOpen)wakeDesk();
   wasOpen=pc.open;
   if(uncapped){next=0;return true}
-  if(homeAlbum.open||((hiddenUI()||wasOpen)&&awakeTime>=liveUntil&&!living.busy)||(typeof book!=='undefined'&&book?.open)){
+  if(homeAlbum.open||((hiddenUI()||wasOpen)&&awakeTime>=liveUntil&&!living.busy&&!snowDistrict.performing())||(typeof book!=='undefined'&&book?.open)){
    const span=(typeof book!=='undefined'&&book?.open)?50:period;
    // Keep the phase of the 30 Hz clock across refresh rates, discard stale deadlines.
    if(next&&ms+.4<next){skipped++;return false}

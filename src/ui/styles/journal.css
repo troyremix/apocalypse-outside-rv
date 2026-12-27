@@ -1,4 +1,7 @@
 /* Keep the timetable visible even on a touch screen. */
+body #use.viewPrompt{top:13%;white-space:nowrap}
+@media(orientation:portrait){body #use.viewPrompt{top:19%}}
+@media(max-height:490px) and (orientation:landscape){body #use.viewPrompt{top:50%;left:10px;transform:none;font-size:12px;padding:0 8px}}
 #use.ticketPrompt{top:min(calc(50% + 32vw),84%);white-space:nowrap}
 #hud:has(>#use.ticketPrompt:not([hidden])) #dot{opacity:.22}
 #use.ticketPrompt:not([hidden])~#toast{bottom:auto;top:max(68px,10%)}

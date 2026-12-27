@@ -86,8 +86,46 @@ function fieldPick(r){
  const contact=r.origin.clone().addScaledVector(r.direction,(-1.79-r.origin.z)/r.direction.z);
  if(contact.x< -1.54||contact.x>2.55||contact.y<.82||contact.y>2.193)return null;
  if(lay())return r.distanceToPoint(target)<1.68?{kind:'trailItem',name:trailLabel(),t:distance}:null;
+ if(S.site===0&&!citySky){
+  const theatre=snowDistrict.hit(r);if(theatre)return theatre
+ }
  if(r.distanceToPoint(target)>[1.82,1.53,2.25][S.site])return null;
  return {kind:'landmark',name:here().restored?landmarks[S.site].effect:landmarks[S.site].name+' · 窗边手记',t:distance}
+}
+// The scene is observed from inside the actual desk window. A close-up
+// respects the same curtain, emergency notice and portrait rules as travel.
+function distantView(site,from,aim,fov,span,arrived){
+ if(S.site!==site||S.detour||citySky||storedTrip||inMotion||S.travel||flight.active||tour.active)return;
+ if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
+ if(terminal)closeModal();
+ const save=S,v=V(...aim),eye=ashLook(v,V(...from));
+ v.sub(eye);
+ stopShot=[eye,fov,0,span];
+ teleport('desk',()=>{
+  if(save===S&&S.site===site&&!S.detour&&!S.travel&&!citySky)arrived()
+ },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),fov])
+}
+function playhouseNote(){
+ if(S.day>=65)return '招牌只靠一头吊着。雪落在敞开的琴盖和幕布上。';
+ if(S.day>=15)return '钟楼暗了。幕布从挂钩上滑下来，还在随风摆动。';
+ if(S.day>=12)return '钟楼熄了灯。乐谱上方还剩一盏小灯。';
+ if(S.day>=7)return '招牌歪了。灯光只照着钟面和没翻完的乐谱。';
+ if(S.day>=3)return '高窗一扇扇暗下去，招牌开始倾斜。';
+ return '墙塌了一角。舞台上还摊着一本乐谱，琴盖没合上。'
+}
+function playhouse(which){
+ const detail=which==='stage',music=which==='record';
+ if(music&&snowDistrict.stopping()&&!windowBlinds()){
+  if(terminal)closeModal();
+  snowDistrict.play();return
+ }
+ const eye=detail?[-.19,1.61,-1.22]:[-.124,1.188,-.343];
+ const aim=detail?[15.413,3.423,-11.89]:snowDistrict.aim;
+ distantView(0,eye,aim,detail?10.72:snowDistrict.fov,detail?1.676:1.28,()=>{
+  if(music){snowDistrict.play();return}
+  cue('stageWindow',detail);
+  msg('松岭剧场 · 第 '+S.day+' 天　'+playhouseNote()+'　Q 返回手记',4800)
+ })
 }
 function alpineLedger(){
  if(S.site!==2||S.detour||citySky||storedTrip)return '';
@@ -129,7 +167,9 @@ function winterLedger(){
  const {note}=dayPlanMod.passWinter(S.day);
  const local=here().restored?'你接通的那栋楼还有电。':here().found?'邮局的红箱已经收回。':'';
  return rowBox('peak','松岭隘口 · 第 '+S.day+' 天',note+local,
-  btn('看断桥和巴士','passView','road')+btn('看山坡旅馆','passView','hotel')+btn('回到书桌','deskHome'))
+  btn('看断桥和巴士','passView','road')+btn('看山坡旅馆','passView','hotel')+btn('回到书桌','deskHome'))+
+  rowBox('sound','松岭剧场　/　《散场》',playhouseNote()+' 在车里放一段旧录音，借车灯照亮舞台。',btn('看松岭剧场','playhouse','house')+btn('看舞台','playhouse','stage')+
+   btn(snowDistrict.label(),'playhouse','record'))
 }
 function passView(which){
  if(S.site!==0||S.detour||citySky||inMotion)return;

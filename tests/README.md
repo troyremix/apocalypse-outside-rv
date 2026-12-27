@@ -235,6 +235,16 @@
 - `travel/wheel-ticket.cjs` 从开局库存出发，在触摸环境检票、重试、重放、收藏、重载，核对竖屏和尸群镜头。`travel/roadside-stops.cjs` 依次访问沿途所有站点。
 - 单独运行 `performance/wheel-park.cjs`，测原生 2560 × 1440 下从检票口到点亮轮心的最终画布提交，检查灯声、收集与重放。
 
+## 松岭剧场、断桥积雪与《散场》
+
+| 命令 | 核验内容 |
+| --- | --- |
+| `node --test tests/model/pass-winter.cjs tests/model/songling-theatre.cjs` | 网格和遮挡边界、日历前后切换、减弱动态、百日雪堆 |
+| `node tests/weather/songling-theatre.cjs` | 同一眼位的亮灯、断电、冰挂和雪堆差异，另查百叶和异地驻车 |
+| `node tests/travel/recital.cjs` | 车灯与琴音、停止、静音和恢复、模拟存储写满、重读 |
+| `node tests/weather/theatre-touch.cjs` | 手机横竖屏模拟、三类险情、音乐音量为零、触控操作 |
+| `node tests/performance/playhouse.cjs` | 2560 × 1440 风暴夜里从入曲到尾声的实际提交间隔，单独运行 |
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

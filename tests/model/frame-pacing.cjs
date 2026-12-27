@@ -15,7 +15,7 @@ function simulate(){
  const emit=(name,props={})=>(listeners[name]||[]).forEach(cb=>cb({type:name,...props}));
  const $=id=>nodes[id]??={classList:{add:noop,remove:noop},addEventListener(k,f){this[k]=f}};
  const context={
-  $,addEventListener,performance:{now:()=>time},requestAnimationFrame:fn=>{assert.equal(pending,null);pending=fn},
+  snowDistrict:{performing:()=>false},$,addEventListener,performance:{now:()=>time},requestAnimationFrame:fn=>{assert.equal(pending,null);pending=fn},
   document:{hidden:false,addEventListener,createElement:()=>({click:noop})},location:{},body:$('body'),
   canvas:{width:1920,height:1080,focus:noop},innerWidth:1920,innerHeight:1080,
   URL:{createObjectURL:()=>'test',revokeObjectURL:noop},setTimeout:noop,

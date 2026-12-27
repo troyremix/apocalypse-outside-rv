@@ -1,0 +1,44 @@
+'use strict';
+const run=require('../helpers/offline-cabin.cjs'),assert=require('node:assert/strict');
+const difference=require('../helpers/view-difference.cjs');
+run(async({p,key,wait,book,btn,act,photo,snap,load,read,fail,audio,out})=>{
+ const seed=await read();
+ const s={...seed,prologue:true,agenda:{...seed.agenda,day:72},day:72,hour:22,sunMin:1320,quiet:true,skyHold:true,weatherWatch:true};
+ await load(s);
+ const before=await read();
+ if(!await audio())await key('m');
+ const count=async hz=>(await audio()).filters.filter(f=>f===hz).length;
+ const start=await count(1166),bow=await count(1637);
+ const view=async mode=>{await key('q');await act('playhouse',mode);await book.waitFor({state:'hidden'});await wait(1200)};
+ await view('stage');await photo('quiet');await fail(true);
+ await key('e');await wait(750);assert.match(await p.innerText('#use'),/收起唱片/);
+ await key('h');await wait(1250);await snap('piano');
+ await wait(4820);await snap('cello');
+ await wait(6620);await snap('coda');
+ await wait(3420);await key('h');await wait(460);
+ const heard=await audio();
+ assert.equal(heard.state,'running');assert(heard.peak>0&&heard.peak<1);
+ assert.equal((await count(1166))-start,29);
+ assert.equal((await count(1637))-bow,7);
+ assert.match(await p.innerText('#use'),/听《散场》/);
+ const keys=await difference(p,out,'quiet','piano',[.39,.38,.24,.31]);
+ const strings=await difference(p,out,'piano','cello',[.14,.23,.21,.57]);
+ assert(keys.means[1]>keys.means[0]+9&&strings.means[1]>strings.means[0]+9);
+ await key('e');await wait(660);await key('e');await wait(440);
+ const stop=await count(1166);await wait(1330);assert.equal(await count(1166),stop);
+ await key('e');await wait(510);await key('m');await wait(480);
+ assert.match(await p.innerText('#use'),/收起车灯/);
+ await key('m');await wait(440);
+ assert.match(await p.innerText('#use'),/听《散场》/);
+ await key('e');await wait(650);
+ assert((await count(1166))>stop);
+ await key('q');assert.match(await btn('playhouse','record').innerText(),/收起唱片/);
+ await act('playhouse','record');await wait(580);
+ assert.match(await p.innerText('#use'),/听《散场》/);
+ await fail(false);assert.deepEqual(await read(),before);
+ await load();assert.deepEqual(await read(),before);
+ await view('house');assert.match(await p.innerText('#use'),/听《散场》/);
+ await photo('dark');await key('e');await key('h');await wait(15160);await snap('clock');await key('h');
+ const clock=await difference(p,out,'dark','clock',[.38,.21,.092,.171]);
+ assert(clock.means[1]>clock.means[0]+9)
+},{viewport:{width:2560,height:1440}}).catch(e=>{console.error(e);process.exitCode=1})

@@ -272,6 +272,7 @@
  }
 
  works.updateMatrixWorld(true);
+ const busSpace=bus.matrixWorld.clone();
  // Keep light pools and lens haze registered to the poles on the
  // sloping deck. The sprite is depth tested in the outdoor pass.
  const glow=canvasMap(96,96,(c,w,h)=>{
@@ -374,8 +375,36 @@
    }`
  });
  const crossing=new T.Mesh(mergeGeometries(parts,false),roadMat);far.add(crossing);
+ // Only rebuild once for a new day. The ridge rises up the side of the
+ // bus and enters through the broken pane, never reaching the open door.
+ const nx=64,nz=20,middle=8,drift=new T.PlaneGeometry(1,1,nx,nz);
+ drift.deleteAttribute('uv');
+ const verts=drift.attributes.position,p=V(),tint=new T.Color(0xc5d3e0);
+ const marks=new T.BufferAttribute(new Float32Array(verts.count*4),4);
+ const paint=new T.BufferAttribute(new Float32Array(verts.count*3),3);
+ drift.setAttribute('fixture',marks);drift.setAttribute('color',paint);
+ for(let k=0;k<verts.count;k++){
+  marks.setXYZW(k,0,0,0,-1);
+  const shade=.803+.126*Math.cos(k/(nx+1)*.43)+.081*Math.sin(k*.286);
+  paint.setXYZ(k,tint.r*shade,tint.g*shade,tint.b*shade)
+ }
+ const buriedBus=new T.Mesh(drift,roadMat);buriedBus.visible=false;far.add(buriedBus);
+ let lastDepth=-1;
+ function settleSnow(){
+  const day=Math.min(100,S.day);
+  buriedBus.visible=crossing.visible&&day>24&&!tour.active&&!journey.active&&!citySky;
+  if(!buriedBus.visible||day===lastDepth)return;
+  lastDepth=day;
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+   dayPlanMod.busDrift(day,i/nx,(j-middle)/(j<middle?middle:nz-middle),p);
+   p.applyMatrix4(busSpace);
+   verts.setXYZ(j*(nx+1)+i,p.x,p.y,p.z)
+  }
+  verts.needsUpdate=true;drift.computeVertexNormals();drift.computeBoundingSphere()
+ }
  animators.push(()=>{
   crossing.visible=S.site===0&&!S.travel&&!S.detour&&!flight.active;
+  settleSnow();
   for(const {spot,power,angle,shift,hinge,value} of pools){
    const f=angle*passWear.value.z,c=Math.cos(f),s=Math.sin(f);
    spot.visible=crossing.visible&&power>passWear.value.y;

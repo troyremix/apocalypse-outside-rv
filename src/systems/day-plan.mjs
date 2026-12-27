@@ -30,12 +30,29 @@ export function dayRecord(s,previous){
 
 // Regional wear belongs to the journey calendar. This also gives old trips
 // the same landscape without storing meshes or mutating the weather clock.
+// The sheltering side of the abandoned bus fills long after general
+// snowfall on the road has reached its limit. Metres in bus coordinates.
+const driftCrest=[[-2.65,-.03],[-1.9,.38],[-1.2,.82],[-.6,1.42],[.55,1.77],[1.8,1.87],[2.3,1.82],[2.95,1.66],[3.7,.89],[4.55,-.03]];
+export function busDrift(day,a,b,out){
+ const u=-2.65+7.2*a;
+ let j=1;
+ while(j<driftCrest.length-1&&u>driftCrest[j][0])j++;
+ const [x0,h0]=driftCrest[j-1],[x1,h1]=driftCrest[j];
+ const crest=h0+(h1-h0)*(u-x0)/(x1-x0);
+ const ridge=1.14+.025*Math.sin(2.2*u),edge=b<0?-.55:(2.61+Math.sin(.17)*u)/Math.cos(.17);
+ const t=Math.max(0,day-24),load=.42*Math.min(1,t/8)+.58*Math.min(1,t/76);
+ const grain=.029*Math.sin(3.83*u+b*.42)+.017*Math.sin(10.76*u-2.97*b);
+ out.set(u,-.03+(crest+.03+grain)*load*(1-Math.abs(b)**1.62),ridge+(edge-ridge)*Math.abs(b))
+}
 export function passWinter(day){
  const span=(a,b)=>Math.min(1,Math.max(0,(day-a)/(b-a)));
  const snow=.49*span(1,3)+.33*span(3,9)+.18*span(9,24);
  const outage=.29*span(1,3)+.52*span(3,7)+.19*span(7,15);
  const road=.39*span(3,5)+.61*span(5,10),hotel=span(6,14);
- const note=day>=14?'旅馆的外梯只剩上端挂在墙上。积雪越过了断桥的护栏。':
+ const note=day>=86?'雪从后面半扇破窗灌进了巴士，车门还向外敞着。':
+  day>=59?'雪爬到了巴士的窗沿。断桥下面看不见路了。':
+  day>=32?'车轮埋住了。风还在往巴士的红腰线旁堆雪。':
+  day>=14?'旅馆的外梯只剩上端挂在墙上。积雪越过了断桥的护栏。':
   day>=7?'桥灯全灭了。旧旅馆的外梯正在向下倾斜。':
   day>=4?'桥头的灯杆歪了，积雪盖住了路沿。':
   day>=2?'护栏边的雪又厚了一层。旧旅馆少了几扇亮窗。':

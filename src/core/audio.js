@@ -1,6 +1,6 @@
 // One graph per game, driven by the render loop. Slider values are kept even
 // before the first user gesture, so muted games never spin up an AudioContext.
-const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}=(()=>{
+const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}=(()=>{
  let ctx,master,room,farField,screen,filter,station,radioPan,white,heater,wind,whistle,
      spray,rush,rumble,diesel,road,motor,compressor,fridgeFan,fridgeSpatial,roof,
      shell,closeFilter,skin,skinTone,outer,inner,songs,fan,fanBody,vent,rushPan,
@@ -142,6 +142,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   }
   wave('wood',[1,.32,.13,.051,.025,.018]);
   wave('reed',[1,.38,.27,.21,.16,.13,.1,.08,.06,.04,.035,.018]);
+  wave('bow',[.743,1,.476,.317,.291,.158,.169,.183,.063,.119,.072,.024,.033,.024,.027]);
   wave('felt',[1,.291,.066,.116,.011,.037,.017,.011]);
   wave('motor',[.61,1,.16,.36,.14,.12,.04,.08]);
   wave('rotor',[.74,.13,1,.11,.51,.18,.09,.16,.05,.11,.05,.051]);
@@ -834,6 +835,28 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     if(crane.angle<=-.64)wash(541,1189,.19,.794,1.239,p,farField,1.22,.14,.32);
     break
    }
+   case 'recitalEnd':endScene('recital');return;
+   case 'recital':{
+    if(levels[2]===0)return false;
+    const fx=share('recital',17.46,0);if(!fx)return false;
+    fx.key=fx.bow=0;
+    voiceGroups.set(fx.inside,new Set());
+    air(1423,.151,.103,0,-.22,fx.inside,1.514,.004);
+    wash(1884,678,.056,.812,.055,-.19,fx.inside,1.684,.093,.47);
+    recital(fx,ctx.currentTime);
+    return true
+   }
+   case 'stageWindow':{
+    const p=steer(16.53,-12.65),out=farField;
+    wash(511,144,.294,2.181,.144,p,out,1.35,.313,.594);
+    for(const d of [.561,.669,1.551]){
+     air(1711,source?.122:.068,.188,d,p,out,1.816,.016);
+     tone(261.63,.023,1.276,d,'sine',p,out,.016,259.98)
+    }
+    if(S.day<15)tone(107,.014,2.219,.059,'sine',p,out,.26,101);
+    else tone(224,.034,1.584,.334,'hinge',p,out,.13,132);
+    break
+   }
    case 'passView':{
     const p=source?steer(-11.45,-40):steer(4.8,-31);
     // The low transformer beat goes silent as the unprotected feeders fail.
@@ -1348,7 +1371,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  const freq=key=>440*2**((key-69)/12);
  function radio(t){
   if(!!S.music!==musicOn){
-   musicOn=!!S.music;fade(station.gain,musicOn?1:0,.085);
+   musicOn=!!S.music;fade(station.gain,musicOn&&!channels.has('recital')?1:0,.085);
    nextBeat=t+.011;
    air(953,.084,.35)
   }
@@ -1900,7 +1923,11 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   // Let a foreground sound emerge gently from the air and roof beds.
   // No gain changes reach interior actions, cabin noise or the music bus.
   const foreground=Math.max(coveFocus,Math.min(1,Math.max(0,(storyUntil-t)*1.27)),.49*Math.min(1,Math.max(0,(gestureUntil-t)*1.7)));
-  const space=(flood?1-.502*waterFocus(t):1)*(1-.238*Math.min(1,Math.max(0,(passage-t)*.68)))*(1-.36*foreground)*(1-.39*coveFocus);
+  const solo=channels.get('recital');
+  // Let the wind return with the last bow. Emergency alerts and knocks
+  // keep their independent levels, even during a crescendo.
+  const focus=solo?Math.min(1,levels[2]*3.5)*T.MathUtils.smoothstep(solo.end-t,0,2.27):0;
+  const space=(1-.42*focus)*(flood?1-.502*waterFocus(t):1)*(1-.238*Math.min(1,Math.max(0,(passage-t)*.68)))*(1-.36*foreground)*(1-.39*coveFocus);
   const weather=(kind==='horde'?.69:virus?.59:1)*calm*(kind?1:1-wet*(.55-.69*downpour.value))*space;
   const gust=typeof gustForce==='function'?gustForce():.47+.25*Math.sin(t*.571)+.11*Math.sin(t*.217);
   windSpeed=Math.max(0,Math.min(1,Number.isFinite(gust)?gust:0));
@@ -1957,10 +1984,10 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   const reach=at(-2.66,-1.56),direction=.56*steer(-2.66,-1.56)*(1-fit.near);
   const clarity=lerp(1310+3430*reach,12600,fit.near),musicLevel=lerp(reach,.96,fit.near);
   fade(radioPan.pan,direction,.117);fade(radioFilter.frequency,clarity,.089);
-  fade(station.gain,S.music?(plane?.26:1.11)*musicLevel*(kind?.81:1)*(1-.31*foreground):0);
+  fade(station.gain,S.music&&!channels.has('recital')?(plane?.26:1.11)*musicLevel*(kind?.81:1)*(1-.31*foreground):0);
   if(audition?.pan){
    fade(audition.pan.pan,direction,.064);fade(audition.tone.frequency,clarity,.053);
-   fade(audition.distance.gain,musicLevel,.06)
+   fade(audition.distance.gain,solo?0:musicLevel,.06)
   }
   if(plane&&!droneMotor)startRotors();
   if(droneMotor){
@@ -2010,10 +2037,53 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  let waiting=null,returning=null,storyUntil=-1,gestureUntil=-1,lastCloth=-1,clothDir=1;
  const actionLevels={
   map:[2.37,1.9],box:[1.87,1],ticket:[1.54,1],strip:[1.85,1],
-  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1],midway:[1,1.54]
+  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1],midway:[1,1.54],recital:[1.67,0]
  };
+ // Four short phrases for felt piano and a single bowed string. Schedule
+ // only the next quarter second. Cutting the record, departure and mute
+ // release pending sources, including any later notes in the phrase.
+ const keys=[
+  [.23,50,.48],[.34,57,.41],[.593,65,.77],[1.318,64,.69],[2.07,62,.77],
+  [2.885,45,.41],[2.961,60,.49],[3.302,57,.63],[4.211,64,.51],[4.663,65,.61],
+  [5.332,46,.52],[5.467,53,.39],[5.891,62,.4],[6.949,60,.37],[7.296,57,.29],
+  [7.87,48,.46],[8.012,55,.34],[8.851,64,.48],[9.414,62,.42],[9.919,60,.27],
+  [10.716,53,.41],[10.894,60,.39],[11.479,69,.69],[12.213,67,.54],[12.7,64,.54],
+  [13.36,50,.52],[13.427,57,.48],[13.593,65,.49],[14.572,62,.513]
+ ];
+ const bowed=[[4.945,50,1.614,.94],[6.396,53,1.225,.77],[7.469,52,1.757,.92],
+  [9.065,48,1.668,.811],[10.644,45,1.971,.78],[12.349,48,1.142,.73],[13.32,50,2.881,.751]];
+ function recital(fx,t){
+  const dt=t-fx.start,bus=fx.inside;
+  while(fx.key<keys.length&&keys[fx.key][0]<dt+.262){
+   const [time,k,v]=keys[fx.key++],delay=Math.max(0,time-dt);
+   const hz=440*2**((k-69)/12),p=.191+.007*(k-60);
+   tone(hz,.086*v,3.18,delay,'felt',p,bus,.013,hz*.9996);
+   tone(hz*1.0024,.032*v,2.212,delay+.008,'sine',p-.146,bus,.023,hz);
+   tone(hz*2.005,.027*v,1.48,delay+.013,'sine',p,bus,.006,hz*2.001);
+   air(1166,.035*v,.066,delay,p,bus,1.21,.004);
+   tone(hz,.014*v,2.19,delay+.086,'felt',-.27,bus,.063)
+  }
+  while(fx.bow<bowed.length&&bowed[fx.bow][0]<dt+.262){
+   const [time,k,d,v]=bowed[fx.bow++],delay=Math.max(0,time-dt);
+   const hz=440*2**((k-69)/12),pan=-.226;
+   const notes=[[0,hz*.986,0],[.04,hz*.994,.426]];
+   for(let i=0;i<Math.ceil(9*d);i++){
+    const x=.107+.781*i/Math.ceil(9*d);
+    notes.push([x,hz*(1+.0031*(i%2?1:-1)),.421+.571*Math.sin(x*3.14159)])
+   }
+   notes.push([1,hz*.998,0]);
+   phrase('bow',notes,.053*v,d,delay,pan,bus);
+   phrase('sine',notes,.027*v,d,delay+.016,pan+.074,bus);
+   wash(1637,544,.027*v,d,delay,pan,bus,1.36,.16,.53);
+   tone(hz*.999,.014*v,d*.95,delay+.083,'sine',.31,bus,d*.43)
+  }
+ }
  function endScene(id){
   const fx=channels.get(id);if(!fx)return;
+  if(id==='recital'){
+   for(const source of voiceGroups.get(fx.inside)||[])source.stop(ctx.currentTime+.075);
+   nextMix=0
+  }
   fade(fx.inside.gain,0,.018);fade(fx.outside.gain,0,.024);channels.delete(id)
  }
  function endStories(){
@@ -2026,7 +2096,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   endScene(id);
   const [near,far]=actionLevels[id];
   const fx={save:S,site:S.site,stop:S.detour||0,start:t,end:t+lifetime,inside:g(near),outside:g(far)};
-  fx.inside.connect(room);fx.outside.connect(farField);channels.set(id,fx);
+  fx.inside.connect(id==='recital'?songs:room);fx.outside.connect(farField);channels.set(id,fx);
   if(id!=='cloth'){
    gestureUntil=Math.max(gestureUntil,t+Math.min(2.48,lifetime));nextMix=0;
    nextRoom=Math.max(nextRoom,t+lifetime+.74);
@@ -2240,7 +2310,9 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
    if(t>fx.end||fx.save!==S||fx.site!==S.site||fx.stop!==(S.detour||0)){
     endScene(name);continue
    }
-   if(name==='visit'){
+   if(name==='recital'){
+    if(!snowDistrict.performing()||citySky)endScene(name);else recital(fx,t)
+   }else if(name==='visit'){
     if(panel||S.event){endScene(name);continue}
     if(!fx.signal&&t>=fx.ready){
      fx.signal=true;homeSignal(fx.site,fx.outside,true)
@@ -2845,7 +2917,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
    nextVinylPop=t+random(.35,1.65);
    air(random(2800,5800),random(.018,.045)*(.5+.5*vDist),.012,0,vPan+random(-.1,.1),songs,2.6,.001)
   }
-  if(vinylOn&&!S.music&&t>=nextVinylChord){
+  if(vinylOn&&!S.music&&!channels.has('recital')&&t>=nextVinylChord){
    nextVinylChord=t+3.2;
    const ch=vinylChords[vinylStep++%vinylChords.length];
    ch.forEach((k,i)=>tone(freq(k),(.019-.002*i)*(.45+.55*vDist),3.1,i*.09,'felt',vPan*.6+(i-1.5)*.14,songs,.12))
@@ -3054,5 +3126,6 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  }
  document.addEventListener('visibilitychange',audiomix);
  animators.push(advance);
- return {catBus:()=>playing()?room:null,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}
+ const recitalOn=()=>channels.has('recital'),canListen=()=>!muted&&levels[2]>0;
+ return {recitalOn,canListen,catBus:()=>playing()?room:null,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSound,coveSound,cableSound,poleSound,floatSound,refugeSound,ambientSound,glassSample,earMix,earSample}
 })();

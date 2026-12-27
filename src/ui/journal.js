@@ -969,6 +969,7 @@ book.addEventListener('click',async e=>{
  case 'poleWatch':poleSequence.again();break;
  case 'floatView':floatLine.view();break;
  case 'lampView':if(!S.event&&!S.blinds&&!S.detour&&here().guide)poleSequence.faceLine();break;
+ case 'playhouse':playhouse(x);break;
  case 'passView':passView(x);break;
  case 'harbourView':harbourView(x);break;
  case 'alpineView':alpineView(x);break;

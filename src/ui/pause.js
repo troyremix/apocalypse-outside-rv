@@ -59,5 +59,5 @@ const pauseMenu=(()=>{
   e.preventDefault();const rows=[...actions.children].filter(el=>!el.hidden),i=rows.indexOf(document.activeElement);
   rows[(i+(e.code==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()
  });
- return {open}
+ return {open,resume}
 })();

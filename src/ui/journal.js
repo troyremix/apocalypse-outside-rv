@@ -500,7 +500,7 @@ function renderBook(line='',error=false,preserve=false){
  const fns={start:todayPage,explore:explorePage,usb:usbPage,install:installPage,works:worksView,stops:stopsPage,window:windowPage,tune:receiver.view,camp:campView,shop:shopView,rig:rigView,trade:tradeView,home:homeView,phone:phoneView,danger:dangerView,notes:notesView,map:mapView,story:storyView};
  const page=pageNames[bookTab],bodyHTML=(fns[bookTab]||otherView)();
  const icons=journalNavigation();
- book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${(S.event||watchTitle())&&bookTab!=='danger'?navTo(S.vigil?.fault&&!S.event?'抢修':S.event?'⚠ 险情':'预警','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
+ book.innerHTML=`<div class="bookhead"><div class="inline">${svg(page[1])}<h2>${page[0]}</h2><div class="ticketBalance" role="status" aria-atomic="true">${tickets.content()}</div><small>　07 号房车　 /　${spotName()}</small></div><div class="inline"><span>${clockLabel()}</span><button data-do="manual" aria-label="随车指南" title="随车指南">指南</button>${btn(storedTrip?'结束参观':'参观满配车','visit','','chosen')}${(S.event||watchTitle())&&bookTab!=='danger'?navTo(S.vigil?.fault&&!S.event?'抢修':S.event?'⚠ 险情':'预警','danger'):''}${btn(svg('close'),'close','','quiet')}</div></div>
  <div class="supplies">${['rep','energy','steel','wire','cloth','food','water','green','fuel'].map(k=>'<span>'+stores[k]+'<strong data-store="'+k+'">'+S.bag[k]+'</strong></span>').join('')}</div>
  <div class="jBody"><div class="jNav">${icons}</div><div class="jScroll">${bodyHTML}</div></div>
  <div class="bookfoot ${error?'err':line?'live':''}"><span>${escHTML(line||(S.event?distress[S.event.kind][0]+'　·　安全驻车，随时可回到窗边。':bookTab==='shop'?'制造消耗材料，购置只花路票，任选一种。缺少配件时点「看步骤」。':bookTab==='start'?(dayPlanMod.cabinDay(S)?'想做哪件就做哪件。看雪、喝茶和调灯不耗时。':'时间仅供参考 · 点时段查看安排，深夜也可出行。'):'按 B 或 Esc 收起手册。'))}</span>${bookTab==='start'?'':navTo('回到今日','start')}<small>${storedTrip?'参观中 · 不存档':fieldTrial?'试玩中 · 临时新档':savedOK?'✓ 本机已保存':'请导出备份'}</small></div>`;
@@ -881,6 +881,7 @@ book.addEventListener('click',async e=>{
  const x=el.dataset.ref,a=el.dataset.do==='planRoom'?roomDoor(x):el.dataset.do;
  if(citySky&&['firstRain','snowback','sighting'].includes(a))cyberCity.exit(true);
  switch(a){
+ case 'manual':roadGuide.open('book');break;
  case 'pierQuote':
   el.parentElement.innerHTML=btn('取消','pierCancel')+prime('确认回收 · 6 电量 / 2 小时','pierRecover','auto');break;
  case 'pierCancel':renderBook('',false,true);break;

@@ -1,0 +1,73 @@
+#manual{margin:auto;width:min(1030px,94vw);height:min(752px,92dvh);padding:0;max-width:none;max-height:none;background:#151c1b;color:#ede9df;border:1px solid #e6ca9947;border-radius:12px;box-shadow:0 28px 92px #080b0cd9;text-align:left;overscroll-behavior:contain}
+#manual[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+#manual::backdrop{background:#080e10a6;backdrop-filter:blur(6px)}
+#manual button{font-size:14px;color:#dcd9cb;padding:7px 13px;border-radius:5px;min-height:38px}
+#manual button:hover{background-color:#f1d6a51a;color:#ffedcd}
+#manual button:focus-visible,#manualSearch:focus-visible{outline:2px solid #e3ba7c;outline-offset:-2px}
+#manual button[aria-pressed=true],#manual button[aria-current=true]{background:#d9b78422;color:#f9d599}
+.manualTitle,.manualTools{min-width:0;display:flex;align-items:center;justify-content:space-between;padding:16px 23px 12px;gap:12px}
+#manualName{font:normal 24px/1.45 var(--serif);letter-spacing:.1em;color:#f2deb8}
+#manualBack,#manualIndex{border:1px solid #dbcaac40}
+.manualTools{padding-top:0;border-bottom:1px solid #ebd2a626}
+.manualTools label{display:flex;align-items:center;background:#0f1616;border:1px solid #e0c9a642;border-radius:5px;width:31%;position:relative}
+#manualSearch{padding:10px 58px 10px 12px;background:none;min-width:0;width:100%;border:none;line-height:1.6;color:#fcf3e4;user-select:text;touch-action:auto;font-family:inherit;font-size:14px}
+#manualSearch::placeholder{color:#b4b8ae}
+#manualCount{position:absolute;right:11px;pointer-events:none;color:#cfba94;font-size:12px}
+#manualTabs{min-width:0;display:flex;overflow:auto;touch-action:pan-x;scrollbar-width:thin;gap:3px;max-width:69%}
+#manualTabs button{flex-shrink:0}
+.manualPages{display:grid;grid-template-columns:32% minmax(0,1fr);min-height:0}
+#manualList,#manualBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#71634e transparent;touch-action:pan-y;min-height:0}
+#manualList{padding:10px;border-right:1px solid #dcc19a26;background:#10171570}
+#manualList button{display:block;text-align:left;white-space:normal;line-height:1.65;width:100%;padding:10px 16px;border-left:2px solid transparent}
+#manualList button[aria-current=true]{border-left-color:#deb579}
+#manualSheet{display:flex;flex-direction:column;min-height:0}
+#manualIndex{display:none}
+#manualBody{padding:25px clamp(24px,3.3vw,52px) 32px;isolation:isolate;position:relative;color:#e1e1d6;background:linear-gradient(145deg,#202a26,#191f1e 95%);height:100%;outline:none}
+#manualBody::before{content:"";position:absolute;inset:0 0 auto;height:160px;background-size:cover;background-position:50% 41%;opacity:.34;mask-image:linear-gradient(#000,transparent);z-index:-1}
+#manualBody small{color:#f3cf99;letter-spacing:.12em}
+#manualBody h3{margin:9px 0 13px;font:normal clamp(22px,2.1vw,32px)/1.4 var(--serif);color:#fff4db;letter-spacing:.055em}
+#manualBody h4{color:#e2bf86;display:flex;align-items:center;font-size:14px;letter-spacing:.12em;font-weight:500;margin:18px 0 5px;gap:14px}
+#manualBody h4:after{content:"";flex:1;height:1px;background:#e9d4ae26}
+#manualBody p{font:normal 15px/1.85 "Microsoft YaHei","PingFang SC",sans-serif;color:#e3e4da;overflow-wrap:anywhere}
+#manualBody p.lead{font-size:16px;color:#f2e5cc}
+#manualBody p.now{color:#c6e0d1;border-left:2px solid #88ac9c;padding:7px 13px;margin-top:13px;background:#a0dec00c}
+#manualBody button,#helpGuide{margin:20px 12px 0 0;padding:9px 17px;background:#e5cda4;color:#261e12;border-radius:5px;font-size:14px}
+#helpGuide{margin:14px 0 0;width:100%;min-height:42px;justify-content:space-between}
+#manualBody button:hover,#helpGuide:hover{background:#fae1b6;color:#261e12}
+@media(max-width:860px){
+ .manualTools{flex-direction:column;gap:5px;align-items:stretch;padding-bottom:6px}
+ .manualTools label,#manualTabs{width:100%;max-width:100%}
+ #manualTabs button{padding-inline:10px}
+}
+@media(max-width:680px),(max-height:530px){
+ #manual{height:100dvh;width:100vw;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ .manualTitle{padding:8px 13px}
+ #manualName{font-size:18px}
+ #manualBody{padding:18px 20px}
+ #manualBody p{font-size:14px}
+ .manualTools{padding:0 12px 4px}
+ .manualPages{display:flex}
+ #manualList,#manualSheet{width:100%}
+ #manualList:empty,.detail #manualList,#manual:not(.detail) #manualList:not(:empty)+#manualSheet{display:none}
+ #manual #manualIndex{display:block;margin:6px auto 6px 14px}
+ #manual.detail .manualTools{display:none}
+ #manualList button{padding:11px;font-size:15px}
+ #manualList button[aria-current=true]:after{content:"　›"}
+}
+@media(max-height:530px){
+ .manualTools{flex-direction:row;align-items:center}
+ .manualTools label{width:40%}
+ #manualTabs{max-width:58%}
+}
+@media(max-aspect-ratio:4/5){
+ .homeContent:has(#homeGuide){padding-top:max(1dvh,min(46dvh,100dvh - 340px))}
+ #homeActions:has(#homeGuide) button{min-height:6.4dvh}
+}
+@media(max-height:535px) and (orientation:landscape){
+ #homeScreen .homeContent:has(#homeGuide){top:44%}
+ #homeActions:has(#homeGuide) button{min-height:8.5vh}
+}
+@media(max-width:455px){
+ #book .bookhead [data-do=manual]{min-height:32px;padding-inline:6px;font-size:12px}
+ #book .bookhead .inline{gap:4px}
+}

@@ -52,9 +52,12 @@ const obstacles=[
   if(bedBook.frame(dt)||player==='bed'&&bedSwitch.preview())return;
   // A slight turn toward the mug keeps both targets in reach on narrow screens.
   const narrow=player==='winterSeat'||player==='rocker'||player==='fireside'?clamp((.79-cam.aspect)/.33,0,1):0;
-  cam.position.copy(pos);cam.rotation.set(pitch,yaw+(player==='rocker'?.10:player==='fireside'?-.06:-.17)*narrow,0,'YXZ');
+  // Keep the computer, latch, picture and lamp in reach even on a tall phone.
+  const deskRoom=player==='desk'&&normalFov>=46?clamp((.67-cam.aspect)/.2,0,1):0;
+  const turn=deskRoom&&normalFov===destinations.desk[5]?.047*deskRoom:0;
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw+turn+(player==='rocker'?.10:player==='fireside'?-.06:-.17)*narrow,0,'YXZ');
   const portrait=innerWidth<innerHeight;
-  const angle=shotAngle(portrait?Math.max(normalFov,80+14*narrow):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi));
+  const angle=shotAngle(portrait?Math.max(normalFov,80+14*narrow+7*deskRoom):Math.min(normalFov,2*Math.atan(Math.tan(1.016)/cam.aspect)*180/pi));
   if(Math.abs(cam.fov-angle)>.001){cam.fov=angle;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld()
  }
@@ -65,11 +68,14 @@ const obstacles=[
   if(player!=='walk')yaw=clamp(yaw,lockX-1.835,lockX+1.835)
  }
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ // Pointerup already acts on the object. Suppress the synthesized tap on
+ // controls or the backdrop of a dialog that may now cover the canvas.
+ canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  canvas.addEventListener('pointerdown',e=>{
   if(flight.active||S.travel||inMotion||terminal||benchmark.active)return;
   if(tour.active)tour.showPanel();
   if(locked()){if(tip)act(tip.kind);return}
-  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId,breaker:busPanel.start(e),hem:windowDrape.start(e)}
+  canvas.focus();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0,id:e.pointerId,breaker:busPanel.start(e),hem:windowDrape.start(e),latch:windowLatch.start(e)}
  });
  document.addEventListener('mousemove',e=>{if(locked())look(e.movementX,e.movementY);if(hiddenUI()&&e.clientY<116)wake()});
  canvas.addEventListener('pointermove',e=>{
@@ -78,13 +84,15 @@ const obstacles=[
   drag.dist+=Math.abs(x)+Math.abs(y);drag.x=e.clientX;drag.y=e.clientY;
   if(drag.breaker){if(drag.dist>=7)busPanel.pull(drag.breaker,e);return}
   if(drag.hem){if(drag.dist>=7)windowDrape.pull(drag.hem,e);return}
+  if(drag.latch){if(drag.dist>=7)windowLatch.pull(drag.latch,e);return}
   look(x,y,e.pointerType==='touch')
  });
  canvas.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const tap=drag.dist<7,grip=drag.hem,breaker=drag.breaker;drag=null;if(locked()||tour.active)return;
+  const tap=drag.dist<7,grip=drag.hem,breaker=drag.breaker,latch=drag.latch;drag=null;if(locked()||tour.active)return;
   if(!tap){
    if(breaker)return busPanel.finish(breaker);
+   if(latch)return windowLatch.finish(latch,e);
    if(grip&&grip.owner===S&&!terminal&&!inMotion)roadAction('drawDrape',Math.round(100*grip.amount));
    return
   }
@@ -98,6 +106,7 @@ const obstacles=[
   }
  });
  canvas.addEventListener('pointercancel',()=>drag=null);
+ canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null});
  document.addEventListener('pointerlockchange',()=>{clear();if(locked())msg('移动鼠标环视　·　Esc 释放鼠标',2150)});
  document.addEventListener('pointerlockerror',()=>msg('可以按住鼠标拖动视角。'));
  const joy=$('stick');function joyMove(e){

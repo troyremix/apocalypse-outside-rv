@@ -500,6 +500,10 @@ const windowDesk=(()=>{
  cards.addEventListener('pointerover',e=>{usingKeys=false;touched=Array.from(cards.children).indexOf(e.target.closest('button'))});
  cards.addEventListener('pointerleave',()=>touched=-1);
  const cast=new T.Raycaster(),hoverPoint=V(),lampReach=items.find(item=>item.kind==='light').bounds,cupReach=new T.Box3(V(cupX-.071,top,cupZ-.073),V(cupX+.114,top+.158,cupZ+.073));
+ function reading(){
+  const line=turnReading();
+  badge(line,line.startsWith('阅读灯')?1.8:4)
+ }
  function deskItem(e){
   if(sideView||modeTime<.99||magnify&&!wide||e.target.closest('button'))return '';
   cast.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);
@@ -544,7 +548,7 @@ const windowDesk=(()=>{
   if(dialog.classList.contains('deskClean')&&touch){cleanView();return}
   if(item==='station'){peek();return}
   if(item==='cup'){drinkNow();return}
-  if(item==='lamp'){badge(turnReading(),1.8);return}
+  if(item==='lamp'){reading();return}
   if(dialog.classList.contains('deskClean')){dialog.classList.remove('deskClean');return}
   if(closeUp){
    if((tracking||returnToSpan)&&!cleaning){panorama();shelf();return}
@@ -580,7 +584,7 @@ const windowDesk=(()=>{
    snapshotWanted=S;badge('已按下快门　·　照片可在旅记里查看。',1.7)
   }
   else if(k==='KeyP')closeModal();
-  else if(k==='KeyL'){if(e.shiftKey)badge(turnReading(),1.8);else toggleL()}
+  else if(k==='KeyL'){if(e.shiftKey)reading();else toggleL()}
   else if(k==='KeyR'&&!S.event){weather();shelf()}
   else if(k==='KeyQ'){if(closeUp)aim.onclick();else approach(true)}
   else if(k==='KeyZ'&&(wide||hasBoard()))zoom.click();

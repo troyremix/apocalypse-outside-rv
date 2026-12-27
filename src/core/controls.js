@@ -84,14 +84,20 @@ const paths={
   if(citySky)return cyberCity.setMode((cyberCity.mode+1)%cyberCity.modes.length);
   if(S.event){showBook('danger');return}rain=!rain;S.snowTime=0;S.wet=rain;S.skyHold=false;S.weatherWatch=false;if(rain)resetRain(390);saveRoad();redraw();audiomix();ui();note(rain?[293,220]:[220,294],.018)}
  function turnReading(){
-  S.readLow=!S.readLow;saveRoad();tap(S.readLow?407:563,.28,.063);
+  const result=applyRoadEdit(()=>{S.readLow=!S.readLow});
+  if(!result.ok){
+   const warning=result.error||roadWriteNotice('保存失败，已保留阅读灯的原档位。');
+   if(!$('pc').open)msg(warning,4200);
+   return warning
+  }
+  tap(S.readLow?407:563,.28,.063);
   const label='阅读灯　·　'+(S.readLow?'低档':'高档')+((bedView()?.lights??lit)?'':'　·　L 开启车内照明');
   if(!$('pc').open)msg(label,1850);
   return label
  }
  function toggleL(){if(bedView()){bedLook.preset.lights=!bedLook.preset.lights;tap(643,.33,.09);ui();return}lit=!lit;S.lights=lit;
   const saved=saveRoad();
-  if(!saved&&!storedTrip&&!fieldTrial&&!previewEntry){lit=!lit;S.lights=lit;msg('照明未能保存，已保留原来的灯光。');ui();return}
+  if(!saved&&!storedTrip&&!fieldTrial&&!previewEntry){lit=!lit;S.lights=lit;msg('照明未能保存，已保留原来的灯光。');ui();return false}
   if(player==='breaker')cue('cabinetTouch');else tap(643,.33,.09);
   ui()
  }
@@ -248,8 +254,7 @@ const paths={
    if(obj.kind==='fridge'&&fridge&&bottle?.cold)continue;
    if((obj.kind==='pc'&&has('computer'))||(obj.kind==='sound'&&has('radio')))continue;
    if(player!=='walk'&&(!['light','pc','tea'].includes(obj.kind)||player!=='desk'))continue;
-   if(!ray.ray.intersectBox(obj.bounds,intersection))continue;
-   const t=intersection.distanceTo(cam.position);
+   const t=obj.reachAt?obj.reachAt(ray.ray):ray.ray.intersectBox(obj.bounds,intersection)?intersection.distanceTo(cam.position):Infinity;
    if(t<.007||t>obj.reach)continue;
    if(t<d){d=t;result=obj}
   }
@@ -261,7 +266,12 @@ const paths={
   const panel=busPanel.hit(ray.ray);if(panel&&panel.t<d)return panel;
   const kit=watchKit.hit(ray.ray);if(kit&&kit.t<d)return kit;
   const memoryItem=harborShelf.hit(ray.ray);if(memoryItem&&memoryItem.t<d)return memoryItem;
-  const glassItem=objectByGlass(ray.ray);if(glassItem&&glassItem.t<d)return glassItem;
+  const glassItem=objectByGlass(ray.ray);
+  if(glassItem&&glassItem.t<d){
+   if(glassItem.kind!=='misttoggle')return glassItem;
+   // The heater sits behind the screen, shade and projecting brass handle.
+   d=glassItem.t;result=glassItem
+  }
   const pet=catFriend.hit(ray.ray);if(pet&&(pet.t<d||['passenger','sofa','bed'].includes(result?.kind)))return {...pet,name:pet.label};
   const suite=interiors.hit(ray.ray);if(suite&&(suite.t<d||result?.kind==='sofa')){d=suite.t;result=suite}
   const homeItem=living.hit(ray.ray);if(homeItem&&(homeItem.t<d||result?.kind==='sofa')){d=homeItem.t;result=homeItem}
@@ -273,7 +283,7 @@ const paths={
   const socket=usbStationPick(ray.ray);
   if(socket<d)return {kind:'decor:usb',name:'数码充电 · 查看功率'};
   const found=decoratePick(ray.ray);
-  if(found&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
+  if(found&&!(result?.kind==='misttoggle'&&found.kind==='frame')&&!(terrace.open&&found.kind==='brace')&&(found.t<d||result?.kind==='entry'&&found.kind==='brace'||result?.kind==='bed'&&found.kind==='pillow'))return {kind:'decor:'+found.kind,name:decorLabels[found.kind]||blueprints[found.kind]?.title};
   return result||floatLine.pick(ray.ray)||frostWorks.pick(ray.ray)||ashPaperHit(ray.ray)||fogCoachHit(ray.ray)||fieldPick(ray.ray)
  }
  function prompts(){
@@ -286,6 +296,7 @@ const paths={
   if(tip?.kind==='reserve')title+=' · '+drinkMod.reserveTotal(S)+' / '+(S.reserve.rows*drinkMod.RESERVE_WIDTH);
   if(tip?.kind==='tea')title=cupAction();
   if(title===lastUse)return;lastUse=title;
+  $('use').classList.toggle('deskPrompt',player==='desk'&&tip?.kind!=='readAsh');
   $('use').classList.toggle('usbPrompt',tip?.kind==='decor:usb');
   $('use').classList.toggle('ticketPrompt',tip?.kind==='readAsh');
   $('dot').classList.toggle('hit',!!tip);$('use').hidden=!tip;$('use').innerHTML='<kbd>E</kbd>'+title;

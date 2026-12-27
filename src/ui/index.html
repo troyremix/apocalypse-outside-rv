@@ -35,6 +35,7 @@ kbd{font:12px/1.6 "Segoe UI",sans-serif;letter-spacing:.04em;display:inline-flex
 #dot.hit{outline:1px solid #ffefc5de;outline-offset:5px}
 #use{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);height:36px;gap:8px;font-size:13px;border-color:#fff3d749;border-radius:8px;padding:0 12px}
 body.atBreaker #use{top:78%;white-space:nowrap}
+@media(orientation:portrait){body #use.deskPrompt{top:30%;white-space:nowrap;max-width:96vw}}
 body.atBreaker #dot.hit{opacity:.67;outline-color:#ffe8ca92;outline-offset:2px}
 #breakerHand:not([hidden]){position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);top:13%;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:9px;border-color:#e3c08a61}
 @media(max-aspect-ratio:1/1){#breakerHand:not([hidden]){top:max(130px,18vh)}}

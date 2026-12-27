@@ -195,7 +195,8 @@ const top=.751;
  }
  action('light','调节阅读灯',-.957,1.238,-1.369,.207,2.7);
  // Laptop running a physical, changeable route terminal
- const laptop=group(A,-.721,top,-1.329,.275);
+ // Allow a finger's width between the chassis and the open journal.
+ const laptop=group(A,-.733,top,-1.329,.275);
  laptop.scale.setScalar(1.15);
  box(laptop,0,.011,0,.398,.022,.26,iron,.01,2);
  box(laptop,0,.021,0,.383,.004,.253,slate,.004);

@@ -1874,20 +1874,20 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   // The press seal damps grit and glass knocks more than distant wind.
   // Releasing the inner cam transmits some of that texture; no change to
   // indoor heaters, music, dialogue or the drone's own microphone.
-  const pressed=frame&&(!!paneTrial||!S.paneEcho);
+  const release=frame?windowLatch.mix:0;
   const pan=plane?0:steer(1.72,-4.19);
   fade(rushPan.pan,lerp(pan*.42+.22*Math.sin(t*.49),.69*steer(.52+2.09*shelterWeather.sweep,-2.87),push),.16);
   const cloth=plane||travel?0:windowDrape.mix.value*(.41+.41*near+.18*facing);
-  fade(filter.frequency,plane?4280:damp((night>.46?2270:2900)*(pressed?.49:frame?.9:1)*(1-.62*cloth),492));
+  fade(filter.frequency,plane?4280:damp((night>.46?2270:2900)*(frame?lerp(.49,.9,release):1)*(1-.62*cloth),492));
   // Turning towards the galley takes the edge off direct impacts, while
   // the room, distant sky, low frame resonance and radio remain independent.
   const presence=travel?1:.47+.23*near+.39*facing;
   const lining=seat==='bed'&&!plane&&!travel&&typeof rearVeranda!=='undefined'?rearVeranda.lining:0;
-  fade(closeFilter.frequency,(plane?7130:damp((seat==='bed'?2460:3960)*(pressed?.40:frame?.87:1)*presence*(1-.58*cloth),787))*(1-.32*lining),.116);
-  fade(skinTone.frequency,damp((pressed?925:frame?1390:1590)*(1-.28*cloth),770));
-  fade(screen.gain,plane?1.08:damp(pressed?.68:1,.42)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
-  fade(shell.gain,plane?1.18:damp(pressed?.57:frame?.94:1,.4)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth)*(1-.16*lining),.16);
-  fade(skin.gain,damp(pressed?.77:frame?.95:1,.62),.12);
+  fade(closeFilter.frequency,(plane?7130:damp((seat==='bed'?2460:3960)*(frame?lerp(.40,.87,release):1)*presence*(1-.58*cloth),787))*(1-.32*lining),.116);
+  fade(skinTone.frequency,damp((frame?lerp(925,1390,release):1590)*(1-.28*cloth),770));
+  fade(screen.gain,plane?1.08:damp(frame?lerp(.68,1,release):1,.42)*windowSide*(travel?.53:1)*(lined?.83:1)*(1-.38*cloth),.16);
+  fade(shell.gain,plane?1.18:damp(frame?lerp(.57,.94,release):1,.4)*(.57+.61*at(0,-1.62))*(lined?.78:1)*(travel?1:.77+.23*facing)*(1-.29*cloth)*(1-.16*lining),.16);
+  fade(skin.gain,damp(frame?lerp(.77,.95,release):1,.62),.12);
   const warming=S.demister&&S.defog?.029*at(.46,-1.72):0;
   fade(heater,(.139+.033*night+warming+.024*Math.cos(t*.761))*(hasPart('heater')?1.14:1)*damp(1-.13*push,1.12),.41);
   fade(vent,(hasPart('air')?.057:.027)*(.72+.21*Math.sin(t*.78)));

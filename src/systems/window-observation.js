@@ -206,7 +206,7 @@ function objectByGlass(ray){
   if(t<Infinity)return {kind:'shiftframe',name:'移动'+landmarks[display].keepsake+' · '+frameSites[(S.framePlace+1)%3][0],t}
  }
  if(S.demister){
-  const t=test(.52,.862,-1.717,1.993,.021,.019);
+  const t=Math.min(test(-.424,.919,-1.707,touch?.067:.049,touch?.035:.025,.019),test(.52,.862,-1.717,1.993,.021,.019));
   if(t<Infinity)return {kind:'misttoggle',name:S.defog?'关闭除雾条':'加热除雾条',t}
  }
 }
@@ -262,8 +262,23 @@ function keepsakes(){
  }
  box(strip,.52,.858,-1.735,4.026,.022,.017,paint,.005);
  for(let i=0;i<68;i++)box(strip,-1.425+i*.058,.861,-1.722,.035,.009,.004,bronze);
+ // Clip-on heater switch above the liner dial. The three engraved heat
+ // strokes stay legible when the pin light is dark.
+ const toggle=group(strip,-.424,.919,-1.718);
+ box(toggle,0,-.034,-.012,.052,.069,.016,iron,.004);
+ box(toggle,0,0,0,.093,.044,.024,bronze,.007,3);
+ box(toggle,0,0,.011,.084,.038,.009,ebony,.005,2);
+ rim(toggle,0,0,.015,.081,.035,.004,.0013,.0011,brass);
+ for(const s of [-.009,0,.009]){
+  const x=s-.014;
+  tube(toggle,[[x-.002,-.009,.016],[x+.001,-.003,.016],[x-.001,.003,.016],[x+.002,.009,.016]],.00102,ivory,9)
+ }
+ box(toggle,-.014,-.011,.016,.031,.0017,.0018,ivory);
+ cyl(toggle,.021,0,.017,.012,.008,brass,.0115,28,Q);
+ cyl(toggle,.021,0,.021,.0098,.003,rubber,.0098,28,Q);
  batch(strip);
  const indicator=basic(0xffce91);box(strip,-1.469,.856,-1.719,.019,.013,.004,indicator,.002);
+ cyl(strip,-.403,.919,-1.695,.007,.002,indicator,.007,28,Q);
  animators.push(()=>{
   const selected=S.places.findIndex(p=>p.display);gallery.visible=selected>=0;
   lampShelf.visible=selected>=0&&frameSite()===lampFrame;

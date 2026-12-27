@@ -22,6 +22,33 @@ const decoratePick=(()=>{
    }
   })
  }
+ // Capture the rigid parts before batching. A big axis-aligned box for a
+ // tilted monitor also covers the empty air above its keyboard. Use the
+ // actual panel and foot in local space so the latch stays within reach.
+ function deskParts(...parts){
+  const outer=new T.Box3(),cursor=V(),cast=new T.Ray();
+  const shells=parts.map(([node,x,y,z,w,h,d,pad=.008])=>{
+   node.updateWorldMatrix(true,false);
+   const pose=node.matrixWorld.clone(),inv=pose.clone().invert();
+   const shell=new T.Box3().setFromCenterAndSize(V(x,y,z),V(w,h,d)).expandByScalar(touch?pad:.004);
+   outer.union(shell.clone().applyMatrix4(pose));
+   return {shell,pose,inv}
+  });
+  return ray=>{
+   if(!ray.intersectsBox(outer))return Infinity;
+   let best=Infinity;
+   for(const {shell,pose,inv} of shells){
+    if(!cast.copy(ray).applyMatrix4(inv).intersectBox(shell,cursor))continue;
+    best=Math.min(best,cursor.applyMatrix4(pose).distanceTo(ray.origin))
+   }
+   return best
+  }
+ }
+ items.find(o=>o.kind==='pc').reachAt=deskParts(
+  [screen,0,.123,0,.399,.245,.017],[laptop,0,.012,0,.398,.027,.26,.012]);
+ items.find(o=>o.kind==='light').reachAt=deskParts(
+  [task,0,.037,0,.25,.075,.25,.022],[task,0,.274,0,.05,.429,.05,.021],
+  [task,.262,.466,.058,.356,.146,.356,.018],[task,.136,.581,.026,.302,.099,.104,.016]);
  const oldLaptop=swap(laptop),oldRadio=swap(radio);
  collectTextile(A);
  const litLed=basic(0xc1dbbc),amber=basic(0xdab171);
@@ -29,7 +56,7 @@ const decoratePick=(()=>{
  const labelScreen=(w,h,draw)=>basic(0xffffff,{map:canvasMap(w,h,draw)});
  const clamp01=t=>clamp(t,0,1);
  // Desk. The phone rests on its own folding folio, independent of charging.
- const phone=group(item('phone'),.005,top,-1.214,-.135);
+ const phone=group(item('phone'),-.108,top,-1.374,-.135);
  grainBox(phone,0,.004,-.033,.083,.008,.104,leather,.003);
  const handset=group(phone,0,.094,-.018);
  handset.rotation.x=-.32;
@@ -40,7 +67,8 @@ const decoratePick=(()=>{
  face(handset,0,.074,.0069,.023,.006,.003,rubber);
  box(handset,.042,.022,0,.002,.026,.005,bronze,.001);
  tube(phone,[[0,.015,-.076],[0,.021,-.073],[0,.106,-.039]],.004,leather);
- hit('phone',.005,.847,-1.232,.098,.184,.083);
+ hotspots.push({kind:'phone',action:'phone',range:2.66,
+  reachAt:deskParts([handset,0,0,0,.085,.174,.014,.006],[phone,0,.004,-.033,.084,.01,.104])});
  let wallpaperKey='';
  function refreshPhone(){
   const charge=Math.round(S.battery),key=charge+''+S.charging+rain+weatherInfo()[1];
@@ -56,19 +84,24 @@ const decoratePick=(()=>{
   c.fillStyle='#ffffff58';c.fillRect(59,577,206,7);c.fillStyle=S.charging?'#a0d6a5':'#f3e1c2';c.fillRect(59,577,206*charge/100,7);
   c.fillStyle='#eee';c.fillRect(121,638,82,5);wallpaper.needsUpdate=true
  }
- const pad=group(item('charger'),-.073,top,-1.421);
+ const pad=group(item('charger'),-.371,top,-1.441);
  box(pad,0,.019,0,.125,.039,.086,enamel,.014,3);
  box(pad,0,.039,0,.107,.004,.068,iron,.002);
  for(let i of [-1,1]){box(pad,i*.026,.022,.044,.023,.009,.005,nickel,.002);box(pad,i*.026,.022,.047,.018,.006,.003,rubber)}
  const chargingLed=basic(0x8f876a);
  box(pad,0,.042,0,.032,.002,.005,chargingLed,.001);
- tube(pad,[[.05,.015,-.035],[.116,.007,-.08],[.114,.008,-.166],[.135,.009,-.224]],.003,rubber);
+ // The supply lead and the short phone cord run in the channel behind
+ // the open book, clear of the seal dial and the edge of the coaster.
+ tube(pad,[[-.047,.016,-.038],[-.05,.004,-.094],[-.022,.004,-.148],[.029,.017,-.22],[.037,.007,-.23]],.003,rubber);
+ cyl(pad,.037,.003,-.23,.016,.006,bronze,.016,24);
+ cyl(pad,.037,.006,-.23,.012,.003,rubber,.011,20);
  const cord=group(scene);
- tube(cord,[[-.047,.772,-1.371],[.066,.757,-1.313],[.074,.756,-1.164],[.032,.756,-1.129],[.008,.759,-1.161],[.008,.765,-1.184]],.0026,ivory,38);
- box(cord,.008,.765,-1.18,.012,.007,.024,ivory,.003);
- hit('charger',-.073,.781,-1.421,.149,.067,.115);
+ tube(cord,[[-.345,.773,-1.394],[-.343,.77,-1.366],[-.287,.755,-1.342],[-.222,.754,-1.34],
+  [-.16,.754,-1.322],[-.126,.755,-1.327],[-.112,.761,-1.342]],.0026,ivory,38);
+ box(cord,-.11,.763,-1.353,.012,.007,.024,ivory,.003).rotation.y=-.135;
+ hit('charger',-.371,.781,-1.441,.134,.054,.097);
  // Replacement workstation, brushed bronze trim and a discrete mechanical keyboard.
- const system=group(item('computer'),-.695,top,-1.458,.252);
+ const system=group(item('computer'),-.745,top,-1.458,.252);
  box(system,0,.008,-.041,.218,.016,.132,iron,.007);
  box(system,0,.108,-.082,.073,.211,.026,bronze,.011);
  const panel=group(system,0,.208,-.049);panel.rotation.x=-.127;
@@ -85,10 +118,12 @@ const decoratePick=(()=>{
  roundSeam(system,.231,.02,.101,.066,.094,.033,bronze,.00073,-Q);
  ball(system,.231,.016,.101,.034,.017,.051,iron);
  box(system,.231,.033,.085,.005,.005,.012,nickel,.002);
- hit('computer',-.695,.961,-1.505,.558,.323,.158);
- hit('computer',-.688,.774,-1.319,.426,.046,.11);
+ hotspots.push({kind:'computer',action:'computer',range:2.66,reachAt:deskParts(
+  [panel,0,0,0,.558,.309,.029],[system,0,.108,-.082,.073,.211,.026],
+  [system,0,.008,-.041,.218,.016,.132],[system,-.018,.014,.14,.363,.03,.131,.012],
+  [system,.231,.019,.101,.069,.039,.103,.013])});
  // A small expedition print, glazed pottery and a bracketed run of clothbacks.
- const photo=group(item('photo'),-.245,top,-1.555,.086);
+ const photo=group(item('photo'),-.224,top,-1.555,.086);
  const mount=group(photo,0,.099,0);mount.rotation.x=-.174;
  grainBox(mount,0,0,0,.202,.194,.016,wood,.005);
  box(mount,0,0,.009,.185,.176,.003,0xe6d7b8);
@@ -113,7 +148,7 @@ const decoratePick=(()=>{
  }
  surface(mount,0,.006,.011,.16,.142,negative);
  rod(photo,[0,.12,-.017],[0,.002,-.072],.006,bronze);
- hit('photo',-.245,.851,-1.555,.202,.198,.067);
+ hotspots.push({kind:'photo',action:'photo',range:2.66,reachAt:deskParts([mount,0,0,.002,.202,.194,.021])});
  const shelf=group(item('books'),.457,top,-1.33,0);
  for(let j=0;j<7;j++){
   const x=j*.043,h=.202+.031*Math.sin(j*8.41),c=[sage,taupe,leather][j%3];
@@ -126,7 +161,7 @@ const decoratePick=(()=>{
   box(shelf,x+(x>0?.025:-.025),.004,0,.055,.008,.116,bronze,.003)
  }
  hit('books',.586,.873,-1.33,.337,.249,.17);
- const herb=group(item('plant'),.142,top,-1.514);
+ const herb=group(item('plant'),.207,top,-1.494);
  lathe(herb,0,0,0,[[0,0],[.067,0],[.069,.01],[.079,.095],[.077,.118],[.063,.123],[.06,.11]],clay);
  for(let i=0;i<4;i++)ring(herb,0,.083+i*.007,0,.078,.0013,bronze,Q);
  cyl(herb,0,.108,0,.063,.004,dark);
@@ -152,7 +187,7 @@ const decoratePick=(()=>{
   }
   ball(flower,0,.004,0,.008,.005,.008,brass,10)
  }
- hit('plant',.142,.946,-1.514,.222,.375,.22);
+ hit('plant',.207,.946,-1.494,.222,.375,.22);
 
  // Built-in galley modules face into the aisle. Fronts overlap the drawer faces,
  // with their backplates deep enough to absorb the old handles.
@@ -418,11 +453,14 @@ const decoratePick=(()=>{
  const spunBase=metal(0x89603b,.81,.34),edge=metal(0xd6ad70,.7,.29);
  const diffuser=canvasMap(512,256,(ctx,w,h)=>{
   const grad=ctx.createLinearGradient(0,0,0,h);
-  for(const [stop,color] of [[0,'#705045'],[.14,'#cb9971'],[.46,'#fff5e0'],[.69,'#ffe1b6'],[1,'#80593b']])grad.addColorStop(stop,color);
+  for(const [stop,color] of [[0,'#5c412c'],[.09,'#b28253'],[.23,'#ebcc9f'],[.62,'#fff0ce'],[.9,'#e3af7d'],[1,'#69452e']])grad.addColorStop(stop,color);
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
-  for(let x=0;x<w;x+=8){
-   ctx.fillStyle='#6f391e35';ctx.fillRect(x,0,2,h);
-   ctx.fillStyle='#fffce944';ctx.fillRect(x+3,0,1,h)
+  for(let x=0;x<w;x+=16){
+   ctx.fillStyle='#7043263e';ctx.fillRect(x,0,3,h);
+   ctx.fillStyle='#fffce968';ctx.fillRect(x+4,0,1.6,h)
+  }
+  for(let i=0;i<3300;i++){
+   ctx.fillStyle=i%3?'#4c321415':'#fffff729';ctx.fillRect(i*739%w,(i*53+Math.cos(i*.134)*87+h)%h,.76,1.3)
   }
  });
  const milkGlass=new T.MeshStandardMaterial({color:0xd1b492,map:diffuser,roughness:.34,emissive:0xffbb69,emissiveMap:diffuser});
@@ -430,7 +468,21 @@ const decoratePick=(()=>{
  lathe(small,0,0,0,[[.067,.005],[.07,.008],[.07,.013],[.065,.016],[.062,.03],[.054,.035],[0,.035]],spunBase,56);
  ring(small,0,.012,0,.069,.0018,edge,Q);
  cyl(small,0,.039,0,.046,.012,bronze,.051,48);
- lathe(small,0,0,0,[[.047,.043],[.055,.048],[.061,.064],[.064,.099],[.063,.14],[.057,.165],[.049,.176]],milkGlass,64);
+ // Pressed vertical flutes in the diffuser catch grazing light even
+ // when the switch is off. Close the seam after regenerating normals.
+ const globe=lathe(small,0,0,0,[[.047,.043],[.055,.048],[.061,.064],[.064,.099],[.063,.14],[.057,.165],[.049,.176]],milkGlass,192).geometry;
+ const flute=globe.attributes.position;
+ for(let i=0;i<flute.count;i++){
+  const wave=Math.sin(tau*globe.attributes.uv.getX(i)*32);
+  const r=1+.012*wave;
+  flute.setXYZ(i,flute.getX(i)*r,flute.getY(i),flute.getZ(i)*r)
+ }
+ globe.computeVertexNormals();
+ for(let j=0;j<7;j++){
+  const normals=globe.attributes.normal,a=V().fromBufferAttribute(normals,j);
+  a.add(V().fromBufferAttribute(normals,normals.count-7+j)).normalize();
+  normals.setXYZ(j,a.x,a.y,a.z);normals.setXYZ(normals.count-7+j,a.x,a.y,a.z)
+ }
  for(const y of [.044,.175])ring(small,0,y,0,.048,.0031,edge,Q);
  lathe(small,0,0,0,[[.052,.173],[.056,.177],[.055,.181],[.044,.184],[.021,.189],[0,.189]],spunBase);
  cyl(small,0,.193,0,.015,.011,edge,.013);
@@ -438,7 +490,13 @@ const decoratePick=(()=>{
   const a=(j+.5)*tau/6;
   tube(small,[[.049,.044],[.062,.065],[.065,.124],[.059,.164],[.05,.176]].map(([r,y])=>[r*Math.sin(a),y,r*Math.cos(a)]),.00127,spunBase)
  }
- cyl(small,0,.021,.067,.009,.012,edge,.009,24,Q);
+ cyl(small,0,.021,.066,.012,.008,spunBase,.013,32,Q);
+ ring(small,0,.021,.071,.0105,.00135,edge);
+ const switchPin=cyl(scene,ax,top+.021,az+.074,.0086,.011,brass,.0083,28,Q);
+ for(let j=0;j<24;j++){
+  const a=tau*j/24;
+  box(small,.014*Math.sin(a),.193,.014*Math.cos(a),.001,.009,.0012,spunBase).rotation.y=a
+ }
  const smallLight=new T.PointLight(0xffb46b,0,1.18,1.84);
  smallLight.position.set(ax,top+.114,az);scene.add(smallLight);
  hit('light',ax,top+.097,az,.132,.194,.132,2.15);
@@ -482,28 +540,9 @@ const decoratePick=(()=>{
  const reinforced=item('frame'),blindHousing=item('shutter');
  // A two-stop cam compresses the inner acoustic liner. The weather seal
  // stays shut. The spindle and lock plate sit in front of the shutter rail.
- const pinX=-.424,pinY=.828;
- const surround=group(reinforced,pinX,pinY,-1.732),knob=group(scene,pinX,pinY,-1.704);
- box(surround,0,0,.006,.175,.055,.021,bronze,.009,4);
- box(surround,0,0,.018,.164,.047,.008,ebony,.006,3);
- for(const s of [-1,1]){
-  cyl(surround,.07*s,0,.023,.004,.003,brass,.004,12,Q);
-  box(surround,.07*s,0,.025,.005,.00076,.0005,iron).rotation.z=.45*s
- }
- cyl(surround,0,0,.017,.034,.016,spunBase,.034,42,Q);
- cyl(surround,0,0,.025,.031,.003,iron,.031,42,Q);
- ring(surround,0,0,.026,.031,.0016,edge);
- for(let j=-4;j<=4;j++){
-  const a=.256*j,r=.026;
-  box(surround,-r*Math.sin(a),r*Math.cos(a),.027,.00145,j%4?.003:.006,.001,brass).rotation.z=a
- }
- cyl(knob,0,0,.003,.019,.009,bronze,.019,36,Q);
- box(knob,0,.019,.012,.018,.063,.017,brass,.005,4);
- box(knob,0,.026,.021,.012,.038,.003,enamel,.0015,3);
- cyl(knob,0,0,.021,.008,.007,spunBase,.008,24,Q);
- box(knob,0,.041,.023,.006,.002,.001,pale);
+ const knob=windowLatch.mount(reinforced,spunBase,edge);
  batchLocal(knob);
- hit('frame',pinX,pinY+.009,-1.692,.175,.087,.058,2.32,null,'paneEcho');
+ hit('frame',knob.position.x,knob.position.y+.006,-1.689,.18,.082,.056,2.32,null,'paneEcho');
  const tracks=[
   [.52,-1.8,.797,2.24,4.22,0,.16],[-4.35,-1.8,.89,2.16,2.16,0,.119],
   [4.29,-1.8,.68,2.12,2.12,0,.119],[4.305,1.8,1.01,2.08,1.89,pi,.119],
@@ -660,16 +699,16 @@ const decoratePick=(()=>{
   for(const bulb of pearls)bulb.intensity=has('light')?level*.589:0;
   switchFade=ambient.visible?lerp(switchFade,S.amberOff?0:1,1-Math.exp(-dt*19)):0;
   const amber=switchFade*level*(1-.27*((bedView()||activeRig())?.dim||0));
-  smallLight.intensity=amber*.155;milkGlass.emissiveIntensity=amber*3.15;
+  switchPin.visible=ambient.visible;switchPin.position.z=az+.071+.005*switchFade;
+  smallLight.intensity=amber*.155;milkGlass.emissiveIntensity=amber*2.42;
   deskAmber.value.set(ax,az,Number(ambient.visible),amber);
-  knob.visible=reinforced.visible;
+  windowLatch.step(reinforced.visible,dt);
   // Restore immediately on load or cancellation. Between trial fits the
   // same thermal layer drives condensation on all of the coach windows.
   const fitted=Number(knob.visible),f=dt>0?1-Math.exp(-dt*4.7):1;
   paneLayer.value.x=paneTrial?lerp(paneLayer.value.x,fitted,f):fitted;
   paneLayer.value.y=amber;
-  const turn=S.paneEcho&&!paneTrial?-1.024:1.024;
-  knob.rotation.z=dt>0&&!$('steady').checked?lerp(knob.rotation.z,turn,1-Math.exp(-dt*18)):turn;
+
   const effStyle=activeRig()?.fabric>=0?activeRig().fabric:(S.style||0);
   if(style!==effStyle){
    style=effStyle;
@@ -683,8 +722,8 @@ const decoratePick=(()=>{
  return function pickUpgrade(ray){
   let best=null;
   for(let a of hotspots){
-   if(!has(a.kind)||(a.show&&!a.show())||!ray.intersectBox(a.bounds,cursor))continue;
-   const t=cursor.distanceTo(ray.origin);
+   if(!has(a.kind)||(a.show&&!a.show()))continue;
+   const t=a.reachAt?a.reachAt(ray):ray.intersectBox(a.bounds,cursor)?cursor.distanceTo(ray.origin):Infinity;
    if(t<.009||t>a.range||(best&&best.t<=t))continue;
    best={kind:a.action,t}
   }

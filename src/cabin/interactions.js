@@ -382,6 +382,7 @@ const living=(()=>{
  #arrange .pin[aria-pressed=true]{background:#ead3ac;color:#251f14;border-color:#ffe3a3}
  #arrange .pin[aria-pressed=true] span{color:#54452e}
  #arrange .pin[aria-pressed=true]:hover{background:#f0dbb3}
+ #arrange .viewHint.retry{color:#ffce96;background:#221a14ee}
  #arrange .viewHint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#151a16c9;box-shadow:0 5px 17px #0002;color:#e5d9c4;border-radius:8px;font-size:13px;padding:9px 15px;width:max-content;max-width:92%;text-align:center;pointer-events:none}
  @media(max-height:630px),(max-width:760px){
  #arrange[open]{grid-template-columns:1fr 246px}
@@ -447,6 +448,7 @@ const living=(()=>{
    dialog.classList.toggle('fine',fine);
    find('.viewTitle span').textContent=fine?names[selected]:spots[zone];
    if(fine&&!hint)hint=adjustHint();
+   find('.viewHint').classList.remove('retry');
    find('.viewHint').textContent=hint||'选一件小物，再点画面中的位置。占用时自动交换。';
    for(const [i,b] of all('[data-zone]').entries())b.setAttribute('aria-pressed',String(zone===i));
    if(!find('.chooser').childElementCount){
@@ -483,15 +485,30 @@ const living=(()=>{
  function done(){
    closeModal();leave()
  }
- function remember(){
-   const old=layout()[selected];
-   history.push({plan:layout().slice(),pose:desk(),id:selected,zone:old?at(old):zone});
-   if(history.length>36)history.shift()
+ // A drag is visual until release. Publish the new layout and its
+ // centimetre offsets together. Never hand mutable history to rollback.
+ function saveLayout(plan,pose,undoing=false){
+   const old=layout()[selected],before=undoing?null:{
+    plan:layout().slice(),pose:desk().map(p=>p.slice()),id:selected,zone:old?at(old):zone
+   };
+   const edit=applyRoadEdit(()=>{
+    S.layout=plan.slice();S.deskPose=pose.map(p=>p.slice())
+   });
+   draft=null;previous=lastPose=null;positionObjects();
+   if(!edit.ok){
+    render(edit.error||roadWriteNotice('保存失败，已保留原来的摆放和撤销记录。'));
+    find('.viewHint').classList.add('retry');
+    return false
+   }
+   if(undoing)history.pop();
+   else{history.push(before);if(history.length>36)history.shift()}
+   return true
  }
  function adjustHint(){
    return '拖动或按方向键 · 每格 1 厘米 · 每次转动 15°'
  }
  function adjust(dx,dz,turn=0,reset=false){
+   find('.viewHint').classList.remove('retry');
    const [x,z,r]=desk()[selected],p=desk().slice();
    p[selected]=reset?[0,0,0]:[x+dx,z+dz,(r+turn+24)%24];
    if(!settlementsMod.deskFits(layout(),p)){
@@ -506,7 +523,8 @@ const living=(()=>{
  function commitPose(){
    if(!draft)return;
    if(draft[selected].some((n,i)=>desk()[selected][i]!==n)){
-    remember();S.deskPose=draft;saveRoad();note([440,554],.01)
+    if(!saveLayout(layout(),draft))return;
+    note([440,554],.01)
    }
    draft=null;positionObjects();render(find('.viewHint').textContent)
  }
@@ -539,21 +557,26 @@ const living=(()=>{
    const other=n?p.indexOf(n):-1;
    if(other>=0)p[other]=old;
    p[selected]=n;
-   remember();
    // Changing anchors returns the pieces involved to their new slot centres.
    const offsets=desk().map((v,i)=>before[i]===p[i]?v:defaults[i]);
-   S.deskPose=settlementsMod.restoreDesk(p,offsets);
-   S.layout=p;positionObjects();saveRoad();note([370,554],.013);
+   if(!saveLayout(p,settlementsMod.restoreDesk(p,offsets)))return;
+   note([370,554],.013);
    const desc=n?names[selected]+' 放在 '+placeName(n):'已收好'+names[selected]+'，随时可以再摆出来。';
    render(desc+(other>=0?'　·　'+names[other]+' '+placeName(old):''))
  }
  function undo(){
-   const step=history.pop();if(!step)return;
-   S.layout=step.plan;S.deskPose=step.pose;selected=step.id;zone=step.zone;
-   positionObjects();saveRoad();note([440,330],.014);render('已撤销　·　'+names[selected]+' '+placeName(S.layout[selected]))
+   const step=history.at(-1);
+   if(!step||!saveLayout(step.plan,step.pose,true))return;
+   selected=step.id;zone=step.zone;
+   note([440,330],.014);render('已撤销　·　'+names[selected]+' '+placeName(S.layout[selected]))
  }
  function quickUse(){
-   if(selected===3){toggleL();render(lit?'车内照明已开启。':'车内照明已关闭。');return}
+   if(selected===3){
+    if(toggleL()===false){
+     render(roadWriteNotice('保存失败，保留原来的车内照明。'));find('.viewHint').classList.add('retry')
+    }else render(lit?'车内照明已开启。':'车内照明已关闭。');
+    return
+   }
    done();
    if(selected===5)silent(true);
    else showBook(['notes','album','stops','','home'][selected])

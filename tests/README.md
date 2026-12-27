@@ -208,6 +208,13 @@
 - `node tests/progression/drink-quota.cjs` 在临时离线浏览器中实际填满存储，比较原文、导出、开灯重存、重载、重试与正常对照。完整字段的三例可另运行 `node tests/progression/drink-quota.cjs 窗外是末日·雪幕.html tests/artifacts/drink-quota-full --full`。
 - `node tests/performance/cafe-pour.cjs` 单独运行，记录首次制作和首口的 1440p 画布提交间隔，核对最后一滴的发声时刻。
 
+## 书桌和夹层窗扣
+
+- `tests/cabin/window-latch.cjs` 在横屏触控下分别点两台电脑旁的轴心、左右刻线和加热键。检查半拨试听、退回、取消、写满、重试、鼠标转头后按 E 及竖屏点屏幕边缘。比较三个室外滤波器与完整旅程。
+- `tests/cabin/desk-preserve.cjs` 复现书桌摆放、撤销和阅读灯写入失败，核对下一次正常保存、翻牌、换屏与重开结果。
+- `tests/model/desk-footprints.cjs` 按实际中心、角度与缩放核对台面上主要物件的简化接触面。支脚、软线和枝叶仍需看图。另回归 `window-seal`、`desk-placement`、`touch-desk` 与 `reading-lamp`。
+- `tests/performance/window-latch.cjs` 单独跑原生 2560 × 1440，分别记录拨动两次窗扣、交替开关桌灯与除雾条的画布提交。
+
 ## 按功能查找
 
 [车内交互](cabin/) · [行驶与驻地](travel/) · [天气与险情](weather/) · [进度与存档](progression/) · [性能](performance/) · [试玩与界面](diagnostics/) · [测试存档](fixtures/)

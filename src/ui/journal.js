@@ -689,7 +689,10 @@ function roadAction(act,arg=''){
   if(checkpoint&&act==='layFind'){
    audiomix();roadHUD();lastUse='@';
    if(!citySky&&!S.event)$('forecast').textContent=trailForecast()
-  }else if(act==='blinds')audiomix();
+  }else if(['blinds','paneEcho','misttoggle','amber'].includes(act)){
+   // None of these fittings affect the dashboard texture or route.
+   lastUse='@';audiomix()
+  }
   else refreshRoad(false);
   if(checkpoint&&S.works.baskets>checkpoint.works.baskets)cue('harvest');
   if(checkpoint&&S.usb.hub&&(S.turn!==checkpoint.turn||act==='usb'&&arg==='boost')&&
@@ -870,7 +873,9 @@ book.addEventListener('click',async e=>{
  case 'usbUI':usbClick(x,el);break;
  case 'paneSeat':
   if(terminal)closeModal();
-  teleport('desk',()=>msg(has('frame')?'轻点窗沿的黄铜旋钮，试试两档声音。':'按 Q 可免费试装夹层玻璃。'),has('photo')?[-.413,1.202,-.858,-.239,-.266,46]:[.44,1.217,-.88,.685,-.247,46]);break;
+  teleport('desk',()=>msg(has('frame')?'轻点或左右拨动窗扣，左边隔音，右边听雪。':'按 Q 可免费试装夹层玻璃。'),
+   cam.aspect<.67?[-.371,1.202,-.66,-.109,-.266,46]:
+   has('photo')?[-.413,1.202,-.858,-.239,-.266,46]:[.44,1.217,-.88,.685,-.247,46]);break;
  case 'tryFrame':glassTrial.show(el);break;
  case 'install':installTarget=x;if(bookTab!=='shop')category=getFitItem(x).cat;showBook('install');break;
  case 'responses':book.querySelector('#responses')?.scrollIntoView({block:'start'});break;

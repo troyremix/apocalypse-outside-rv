@@ -389,8 +389,8 @@ function endingEpilogue(){
  if(S.deck)echoes.push('侧舱外的观景温室盖着一层雨声，新叶在暖灯下发亮。');
  const stops=dispatches.filter((_,i)=>hasNote(i)).length;
  if(stops>0)echoes.push('夹在手记里的 '+stops+' 份末班车停运单，记着灰烬那天最后离开的人。');
- const keepsakes=Array.from({length:8},(_,i)=>(S.finds>>i)&1).reduce((a,b)=>a+b,0);
- if(keepsakes>0)echoes.push('沿途 8 处停靠点里，你替这条旧路收好了 '+keepsakes+' 件纪念。');
+ const keepsakes=turnouts.filter((_,i)=>recovered(i+1)).length;
+ if(keepsakes>0)echoes.push('沿途 '+turnouts.length+' 处停靠点里，你替这条旧路收好了 '+keepsakes+' 件纪念。');
  if(S.photos.length)echoes.push('桌上的相框与相册留着 '+S.photos.length+' 张窗景，记下了雨雪停过的瞬间。');
  const relayCount=relayCompleteCount(S);
  if(relayCount>0)echoes.push('你替山海之间的邻居完成了 '+relayCount+' 次跨站捎信，小满画的「有轮子的家」正挂在沙发旁的木墙上。');
@@ -760,7 +760,10 @@ function roadAction(act,arg=''){
    msg(result.line,3140);return
   }
   if(result.effect==='branch'){sideVisit();return}
-  if(result.effect==='discovery'){closeModal();msg(result.line,6900);return}
+  if(result.effect==='discovery'){
+   if(S.detour===9&&!windowBlinds()&&!citySky){ringWheel(true);return}
+   closeModal();msg(result.line,6900);return
+  }
   if(result.effect==='flight'){
    closeModal();release();$('hud').hidden=true;flight.start(result.tide);return
   }
@@ -991,6 +994,7 @@ book.addEventListener('click',async e=>{
  case 'catloc':catFriend.place(+x);break;
  case 'catVisit':catFriend.visit();break;
  case 'suite':interiors.open();break;
+ case 'parkRing':ringWheel();break;
  case 'stopView':stopView(x);break;
  case 'watchShoulder':watchShoulder(x);break;
  case 'openReel':picturehouse.openReel();break;

@@ -31,7 +31,8 @@ module.exports=game=>{
   const cards=Array.from({length:n},(_,i)=>({...src,note:'第 '+(n-i)+' 张，留在这里。',day:n-i,anchor:i===n-1}));
   const magnets=[];
   for(const id of [...m.home,...m.road,...cards.map((_,i)=>101+i)])magnets.push(m.suggest(magnets,id));
-  return {...s,gear:['bench','books','radio','light','photo','garden','computer','phone'],quiet:true,kits:255,stops:255,finds:255,catHome:true,
+  const all=(1<<m.road.length)-1;
+  return {...s,gear:['bench','books','radio','light','photo','garden','computer','phone'],quiet:true,kits:all,stops:all,finds:all,catHome:true,
     homePrints:cards,cooked:4,magnets,hour:20,day:24,turn:92,agenda:{...s.agenda,day:24},skyHold:true,snowTime:1283,weatherWatch:true}
  };
  return {d,board,status,cmd,item,press,choose,tab,visit,end,point,drag,aim,full}

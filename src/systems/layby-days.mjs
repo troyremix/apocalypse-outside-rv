@@ -89,6 +89,19 @@ export function conditions(id,day){
    '雪堆几乎埋住了路障，帐篷的门口只剩一条缝。'
   ][day<6?0:day<15?1:day<25?2:day<70?3:4]
  }
+ if(id===9){
+  out.snow=.29*ramp(day,1,9)+.24*ramp(day,9,24)+.27*ramp(day,17,46)+.20*ramp(day,40,100);
+  out.rime=.37*ramp(day,2,20)+.63*ramp(day,15,74);
+  out.torn=ramp(day,4,24)*.21+(day>=25?.43+.36*ramp(day,25,85):0);
+  out.views=['摩天轮','售票亭'];
+  out.note=[
+   '车厢停在半空，风一吹，空座还在轻轻晃。',
+   '吊舱顶上积了一层雪。售票亭挂着冰柱。',
+   '进场的栏杆埋了半截。风把检票口的布篷扯松了。',
+   '布篷撕开了一角，积雪涌进了检票口。',
+   '雪堆漫过旧围栏，空座上方只剩一小片没结冰的玻璃。'
+  ][day<6?0:day<15?1:day<25?2:day<70?3:4]
+ }
  if(id===1||id===5){
   const metro=id===1;
   const inundation=.23*ramp(day,1,10)+.26*ramp(day,9,26)+.29*ramp(day,23,59)+.22*ramp(day,50,100);

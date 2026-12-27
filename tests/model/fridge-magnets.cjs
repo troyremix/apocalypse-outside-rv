@@ -16,16 +16,18 @@ test('old trips start with an empty door, existing finds earn one token each',()
  act('cook','stew');assert(m.earned(g.s,11));add(g.s,11);
  Object.assign(g.s.bag,{fuel:35,food:33,steel:30,cloth:30,wire:30});
  for(const id of m.road){
-  act('layby',id);act('layKit',id);assert(!m.earned(g.s,id));
-  act('layFind',id);assert(m.earned(g.s,id));
+  const n=m.stop(id);
+  act('layby',n);act('layKit',n);assert(!m.earned(g.s,id));
+  act('layFind',n);assert(m.earned(g.s,id));
   const before=structuredClone(g.s);add(g.s,id);
   assert.deepEqual({...g.s,magnets:before.magnets},before);
-  g.updateRoad();roundtrip();assert.equal(g.s.magnets.length,id+3)
+  g.updateRoad();roundtrip();assert.equal(g.s.magnets.length,n+3)
  }
 });
-test('all 19 defaults fit in any order, with obstacles, rotations, rounded corners and spacing',()=>{
+test('all door defaults fit in any order, with obstacles, rotations, rounded corners and spacing',()=>{
  const {g,fresh,roundtrip}=model();fresh();
- Object.assign(g.s,{gear:['light'],finds:255,kits:255,stops:255,catHome:true,cooked:1});
+ const visited=(1<<m.road.length)-1;
+ Object.assign(g.s,{gear:['light'],finds:visited,kits:visited,stops:visited,catHome:true,cooked:1});
  for(let i=0;i<8;i++)shoot(g.s,i);
  let seed=71;
  for(let j=0;j<38;j++){
@@ -36,10 +38,10 @@ test('all 19 defaults fit in any order, with obstacles, rotations, rounded corne
    assert(m.earned(g.s,id));add(g.s,id)
   }
   const set=g.s.magnets;
-  assert.deepEqual(m.restore(g.s,set),set);assert.equal(set.length,19);
+  assert.deepEqual(m.restore(g.s,set),set);assert.equal(set.length,all.length);
   for(const row of set)assert(m.contains(row,row.x,row.y))
  }
- g.updateRoad();roundtrip();assert.equal(g.s.magnets.length,19);
+ g.updateRoad();roundtrip();assert.equal(g.s.magnets.length,all.length);
  const item=(x,y,r=0,id=9)=>({id,x,y,r});
  assert.match(m.issue([],item(-445,0)),/把手/);
  assert.match(m.issue([],item(0,212)),/库存单/);

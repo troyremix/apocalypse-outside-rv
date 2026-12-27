@@ -196,6 +196,7 @@ const paths={
   if(k==='floatDone')return showBook('danger');
   if(k==='pet')return catFriend.use();
   if(k==='suite')return interiors.use();
+  if(k==='trailItem'&&S.detour===9&&recovered(9))return ringWheel();
   if(k==='trailItem')return permit(S.detour)&&!recovered(S.detour)?roadAction('layFind',S.detour):showBook('window');
   if(k==='landmark')return showBook('window');
   if(k.startsWith('living:'))return living.use(k.slice(7));

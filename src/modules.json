@@ -47,6 +47,7 @@
   "world/winter-turnout.js",
   "world/rain-turnout.js",
   "world/last-turnout.js",
+  "world/wheel-park.js",
   "world/roadside-landmarks.js",
   "encounters/quarantine.js",
   "world/forest-road.js",

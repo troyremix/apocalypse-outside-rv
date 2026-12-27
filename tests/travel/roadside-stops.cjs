@@ -12,15 +12,17 @@ const uri=require('url').pathToFileURL(require('path').resolve(process.argv[2]||
  await key("l");await wait(130);await key("l");await wait(220);let state=await st();console.log("new",state?.detour,state?.works);
  await p.addInitScript(()=>{if(sessionStorage.extra)return;sessionStorage.extra='y';let n='weather.rover07.snowlight.v3',o=JSON.parse(localStorage.getItem(n));Object.assign(o.bag,{steel:75,cloth:45,wire:50,food:99,fuel:40,energy:100});Object.assign(o,{gear:['bench'],quiet:true,hour:7});localStorage.setItem(n,JSON.stringify(o))});
  await p.reload();await enterGame(p);await ready();await wait(740);await key('o');await snap('Atlas');
- for(let n=1;n<=8;n++){
+ const count=await p.locator('.stopTile').count();assert.equal(count,9);
+ const all=(1<<count)-1;
+ for(let n=1;n<=count;n++){
   await act('layby',n);await wait(3040);assert.equal((await st()).detour,n);await snap('Site'+n,25);
   await key('q');await act('layKit',n);await act('focusLay');await wait(1060);console.log(n,await read('#use'));
-  await snap('Field'+n);await key('e');await wait(500);
+  await snap('Field'+n);await key('e');await wait(n===9?1270:500);
   const check=await st();if(!(check.finds&1<<(n-1))) {console.log('FAILED:',n,check.kits,check.finds,await read('body').then(x=>x.slice(-116)));break}
-  if(n!==8)await key('o')
+  if(n!==count)await key('o')
  }
  console.log('state', (await st()).finds,(await st()).catHome);
- assert.equal((await st()).finds,255);await p.reload();await enterGame(p);await ready();await wait(680);assert.equal((await st()).finds,255);await key('o');await act('layby',0);await wait(2950);assert.equal((await st()).detour,0);assert.equal(errors.length,0)
+ assert.equal((await st()).finds,all);await p.reload();await enterGame(p);await ready();await wait(680);assert.equal((await st()).finds,all);await key('o');await act('layby',0);await wait(2950);assert.equal((await st()).detour,0);assert.equal(errors.length,0)
  console.log('ERRORS',errors);assert.equal(errors.length,0)
  }catch(e){console.error(e);await snap('Failure');console.log((await read('body')).slice(-420));process.exitCode=1}finally{await b.close()}
 })()

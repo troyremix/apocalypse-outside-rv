@@ -21,7 +21,8 @@ run(async game=>{
  await b.press('look');await wait(1340);await b.press('look');await wait(540);await b.press('back');await b.end('discard');
  await trace('first');assert.deepEqual(await read(),small);
  await load(b.full(small));await b.visit();await b.tab('photo');await b.choose(102);
- const base=await read();assert.equal(base.magnets.length,19);
+ const base=await read(),{home,road}=require('../../src/systems/fridge-magnets.mjs');
+ assert.equal(base.magnets.length,home.length+road.length+8);
  await wait(430);await snap('packed');
  const stage='#fridgeCollection[open]';
  await sample(game,'full',()=>wait(8510),stage);await watch();

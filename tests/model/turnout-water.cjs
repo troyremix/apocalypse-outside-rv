@@ -8,15 +8,15 @@ const read=f=>require('node:fs').readFileSync(path.join(__dirname,'../..','src',
 
 // Measure the actual merged meshes and world-space pickup anchors, including
 // the parts which share the moving platform. Camera and water use metres.
-test('waterline, landmark clearance, pickup height and falling tide at the eight stops',()=>{
+test('waterline, landmark clearance, pickup height and falling tide at all roadside stops',()=>{
  const init=read('core/init.js'),hazards=read('encounters/hazards.js'),road=read('travel/roadside-stops.js');
  const V=(...a)=>new T.Vector3(...a);
  const wet=read('encounters/flood-rescue.js');
  const height=vm.runInNewContext('('+wet.slice(wet.indexOf('function height('),wet.indexOf('// A caged Fresnel')).trim()+')');
  const s={
   T,V,Q:Math.PI/2,tau:Math.PI*2,pi:Math.PI,clamp:T.MathUtils.clamp,mergeGeometries,RoundedBoxGeometry,
-  far:new T.Group(),mats:new Map(),tm:{value:0},climate:{value:0},wet:1,gale:{value:.62},horizon:{tide:{value:1}},catFriend:{porch:()=>()=>{}},gustForce:()=>.7,lerp:T.MathUtils.lerp,floatLine:{height},S:{finds:0},skyNight:()=>1,
-  outdoorShader:new T.MeshBasicMaterial(),canvasMap:()=>null,geomV:'',skyParams:'',dayPlanMod:{roadside},
+  far:new T.Group(),mats:new Map(),tm:{value:0},climate:{value:0},wet:1,gale:{value:.62},horizon:{tide:{value:1}},catFriend:{porch:()=>()=>{}},gustForce:()=>.7,lerp:T.MathUtils.lerp,floatLine:{height},S:{finds:0},steady:{checked:false},skyNight:()=>1,
+  outdoorShader:new T.ShaderMaterial(),canvasMap:()=>null,geomV:'',skyParams:'',dayPlanMod:{roadside},
   layAge:null,stopFocus:null,light:new T.Vector4()
  };
  const step=vm.runInNewContext([
@@ -24,7 +24,7 @@ test('waterline, landmark clearance, pickup height and falling tide at the eight
   hazards.slice(hazards.indexOf('function pack('),hazards.indexOf('// Two distant loading')),
   road.slice(0,road.indexOf('const lay=')),
   'const recovered=n=>S.finds & (1<<(n-1));',
-  read('world/winter-turnout.js'),read('world/rain-turnout.js'),read('world/last-turnout.js'),read('world/roadside-landmarks.js'),
+  read('world/winter-turnout.js'),read('world/rain-turnout.js'),read('world/last-turnout.js'),read('world/wheel-park.js'),read('world/roadside-landmarks.js'),
   'buildScenery(pack,null,()=>({value:0}),new T.Vector4(),new T.Vector4(),light)'
  ].join('\n'),s);
  const point=V();
@@ -43,9 +43,27 @@ test('waterline, landmark clearance, pickup height and falling tide at the eight
  }
  const tick=(n,d,t,y)=>{s.layAge=roadside.conditions(n,d);step(t,y);s.far.updateMatrixWorld(true)};
  for(const day of [1,100]){
-  for(const n of [1,2,3,4,5,6,7,8]){
-   const side=[1,3,6,8].includes(n)?1:-1;
+  for(const n of [1,2,3,4,5,6,7,8,9]){
+   const side=[1,3,6,8,9].includes(n)?1:-1;
    tick(n,day,9,-1.31);const dry=s.stopFocus.point.clone(),post=s.light.clone();
+   if(n===9){
+    // Inspect the actual bottom car relative to the top of the platform.
+    // Include the maximum downward excursion from the swing shader.
+    const cars=s.far.getObjectByName('midway-cars'),body=s.far.getObjectByName('midway-truss');
+    const a=cars.geometry.attributes,deck=body.geometry.attributes.position;
+    assert.equal(a.axle.count,a.position.count);
+    let lowest=Infinity,top=-Infinity;
+    for(let j=0;j<deck.count;j++){
+     const y=deck.getY(j)+body.matrixWorld.elements[13];
+     if(y<-.52&&Math.abs(deck.getX(j))>6.3&&Math.abs(deck.getZ(j))<2.26)top=Math.max(top,y)
+    }
+    for(let j=0;j<a.position.count;j++){
+     if(a.axle.getZ(j)!==0||a.axle.getW(j)!==0)continue;
+     lowest=Math.min(lowest,a.axle.getY(j)+cars.matrixWorld.elements[13]-
+      Math.hypot(a.position.getX(j)-a.axle.getX(j),a.position.getY(j)-a.axle.getY(j)))
+    }
+    assert(Number.isFinite(top)&&Number.isFinite(lowest)&&lowest-top>.14,'bottom cabin '+lowest+' swings clear of the deck '+top)
+   }
    // Use triangle bounds, including the long pieces whose ends span a
    // turn. The road deck extends farther on the side opposite the mark.
    for(const t of [7,15]){
@@ -83,6 +101,9 @@ test('waterline, landmark clearance, pickup height and falling tide at the eight
     }else if([2,4,7].includes(n)){
      const water=sea+height(v.x,v.z,t,1,.7,0,0);
      assert(v.y-water>.119&&v.y-water<.19,'ring carries the pickup above the water')
+    }else if(n===9){
+     assert(v.y-height(v.x,v.z,t,1,.7,0,0)-sea>.131);
+     assert(s.light.w>0&&s.light.y>sea+.382);
     }else if(n===8){
      assert(s.light.y>2.56&&s.light.w>0,'the light illuminates the roof, clear of the table')
     }
@@ -104,5 +125,5 @@ test('waterline, landmark clearance, pickup height and falling tide at the eight
   }
  }
  tick(0,1,0,-1.31);assert.equal(s.stopFocus,null);assert.equal(s.light.w,0);
- assert.equal(s.far.children.length,8)
+ assert.equal(s.far.children.length,9)
 });

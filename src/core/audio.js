@@ -573,11 +573,44 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     wash(874*r,358*r,.152*k,.212/r,.038,p,farField,1.56,.161,.39);
     break
    }
+   case 'parkBell':{
+    // The tin striker is close to the ticket hatch. A few notes from the
+    // powered chime travel up to the shaft, then echo against the dome.
+    const fx=share('midway',6.45);if(!fx)return;
+    const booth=steer(-3.41,-9.48),wheel=steer(1.89,-25.6),out=fx.outside;
+    for(const [d,k] of [[0,1],[.287,.476]]){
+     air(2493,.337*k,.089,d,booth,out,1.73,.003);
+     for(const [hz,v,s] of [[984,.093,2.084],[1352,.036,1.39],[2179,.054,1.764],[3164,.019,.91]])
+      tone(hz,v*k,s,d,'sine',booth,out,.004,hz*.998)
+    }
+    wash(142,318,.211,2.931,.032,wheel,out,1.94,.226,.466);
+    for(const [d,hz,a] of [[.41,246.94,1],[.973,370,.73],[1.449,493.88,.91],[2.436,440,.61],[2.915,329.63,.74],[3.643,493.88,.99],[3.677,246.94,.68]]){
+     tone(hz,.076*a,2.151,d,'felt',wheel,out,.011,hz*.999);
+     tone(hz*2.006,.034*a,1.76,d,'sine',wheel,out,.006,hz*2);
+     tone(hz*3.014,.021*a,.761,d,'sine',wheel,out,.004);
+     tone(hz*.998,.024*a,2.347,d+.218,'sine',steer(13.9,-16.4),out,.061);
+     air(1638,.073*a,.083,d,wheel,out,2.49,.006)
+    }
+    break
+   }
    case 'stopView':{
     const n=S.detour,[x,,z]=turnouts[n-1].aim,age=dayPlanMod.roadside.conditions(n,S.day);
     const p=steer(x+(source?3.9:-3.5),z-2);
     if(S.event?.kind==='flood')floodFocus(2.731);
-    if(n===1||n===5){
+    if(n===9){
+     const pan=source?steer(x,z):steer(1.89,-25.6);
+     wash(139,548,.287-.079*age.snow,2.63,.027,pan,farField,1.43,.32,.54);
+     if(!source){
+      tone(221,.061-.027*age.rime,1.874,.163,'hinge',pan,farField,.31,87);
+      for(const d of [.493,.598,1.46])air(628,.196,.282,d,pan,farField,2.96,.009)
+     }else{
+      for(const [d,k] of [[.171,1],[.213,.572],[1.155,.632]]){
+       air(963,k*(.152+age.torn*.174),.271,d,pan,farField,1.39,.003);
+       tone(238,.037*k,.29,d,'wood',pan,farField,.008,153)
+      }
+      tone(984,.019,1.316,.266,'sine',pan,farField,.037)
+     }
+    }else if(n===1||n===5){
      const {sag,lean}=age;
      wash(132,377,.297+.16*sag,2.716,.05,p,farField,.93,.26,.49);
      wash(691,219,.229+.137*lean,1.941,.363,p,farField,1.25,.36,.61);
@@ -1493,7 +1526,15 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
     wash(129,151,.159,3.28,.11,-p,farField,3.3,.21,.47);
     brokenCall(p,.34);
     if(collected)tone(294,.017,1.02,2.65,'felt',-p,farField,.053);
-    return random(16.63,29.41)
+    return random(16.63,29.41);
+   case 9:{
+    const w=steer(1.89,-25.6);
+    wash(249,112,.313*volume,3.394,.059,w,farField,2.41,.33,.55);
+    tone(213,.027*volume,2.025,.497,'hinge',w,farField,.431,101);
+    air(683,.196,.258,1.123,w,farField,3.64,.024);
+    if(collected)tone(493.88,.009*volume,1.439,1.331,'sine',p,farField,.082);
+    return random(15.7,32.8)
+   }
   }
   return 18
  }
@@ -1609,7 +1650,8 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
   [1,.73,.71,.119,.266,.241],     // breakwater
   [.71,.52,.91,.023,.009,.114],   // fir canopy
   [.65,.53,.59,.021,.017,.143],   // cinema
-  [.56,.39,.38,.012,.004,.162]    // outpost
+  [.56,.39,.38,.012,.004,.162],   // outpost
+  [.92,.81,.68,.057,.003,.182]    // fairground
  ];
  // The wind outside, a burst of crystals across the glass and a flexing
  // seal have separate paths. Retire the whole group between weather fronts,
@@ -1968,7 +2010,7 @@ const {catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mixVolumes,landmarkSou
  let waiting=null,returning=null,storyUntil=-1,gestureUntil=-1,lastCloth=-1,clothDir=1;
  const actionLevels={
   map:[2.37,1.9],box:[1.87,1],ticket:[1.54,1],strip:[1.85,1],
-  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1]
+  cloth:[1.05,1],panel:[2.13,1],lights:[2.39,2.17],visit:[1,2.13],mail:[2.39,1],midway:[1,1.54]
  };
  function endScene(id){
   const fx=channels.get(id);if(!fx)return;

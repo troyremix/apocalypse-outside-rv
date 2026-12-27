@@ -19,13 +19,13 @@ const fridgeCollection=(()=>{
  function refresh(){
   owner=S;last=S.magnets;prints=S.homePrints;art.sync(last)
  }
- function page(id){return M.isPhoto(id)?'photo':id>=9||!id?'home':'road'}
+ function page(id){return M.isPhoto(id)?'photo':M.stop(id)?'road':'home'}
  function title(id){
   const p=M.photo(S,id);
   return p?'第 '+p.day+' 天 · '+dayPlanMod.album.frames[p.frame][0]:
-   id>=9?homeNames[id-9]:id===6?'小满的铃铛':turnouts[id-1]?.piece
+   !M.stop(id)?homeNames[id-9]:id===6?'小满的铃铛':turnouts[M.stop(id)-1]?.piece
  }
- const souvenir=id=>id>=1&&id<=8?turnouts[id-1].name:title(id);
+ const souvenir=id=>M.stop(id)?turnouts[M.stop(id)-1].name:title(id);
  const placed=id=>v.list.find(item=>item.id===id);
  const unavailable=()=>storedTrip||fieldTrial||rigPreview||protectedRoad!==null||roadConflict;
  const message=(s,error=false)=>{
@@ -56,7 +56,7 @@ const fridgeCollection=(()=>{
     canvas.getContext('2d').drawImage(map,(canvas.width-map.width*scale)/2,(canvas.height-map.height*scale)/2,map.width*scale,map.height*scale);
     b.append(canvas)
    }else{
-    const symbol=document.createElement('i');symbol.textContent=id<=8?'0'+id:'◇';b.append(symbol)
+    const symbol=document.createElement('i');symbol.textContent=M.stop(id)?String(M.stop(id)).padStart(2,'0'):'◇';b.append(symbol)
    }
    b.append(label);tray.append(b)
   }
@@ -106,7 +106,7 @@ const fridgeCollection=(()=>{
   const head=document.createElement('strong'),sub=document.createElement('span');
   head.textContent=id?title(id)+(obj?'　'+(obj.r>0?'+':'')+obj.r+'°':''):'门上已有 '+v.list.length+' 件';
   sub.textContent=!id?'布置不耗时，也不消耗材料。':p?(p.note||p.place+' · '+dayHours(p.hour)):
-   id<=8?turnouts[id-1].memory:['旅程开始时，钥匙上就挂着它。','从那晚起，窗边有了一点橘色的光。','热气爬上了厨房的玻璃。'][id-9];
+   M.stop(id)?turnouts[M.stop(id)-1].memory:['旅程开始时，钥匙上就挂着它。','从那晚起，窗边有了一点橘色的光。','热气爬上了厨房的玻璃。'][id-9];
   detail.replaceChildren(head,sub);
   button('look').hidden=!obj||ask;button('look').textContent=v.zoom?'看全门':'细看';
   board.classList.toggle('magInspect',v.zoom);
@@ -141,7 +141,7 @@ const fridgeCollection=(()=>{
  function select(id,move=true){
   if(!M.earned(S,id)){
    const text=id===10?'装上窗边的琥珀灯后，收下一枚灯笼章。':id===11?'在车里做一次饭，就有一枚热汤章。':
-    '在「'+souvenir(id)+'」用'+turnouts[id-1].gear+'找回纪念物。';
+    '在「'+souvenir(id)+'」用'+turnouts[M.stop(id)-1].gear+'找回纪念物。';
    message(text);return
   }
   if(v.id!==id)wide();

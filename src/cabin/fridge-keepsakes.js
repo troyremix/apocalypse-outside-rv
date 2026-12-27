@@ -91,6 +91,17 @@ const fridgeKeepsakes=(()=>{
     }
     fill(12,73,w-24,22,'#90593b');fill(69,72,21,7,cream,4);
     text('值 班 室   /   合 影',79,113,12,red)
+   }else if(id===12){
+    fill(0,0,w,h,blue);frame(4,brass,2.3);frame(8,cream,.94);
+    const cx=68,cy=58;
+    dot(cx,cy,40,brass);dot(cx,cy,37,pine);
+    for(let j=0;j<12;j++){
+     const a=tau*j/12,x=cx+38*Math.cos(a),y=cy+38*Math.sin(a);
+     path([[cx,cy],[x,y]],cream,1);fill(x-4,y,8,7,j%2?red:cream,2);fill(x-2.6,y+1,5,2,ink)
+    }
+    path([[48,100],[cx,cy],[88,100]],brass,3);
+    dot(cx,cy,8,brass);dot(cx,cy,5,red);
+    text('松 岭   ·   07',68,115,11,cream)
    }else if(id===9){
     fill(0,0,w,h,pine);frame(6,brass,2);frame(10,cream,.9);
     path([[18,62],[45,35],[57,47],[85,21],[120,62]],'#72908a');

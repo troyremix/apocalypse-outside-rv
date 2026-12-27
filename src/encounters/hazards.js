@@ -27,6 +27,9 @@
   fragmentShader:skyParams+`varying vec3 world,base,norm,local;
    uniform float time,rain,seaLevel,wharfGlow,quaySalt,firSnow;
    uniform vec4 berth,craneLight,floatGlow,porchLight;
+   #ifdef MIDWAY
+    uniform float clock;
+   #endif
    void main(){
     vec3 view=cameraPosition-world;
     float d=length(view);
@@ -122,6 +125,24 @@
      col=mix(col*mix(vec3(1.),vec3(.94,.764,.548),pall.z),vec3(.228,.154,.074)*(.63+.59*band),pall.z*fh*(.416+.463*heightFog));
     }
     col=noct(col)+vec3(.092,.114,.14)*arc*sky;
+    #ifdef MIDWAY
+     vec3 offset=world-vec3(1.882,8.143,-25.63);
+     vec3 cotton=vec3(.94899,0.,.3153);
+     vec2 uvw=vec2(dot(cotton,offset),offset.y);
+     float z=dot(vec3(-.3153,0.,.94899),offset);
+     float r=length(uvw);
+     float a=atan(uvw.x,-uvw.y);
+     float towards=abs(a)*1.043+.163;
+     float wire=abs(sin(a*8.))*.125*r;
+     float gap=min(abs(r-6.676),abs(r-6.1));
+     float rim=exp(-2.87*gap-1.67*abs(z-1.37));
+     float spoke=exp(-4.41*wire-2.*abs(z-1.34))*(1.-smoothstep(5.54,6.15,r));
+     float cover=exp(-2.05*abs(r-.537)-1.77*abs(z-2.49));
+     float front=clock-towards;
+     float led=smoothstep(0.,.24,front)*(.65+1.81*exp(-1.31*max(0.,front)));
+     float halo=led*rim+smoothstep(.21,.66,front)*spoke+.65*cover*smoothstep(3.56,3.94,clock);
+     col+=vec3(.993,.466,.134)*halo*(.022+.46*tint)*(.72+.47*night);
+    #endif
     if(porchLight.w>0.){
      vec3 to=porchLight.xyz-world;
      float d2=dot(to,to);

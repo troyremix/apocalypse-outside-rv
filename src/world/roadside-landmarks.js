@@ -1,4 +1,4 @@
-// Eight optional pull-offs. Geometry is built only on first arrival. The
+// Optional pull-offs. Geometry is built only on first arrival. The
 // interactive object and the guide's sight line use the same world anchor.
 function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
  const cache=new Map(),sides=[-1,1];
@@ -307,6 +307,8 @@ function buildScenery(pack,glowMap,stencil,hull,reflection,porchLight){
     reflection.set(X,focus.point.y+.836,Z,beaconLamp.light.opacity);
     float.rotation.z+=.053+.061*Math.sin(1.371*t)
    })
+  }else if(n===9){
+   wheelPark({root,floor,fixed,prises,updates,r,pack,stencil,signal,bolt,porchLight})
   }else{
    lastTurnout(n,{root,floor,fixed,art,prises,updates,r,pack,stencil,signal,bolt,bollard,stripes,porchLight});
   }

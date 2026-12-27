@@ -7,7 +7,8 @@ const turnouts=[
  {name:'海岸度假酒店',region:1,wet:1,cap:'悬崖上的来信',object:'近岸航标',gear:'浮标呼叫器',price:{wire:2,cloth:1},prize:{food:5,water:4},piece:'珐琅房卡 207',clue:'对面酒店的泳池只剩边框。绿色灯塔旁的浮标还接收着遇险船的旧消息。',memory:'浮标传回一段海鸟的录音。箱子的夹层里，有人把房卡串在一小截珊瑚上。',aim:[3.2,.52,-9.92],sky:.321},
  {name:'杉林服务区',region:2,wet:1,cap:'迟到的客人',object:'屋檐下的猫窝',gear:'车载猫窝',price:{cloth:3,food:1},prize:{food:2,rep:2},piece:'铃铛和一只猫',clue:'废弃的雨棚下面传来一声小小的回应。备好干毯子，就能邀请它一起上路。',memory:'它先占住了那张最靠近暖气的毯子。新乘客叫“小满”，有时睡得比你还沉。',aim:[-3.02,.3,-7.59],sky:.433},
  {name:'寂静商场',region:0,wet:1,cap:'午夜场',object:'售票亭的放映盒',gear:'放映解码器',price:{wire:2,steel:1},prize:{cash:23,wire:2},piece:'露天影院胶片',clue:'拱顶下传来发条转动的声音。废弃的售票亭一直没有关门。',memory:'有人把白鸟湾的末班车拍成了短片。离开这里以后，按 P 还能在「午夜放映」里找到它。',aim:[4.41,1.04,-10.52],sky:.459},
- {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478}
+ {name:'静默隔离区',region:0,wet:0,cap:'城市边缘',object:'救援站的值班灯',gear:'独立通讯屏',price:{wire:2,steel:1},prize:{water:5,rep:2},piece:'值班室的合影',clue:'雾里露出一排帐篷，值班灯还接着一条应急线路。开通远程屏幕，车门可以一直关着。',memory:'那头只有一张照片。七个人坐在同一张长桌前，桌上有热汤和一束花。',aim:[-4.42,1.33,-9.7],sky:.478},
+ {name:'雪封游乐园',region:0,wet:0,cap:'散场之后',object:'售票亭的检票铃',gear:'防水接线夹',price:{wire:1,steel:1},prize:{cloth:2,rep:1},piece:'摩天轮珐琅章',clue:'售票亭旁留着一枚旧徽章。接上检票铃，也许摩天轮上的灯还能亮。',memory:'雪掩住了进场的脚印。检票铃响过，整圈灯从最低的吊舱一路亮到天上。',aim:[-3.41,1.606,-9.48],sky:.372,exposure:1.42}
 ];
 const lay=()=>turnouts[S.detour-1]||null;
 // World-space pick point. The scene updates this after surge and wind each frame.
@@ -19,12 +20,13 @@ const spotName=()=>lay()?.name||regions[S.site][0];
 const permit=(n)=>!!(S.kits&(1<<(n-1)));
 const recovered=(n)=>!!(S.finds&(1<<(n-1)));
 // Once the item leaves the scene, E opens the memory of the stop.
-const trailLabel=()=>recovered(S.detour)?'回看'+lay().name:lay().object;
+const trailLabel=()=>S.detour===9&&recovered(9)?'再响一次检票铃':recovered(S.detour)?'回看'+lay().name:lay().object;
 const trailForecast=()=>recovered(S.detour)?lay().memory:lay().clue;
 const roadCost=n=>n===0?{}:{fuel:turnouts[n-1]?.region===S.site||has('engine')?1:2};
 function roadDefaults(){return {detour:0,stops:0,kits:0,finds:0,catHome:false,catSpot:0,catRoam:false}}
 function verifyStops(state){
- state.stops&=255;state.kits&=255;state.finds&=state.kits;
+ const mask=(1<<turnouts.length)-1;
+ state.stops&=mask;state.kits&=mask;state.finds&=state.kits;
  state.stops|=state.finds;state.catHome=!!(state.finds&32);
  if(state.catSpot>3)throw Error('无法识别小满的软垫位置。');
  if(!state.catHome||state.catSpot>=2)state.catRoam=false;
@@ -68,7 +70,11 @@ function layBox(){
  const text=done?x.memory:hint+(permit(i)?' '+x.gear+'已经准备好了。':' 制造'+x.gear+'需要 '+funds(x.price)+'。');
  let act=(windowBlinds()&&has('shutter')?btn('升起百叶','blinds'):'')+btn((done?'回看'+x.name:'望向'+x.object),'focusLay');
  if(!done)act+=permit(i)?prime('辅助回收','layFind',i):prime('制作'+x.gear,'layKit',i);
- else act+=btn(S.magnets.some(p=>p.id===i)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',i);
+ else {
+  const id=dayPlanMod.magnets.road[i-1];
+  act+=btn(S.magnets.some(p=>p.id===id)?'看冰箱上的纪念章':'贴上冰箱 · 纪念章','magnets',id)
+ }
+ if(done&&i===9)act+=btn('再响一次检票铃','parkRing');
  if(done&&i===7&&!storedTrip)act+=btn('午夜放映','openReel');
  act+=navTo('沿途地图','stops')+btn('返回'+regions[S.site][0],'layby','0','',!!S.event);
  return pane(x.name+'　 /　'+x.cap,done?x.piece:x.object,text,act,'pin')+stopLedger(i)
@@ -83,7 +89,8 @@ const stopViews={
  2:[[-5.14,.37,-4.936,26.7,1.162],[2.419,.717,-2.86,27.4,1.465]],
  4:[[-8.456,-1.733,-3.883,30.4,1.452],[2.712,.864,-1.14,26.3,1.358]],
  1:[[-2.07,1.02,-1.46,23.3,1.483],[3.69,.841,-2.14,24.2]],
- 5:[[-3.27,.461,-2.91,24.6,1.76],[3.64,1.08,-6.28,26.8,1.451]]
+ 5:[[-3.27,.461,-2.91,24.6,1.76],[3.64,1.08,-6.28,26.8,1.451]],
+ 9:[[10.45,5.538,-13.4,42.24,1.066],[-.564,-.237,-.71,18.727,1.41]]
 };
 // During a surge the guide follows the visible part of the landmark.
 // Dry-ground observations return as soon as the incident is over.
@@ -95,7 +102,8 @@ const highWaterViews={
  5:[[1.57,23.6],[1.98,26.8]],
  6:[[2.224,12.71],[1.397,26.21],[1.57,49.1]],
  7:[[1.796,20.38],[1.616,14.04]],
- 8:[[1.83,17.71],[2.427,12.23]]
+ 8:[[1.83,17.71],[2.427,12.23]],
+ 9:[[7.34,40.73],[1.849,16.84]]
 };
 function surgeLook(n){return S.detour===n&&S.event?.kind==='flood'}
 function stopNotes(n){
@@ -107,6 +115,7 @@ function stopNotes(n){
  if(n===3){age.views[1]='旧航站楼';age.note='跑道浸在水下，抬头还能看见航站楼的顶棚。'}
  if(n===4)age.note='水漫过了木桥，桥头的立柱还在。观测镜前有只浮环。';
  if(n===6)age.note=done?'小满已经上车。空窝和提灯还在浮台上。':'水涨了，四根导向桩之间的木台也升了起来。小满的毯子还干着。';
+ if(n===9)age.note='水已经漫过检票口。檐下的检票铃还在水面上。';
  if(n===7)age.note=done?'广告牌一盏一盏亮起。回到桌边，还能听见短片里的火车。':'洪水淹过了售票窗的下沿。水面上的浮环系着防水放映盒。';
  if(n===8){
   age.views=['救援站屋脊','东帐信号灯'];
@@ -148,7 +157,7 @@ function watchShoulder(direction){
  teleport('desk',()=>msg('检修步道　·　脚步声绕到车窗这边，门还锁着。　X 返回险情',3800),
   [eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),f])
 }
-function stopView(which){
+function stopView(which,arrived){
  const n=S.detour,lens=stopViews[n]?.[which];
  if(!lens||citySky||inMotion||S.travel)return;
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
@@ -157,9 +166,13 @@ function stopView(which){
  const [level,f]=surgeLook(n)?highWaterViews[n][which]:[Y+y,angle];
  const v=V(X-(Z*x+X*z)/d,level,Z+(X*x-Z*z)/d);
  const eye=S.event?.kind==='horde'?upperPane(X):ashLook(v,V(-.024,1.426,-1.287));
+ // At the upper corner the lintel hides the highest cars. The sight line
+ // from 23 cm lower is still above the crowd, even in portrait.
+ if(n===9&&+which===0&&S.event?.kind==='horde')eye.y-=.23;
  v.sub(eye);
  stopShot=[eye,f,n,span];
  teleport('desk',()=>{
+  if(arrived){arrived();return}
   const age=stopNotes(n);
   cue('stopView',+which);msg(age.views[which]+' · 第 '+S.day+' 天　'+age.note+'　Q 返回手记',4600)
  },[eye.x,eye.y,eye.z,Math.atan2(-v.x,-v.z),Math.atan2(v.y,Math.hypot(v.x,v.z)),f])
@@ -171,7 +184,7 @@ function stopsPage(){
   const i=k+1,here=i===S.detour;
   return '<article class="stopTile">'+trailPanel(i)+'<div class="stopDesc"><div class="between"><h3>'+x.name+'</h3><small>'+regions[x.region][0]+' · '+(here?'停车中':S.stops&(1<<k)?'已到访':'未到访')+'</small></div><p>'+(recovered(i)?'已收藏 · '+x.piece:x.clue)+'</p><div class="flex">'+(here?btn('望向窗外','focusLay'):btn('驶往 · '+roadCost(i).fuel+' 燃料 / '+(S.site===x.region?1:4)+' 小时','layby',i,'main',!!S.event||!affordable(roadCost(i))))+(recovered(i)?btn('回忆','memory',i):'')+'</div></div></article>'
  });
- return t+fuelHelp(has('engine')?1:2)+'<div class="stopGrid">'+list.join('')+'</div>'
+ return t+fuelHelp(has('engine')?1:2)+'<div class="stopGrid">'+list.slice(8).concat(list.slice(0,8)).join('')+'</div>'
 }
 function paintStops(){
  for(const el of book.querySelectorAll('canvas[data-stop]')){
@@ -205,6 +218,6 @@ function focusLay(){
   if(S.event?.kind==='horde')pos.copy(upperPane(lay().aim[0]));
   else ashLook(layTarget(),pos.set(-.018,1.342,-.473));
   const dir=layTarget().sub(pos);yaw=lockX=Math.atan2(-dir.x,-dir.z);pitch=Math.atan2(dir.y,Math.hypot(dir.x,dir.z));
-  normalFov=46;msg(recovered(S.detour)?lay().piece+'已收藏。按 Q 回看。':'对准'+lay().object+'，按 E 或点击互动。',3300)
+  normalFov=46;msg(S.detour===9&&recovered(9)?'对准检票铃，按 E 或点击，重看亮灯。':recovered(S.detour)?lay().piece+'已收藏。按 Q 回看。':'对准'+lay().object+'，按 E 或点击互动。',3300)
  })
 }

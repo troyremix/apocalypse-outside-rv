@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {conditions}=require('../../src/systems/layby-days.mjs');
 const diff=require('./view-difference.cjs'),run=require('./offline-cabin.cjs');
 function parked(s,n,day){
- const site=[0,2,1,2,1,2,0,0][n-1],bit=1<<(n-1);
+ const site=[0,2,1,2,1,2,0,0,0][n-1],bit=1<<(n-1);
  const save={...structuredClone(s),day,site,visit:7,hour:8,wet:[1,3,5,6,7].includes(n),skyHold:true,weatherWatch:true,
   shower:531,snowTime:0,quiet:true,stops:bit,detour:n,kits:0,finds:0};
  Object.assign(save.bag,{cloth:22,wire:21,steel:20,food:31,fuel:15});
@@ -47,7 +47,7 @@ function checkStops(entries){
    const equipped=await read();assert.equal(equipped.kits,mask);assert.deepEqual(equipped.bag,spent);
    await denied(()=>act('layFind',n));assert(await btn('layFind',n).isVisible());await close();
    await look('focusLay','',id+'Pick');assert((await p.innerText('#use')).includes(object));
-   await key('e');await wait(981);
+   await key('e');await wait(n===9?1395:981);
    const done=await read();assert.equal(done.finds,mask);assert.equal(done.day,100);assert.equal(done.hour,8);
    for(const [k,v] of Object.entries(prize))spent[k]+=v;
    assert.deepEqual(done.bag,spent);await q();assert.equal(await btn('layFind',n).count(),0);await close();
@@ -62,7 +62,7 @@ function checkStops(entries){
     await act(a,x);assert.match(await book.innerText(),/百叶挡住了窗外/);assert((await read()).blinds)
    }
    await act('blinds');await wait(1050);assert.equal((await read()).blinds,false);
-   if(n===1||n===5){
+   if(n===1||n===5||n===9){
     await load({...late,kits:mask,event:{kind:'flood'}});await wait(2330);
     await look('focusLay','',id+'Surge');assert((await p.innerText('#use')).includes(object));
     await key('e');await wait(811);const flood=await read();

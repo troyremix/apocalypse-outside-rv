@@ -37,8 +37,8 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
    new MutationObserver(()=>log.markers.push([now(),c.hidden?'uncovered':'card'])).observe(c,{attributes:true,attributeFilter:['hidden']})
   })
  });
- const first=await read();
- await load({...first,day:100,hour:20,quiet:true,visit:7,kits:255,stops:255,gear:['bench'],bag:{...first.bag,fuel:70}});
+ const first=await read(),order=[6,3,7,8,2,4,1,5,9],all=(1<<order.length)-1;
+ await load({...first,day:100,hour:20,quiet:true,visit:7,kits:all,stops:all,gear:['bench'],bag:{...first.bag,fuel:70}});
  const mark=s=>p.evaluate(s=>journeyTrace.markers.push([Math.round(performance.now()),s]),s);
  const doorway=async n=>{
   await mark('to'+n);await key('o');await book.waitFor();await act('layby',n);
@@ -52,13 +52,12 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
   assert(before>0);await key('e');await wait(1840);
   assert.equal(await count(),before,'recovery repainted a map that never changed');
   // Once the floating suitcase is aboard, its marker moves to the station.
-  if(n===1){await open('window');await act('focusLay');await wait(989)}
-  assert.match(await p.innerText('#use'),/回看/);
+  if(n===1||n===9){await open('window');await act('focusLay');await wait(989)}
+  assert.match(await p.innerText('#use'),n===9?/再响一次检票铃/:/回看/);
   if(n===7)assert.match(await p.textContent('#forecast'),/末班车/);
   await open('window');await act('stopView',0);await wait(947);
   await photo('after'+n);assert((await read()).finds&(1<<(n-1)))
  };
- const order=[6,3,7,8,2,4,1,5];
  for(const n of order){
   await doorway(n);await take(n);
   if(n===6){
@@ -66,7 +65,7 @@ run(async({p,read,load,wait,act,out,open,photo,key,book})=>{
    assert.match(await p.innerText('#use'),/摸摸小满/);await key('e');await wait(918);await key('c');await wait(748)
   }
  }
- await mark('complete');assert.equal((await read()).finds,255);
+ await mark('complete');assert.equal((await read()).finds,all);
  const trace=await p.evaluate(()=>journeyTrace);
  fs.writeFileSync(path.join(out,'crossing.json'),JSON.stringify(trace,null,2));
  assert(trace.links.length>0);

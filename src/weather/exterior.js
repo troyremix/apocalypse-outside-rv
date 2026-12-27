@@ -98,7 +98,7 @@ animators.push(()=>{
  animators.push(()=>{
   const stop=lay(),id=stop&&(!S.travel||arrivingAt===S.detour)&&!tour.active&&!citySky?S.detour:0,day=id?S.day:0;
   if(id!==layAge.id||day!==layAge.day)layAge=dayPlanMod.roadside.conditions(id,day);
-  if(stop){layState.value.set(1,S.detour%2,stop.sky,[1.82,1.26,1.68,1.31,1.71,1.73,1.87,1.52][S.detour-1]);layAtlas.value=stopMaps[(S.detour-1)>>1]}
+  if(stop){layState.value.set(1,S.detour%2,stop.sky,stop.exposure??[1.82,1.26,1.68,1.31,1.71,1.73,1.87,1.52][S.detour-1]);layAtlas.value=stopMaps[(S.detour-1)>>1]}
   else layState.value.x=0
  });
  const exterior=new T.ShaderMaterial({side:T.BackSide,uniforms:{...waveHit,layState,layAtlas,forest:{value:forest},a:{value:citySnow},b:{value:cityRain},harbor:{value:bayPlates},fir:{value:firPlates},soot:{value:ashPlates}},vertexShader:geomV,

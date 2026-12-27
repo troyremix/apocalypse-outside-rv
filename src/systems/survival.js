@@ -410,7 +410,7 @@ function targets(){
  ['窗边来电','让三处驻地的地标重新亮灯',S.places.every(p=>p.restored),{rep:8,cash:80},'window'],
  ['屋檐下','在房车里开辟观景温室',S.deck,{green:8,cloth:2},'home'],
  ['巡夜人','安顿过八种不同险情',new Set(S.places.flatMap(p=>p.settled)).size>=8,{wire:6,cash:80},'danger'],
- ['八张明信片','找齐八处停车点的旅途珍藏',S.finds===255,{rep:10,cash:150},'map']
+ ['八张明信片','找齐最初八处停车点的旅途珍藏',(S.finds&255)===255,{rep:10,cash:150},'map']
  ]
 }
 // A single sealed kit on the lower deck. It is independent of both the

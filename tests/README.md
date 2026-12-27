@@ -111,7 +111,7 @@
 
 成长相册通过 `tests/model/home-prints.cjs` 检查格式、八张上限、旧档和备份容量。离线运行 `tests/progression/home-album.cjs`、`tests/progression/album-lenses.cjs` 和 `tests/progression/album-backup.cjs` 检查首次点灯的前后对照、截图配准、触摸、题字、导出和满册回导。`tests/progression/album-space.cjs` 使用隔离浏览器的实际存储上限，验证六档共存、空间用尽时仍可冲印、释放空间重试和另一页编辑冲突。单独运行 `tests/performance/home-album.cjs` 测原生 1440p 打开相册前后、切换主灯和另存八张的开销。
 
-`tests/travel/keepsake-trip.cjs` 仅用开局物资，经沉没都市和杉林服务区收下两枚旅途纪念章，核对时钟、燃料和重复摆放。`tests/model/fridge-magnets.cjs` 检查十九件收藏、沿途解锁、旋转和边界。断网运行 `tests/cabin/fridge-collection.cjs`、`tests/cabin/keepsake-hinge.cjs`、`tests/cabin/fridge-touch.cjs` 与 `tests/progression/fridge-prints.cjs` 检查触摸、门铰链、库存单、照片删除和存档写入失败。单独运行 `tests/performance/fridge-collection.cjs` 检查第一次贴相纸、满门和反复看近景的开销。
+`tests/travel/keepsake-trip.cjs` 仅用开局物资，经沉没都市和杉林服务区收下两枚旅途纪念章，核对时钟、燃料和重复摆放。`tests/model/fridge-magnets.cjs` 检查满门收藏、沿途解锁、旋转和边界。断网运行 `tests/cabin/fridge-collection.cjs`、`tests/cabin/keepsake-hinge.cjs`、`tests/cabin/fridge-touch.cjs` 与 `tests/progression/fridge-prints.cjs` 检查触摸、门铰链、库存单、照片删除和存档写入失败。单独运行 `tests/performance/fridge-collection.cjs` 检查第一次贴相纸、满门和反复看近景的开销。
 
 ## 北港沉降与画布绘制
 
@@ -146,7 +146,7 @@
 
 原生 1440p 单独运行 `tests/performance/last-stops.cjs`、`tests/performance/screening.cjs`、`tests/performance/turnout-entry.cjs`。最后一项依次停车 8 次，记录转场遮挡结束后的程序链接、长帧和主线程任务。
 
-## 洪峰里的八个停车点
+## 洪峰里的首批八个停车点
 
 - `node --test tests/model/layby-days.cjs tests/model/turnout-water.cjs` 检查浮台干舷、浮环与瞄准点、退水复位、漂木间距和实景网格净距。
 - `node tests/weather/turnout-flood.cjs` 用第 100 天合成档在八站分别瞄准漂流箱和纪念物。包括浮索写入失败、重进、回收、浮灯归属。
@@ -157,7 +157,7 @@
 
 ## 检修步道与过境尸群
 
-- `node --test tests/model/turnout-lanes.cjs tests/model/turnout-water.cjs tests/model/infected.cjs` 检查两向转弯、靴底支撑、八站实际网格和骨骼蒙皮后的双手、鞋尖与钢板。覆盖精细和流畅两档实例排列。
+- `node --test tests/model/turnout-lanes.cjs tests/model/turnout-water.cjs tests/model/infected.cjs` 检查两向转弯、靴底支撑、停车点实际网格和骨骼蒙皮后的双手、鞋尖与钢板。覆盖精细和流畅两档实例排列。
 - `node tests/weather/horde-platform.cjs` 检查三个主驻地的左右视角、N09 靠岸前后、百叶、减弱闪光、应对设备、保存失败及读档。
 - `node tests/weather/turnout-horde.cjs` 检查八站查看、拾取、声像、涉水和写入失败。`node tests/weather/horde-touch.cjs` 检查硬核合成旅程的百叶、触控、应对时间及重载。
 - `node tests/performance/turnout-horde.cjs` 独立运行。记录四站、三个主驻地和两处窗前的 2560 × 1440 画布提交，检查切换流畅和精细后场景仍可见。追加 `--minute` 后对沉没都市、北港和寂静商场各测满一分钟。比较北港右侧机位的昼夜远景和货柜前衣物明暗。
@@ -227,6 +227,13 @@
 - `node tests/progression/supper-alarm.cjs` 保留默认节奏，只排定下一场险情。八种险情分别在 23 时同上菜，检查真实触控、鼠标双击、E、J、净景写入失败、警报与三段动作声、读档。
 - `node tests/progression/hard-supper.cjs` 用硬核同一段行程分支测试预警、风暴抵达和自动处理到期。保存失败时原样保留，重试只结算一次。
 - `node tests/performance/first-supper.cjs` 单独运行。原生 2560 × 1440 下记录风暴夜用餐、取盒再用餐期间的 WebGL 最终提交间隔。另跑 `tests/progression/packed-meal.cjs` 和 `tests/cabin/winter-supper.cjs` 复核早饭与楼上取用。
+
+## 雪封游乐园
+
+- `model/new-turnouts.cjs` 覆盖旧八站里程碑、新旧收藏一起存盘后读回、阻止重复领取和逐日变化。`model/turnout-water.cjs` 从实际批合并网格测量车厢与站台的保守间隙、过道与洪峰打捞路线。
+- `weather/wheel-days.cjs` 对照第 1、24、100 天的实拍。模拟装配和回收时写入失败，核对耗材、奖励、白昼夜晚、进出支线、百叶及涨水时回收。
+- `travel/wheel-ticket.cjs` 从开局库存出发，在触摸环境检票、重试、重放、收藏、重载，核对竖屏和尸群镜头。`travel/roadside-stops.cjs` 依次访问沿途所有站点。
+- 单独运行 `performance/wheel-park.cjs`，测原生 2560 × 1440 下从检票口到点亮轮心的最终画布提交，检查灯声、收集与重放。
 
 ## 按功能查找
 

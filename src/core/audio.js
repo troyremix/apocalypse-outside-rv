@@ -784,6 +784,23 @@ const {recitalOn,canListen,catBus,filmTrack,tap,note,cue,soundToggle,audiomix,mi
     }
     break
    }
+   case 'railEcho':{
+    // Long welded steel under compression, then ice hitting the ravine.
+    const p=steer(-7.13,-59.7),q=steer(17,-49),load=Math.min(1,(S.day-1)/63);
+    wash(470,207,.166,2.49,.071,p,farField,3.2,.39,.75);
+    if(S.day<22){
+     const power=(22-S.day)/21;
+     for(const hz of [105,211])tone(hz,.046*power,2.73,.05,'sine',p,farField,.34,hz*.985)
+    }
+    phrase('hinge',[[0,228,0],[.23,215,.52],[.34,202,.27],[.52,198,.81],[1,169,0]],.052+load*.026,1.67,.19,p,farField,-.08);
+    for(const [j,t] of [.91,1.038,1.411,1.864].entries()){
+     const a=j===3?q:p,g=j===3?.38:1;
+     air(1827,.145*g,.12,t,a,farField,3.65,.005);
+     tone([929,644,398,393][j],.042*g,.64,t,'sine',a,farField,.006)
+    }
+    wash(268,141,.184+load*.055,1.56,1.733,q,farField,1.4,.181,.68);
+    break
+   }
    case 'alpineView':{
     const {day,gates,ridge}=dayPlanMod.alpine.valley(S.day);
     if(source){

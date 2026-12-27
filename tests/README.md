@@ -339,3 +339,9 @@ node travel/windshield.cjs ../窗外是末日·雪幕.html drive-check both
 运行 `node tests/progression/title-screen.cjs` 验证首页、双页停留五分钟、设置、存档保护和 WebGL 不可用时的导出。普通离线测试使用 `tests/helpers/enter-game.cjs` 点击可见的新旅程或继续按钮。
 
 运行 `node tests/progression/pause-menu.cjs` 检查设备计时、画面冻结、嵌套菜单、保存失败与跨页写入保护，覆盖横竖屏模拟触控。
+
+## 07.91.0　断雪山谷的 41 号列车
+
+- `node --test tests/model/snow-rail.cjs` 检查几何、百日进度、减少动态、收起和重访。
+- `node tests/weather/snow-rail.cjs` 用书桌取景，比较首日与百日，复测旧线、西闸、百叶、竖屏和险情。
+- `node tests/performance/snow-rail.cjs` 在 1440p 风暴里记录画布提交和声音。

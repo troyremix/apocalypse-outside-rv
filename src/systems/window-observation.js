@@ -130,13 +130,28 @@ function playhouse(which){
   msg('松岭剧场 · 第 '+S.day+' 天　'+playhouseNote()+'　Q 返回手记',4800)
  })
 }
+function railNote(){
+ if(S.day>=78)return '大片积雪盖住了客厢。司机室下面，前轮还悬在山谷上方。';
+ if(S.day>=39)return '司机室的玻璃结了霜。隧道口的积雪顺着铁轨压过来。';
+ if(S.day>=22)return '车灯全灭了。钢梁压弯，车头朝谷底又低了一截。';
+ if(S.day>=8)return '隧道那头的灯越来越暗。能听见桥底掉下来的碎冰。';
+ return '四号隧道外，列车的前轮已经悬空。车厢里还有两扇窗亮着。'
+}
 function alpineLedger(){
  if(S.site!==2||S.detour||citySky||storedTrip)return '';
  const local=S.cove?.town?'山腰的机组还在，泵房和避难所都有电。':here().restored?'你修好的坝顶检修灯还亮着。':'';
  return rowBox('peak','枞林水电站 · 第 '+S.day+' 天',dayPlanMod.alpine.valley(S.day).note+local,
-  btn('看 W02 西闸','alpineView','gate')+btn('看山脊旧线','alpineView','ridge')+btn('回到书桌','deskHome'))
+  btn('看 W02 西闸','alpineView','gate')+btn('看山脊旧线','alpineView','ridge')+btn('回到书桌','deskHome'))+
+  rowBox('peak','断雪山谷　/　41 号列车',railNote(),btn('看断轨上的列车','alpineView','rail'))
 }
 function alpineView(which){
+ if(which==='rail'){
+  distantView(2,[-.124,1.188,-.343],snowRail.aim,snowRail.fov,1.63,()=>{
+   cue('railEcho');
+   msg('41 号列车 · 第 '+S.day+' 天　'+railNote()+'　Q 返回手记',4900)
+  });
+  return
+ }
  if(S.site!==2||S.detour||citySky||inMotion)return;
  if(windowBlinds()){sayRoad('百叶挡住了窗外。升起百叶后再看。',true);return}
  if(terminal)closeModal();

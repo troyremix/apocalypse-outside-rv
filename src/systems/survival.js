@@ -120,7 +120,7 @@ function validateRoad(obj){
  if(obj.rigGoal!==undefined&&obj.rigGoal!==''&&!rigById(obj.rigGoal))throw Error('无法识别改装目标。');
  if(obj.pierTaken!==undefined&&typeof obj.pierTaken!=='boolean')throw Error('无法识别北港栈桥回收记录。');
  if(!['','home','route'].includes(o.dayView)||o.boxedDay>o.day)throw Error('无法识别驻车生活记录。');
- if(!['','lamp','tea','done'].includes(o.lesson))o.lesson='';
+ if(!['','lamp','tea','meal','served','route','done'].includes(o.lesson))o.lesson='';
  if(!o.boxedDish)o.boxedDay=0;
  if(!o.gear.includes('light'))o.amberOff=false;
  if(!o.gear.includes('frame'))o.paneEcho=false;

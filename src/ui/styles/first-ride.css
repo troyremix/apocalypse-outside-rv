@@ -14,6 +14,7 @@
 @media(max-height:520px),(max-width:550px){
  #rideNote{padding:6px 10px 9px;font-size:13px;width:min(275px,91vw)}
  #rideNote strong{font-size:15px}
+ #hud:has(#rideNote:not([hidden])) #use.deskPrompt{top:calc(50% + 25px)}
  #rideNote p{margin:0 0 5px}
  #radioLine #rideNote button{font-size:13px;padding:4px 7px}
 }
@@ -21,4 +22,7 @@
  #radioLine:has(#rideNote:not([hidden])){align-items:start;flex-direction:row-reverse}
  #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-left:auto;order:-1}
  #rideNote{width:min(300px,44vw)}
+ #radioLine:has(#rideNote:not([hidden])){justify-content:flex-end;flex-direction:row}
+ #radioLine:has(#rideNote:not([hidden])) #hudTickets{margin-left:0;margin-right:auto}
+ #rideNote{max-height:calc(100dvh - 130px);overflow:auto;pointer-events:auto;touch-action:pan-y}
 }

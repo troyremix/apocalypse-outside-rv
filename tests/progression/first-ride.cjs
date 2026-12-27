@@ -67,6 +67,32 @@ async function main(){
   assert(!await visible('#rideNote'));assert.equal((await state()).hour,8);
   assert.equal((await state()).bag.wire,template.bag.wire-1);await ctx.close();console.log('PASS skip')
  }
+ if(url.startsWith('file:')){
+  const {p,ctx,click,press,wait,shot,state,ride,start,visible}=await fresh('meal');
+  await start();await ride('look');await ride('choose');await ride('meal');
+  await ride('home');await click('[data-do=hob]');await click('#hobLid');await shot('stew');
+  assert.equal((await state()).hour,8);await click('#hobServe');await wait(1200);await shot('served');
+  assert.equal((await state()).dish,'stew');await press('j');await wait(1800);
+  assert(!(await state()).dish);await ride('hob');await click('#hobServe');await wait(1100);
+  await ride('pack');await shot('breakfast');const saved=await state();
+  assert.equal(saved.boxedDish,'stew');assert.equal(saved.hour,10);assert.equal(saved.bag.food,template.bag.food-4);
+  await ride('time');await shot('cost');assert.match(await p.innerText('.dayTask'),/推进 11 小时/);
+  assert.deepEqual(await state(),saved);await click('[data-do=linger][data-ref=night]');await wait(950);
+  await ride('time');await click('[data-do=linger][data-ref=day]');await wait(1100);
+  assert.equal((await state()).day,2);await ride('take');await wait(1000);await ride('eat');
+  assert.equal((await state()).lesson,'done');assert(!(await state()).dish);
+  assert(!await visible('#rideNote'));await ctx.close();console.log('PASS two meals, time preview, next morning, unpack and eat')
+ }
+ if(url.startsWith('file:')){
+  const {p,ctx,click,press,wait,shot,state,ride,start}=await fresh('air');
+  await start();await ride('look');await ride('choose');await ride('route');await ride('path');
+  await click('[data-do=mark]');await click('[data-do=drone]');await click('#airQuest');
+  await p.locator('#airQuest').filter({hasText:'已入舱'}).waitFor();await shot('stowed');
+  await click('#airHome');await wait(900);await shot('returned');assert((await state()).places[0].found);
+  await ride('path');await click('[data-do=restore]');await wait();const s=await state();
+  assert(s.places[0].restored);assert.equal(s.bag.cash,template.bag.cash+20);assert.equal(s.lesson,'done');
+  await ctx.close();console.log('PASS post office, return cargo and reconnect')
+ }
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

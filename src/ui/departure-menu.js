@@ -106,7 +106,7 @@ function installPage(){
   return txt+rowBox('flag','声望还差 '+(next.standing-S.bag.rep),'完成一次互助委托可获得 2 声望。'+j[0]+'需要 '+joinGoods(j[2])+'。',affordable(j[2])?prime('交付 · 1 小时','job'):navTo('去交易补货','trade',true))
  }
  const parts=next.parts,short=Object.keys(parts||{}).filter(k=>S.bag[k]<parts[k]);
- const costs=parts?'材料　'+funds(parts):'商队专供　'+discount(next.price)+' 路票';
+ const costs=parts?'材料　'+funds(parts)+(next.price?'　或 '+discount(next.price)+' 路票'+(S.bag.cash<discount(next.price)?'（还差 '+(discount(next.price)-S.bag.cash)+'）':''):'')+'　·　不耗时':'商队专供　'+discount(next.price)+' 路票';
  txt+=rowBox('tool','这一步 · '+next.title,costs,itemActions(next));
  if(short.length)for(const k of short)txt+=rowBox('box',stores[k]+'还差 '+(parts[k]-S.bag[k]),'有 '+S.bag[k]+'，需要 '+parts[k]+'。',supplyActions(k));
  if(!parts&&S.bag.cash<discount(next.price))txt+=rowBox('box','还差 '+(discount(next.price)-S.bag.cash)+' 路票','卖出多余的材料，或完成一份委托赚路票。',navTo('去交易','trade',true));

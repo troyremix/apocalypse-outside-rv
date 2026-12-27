@@ -85,6 +85,8 @@ function dayTask(plan,t){
  return '<div class="dayKicker">'+heading+'　'+when+(t.done?'':'<span>'+time+'</span>')+'</div>'+
   '<h3>'+t.name+'</h3>'+summary+'<p>'+t.why+'</p>'+
   (t.done?'':('<div class="dayCost">'+(use?'<small>需要</small>'+use+stock:'<small>无需物资</small>')+'</div>'))+
+  (t.done?'':(pending?'<p>选择「等到」会'+waitingNote(t.at-S.hour,false)+'</p>':'')+
+   (t.key==='rest'?'<p>选择「等到早晨」会'+waitingNote((8-S.hour+24)%24||24)+'</p>':''))+
   (t.reward?'<div class="dayGain">'+svg('flag')+'<span>'+t.reward+'</span></div>':'')+dayActions(plan,t)
 }
 function dayRecap(plan){
